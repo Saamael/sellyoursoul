@@ -58,3 +58,26 @@ The round-1 bans on cartoon ghosts, bats, pumpkins, purple-and-orange palettes a
 2. Generate the house ghost in 3 or 4 variants of one style; the founder picks one.
 3. Generate the five soul ghosts in the picked style.
 4. Build the landing page in the new style with the approved art, then the drop and summon pages.
+
+## Mascot decision (2026-11-13)
+
+- The founder picked **B, felt plush**: a cream felt plush ghost with visible stitching, glossy black bead eyes, a small smile, pink cheeks and a brass lantern. File: `design/round-2/mascot/house-ghost-b-felt.jpg` (Nano Banana Pro via FLORA, 4096 px, seed 424242). The other three concepts (vinyl, clay, inner glow) are kept for the record.
+- The founder noted it may be close to the Kiro logo and accepted it. Kiro's logo is a flat white ghost with two black eyes on a bright violet rounded square.
+- Kiro-logo distance rules:
+  - Never use Kiro's bright violet (about #9046FF) as a main colour. Our purple is a deep, dusky plum.
+  - Never show our ghost as a flat white silhouette. It is always the felt toy (texture, stitching, face).
+  - Never put our ghost in a violet rounded-square tile. Our favicon is the lantern, or the felt face on cream.
+  - A plain-text "Built with Kiro" credit in the footer is fine. No Kiro logo.
+- Motion approach: an eyeless render of the ghost, with the eyes drawn in code on top, so the eyes follow the cursor and blink. The ghost floats and tilts toward the cursor; the lantern glow flickers.
+- Working idea for the site: **The Felt Theatre**. A tiny handmade stop-motion stage at night: props such as a paper moon, felt clouds and stars hang on visible threads and sway; wavy section dividers carry a stitched seam; buttons are felt patches or stickers that squish when pressed.
+
+## Cast, felt version
+
+| Soul | Prop | Accessory |
+|---|---|---|
+| The house | brass lantern | none |
+| The Lightkeeper (arch-viz) | model house with glowing windows | amber felt scarf |
+| Bevel (hard-surface 3D) | grey felt cube with bevelled edges | grey felt beanie |
+| The Funnel Keeper (growth) | coral felt funnel dropping felt dots | coral felt bandana |
+| Quiet Ledger (tax) | green felt ledger and a pencil | green felt visor |
+| Easing (motion) | lilac felt ribbon in an S-curve | none |

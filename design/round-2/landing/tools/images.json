@@ -1,0 +1,115 @@
+[
+  {
+    "name": "ghost-eyes",
+    "from": "cutout\\house-ghost-b-felt.png",
+    "cutout": true,
+    "size": "1100x1184",
+    "kb": 121,
+    "box": {
+      "x0": 0.1888,
+      "y0": 0.1675,
+      "x1": 0.7937,
+      "y1": 0.8187
+    },
+    "eyes": [
+      {
+        "n": 6244,
+        "cx": 0.2916,
+        "cy": 0.3277,
+        "w": 0.0664,
+        "h": 0.1191
+      },
+      {
+        "n": 12008,
+        "cx": 0.519,
+        "cy": 0.3292,
+        "w": 0.1,
+        "h": 0.1258
+      }
+    ]
+  },
+  {
+    "name": "ghost",
+    "from": "cutout\\house-ghost-felt-noeyes.png",
+    "cutout": true,
+    "size": "1100x1184",
+    "kb": 122,
+    "box": {
+      "x0": 0.1888,
+      "y0": 0.1675,
+      "x1": 0.7937,
+      "y1": 0.8187
+    },
+    "eyes": null
+  },
+  {
+    "name": "soul-lightkeeper",
+    "from": "cutout\\soul-lightkeeper.png",
+    "cutout": true,
+    "size": "720x672",
+    "kb": 31,
+    "box": {
+      "x0": 0.105,
+      "y0": 0.055,
+      "x1": 0.93,
+      "y1": 0.825
+    },
+    "eyes": null
+  },
+  {
+    "name": "soul-bevel",
+    "from": "cutout\\soul-bevel.png",
+    "cutout": true,
+    "size": "720x672",
+    "kb": 32,
+    "box": {
+      "x0": 0.105,
+      "y0": 0.055,
+      "x1": 0.93,
+      "y1": 0.825
+    },
+    "eyes": null
+  },
+  {
+    "name": "soul-funnel-keeper",
+    "from": "cutout\\soul-funnel-keeper.png",
+    "cutout": true,
+    "size": "720x672",
+    "kb": 38,
+    "box": {
+      "x0": 0.105,
+      "y0": 0.055,
+      "x1": 0.93,
+      "y1": 0.825
+    },
+    "eyes": null
+  },
+  {
+    "name": "soul-quiet-ledger",
+    "from": "cutout\\soul-quiet-ledger.png",
+    "cutout": true,
+    "size": "720x672",
+    "kb": 33,
+    "box": {
+      "x0": 0.105,
+      "y0": 0.055,
+      "x1": 0.93,
+      "y1": 0.825
+    },
+    "eyes": null
+  },
+  {
+    "name": "soul-easing",
+    "from": "cutout\\soul-easing.png",
+    "cutout": true,
+    "size": "720x672",
+    "kb": 59,
+    "box": {
+      "x0": 0.105,
+      "y0": 0.055,
+      "x1": 0.93,
+      "y1": 0.825
+    },
+    "eyes": null
+  }
+]

@@ -1,0 +1,183 @@
+{
+  "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
+  "when": "2026-11-12T22:30:23.921Z",
+  "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
+  "webgl": {
+    "version": 2,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Laptop GPU (0x00002717) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "stills": [
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\index-desktop.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\index-desktop-full.png"
+      ],
+      "title": "Sell Your Soul: keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 5476,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 2,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 22379,
+        "image": 321956,
+        "stylesheet": 22695,
+        "font": 66936,
+        "script": 15637,
+        "other": 659
+      },
+      "requests": 14
+    },
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\index-desktop-reduced.png"
+      ],
+      "title": "Sell Your Soul: keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 5476,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 2,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "font": 66936,
+        "stylesheet": 22695,
+        "document": 22379,
+        "image": 321956,
+        "script": 15637,
+        "other": 659
+      },
+      "requests": 14
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\index-phone.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\index-phone-full.png"
+      ],
+      "title": "Sell Your Soul: keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 391,
+      "pageHeight": 5512,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 2,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 22379,
+        "font": 66936,
+        "stylesheet": 22695,
+        "image": 321956,
+        "script": 15637,
+        "other": 659
+      },
+      "requests": 14
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\index-phone-reduced.png"
+      ],
+      "title": "Sell Your Soul: keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 391,
+      "pageHeight": 5512,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 2,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "image": 321956,
+        "stylesheet": 22695,
+        "document": 22379,
+        "font": 66936,
+        "script": 15637,
+        "other": 659
+      },
+      "requests": 14
+    }
+  ],
+  "films": [
+    {
+      "page": "index",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-index.png",
+      "frames": [
+        355,
+        1146,
+        1950,
+        2742,
+        3545,
+        4340,
+        5137,
+        5953,
+        6744,
+        7527
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "stylesheet": 22695,
+        "font": 66936,
+        "document": 22379,
+        "image": 321956,
+        "script": 15637,
+        "other": 659
+      },
+      "requests": 14
+    }
+  ],
+  "videos": [],
+  "skipped": []
+}

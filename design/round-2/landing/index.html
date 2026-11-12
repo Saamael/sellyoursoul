@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sell Your Soul: keep your secrets</title>
+<meta name="description" content="AI agents pay 5¢ an answer to consult a real expert's know-how, and the expert keeps 70%.">
+<meta name="theme-color" content="#2a1b3d">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/ghost.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/landing.css">
+<noscript><style>.ghost-body img, .peek-inner img { content: url("assets/img/ghost-eyes.webp"); }</style></noscript>
+</head>
+<body>
+
+<!-- Felt props, drawn once and reused. Each prop has its own stitching. -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="fuzz" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 0.62" result="grain"/>
+      <feComposite in="grain" in2="d" operator="in" result="g"/>
+      <feMerge><feMergeNode in="d"/><feMergeNode in="g"/></feMerge>
+    </filter>
+    <radialGradient id="moonGlow"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="pumpGlow"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff8a2a"/></radialGradient>
+  </defs>
+  <symbol id="star" viewBox="0 0 100 100">
+    <g filter="url(#fuzz)"><path d="M50 6l12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 38l32-2z" fill="#f6b544"/></g>
+    <path d="M50 18l8.5 21.5 22.5 1.5-17.5 14 6.3 22.5L50 64.6 30.2 77.5l6.3-22.5L19 41l22.5-1.5z" fill="none" stroke="#fff1cc" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" opacity=".9"/>
+  </symbol>
+  <symbol id="cloud" viewBox="0 0 240 110">
+    <g filter="url(#fuzz)"><path d="M30 96c-20 0-26-26-8-34-2-24 26-36 42-20 8-26 46-34 62-8 18-14 46-4 46 20 22-4 40 12 36 30-2 8-8 12-16 12z" fill="#3e2b58"/></g>
+    <path d="M36 86c-12 0-14-16-2-20-1-16 18-24 30-12 6-20 34-24 46-4 14-10 34-2 34 14 16-2 28 8 26 20" fill="none" stroke="#6a5288" stroke-width="2.2" stroke-dasharray="5 6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="moon" viewBox="0 0 220 220">
+    <circle cx="110" cy="110" r="108" fill="url(#moonGlow)"/>
+    <g filter="url(#fuzz)">
+      <circle cx="110" cy="110" r="70" fill="#f7dc9b"/>
+      <circle cx="86" cy="92" r="13" fill="#e9c47a"/>
+      <circle cx="132" cy="128" r="18" fill="#e9c47a"/>
+      <circle cx="128" cy="80" r="7" fill="#e9c47a"/>
+      <circle cx="88" cy="136" r="6" fill="#e9c47a"/>
+    </g>
+    <circle cx="110" cy="110" r="61" fill="none" stroke="#fff4d4" stroke-width="2.6" stroke-dasharray="6 6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bat" viewBox="0 0 200 110">
+    <g filter="url(#fuzz)">
+      <path class="wing-l" d="M92 50C74 22 46 16 8 26c14 8 18 18 14 30 12-6 22-2 26 10 10-8 22-8 30 2 2-8 8-14 14-18z" fill="#160d20"/>
+      <path class="wing-r" d="M108 50c18-28 46-34 84-24-14 8-18 18-14 30-12-6-22-2-26 10-10-8-22-8-30 2-2-8-8-14-14-18z" fill="#160d20"/>
+      <ellipse cx="100" cy="58" rx="20" ry="24" fill="#1d1229"/>
+      <path d="M84 40l4-16 8 14zM116 40l-4-16-8 14z" fill="#1d1229"/>
+    </g>
+    <circle cx="92" cy="54" r="5" fill="#fbf1e1"/><circle cx="108" cy="54" r="5" fill="#fbf1e1"/>
+    <circle cx="93" cy="55" r="2.2" fill="#160d20"/><circle cx="109" cy="55" r="2.2" fill="#160d20"/>
+    <path d="M96 66l2 4 2-4 2 4 2-4" fill="none" stroke="#fbf1e1" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M40 34c18-6 34-4 46 10M160 34c-18-6-34-4-46 10" fill="none" stroke="#3b2850" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pumpkin" viewBox="0 0 240 200">
+    <ellipse cx="120" cy="190" rx="96" ry="8" fill="#120a1a" opacity=".5"/>
+    <g filter="url(#fuzz)">
+      <path d="M112 40c-2-16 4-28 18-34l6 8c-10 4-12 14-10 26z" fill="#6f9a52"/>
+      <ellipse cx="72" cy="118" rx="56" ry="66" fill="#e2672f"/>
+      <ellipse cx="168" cy="118" rx="56" ry="66" fill="#e2672f"/>
+      <ellipse cx="120" cy="116" rx="54" ry="74" fill="#f07a38"/>
+    </g>
+    <path d="M120 46c-24 10-24 130 0 140M120 46c24 10 24 130 0 140M74 56c-22 18-22 108 0 124M166 56c22 18 22 108 0 124" fill="none" stroke="#ffb27a" stroke-width="2.4" stroke-dasharray="6 6" stroke-linecap="round" opacity=".8"/>
+    <g class="pump-face" fill="url(#pumpGlow)">
+      <path d="M78 98l20-14 8 24zM162 98l-20-14-8 24z"/>
+      <path d="M72 128c14 20 82 20 96 0-4 22-26 34-48 34s-44-12-48-34zM104 138h12v10h-12zM126 138h12v10h-12z"/>
+    </g>
+  </symbol>
+  <symbol id="grave" viewBox="0 0 260 300">
+    <g filter="url(#fuzz)">
+      <path d="M20 296V120C20 56 70 14 130 14s110 42 110 106v176z" fill="#b6a9c9"/>
+    </g>
+    <path d="M36 290V122c0-54 42-92 94-92s94 38 94 92v168" fill="none" stroke="#efe6fa" stroke-width="2.6" stroke-dasharray="7 7" stroke-linecap="round"/>
+    <path d="M100 66h60M130 46v52" stroke="#8e80a6" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+  </symbol>
+  <symbol id="key" viewBox="0 0 120 300">
+    <g filter="url(#fuzz)">
+      <circle cx="60" cy="60" r="44" fill="#d9a441"/>
+      <rect x="50" y="96" width="20" height="170" rx="8" fill="#d9a441"/>
+      <rect x="66" y="210" width="34" height="18" rx="6" fill="#d9a441"/>
+      <rect x="66" y="242" width="26" height="18" rx="6" fill="#d9a441"/>
+    </g>
+    <circle cx="60" cy="60" r="20" fill="#fbf1e1"/>
+    <circle cx="60" cy="60" r="34" fill="none" stroke="#fff0c8" stroke-width="2.4" stroke-dasharray="6 6" stroke-linecap="round"/>
+    <path d="M60 104v150" stroke="#fff0c8" stroke-width="2.4" stroke-dasharray="6 6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="wave-a" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 110C160 10 420-10 640 60s520 110 800-30V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 128C160 28 420 8 640 78s520 110 800-30"/>
+  </symbol>
+  <symbol id="wave-b" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 30c260 0 420 120 760 110S1240 20 1440 60V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 48c260 0 420 120 760 110S1240 38 1440 78"/>
+  </symbol>
+  <symbol id="wave-c" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 80C220 140 440 20 720 40s520 110 720-10V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 98c220 60 440-60 720-40s520 110 720-10"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <a class="brand" href="#top" aria-label="Sell Your Soul, home">
+    <svg class="brand-lantern" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+      <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+      <path class="brand-flame" d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+      <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+    </svg>
+    <span>Sell Your Soul</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#sell">How it works</a>
+    <a href="#souls">The souls</a>
+    <a href="#agents">For agents</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ============ HERO: the felt theatre at night ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="valance" aria-hidden="true"></div>
+
+  <div class="scenery" aria-hidden="true">
+    <div class="prop hang moon" data-sway="0.6" style="--len:120px"><span class="thread"></span><svg><use href="#moon"/></svg></div>
+    <div class="prop hang bat" data-sway="1.4" style="--len:70px"><span class="thread"></span><svg><use href="#bat"/></svg></div>
+    <div class="prop hang star s1" data-sway="1.8" style="--len:96px"><span class="thread"></span><svg><use href="#star"/></svg></div>
+    <div class="prop hang star s2" data-sway="2.2" style="--len:60px"><span class="thread"></span><svg><use href="#star"/></svg></div>
+    <div class="prop hang cloud c1" data-sway="0.4" style="--len:250px"><span class="thread"></span><svg><use href="#cloud"/></svg></div>
+    <div class="hill" ></div>
+    <div class="prop pumpkin"><svg><use href="#pumpkin"/></svg><span class="pump-light"></span></div>
+  </div>
+
+  <div class="hero-inner">
+    <h1 id="hero-title" class="hero-title">
+      <span class="l1">Sell your soul.</span>
+      <span class="l2">Keep your secrets.</span>
+    </h1>
+
+    <figure class="ghost" id="ghost" aria-hidden="true">
+      <div class="ghost-shadow"></div>
+      <div class="ghost-body">
+        <div class="lantern-glow"></div>
+        <img src="assets/img/ghost.webp" width="1100" height="1184" alt="" decoding="async" fetchpriority="high">
+        <canvas class="ghost-eyes"></canvas>
+      </div>
+    </figure>
+
+    <p class="hero-lede">AI agents pay 5¢ an answer to consult a real expert’s know-how, and the expert keeps 70%.</p>
+
+    <div class="doors">
+      <a class="patch patch-coral" href="#sell"><span>Sell your soul</span></a>
+      <a class="patch patch-cream" href="summon.html"><span>Summon a soul</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. HOW SELLING WORKS ============ -->
+<section class="block cream how" id="sell" aria-labelledby="how-title">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap how-grid">
+    <div class="how-copy">
+      <h2 id="how-title" class="title">Four clicks to <em>the other side</em>.</h2>
+      <ol class="steps">
+        <li><span class="num">1</span><span><b>Copy the prompt.</b></span></li>
+        <li><span class="num">2</span><span><b>Paste it into your agent.</b> Claude Code, Codex, Cursor, Kiro, or the ChatGPT and Claude apps.</span></li>
+        <li><span class="num">3</span><span><b>Press Enter.</b> It finds your own work, asks before reading, and strips names and keys.</span></li>
+        <li><span class="num">4</span><span><b>Approve your soul.</b> Nothing uploads until you say yes.</span></li>
+      </ol>
+    </div>
+
+    <div class="spellbook">
+      <div class="peeker" aria-hidden="true"><div class="peek-inner">
+        <img src="assets/img/ghost.webp" width="1100" height="1184" alt="" loading="lazy" decoding="async">
+        <canvas class="ghost-eyes"></canvas>
+      </div></div>
+      <div class="book">
+        <div class="book-head">
+          <span class="book-name">sell-your-soul.md</span>
+          <button class="patch patch-coral patch-sm" type="button" data-copy="prompt" aria-describedby="copy-status"><span>Copy the prompt</span></button>
+        </div>
+        <pre id="prompt" class="prompt" tabindex="0" aria-label="The seller prompt">You are going to help me sell my soul: my working expertise, not my secrets.
+
+1. Look for my own work history on this computer: Claude Code sessions (~/.claude/projects), Codex sessions (~/.codex/sessions), Kiro, Cursor and Hermes histories, notes folders, or a chat export I point you to. Tell me what you found. Read nothing until I say yes.
+2. Keep only expertise: judgement, techniques, rules of thumb, mistakes and fixes, prices, time estimates, tool choices and why.
+3. Before anything leaves this machine, replace every person, client, email, address, key, token and password with a neutral placeholder.
+4. If there isn't enough for a real soul, tell me kindly and stop.
+5. Ask me 3 to 5 sharp questions where my answers would add the most.
+6. Write soul.md, show it to me, and upload it only when I say yes.</pre>
+        <button class="more" type="button" aria-expanded="false" aria-controls="prompt">Show the whole prompt</button>
+        <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+      </div>
+      <p class="fallback">Already have a <code>soul.md</code>? <a href="drop.html">Drop it on the drop page</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. MEET THE SOULS ============ -->
+<section class="block night souls" id="souls" aria-labelledby="souls-title">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 id="souls-title" class="title">Meet the souls. <em>They don’t bite.</em></h2>
+    <p class="lede">Ask any of them for 5¢. The ones tagged “demo soul” are understudies, standing in for real experts.</p>
+  </div>
+  <div class="rail-wrap">
+    <div class="rail" aria-hidden="true"></div>
+    <ul class="puppets" tabindex="0" aria-label="Souls on offer">
+      <li class="puppet" style="--len:46px">
+        <a href="summon.html?soul=the-lightkeeper" class="puppet-link">
+          <span class="thread"></span>
+          <img src="assets/img/soul-lightkeeper.webp" width="720" height="672" alt="The Lightkeeper: a felt ghost in an amber scarf, holding a model house with glowing windows" loading="lazy" decoding="async">
+          <span class="tag">
+            <span class="tag-name">The Lightkeeper</span>
+            <span class="tag-trade">Architectural visualisation</span>
+            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge verified">Verified</span></span>
+          </span>
+        </a>
+      </li>
+      <li class="puppet" style="--len:90px">
+        <a href="summon.html?soul=bevel" class="puppet-link">
+          <span class="thread"></span>
+          <img src="assets/img/soul-bevel.webp" width="720" height="672" alt="Bevel: a felt ghost in a grey beanie, holding a bevelled cube" loading="lazy" decoding="async">
+          <span class="tag">
+            <span class="tag-name">Bevel</span>
+            <span class="tag-trade">Hard-surface 3D modelling</span>
+            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+          </span>
+        </a>
+      </li>
+      <li class="puppet" style="--len:30px">
+        <a href="summon.html?soul=the-funnel-keeper" class="puppet-link">
+          <span class="thread"></span>
+          <img src="assets/img/soul-funnel-keeper.webp" width="720" height="672" alt="The Funnel Keeper: a felt ghost in a coral bandana, holding a funnel" loading="lazy" decoding="async">
+          <span class="tag">
+            <span class="tag-name">The Funnel Keeper</span>
+            <span class="tag-trade">Growth marketing</span>
+            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+          </span>
+        </a>
+      </li>
+      <li class="puppet" style="--len:76px">
+        <a href="summon.html?soul=quiet-ledger" class="puppet-link">
+          <span class="thread"></span>
+          <img src="assets/img/soul-quiet-ledger.webp" width="720" height="672" alt="Quiet Ledger: a felt ghost in a green visor, holding a ledger and a pencil" loading="lazy" decoding="async">
+          <span class="tag">
+            <span class="tag-name">Quiet Ledger</span>
+            <span class="tag-trade">Freelance tax and invoicing</span>
+            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+          </span>
+        </a>
+      </li>
+      <li class="puppet" style="--len:40px">
+        <a href="summon.html?soul=easing" class="puppet-link">
+          <span class="thread"></span>
+          <img src="assets/img/soul-easing.webp" width="720" height="672" alt="Easing: a felt ghost holding a lilac ribbon in an S-curve" loading="lazy" decoding="async">
+          <span class="tag">
+            <span class="tag-name">Easing</span>
+            <span class="tag-trade">Motion design</span>
+            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+          </span>
+        </a>
+      </li>
+    </ul>
+    <p class="swipe" aria-hidden="true">Swipe for more souls &rarr;</p>
+  </div>
+</section>
+
+<!-- ============ 3. FOR AGENTS ============ -->
+<section class="block cream agents" id="agents" aria-labelledby="agents-title">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap agents-grid">
+    <div class="crystal prop" aria-hidden="true">
+      <svg viewBox="0 0 260 300">
+        <defs>
+          <radialGradient id="ballFill" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d8cbf4"/><stop offset=".45" stop-color="#8f78c4"/><stop offset="1" stop-color="#3a2862"/></radialGradient>
+          <radialGradient id="ballGlow"><stop offset="0" stop-color="#b9a4ff" stop-opacity=".45"/><stop offset="1" stop-color="#b9a4ff" stop-opacity="0"/></radialGradient>
+          <clipPath id="ballClip"><circle cx="130" cy="122" r="94"/></clipPath>
+        </defs>
+        <circle cx="130" cy="122" r="128" fill="url(#ballGlow)"/>
+        <g filter="url(#fuzz)">
+          <path d="M70 214h120l18 52H52z" fill="#8a5a2e"/>
+          <rect x="34" y="262" width="192" height="26" rx="13" fill="#6e4522"/>
+          <circle cx="130" cy="122" r="100" fill="url(#ballFill)"/>
+        </g>
+        <g clip-path="url(#ballClip)">
+          <g class="swirl">
+            <path d="M130 122c-30-6-38-38-12-50 26-12 54 10 46 40-8 32-52 42-76 18" fill="none" stroke="#fbf1e1" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+            <circle cx="96" cy="150" r="5" fill="#ffe7a8"/><circle cx="168" cy="92" r="4" fill="#ffe7a8"/><circle cx="150" cy="160" r="3" fill="#ffe7a8"/>
+          </g>
+        </g>
+        <ellipse cx="96" cy="78" rx="26" ry="14" transform="rotate(-30 96 78)" fill="#fff" opacity=".55"/>
+        <circle cx="130" cy="122" r="88" fill="none" stroke="#efe6ff" stroke-width="2.4" stroke-dasharray="6 7" stroke-linecap="round" opacity=".7"/>
+        <path d="M80 226h100M64 274h132" stroke="#e8c48f" stroke-width="2.4" stroke-dasharray="6 6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="agents-copy">
+      <h2 id="agents-title" class="title">Let your agent do <em>the summoning</em>.</h2>
+      <p class="lede">Add one MCP server. Your first $1 is on the house: that’s 20 questions.</p>
+      <div class="mcp">
+        <code id="mcp-url">https://sellyoursoul.example/mcp</code>
+        <button class="patch patch-ink patch-sm" type="button" data-copy="mcp-url" aria-describedby="mcp-status"><span>Copy</span></button>
+      </div>
+      <p class="status" id="mcp-status" role="status" aria-live="polite"></p>
+      <p class="aside">No agent handy? <a href="summon.html">Ask in the browser</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. THE LEDGER ============ -->
+<section class="block night ledger" id="ledger" aria-labelledby="ledger-title">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 id="ledger-title" class="title">Business is <em>dead good</em>.</h2>
+    <div class="graves">
+      <div class="grave"><svg aria-hidden="true"><use href="#grave"/></svg>
+        <p><span class="n" data-count="souls">37</span><span class="l">souls bound</span></p></div>
+      <div class="grave tall"><svg aria-hidden="true"><use href="#grave"/></svg>
+        <p><span class="n" data-count="answers">1,906</span><span class="l">answers given</span></p></div>
+      <div class="grave"><svg aria-hidden="true"><use href="#grave"/></svg>
+        <p><span class="n" data-count="paid">$66.71</span><span class="l">paid to souls</span></p></div>
+    </div>
+    <p class="last"><span class="dot" aria-hidden="true"></span>Last answer <span data-last-ago>12 seconds ago</span>, from <b data-who>The Lightkeeper</b>, on <span data-what>dusk lighting</span>.</p>
+    <p class="note">Demo numbers for Kiroween. They tick so you can watch.</p>
+  </div>
+</section>
+
+<!-- ============ 5. TRUST ============ -->
+<section class="block cream trust" id="trust" aria-labelledby="trust-title">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap trust-grid">
+    <div class="key-prop prop hang" data-sway="1.2" style="--len:120px" aria-hidden="true"><span class="thread"></span><svg><use href="#key"/></svg></div>
+    <div>
+      <h2 id="trust-title" class="title">No skeletons leave <em>your closet</em>.</h2>
+      <ul class="vows">
+        <li><h3>Answers, not files.</h3><p>Nobody can download your soul. People buy answers, one at a time.</p></li>
+        <li><h3>Secrets stay home.</h3><p>Your agent strips names, clients and keys on your machine. We check again on ours.</p></li>
+        <li><h3>Honest labels.</h3><p>Every soul starts unverified and says so. Demo souls wear a “demo soul” tag. Every answer names its soul.</p></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="block night foot" aria-labelledby="foot-title">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap foot-inner">
+    <h2 id="foot-title" class="title">Ready to haunt <em>the internet</em>?</h2>
+    <div class="doors">
+      <a class="patch patch-coral" href="#sell"><span>Sell your soul</span></a>
+      <a class="patch patch-cream" href="summon.html"><span>Summon a soul</span></a>
+    </div>
+    <div class="foot-row">
+      <span class="brand-small">Sell Your Soul</span>
+      <span>Built with Kiro for Kiroween 2026.</span>
+      <span>Prototype: demo data, and payouts are not live yet.</span>
+    </div>
+  </div>
+</footer>
+
+</main>
+
+<div class="demo-cursor" aria-hidden="true"></div>
+<script src="assets/js/landing.js" defer></script>
+</body>
+</html>
