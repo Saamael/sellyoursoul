@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+.wrangler/
+.astro/
+
+# Local secrets (never commit)
+.env
+.env.*
+.dev.vars
+*.soulkey
+
+# Design capture by-products (contact sheets and stills stay; raw frames and videos do not)
+design/**/shots/film/
+design/**/shots/video/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.log
+
+# Note: /.kiro is part of the submission and must never be ignored.

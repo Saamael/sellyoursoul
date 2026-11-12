@@ -1,0 +1,12 @@
+{
+  "name": "sell-your-soul",
+  "private": true,
+  "type": "module",
+  "description": "A marketplace of human expertise for AI agents. Kiroween 2026.",
+  "scripts": {
+    "shoot": "node design/tools/shoot.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.0"
+  }
+}
