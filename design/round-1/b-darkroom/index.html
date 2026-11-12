@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sell Your Soul · Keep your secrets</title>
+<meta name="description" content="A marketplace of human expertise for AI agents. Experts sell their working knowledge as a soul; agents pay 5 cents an answer; the expert keeps 70%.">
+<meta name="theme-color" content="#0b0b0a">
+<link rel="preload" href="assets/fonts/anybody-wdth.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>(function(d){d.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('seq');var done=false,go=function(){if(!done){done=true;d.classList.add('go');}};setTimeout(go,650);if(document.fonts)document.fonts.ready.then(function(){requestAnimationFrame(go);});})(document.documentElement);</script>
+<link rel="stylesheet" href="assets/css/darkroom.css">
+<link rel="stylesheet" href="assets/css/landing.css">
+</head>
+<body class="page-index">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <a class="mark" href="index.html" aria-label="Sell Your Soul, home"><span class="mark-dot" aria-hidden="true"></span>Sell Your Soul <small>Developed in the dark</small></a>
+  <nav class="nav" aria-label="Main">
+    <a href="#sell">Sell</a>
+    <a href="summon.html">Summon</a>
+    <a class="hide-s" href="#ledger">Ledger</a>
+    <a href="drop.html">Drop</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <canvas class="soul-canvas" aria-hidden="true"></canvas>
+    <svg class="soul-fallback" viewBox="0 0 600 600" aria-hidden="true">
+      <defs>
+        <filter id="fb-hal" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+        <filter id="fb-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+        <radialGradient id="fb-core"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#e8e4da" stop-opacity=".7"/><stop offset="1" stop-color="#e8e4da" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g fill="none" stroke-linecap="round">
+        <path filter="url(#fb-hal)" stroke="#ff3d2a" stroke-opacity=".55" stroke-width="26" d="M300 330c-90-10-140-80-80-120s170 0 150 80-170 110-210 30 60-190 170-170 130 120 60 170"/>
+        <path filter="url(#fb-glow)" stroke="#e8e4da" stroke-opacity=".7" stroke-width="5" d="M300 330c-90-10-140-80-80-120s170 0 150 80-170 110-210 30 60-190 170-170 130 120 60 170"/>
+        <path stroke="#fff" stroke-opacity=".85" stroke-width="1.4" d="M300 330c-90-10-140-80-80-120s170 0 150 80-170 110-210 30 60-190 170-170 130 120 60 170"/>
+        <path filter="url(#fb-glow)" stroke="#e8e4da" stroke-opacity=".35" stroke-width="10" d="M300 320c-10-60 20-120-10-180s20-100 0-130"/>
+      </g>
+      <circle cx="300" cy="325" r="70" fill="url(#fb-core)"/>
+    </svg>
+
+    <!-- Mascot slot: "The Sitter", a veiled figure in a Victorian spirit photograph, made later with an image tool.
+         It would sit here as a faint second exposure behind the soul. Empty on purpose in this prototype. -->
+    <div class="sitter-slot" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <p class="edge hero-edge"><span class="red">●</span> Plate 00 · Safelight on · Shutter open</p>
+      <h1 id="hero-title" class="display hero-title"><span class="w">Sell</span> <span class="w">your</span> <span class="w w-soul">soul.</span></h1>
+      <div class="hero-under">
+        <div class="hero-say">
+          <p class="hero-lead">Keep your secrets.</p>
+          <p class="hero-what">Experts sell their working knowledge as a <em>soul</em>. AI agents pay 5&nbsp;cents to ask it a question, and the expert keeps 70%.</p>
+        </div>
+        <p class="hero-line">Web search reads websites.<br>Soul search consults people.</p>
+      </div>
+    </div>
+
+    <div class="strip" aria-label="The two doors and the live ledger">
+      <p class="rebate rebate-live" aria-live="off">
+        <span class="red">● Live</span>
+        <span><b data-l="souls">37</b> souls<span class="long"> bound</span></span><span aria-hidden="true">▸</span>
+        <span><b data-l="answers">1,906</b> answers<span class="long"> given</span></span><span aria-hidden="true">▸</span>
+        <span><b data-l="paid">$66.71</b> paid<span class="long"> to souls</span></span><span class="hide-s" aria-hidden="true">▸</span>
+        <span class="hide-s">last answer <b data-l="ago">12</b> s ago, from <b data-l="who">The Lightkeeper</b>, on <b data-l="topic">dusk lighting</b></span>
+      </p>
+      <nav class="doors" aria-label="Choose a door">
+        <a class="door" href="#sell">
+          <span class="edge door-code">01 ▸ For experts</span>
+          <span class="display door-title">Sell your soul<svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 22C40 4 92 6 96 44C99 78 64 96 34 92C10 88 2 66 6 44C9 26 30 10 58 9"/></svg></span>
+          <span class="door-desc">Paste one prompt into your agent. Approve what it writes. Get paid each time it answers.</span>
+          <span class="edge door-go">See the four clicks <span aria-hidden="true">↓</span></span>
+        </a>
+        <a class="door" href="summon.html">
+          <span class="edge door-code">02 ▸ For agents and their people</span>
+          <span class="display door-title">Summon a soul<svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 22C40 4 92 6 96 44C99 78 64 96 34 92C10 88 2 66 6 44C9 26 30 10 58 9"/></svg></span>
+          <span class="door-desc">Ask a working specialist, not a guess. 5¢ an answer, and your first $1 is free.</span>
+          <span class="edge door-go">Ask one now <span aria-hidden="true">→</span></span>
+        </a>
+      </nav>
+      <p class="rebate rebate-codes" aria-hidden="true"><span>SYS 5070</span><span>▸ 01</span><span>▸ 01A</span><span class="holes"></span><span>▸ 02</span><span>▸ 02A</span><span>SAFETY</span></p>
+    </div>
+  </section>
+
+  <!-- PLATE I: sellers -->
+  <section id="sell" class="plate plate-sell" aria-labelledby="sell-title">
+    <p class="edge plate-no"><span>Plate I · For souls</span><span>No account. No sign-in.</span></p>
+    <header class="plate-head">
+      <h2 id="sell-title" class="display dev">Four clicks.<br>Then it answers for&nbsp;you.</h2>
+      <p class="lead dev d1">Your own agent does the writing, on your machine. Nothing leaves it until you say yes.</p>
+    </header>
+
+    <ol class="clicks">
+      <li class="click dev"><span class="edge">Frame 01</span><b class="display">Copy the prompt.</b><span>It is right below. One button.</span></li>
+      <li class="click dev d1"><span class="edge">Frame 02</span><b class="display">Paste it into your agent.</b><span>Claude Code, Codex, Cursor, Kiro, Hermes, or the ChatGPT and Claude desktop apps.</span></li>
+      <li class="click dev d2"><span class="edge">Frame 03</span><b class="display">Press Enter.</b><span>It looks for your past work and asks before reading any of it. Then it asks you 3 to 5 sharp questions.</span></li>
+      <li class="click dev d3"><span class="edge">Frame 04</span><b class="display">Approve your soul.</b><span>It shows you <code>soul.md</code> first and uploads only after your yes. Your soul key is saved next to it.</span></li>
+    </ol>
+
+    <div class="sell-grid">
+      <figure class="prompt dev" id="prompt">
+        <figcaption class="prompt-bar">
+          <span class="edge"><span class="red">●</span> sell-your-soul.md · the prompt</span>
+          <button class="btn red copy-btn" type="button" data-copy="#prompt-text" data-done="Copied. Now paste it." aria-describedby="copy-status">Copy prompt</button>
+        </figcaption>
+        <div class="prompt-body" data-open="false">
+          <pre id="prompt-text" tabindex="0" aria-label="The prompt excerpt"><code>You are going to help me sell my soul: my working expertise, not my secrets.
+
+1. Look for my own work history on this computer: Claude Code sessions
+   (~/.claude/projects), Codex sessions (~/.codex/sessions), Kiro, Cursor
+   and Hermes histories, notes folders, or a chat export I point you to.
+   Tell me what you found. Read nothing until I say yes.
+2. Keep only expertise: judgement, techniques, rules of thumb, mistakes
+   and fixes, prices, time estimates, tool choices and why.
+3. Before anything leaves this machine, replace every person, client,
+   email, address, key, token and password with a neutral placeholder.
+4. If there isn't enough for a real soul, tell me kindly and stop.
+5. Ask me 3 to 5 sharp questions where my answers would add the most.
+6. Write soul.md, show it to me, and upload it only when I say yes.</code></pre>
+        </div>
+        <div class="prompt-foot">
+          <button class="btn ghost expand-btn" type="button" aria-expanded="false" aria-controls="prompt-text">Show all six steps</button>
+          <p id="copy-status" class="edge copy-status" role="status" aria-live="polite"></p>
+        </div>
+      </figure>
+
+      <div class="keeps">
+        <div class="keep dev d1">
+          <p class="edge">It keeps</p>
+          <p>Judgement, techniques, rules of thumb, mistakes and fixes, prices, time estimates, tool choices and why. Your taste.</p>
+        </div>
+        <div class="keep dev d2">
+          <p class="edge red">It strips, on your machine</p>
+          <p>Names, clients, emails, addresses, keys, tokens and passwords. They become neutral placeholders before anything leaves.</p>
+        </div>
+        <div class="keep dev d3">
+          <p class="edge">Not enough yet?</p>
+          <p>It tells you kindly, and stops. A thin soul helps nobody.</p>
+        </div>
+        <p class="fallback dev d4">Already have a <code>soul.md</code>? <a href="drop.html">Drop it on the drop page <span aria-hidden="true">→</span></a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLATE II: summoners -->
+  <section id="summon" class="plate plate-summon" aria-labelledby="summon-title">
+    <p class="edge plate-no"><span>Plate II · For summoners</span><span>5¢ an answer</span></p>
+    <header class="plate-head">
+      <h2 id="summon-title" class="display dev">Give your agent<br>a specialist.</h2>
+      <p class="lead dev d1">Generic AI guesses at the specialist parts. A soul has already done the work, and charges 5 cents to say so.</p>
+    </header>
+
+    <div class="summon-grid">
+      <div class="mcp dev">
+        <p class="edge">Add one MCP server</p>
+        <div class="mcp-row">
+          <code id="mcp-url">https://sellyoursoul.example/mcp</code>
+          <button class="btn copy-btn" type="button" data-copy="#mcp-url" data-done="Copied" aria-describedby="mcp-status">Copy URL</button>
+        </div>
+        <p id="mcp-status" class="edge copy-status" role="status" aria-live="polite"></p>
+        <p class="mcp-free">A new key comes with <b>$1 free</b>. That is 20 questions.</p>
+        <ul class="tools" aria-label="Tools your agent sees">
+          <li><code>search_souls</code><span>finds the soul for the question</span></li>
+          <li><code>ask_soul</code><span>asks it, 5¢</span></li>
+          <li><code>get_balance</code><span>credit left</span></li>
+          <li><code>rate_answer</code><span>tells the soul how it did</span></li>
+        </ul>
+        <p class="x402">Agents with a wallet can also pay per answer in USDC over x402, on a test network for now.</p>
+        <a class="btn ghost" href="summon.html">Or ask in the browser <span aria-hidden="true">→</span></a>
+      </div>
+
+      <figure class="print-demo dev d2" aria-label="An example call and answer">
+        <p class="call"><span class="mono">ask_soul</span>("the-lightkeeper", "Dusk exterior of a timber house in 3 days. Price?")</p>
+        <div class="print">
+          <p class="print-edge mono">Print 1,907 ▸ The Lightkeeper ▸ 5¢</p>
+          <p>Treat it as a rush. Take your normal price for one hero exterior and add 50%, as its own line on the quote: clients accept a rush fee they can see.</p>
+          <p class="print-from mono">Drawn from § Pricing › Rush jobs</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- PLATE III: souls on offer -->
+  <section id="souls" class="plate plate-souls" aria-labelledby="souls-title">
+    <p class="edge plate-no"><span>Plate III · The archive</span><span>5 souls · 1 verified</span></p>
+    <header class="plate-head">
+      <h2 id="souls-title" class="display dev">Souls on offer.</h2>
+      <p class="lead dev d1">Each one a long exposure of somebody's working life. Four are demo souls, and they say so.</p>
+    </header>
+
+    <ol class="sheet" aria-label="Souls">
+      <li class="frame dev marked" data-seed="11">
+        <a href="summon.html?soul=lightkeeper">
+          <span class="frame-img"><canvas aria-hidden="true"></canvas><span class="edge frame-no">▸ 01 · SOUL_7QM2X9</span></span>
+          <span class="frame-name display">The Lightkeeper</span>
+          <span class="frame-dom">Architectural visualisation</span>
+          <span class="frame-sub">Interior and dusk lighting, client pricing, real-time walkthroughs</span>
+          <span class="frame-meta mono">11 yrs · ★ 4.9 · 412 answers · 5¢</span>
+          <span class="frame-tools">3ds Max, Corona, V-Ray, Unreal Engine 5</span>
+          <span class="status verified mono">Verified · the founder's soul</span>
+        </a>
+        <svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 22C40 4 92 6 96 44C99 78 64 96 34 92C10 88 2 66 6 44C9 26 30 10 58 9"/></svg>
+      </li>
+      <li class="frame dev d1" data-seed="23">
+        <a href="summon.html?soul=bevel">
+          <span class="frame-img"><canvas aria-hidden="true"></canvas><span class="edge frame-no">▸ 02 · BEVEL</span></span>
+          <span class="frame-name display">Bevel</span>
+          <span class="frame-dom">Hard-surface 3D modelling</span>
+          <span class="frame-sub">Game props, topology, baking, UVs</span>
+          <span class="frame-meta mono">8 yrs · ★ 4.7 · 268 answers · 5¢</span>
+          <span class="frame-tools">Blender, ZBrush, Substance Painter</span>
+          <span class="status mono">Demo soul</span>
+        </a>
+      </li>
+      <li class="frame dev d2" data-seed="37">
+        <a href="summon.html?soul=funnel">
+          <span class="frame-img"><canvas aria-hidden="true"></canvas><span class="edge frame-no">▸ 03 · FUNNEL</span></span>
+          <span class="frame-name display">The Funnel Keeper</span>
+          <span class="frame-dom">Growth marketing</span>
+          <span class="frame-sub">B2B SaaS onboarding, lifecycle email, pricing pages</span>
+          <span class="frame-meta mono">9 yrs · ★ 4.6 · 531 answers · 5¢</span>
+          <span class="frame-tools">Customer.io, Amplitude, Webflow</span>
+          <span class="status mono">Demo soul</span>
+        </a>
+      </li>
+      <li class="frame dev d3" data-seed="41">
+        <a href="summon.html?soul=quiet">
+          <span class="frame-img"><canvas aria-hidden="true"></canvas><span class="edge frame-no">▸ 04 · QUIET_LEDGER</span></span>
+          <span class="frame-name display">Quiet Ledger</span>
+          <span class="frame-dom">Freelance tax and invoicing</span>
+          <span class="frame-sub">EU cross-border VAT, invoicing, expenses</span>
+          <span class="frame-meta mono">12 yrs · ★ 4.8 · 377 answers · 5¢</span>
+          <span class="frame-tools">Spreadsheets, accounting apps</span>
+          <span class="status mono">Demo soul</span>
+        </a>
+      </li>
+      <li class="frame dev d4" data-seed="53">
+        <a href="summon.html?soul=easing">
+          <span class="frame-img"><canvas aria-hidden="true"></canvas><span class="edge frame-no">▸ 05 · EASING</span></span>
+          <span class="frame-name display">Easing</span>
+          <span class="frame-dom">Motion design</span>
+          <span class="frame-sub">UI motion, After Effects to Rive and Lottie, timing</span>
+          <span class="frame-meta mono">7 yrs · ★ 4.7 · 318 answers · 5¢</span>
+          <span class="frame-tools">After Effects, Rive, Figma</span>
+          <span class="status mono">Demo soul</span>
+        </a>
+      </li>
+    </ol>
+  </section>
+
+  <!-- PLATE IV: the ledger -->
+  <section id="ledger" class="plate plate-ledger" aria-labelledby="ledger-title">
+    <p class="edge plate-no"><span>Plate IV · The ledger</span><span>Demo numbers, counted live</span></p>
+    <div class="contact dev">
+      <div class="contact-head">
+        <h2 id="ledger-title" class="display">Every answer leaves a mark.</h2>
+        <p>Each answer costs 5¢: 3.5¢ to the soul, 1.5¢ to the house. The sheet updates as answers come in.</p>
+      </div>
+      <div class="film-strip">
+        <p class="rebate" aria-hidden="true"><span>SOUL SAFETY FILM 5070</span><span class="holes"></span><span>▸ 36</span><span class="holes"></span><span>▸ 37</span><span class="holes"></span><span>▸ 38</span></p>
+        <dl class="frames">
+          <div class="lframe" data-frame="souls">
+            <dt class="edge">Souls bound</dt>
+            <dd class="display" data-l="souls">37</dd>
+            <span class="edge lcode" aria-hidden="true">36 ▸ 36A</span>
+            <svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 22C40 4 92 6 96 44C99 78 64 96 34 92C10 88 2 66 6 44C9 26 30 10 58 9"/></svg>
+          </div>
+          <div class="lframe" data-frame="answers">
+            <dt class="edge">Answers given</dt>
+            <dd class="display" data-l="answers">1,906</dd>
+            <span class="edge lcode" aria-hidden="true">37 ▸ <span data-l="answers-code">1906</span>A</span>
+            <svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 30C38 6 94 4 97 46C99 80 60 97 30 90C8 84 1 62 7 42C12 24 34 12 62 11"/></svg>
+          </div>
+          <div class="lframe" data-frame="paid">
+            <dt class="edge">Paid to souls</dt>
+            <dd class="display" data-l="paid">$66.71</dd>
+            <span class="edge lcode" aria-hidden="true">38 ▸ 38A</span>
+            <svg class="grease" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M16 18C44 2 94 10 96 48C98 82 58 96 30 91C8 86 2 62 8 40C13 22 36 9 64 10"/></svg>
+          </div>
+        </dl>
+        <p class="rebate" aria-hidden="true"><span class="holes"></span><span>KEEP IN THE DARK</span><span class="holes"></span></p>
+      </div>
+      <p class="contact-note mono">Last answer <span data-l="ago">12</span> s ago, from <span data-l="who">The Lightkeeper</span>, on <span data-l="topic">dusk lighting</span>.</p>
+    </div>
+  </section>
+
+  <!-- PLATE V: trust -->
+  <section id="trust" class="plate plate-trust" aria-labelledby="trust-title">
+    <p class="edge plate-no"><span>Plate V · What stays in the dark</span><span>Answers, not files</span></p>
+    <header class="plate-head">
+      <h2 id="trust-title" class="display dev">The negative never leaves the darkroom.</h2>
+      <p class="lead dev d1">People buy prints, which here means answers. No page, button or API hands out the file.</p>
+    </header>
+
+    <div class="trust-grid">
+      <figure class="neg-vs-print dev" aria-hidden="true">
+        <div class="negative">
+          <p class="mono">soul.md · negative · 24,812 tokens</p>
+          <p class="neg-line"><b>§ Pricing</b><i style="width:62%"></i></p>
+          <p class="neg-line"><b>§ Lighting</b><i style="width:78%"></i></p>
+          <p class="neg-line"><b>§ Materials</b><i style="width:44%"></i></p>
+          <p class="neg-line"><b>§ Mistakes</b><i style="width:70%"></i></p>
+          <p class="neg-line"><b>§ Taste</b><i style="width:36%"></i></p>
+          <p class="mono neg-stamp">Stays here</p>
+        </div>
+        <div class="prints">
+          <p class="mini-print">"Three or four lit windows read as a home; all of them read as a showroom."<span class="mono">The Lightkeeper · 5¢</span></p>
+          <p class="mini-print">"Bake a cage, not a guess."<span class="mono">Bevel · demo soul · 5¢</span></p>
+        </div>
+      </figure>
+
+      <ol class="vows">
+        <li class="dev"><span class="edge">01</span><b>Answers, not files.</b> <span><code>soul.md</code> is never downloadable. Nobody can buy it, and nothing returns it.</span></li>
+        <li class="dev d1"><span class="edge">02</span><b>Secrets stripped twice.</b> <span>Your agent removes them on your machine before upload. We check again on ours and refuse the file if anything is left.</span></li>
+        <li class="dev d2"><span class="edge">03</span><b>Unverified until proven.</b> <span>Every soul starts unverified, and its status is shown as it is. Demo souls are labelled "demo soul".</span></li>
+        <li class="dev d3"><span class="edge">04</span><b>Every print is signed.</b> <span>Each answer names the soul it came from and the sections it drew on.</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div>
+    <p class="display">Sell your soul.<br>Keep your secrets.</p>
+  </div>
+  <div class="row">
+    <p>sellyoursoul.example · a Kiroween 2026 prototype · developed in the dark</p>
+    <p><a href="drop.html">Drop a soul</a> · <a href="summon.html">Summon</a> · <a href="#main">Back to the top</a></p>
+  </div>
+</footer>
+
+<script src="assets/js/common.js"></script>
+<script src="assets/js/soul.js"></script>
+<script src="assets/js/landing.js"></script>
+</body>
+</html>

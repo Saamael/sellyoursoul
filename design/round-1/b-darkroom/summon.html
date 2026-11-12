@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Summon a soul · Sell Your Soul</title>
+<meta name="description" content="Ask a working specialist. Each answer is a print from their soul: 5 cents, signed, with the sections it drew on.">
+<meta name="theme-color" content="#0b0b0a">
+<link rel="preload" href="assets/fonts/newsreader-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js');</script>
+<link rel="stylesheet" href="assets/css/darkroom.css">
+<link rel="stylesheet" href="assets/css/summon.css">
+</head>
+<body class="page-summon">
+<a class="skip" href="#composer-input">Skip to the question box</a>
+
+<header class="masthead solid">
+  <a class="mark" href="index.html" aria-label="Sell Your Soul, home"><span class="mark-dot" aria-hidden="true"></span>Sell Your Soul <small>Developed in the dark</small></a>
+  <nav class="nav" aria-label="Main">
+    <a href="index.html#sell">Sell</a>
+    <a href="summon.html" aria-current="page">Summon</a>
+    <a class="hide-s" href="index.html#ledger">Ledger</a>
+    <a href="drop.html">Drop</a>
+  </nav>
+</header>
+
+<main class="summon" id="main">
+  <aside class="rail" aria-labelledby="rail-title">
+    <p class="edge rail-head"><span id="rail-title">Choose a soul</span><span>5¢ an answer</span></p>
+    <fieldset class="souls">
+      <legend class="visually-hidden">Soul to ask</legend>
+      <div class="souls-list" id="souls"></div>
+    </fieldset>
+    <p class="rail-note">Every soul starts unverified. Demo souls say so. Answers are 5¢ each; 3.5¢ goes to the soul.</p>
+  </aside>
+
+  <section class="tray" aria-labelledby="tray-title">
+    <div class="enlarger">
+      <canvas class="soul-small" aria-hidden="true"></canvas>
+      <div class="enlarger-copy">
+        <p class="edge"><span class="red">●</span> <span id="tray-edge">The tray · safelight on</span></p>
+        <h1 id="tray-title" class="display"><span id="who">The Lightkeeper</span></h1>
+        <p class="who-dom" id="who-dom">Architectural visualisation · verified</p>
+      </div>
+      <p class="credit mono" aria-live="off">Demo credit <b data-credit>$1.00</b> · <span data-left>20</span> questions left</p>
+    </div>
+
+    <div class="prints" id="prints" aria-live="polite" aria-relevant="additions">
+      <div class="empty" id="empty">
+        <p class="empty-lead">The tray is empty.</p>
+        <p class="empty-copy" id="empty-copy">Ask what you'd ask The Lightkeeper in person. The answer comes up like a print: on paper, signed, with the sections it drew on.</p>
+        <div class="tries" id="tries" aria-label="Questions to try"></div>
+      </div>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <label for="composer-input" class="visually-hidden" id="composer-label">Your question for The Lightkeeper</label>
+      <textarea id="composer-input" rows="2" placeholder="Ask The Lightkeeper…" aria-describedby="composer-hint"></textarea>
+      <button class="btn red" type="submit" id="send">Ask · 5¢</button>
+      <p class="mono composer-hint" id="composer-hint">Enter to ask · Shift+Enter for a new line</p>
+    </form>
+    <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script src="assets/js/common.js"></script>
+<script src="assets/js/soul.js"></script>
+<script src="assets/js/summon.js"></script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+{
+  "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom",
+  "when": "2026-11-12T20:36:45.382Z",
+  "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
+  "webgl": {
+    "version": 2,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Laptop GPU (0x00002717) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "stills": [
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\index-desktop.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\index-desktop-full.png"
+      ],
+      "title": "Sell Your Soul · Keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 6419,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Newsreader 600 normal",
+        "Plex Mono 400 normal",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 6,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 21827,
+        "stylesheet": 26381,
+        "script": 40956,
+        "font": 157180
+      },
+      "requests": 12
+    },
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\index-desktop-reduced.png"
+      ],
+      "title": "Sell Your Soul · Keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 6419,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Newsreader 600 normal",
+        "Plex Mono 400 normal",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 6,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 21827,
+        "stylesheet": 26381,
+        "script": 40956,
+        "font": 157180
+      },
+      "requests": 12
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\index-phone.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\index-phone-full.png"
+      ],
+      "title": "Sell Your Soul · Keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 639,
+      "pageHeight": 7091,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Newsreader 600 normal",
+        "Plex Mono 400 normal",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 6,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 21827,
+        "stylesheet": 26381,
+        "script": 40956,
+        "font": 157180
+      },
+      "requests": 12
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\index-phone-reduced.png"
+      ],
+      "title": "Sell Your Soul · Keep your secrets",
+      "overflowX": false,
+      "scrollWidth": 639,
+      "pageHeight": 7091,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Newsreader 600 normal",
+        "Plex Mono 400 normal",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 6,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 21827,
+        "stylesheet": 26381,
+        "script": 40956,
+        "font": 157180
+      },
+      "requests": 12
+    },
+    {
+      "page": "drop",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\drop-desktop.png"
+      ],
+      "title": "Drop your soul · Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 907,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Plex Mono 400 normal",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 9353,
+        "stylesheet": 20849,
+        "script": 49229,
+        "font": 133304
+      },
+      "requests": 11
+    },
+    {
+      "page": "drop",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\drop-phone.png"
+      ],
+      "title": "Drop your soul · Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1712,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Plex Mono 400 normal",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 9353,
+        "stylesheet": 20849,
+        "script": 49229,
+        "font": 133304
+      },
+      "requests": 11
+    },
+    {
+      "page": "summon",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\summon-desktop.png"
+      ],
+      "title": "Summon a soul · Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 904,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 6,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 3507,
+        "stylesheet": 19335,
+        "font": 118596,
+        "script": 50864
+      },
+      "requests": 10
+    },
+    {
+      "page": "summon",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\summon-phone.png"
+      ],
+      "title": "Summon a soul · Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 928,
+      "fontsLoaded": [
+        "Anybody 100 900 normal",
+        "Newsreader 400 normal",
+        "Newsreader 400 italic",
+        "Plex Mono 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 6,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 3507,
+        "stylesheet": 19335,
+        "font": 118596,
+        "script": 50864
+      },
+      "requests": 10
+    }
+  ],
+  "films": [
+    {
+      "page": "index",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\film-index.png",
+      "frames": [
+        128,
+        700,
+        1285,
+        1864,
+        2453,
+        3042,
+        3640,
+        4237,
+        4839,
+        5438
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 21827,
+        "stylesheet": 26381,
+        "font": 157180,
+        "script": 40956
+      },
+      "requests": 12
+    },
+    {
+      "page": "drop",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\film-drop.png",
+      "frames": [
+        152,
+        756,
+        1389,
+        1989,
+        2864,
+        3802,
+        4744,
+        5608,
+        6499,
+        7317
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 9353,
+        "stylesheet": 20849,
+        "script": 49229,
+        "font": 157180
+      },
+      "requests": 12
+    },
+    {
+      "page": "summon",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\b-darkroom\\shots\\film-summon.png",
+      "frames": [
+        106,
+        657,
+        1208,
+        1833,
+        2388,
+        2929,
+        3478,
+        4043,
+        4586,
+        5149
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 3507,
+        "stylesheet": 19335,
+        "font": 118596,
+        "script": 50864
+      },
+      "requests": 10
+    }
+  ],
+  "videos": [],
+  "skipped": []
+}

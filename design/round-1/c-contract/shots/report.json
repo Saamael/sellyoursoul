@@ -1,0 +1,405 @@
+{
+  "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract",
+  "when": "2026-11-12T20:09:23.743Z",
+  "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
+  "webgl": {
+    "version": 2,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Laptop GPU (0x00002717) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "stills": [
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\index-desktop.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\index-desktop-full.png"
+      ],
+      "title": "Sell Your Soul — the deed",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 5185,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 500 normal",
+        "Spectral 700 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal",
+        "Courier Prime 700 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 13555,
+        "stylesheet": 29717,
+        "script": 20784,
+        "font": 214144
+      },
+      "requests": 13
+    },
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\index-desktop-reduced.png"
+      ],
+      "title": "Sell Your Soul — the deed",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 5185,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 500 normal",
+        "Spectral 700 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal",
+        "Courier Prime 700 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 13555,
+        "stylesheet": 29717,
+        "script": 20784,
+        "font": 214144
+      },
+      "requests": 13
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\index-phone.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\index-phone-full.png"
+      ],
+      "title": "Sell Your Soul — the deed",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 7994,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 500 normal",
+        "Spectral 700 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal",
+        "Courier Prime 700 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 13555,
+        "stylesheet": 29717,
+        "script": 20784,
+        "font": 214144
+      },
+      "requests": 13
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\index-phone-reduced.png"
+      ],
+      "title": "Sell Your Soul — the deed",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 7994,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 500 normal",
+        "Spectral 700 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal",
+        "Courier Prime 700 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 13555,
+        "stylesheet": 29717,
+        "script": 20784,
+        "font": 214144
+      },
+      "requests": 13
+    },
+    {
+      "page": "drop",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\drop-desktop.png"
+      ],
+      "title": "The Notarisation — Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1015,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 7846,
+        "stylesheet": 29717,
+        "script": 34075,
+        "font": 148924
+      },
+      "requests": 11
+    },
+    {
+      "page": "drop",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\drop-phone.png"
+      ],
+      "title": "The Notarisation — Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1346,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 7846,
+        "stylesheet": 29717,
+        "script": 34075,
+        "font": 148924
+      },
+      "requests": 11
+    },
+    {
+      "page": "summon",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\summon-desktop.png"
+      ],
+      "title": "The Summoning — Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1206,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 700 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 0,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 2574,
+        "stylesheet": 29717,
+        "script": 36992,
+        "font": 171960
+      },
+      "requests": 12
+    },
+    {
+      "page": "summon",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\summon-phone.png"
+      ],
+      "title": "The Summoning — Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1623,
+      "fontsLoaded": [
+        "Spectral 400 normal",
+        "Spectral 700 normal",
+        "Spectral 400 italic",
+        "Spectral SC 400 normal",
+        "Spectral SC 500 normal",
+        "Spectral SC 600 normal",
+        "Courier Prime 400 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 0,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 2574,
+        "stylesheet": 29717,
+        "script": 36992,
+        "font": 171960
+      },
+      "requests": 12
+    }
+  ],
+  "films": [
+    {
+      "page": "index",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\film-index.png",
+      "frames": [
+        76,
+        918,
+        1752,
+        2578,
+        3409,
+        4236,
+        5060,
+        5884,
+        6715,
+        7546,
+        8386,
+        9224,
+        10043,
+        10869,
+        11704,
+        12539
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 13555,
+        "stylesheet": 29717,
+        "script": 20784,
+        "font": 214144
+      },
+      "requests": 13
+    },
+    {
+      "page": "drop",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\film-drop.png",
+      "frames": [
+        45,
+        848,
+        1660,
+        2470,
+        3272,
+        4095,
+        4892,
+        5699,
+        6506,
+        7315,
+        8124,
+        8933,
+        9741,
+        10562,
+        11366,
+        12173
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 7846,
+        "stylesheet": 29717,
+        "script": 34075,
+        "font": 191108
+      },
+      "requests": 13
+    },
+    {
+      "page": "summon",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\c-contract\\shots\\film-summon.png",
+      "frames": [
+        51,
+        856,
+        1662,
+        2475,
+        3284,
+        4097,
+        4895,
+        5710,
+        6510,
+        7306,
+        8094,
+        8886,
+        9682,
+        10481,
+        11269,
+        12060
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 2574,
+        "stylesheet": 29717,
+        "script": 36992,
+        "font": 191308
+      },
+      "requests": 13
+    }
+  ],
+  "videos": [],
+  "skipped": []
+}

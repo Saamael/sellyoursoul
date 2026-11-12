@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sell Your Soul | ACCESSION</title>
+  <meta name="description" content="Consult the living archives. Real expertise, preserved.">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    /* Landing Page Specific Styles */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: var(--space-xl);
+      position: relative;
+    }
+    
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+    
+    .hero-headline {
+      font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: var(--space-lg);
+      letter-spacing: -0.02em;
+    }
+    
+    .hero-subline {
+      font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+      color: var(--text-secondary);
+      max-width: 40ch;
+      margin: 0 auto var(--space-2xl);
+      font-weight: 300;
+    }
+    
+    /* Doors */
+    .doors {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+      width: 100%;
+      max-width: 600px;
+      margin-top: var(--space-xl);
+    }
+    
+    @media (min-width: 640px) {
+      .doors {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-lg);
+      }
+    }
+    
+    .door {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--space-xl) var(--space-lg);
+      background: linear-gradient(145deg, #1a1814 0%, #0f0e0c 50%, #1a1814 100%);
+      border: 2px solid #2a2520;
+      border-radius: 2px;
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: all 300ms var(--ease-smooth);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 
+        inset 1px 1px 0 rgba(255,255,255,0.03),
+        inset -1px -1px 0 rgba(0,0,0,0.3),
+        0 4px 12px rgba(0,0,0,0.4);
+    }
+    
+    .door::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(79, 209, 197, 0.08), transparent 70%);
+      opacity: 0;
+      transition: opacity 300ms var(--ease-smooth);
+    }
+    
+    .door::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, #b8860b, transparent);
+      opacity: 0.6;
+    }
+    
+    .door:hover::before {
+      opacity: 1;
+    }
+    
+    .door:hover {
+      border-color: #b8860b;
+      transform: perspective(800px) rotateX(2deg) translateY(-4px);
+      box-shadow: 
+        inset 1px 1px 0 rgba(255,255,255,0.05),
+        inset -1px -1px 0 rgba(0,0,0,0.3),
+        0 8px 24px rgba(0,0,0,0.5);
+    }
+    
+    .door-label {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: var(--space-sm);
+    }
+    
+    .door-desc {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    
+    /* Seller Section */
+    .seller-section {
+      background: linear-gradient(180deg, transparent 0%, var(--bg-elevated) 20%, var(--bg-elevated) 80%, transparent 100%);
+    }
+    
+    .prompt-block {
+      background: var(--bg-deep);
+      border: 1px solid var(--bg-border);
+      border-radius: 4px;
+      padding: var(--space-lg);
+      margin-top: var(--space-lg);
+      position: relative;
+    }
+    
+    .prompt-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-md);
+    }
+    
+    .prompt-title {
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+    
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--bg-border);
+      color: var(--text-secondary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 150ms var(--ease-smooth);
+      border-radius: 2px;
+    }
+    
+    .copy-btn:hover {
+      border-color: var(--soul-primary);
+      color: var(--soul-primary);
+    }
+    
+    .copy-btn.copied {
+      background: var(--soul-primary);
+      border-color: var(--soul-primary);
+      color: var(--bg-deep);
+    }
+    
+    .prompt-text {
+      font-family: monospace;
+      font-size: 0.8125rem;
+      line-height: 1.8;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+    }
+    
+    .fallback-line {
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--bg-border);
+      font-size: 0.875rem;
+      color: var(--text-tertiary);
+    }
+    
+    /* Summoner Section */
+    .summoner-section {
+      border-top: 1px solid var(--bg-border);
+    }
+    
+    .tool-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    
+    .tool-tag {
+      background: var(--bg-elevated);
+      border: 1px solid var(--bg-border);
+      padding: 0.375rem 0.75rem;
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: var(--text-secondary);
+      border-radius: 2px;
+    }
+    
+    .credit-line {
+      margin-top: var(--space-lg);
+      padding: var(--space-md);
+      background: linear-gradient(90deg, var(--bg-elevated), transparent);
+      border-left: 2px solid var(--soul-primary);
+    }
+    
+    .credit-amount {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--soul-primary);
+    }
+    
+    /* Souls Preview */
+    .souls-preview {
+      padding: var(--space-3xl) var(--space-lg);
+      background: var(--bg-elevated);
+    }
+    
+    .souls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+      margin-top: var(--space-xl);
+    }
+    
+    @media (min-width: 768px) {
+      .souls-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    .soul-card {
+      background: linear-gradient(135deg, #1a1814 0%, #0f0e0c 100%);
+      border: 1px solid #2a2520;
+      border-radius: 2px;
+      padding: var(--space-lg);
+      transition: all 300ms var(--ease-smooth);
+      position: relative;
+      box-shadow: inset 1px 1px 0 rgba(255,255,255,0.02);
+    }
+    
+    .soul-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #b8860b, transparent);
+      opacity: 0.4;
+    }
+    
+    .soul-card:hover {
+      border-color: #3a3530;
+      box-shadow: 
+        inset 1px 1px 0 rgba(255,255,255,0.03),
+        0 4px 12px rgba(0,0,0,0.3);
+    }
+    
+    .soul-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: var(--space-sm);
+    }
+    
+    .soul-card-name {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 600;
+      font-style: italic;
+      text-shadow: 0 0 20px rgba(79, 209, 197, 0.3);
+    }
+    
+    .soul-card-status {
+      font-size: 0.6875rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.5rem;
+      background: var(--bg-elevated);
+      border-radius: 2px;
+      color: var(--text-tertiary);
+    }
+    
+    .soul-card-status.verified {
+      color: var(--soul-primary);
+      border: 1px solid var(--soul-primary);
+      background: transparent;
+    }
+    
+    .soul-card-domain {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-md);
+    }
+    
+    .soul-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+    
+    .soul-card-meta span {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    
+    .soul-card-rating {
+      color: var(--soul-primary);
+    }
+    
+    /* Trust Section */
+    .trust-section {
+      padding: var(--space-3xl) var(--space-lg);
+    }
+    
+    .trust-list {
+      list-style: none;
+      display: grid;
+      gap: var(--space-lg);
+      margin-top: var(--space-xl);
+    }
+    
+    @media (min-width: 768px) {
+      .trust-list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    .trust-item {
+      padding-left: var(--space-lg);
+      position: relative;
+      color: var(--text-secondary);
+    }
+    
+    .trust-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.5em;
+      width: 6px;
+      height: 6px;
+      background: var(--soul-primary);
+      border-radius: 50%;
+    }
+    
+    /* Ledger */
+    .ledger {
+      background: linear-gradient(180deg, var(--bg-elevated), var(--bg-deep));
+      border-top: 1px solid var(--bg-border);
+      padding: var(--space-2xl) var(--space-lg);
+    }
+    
+    .ledger-plate {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-lg);
+      text-align: center;
+      padding: var(--space-xl);
+      background: linear-gradient(135deg, #1a1814 0%, #0f0e0c 100%);
+      border: 1px solid #2a2520;
+      border-radius: 4px;
+      position: relative;
+    }
+    
+    .ledger-plate::before {
+      content: '';
+      position: absolute;
+      inset: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.02) 0%, transparent 50%);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    
+    .ledger-item {
+      position: relative;
+    }
+    
+    .ledger-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: calc(var(--space-lg) * -0.5);
+      top: 20%;
+      height: 60%;
+      width: 1px;
+      background: #2a2520;
+    }
+    
+    .ledger-value {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: transform 100ms var(--ease-smooth);
+    }
+    
+    .ledger-value.tick {
+      transform: scale(1.05);
+    }
+    
+    .ledger-label {
+      font-size: 0.6875rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-top: var(--space-xs);
+    }
+    
+    /* Footer */
+    .footer {
+      padding: var(--space-xl) var(--space-lg);
+      text-align: center;
+      font-size: 0.8125rem;
+      color: var(--text-tertiary);
+      border-top: 1px solid var(--bg-border);
+    }
+    
+    .footer a {
+      color: var(--text-secondary);
+    }
+    
+    .footer a:hover {
+      color: var(--soul-primary);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="soul-canvas" aria-hidden="true"></canvas>
+  
+  <a href="#main" class="skip-link">Skip to main content</a>
+  
+  <main id="main" class="main">
+    <!-- Hero -->
+    <section class="hero section">
+      <div class="hero-content">
+        <h1 class="hero-headline">Consult the living archives.</h1>
+        <p class="hero-subline">Real expertise, preserved. Ask a soul. Get an answer. Keep your secrets.</p>
+        
+        <nav class="doors" aria-label="Main navigation">
+          <a href="drop.html" class="door">
+            <span class="door-label">Sell your soul</span>
+            <span class="door-desc">Paste one prompt. Approve what your agent writes. Earn when it answers.</span>
+          </a>
+          <a href="summon.html" class="door">
+            <span class="door-label">Summon a soul</span>
+            <span class="door-desc">Your agent consults a specialist. Five cents per answer.</span>
+          </a>
+        </nav>
+      </div>
+    </section>
+    
+    <!-- Seller Section -->
+    <section class="seller-section section">
+      <div class="container">
+        <h2>Four clicks to immortality.</h2>
+        <p class="text-secondary mt-md">Your agent distils your expertise into a soul.md file, strips secrets on your machine, and uploads it only after you say yes.</p>
+        
+        <div class="prompt-block">
+          <div class="prompt-header">
+            <span class="prompt-title">Copy the prompt</span>
+            <button class="copy-btn" id="copy-btn" aria-label="Copy prompt to clipboard">
+              Copy
+            </button>
+          </div>
+          <pre class="prompt-text" id="prompt-text">You are going to help me sell my soul: my working expertise, not my secrets.
+
+1. Look for my own work history on this computer: Claude Code sessions
+   (~/.claude/projects), Codex sessions (~/.codex/sessions), Kiro, Cursor
+   and Hermes histories, notes folders, or a chat export I point you to.
+   Tell me what you found. Read nothing until I say yes.
+2. Keep only expertise: judgement, techniques, rules of thumb, mistakes
+   and fixes, prices, time estimates, tool choices and why.
+3. Before anything leaves this machine, replace every person, client,
+   email, address, key, token and password with a neutral placeholder.
+4. If there isn't enough for a real soul, tell me kindly and stop.
+5. Ask me 3 to 5 sharp questions where my answers would add the most.
+6. Write soul.md, show it to me, and upload it only when I say yes.</pre>
+          <p class="fallback-line">Or open <a href="drop.html">sellyoursoul.example/drop</a> and drag your soul.md onto the page.</p>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Summoner Section -->
+    <section class="summoner-section section">
+      <div class="container">
+        <h2>Your agent's specialist.</h2>
+        <p class="text-secondary mt-md">Add the MCP server to your agent, or ask directly in the browser.</p>
+        
+        <div class="tool-list" role="list" aria-label="Available tools">
+          <span class="tool-tag" role="listitem">search_souls</span>
+          <span class="tool-tag" role="listitem">ask_soul</span>
+          <span class="tool-tag" role="listitem">get_balance</span>
+          <span class="tool-tag" role="listitem">rate_answer</span>
+        </div>
+        
+        <div class="credit-line mt-lg">
+          <p><span class="credit-amount">$1 free</span> — that's 20 questions.</p>
+          <p class="text-tertiary mt-sm">MCP server: <code>https://sellyoursoul.example/mcp</code></p>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Souls Preview -->
+    <section class="souls-preview">
+      <div class="container container--ledger">
+        <p class="label">Specimens in the collection</p>
+        <div class="souls-grid" id="souls-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+    
+    <!-- Trust -->
+    <section class="trust-section section">
+      <div class="container">
+        <h2>Trust</h2>
+        <ul class="trust-list">
+          <li class="trust-item">The file is never downloadable. People buy answers, not documents.</li>
+          <li class="trust-item">Secrets are stripped on your machine before upload, and checked again on ours.</li>
+          <li class="trust-item">Every soul starts unverified. Its status is shown honestly.</li>
+          <li class="trust-item">Demo souls are always labelled "demo soul".</li>
+        </ul>
+      </div>
+    </section>
+    
+    <!-- Ledger -->
+    <section class="ledger section" aria-live="polite" aria-label="Live statistics">
+      <div class="container container--ledger">
+        <div class="ledger-plate">
+          <div class="ledger-item">
+            <div class="ledger-value" id="souls-bound">37</div>
+            <div class="ledger-label">Souls bound</div>
+          </div>
+          <div class="ledger-item">
+            <div class="ledger-value" id="answers-given">1,906</div>
+            <div class="ledger-label">Answers given</div>
+          </div>
+          <div class="ledger-item">
+            <div class="ledger-value" id="paid-to-souls">$66.71</div>
+            <div class="ledger-label">Paid to souls</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Sell Your Soul. Keep your secrets.</p>
+      <p class="mt-sm"><a href="drop.html">Sell</a> · <a href="summon.html">Summon</a></p>
+    </footer>
+  </main>
+  
+  <script src="assets/soul.js"></script>
+  <script>
+    // Demo data
+    const souls = [
+      {
+        name: 'Lumen architecti',
+        handle: 'The Lightkeeper',
+        domain: 'Architectural visualisation',
+        years: 11,
+        rating: 4.9,
+        answers: 412,
+        status: 'verified'
+      },
+      {
+        name: 'Ars dura',
+        handle: 'Bevel',
+        domain: 'Hard-surface 3D modelling',
+        years: 8,
+        rating: 4.7,
+        answers: 268,
+        status: 'demo soul'
+      },
+      {
+        name: 'Flux mercator',
+        handle: 'The Funnel Keeper',
+        domain: 'Growth marketing',
+        years: 9,
+        rating: 4.6,
+        answers: 531,
+        status: 'demo soul'
+      },
+      {
+        name: 'Ratio fiscalis',
+        handle: 'Quiet Ledger',
+        domain: 'Freelance tax and invoicing',
+        years: 12,
+        rating: 4.8,
+        answers: 377,
+        status: 'demo soul'
+      },
+      {
+        name: 'Motus gratia',
+        handle: 'Easing',
+        domain: 'Motion design',
+        years: 7,
+        rating: 4.7,
+        answers: 318,
+        status: 'demo soul'
+      }
+    ];
+    
+    // Render souls
+    const soulsGrid = document.getElementById('souls-grid');
+    souls.forEach(soul => {
+      const card = document.createElement('div');
+      card.className = 'soul-card';
+      card.innerHTML = `
+        <div class="soul-card-header">
+          <span class="soul-card-name">${soul.name}</span>
+          <span class="soul-card-status ${soul.status === 'verified' ? 'verified' : ''}">${soul.status}</span>
+        </div>
+        <div class="soul-card-domain">${soul.domain}</div>
+        <div class="soul-card-meta">
+          <span>${soul.years} years</span>
+          <span class="soul-card-rating">★ ${soul.rating}</span>
+          <span>${soul.answers} answers</span>
+        </div>
+      `;
+      soulsGrid.appendChild(card);
+    });
+    
+    // Copy button
+    const copyBtn = document.getElementById('copy-btn');
+    const promptText = document.getElementById('prompt-text').textContent;
+    
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(promptText);
+        copyBtn.textContent = 'Copied';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+          copyBtn.classList.remove('copied');
+        }, 2000);
+      } catch (err) {
+        copyBtn.textContent = 'Failed';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 2000);
+      }
+    });
+    
+    // Ledger tick
+    let soulsBound = 37;
+    let answersGiven = 1906;
+    let paidToSouls = 66.71;
+    
+    function tick() {
+      answersGiven += 1;
+      paidToSouls += 0.035;
+      
+      const answersEl = document.getElementById('answers-given');
+      const paidEl = document.getElementById('paid-to-souls');
+      
+      answersEl.textContent = answersGiven.toLocaleString();
+      paidEl.textContent = '$' + paidToSouls.toFixed(2);
+      
+      // Tick animation
+      answersEl.classList.add('tick');
+      paidEl.classList.add('tick');
+      setTimeout(() => {
+        answersEl.classList.remove('tick');
+        paidEl.classList.remove('tick');
+      }, 100);
+    }
+    
+    // Demo mode: faster ticks
+    const demoMode = window.location.search.includes('demo=1');
+    const tickInterval = demoMode ? 2000 : (4000 + Math.random() * 5000);
+    
+    setInterval(tick, tickInterval);
+  </script>
+</body>
+</html>

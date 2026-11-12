@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drop Your Soul | ACCESSION</title>
+  <meta name="description" content="Upload your soul.md to the collection.">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    /* Drop Page Specific Styles */
+    .drop-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: var(--space-xl);
+      padding-top: 15vh;
+    }
+    
+    .drop-header {
+      text-align: center;
+      margin-bottom: var(--space-2xl);
+    }
+    
+    .drop-headline {
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      margin-bottom: var(--space-md);
+    }
+    
+    .drop-subhead {
+      color: var(--text-secondary);
+      font-weight: 300;
+    }
+    
+    /* Vessel */
+    .vessel-container {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 3/4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .vessel {
+      width: 80%;
+      height: 70%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Bell Jar SVG */
+    .vessel-jar {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    
+    .vessel-jar svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .jar-glass {
+      fill: none;
+      stroke: var(--text-tertiary);
+      stroke-width: 1;
+      opacity: 0.3;
+    }
+    
+    .jar-lid {
+      fill: url(#brass-gradient);
+    }
+    
+    /* Drop Zone */
+    .drop-zone {
+      position: absolute;
+      inset: 20% 10% 25%;
+      border: 2px dashed var(--bg-border);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 300ms var(--ease-smooth);
+      cursor: pointer;
+      background: rgba(10, 11, 15, 0.5);
+    }
+    
+    .drop-zone.dragover {
+      border-color: var(--soul-primary);
+      background: rgba(79, 209, 197, 0.05);
+    }
+    
+    .drop-zone-icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: var(--space-md);
+      color: var(--text-tertiary);
+      transition: color 200ms var(--ease-smooth);
+    }
+    
+    .drop-zone.dragover .drop-zone-icon {
+      color: var(--soul-primary);
+    }
+    
+    .drop-zone-text {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 0 var(--space-md);
+    }
+    
+    .drop-zone-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    
+    /* Wisp inside vessel */
+    .vessel-wisp {
+      width: 60px;
+      height: 80px;
+      position: absolute;
+      opacity: 0;
+      transition: opacity 500ms var(--ease-smooth);
+      pointer-events: none;
+    }
+    
+    .vessel-wisp.active {
+      opacity: 1;
+    }
+    
+    .vessel-wisp canvas {
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* Scan stages */
+    .scan-stages {
+      width: 100%;
+      max-width: 400px;
+      margin-top: var(--space-xl);
+    }
+    
+    .scan-stage {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 400ms var(--ease-smooth);
+    }
+    
+    .scan-stage.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .scan-stage-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .scan-stage-icon.pending {
+      color: var(--text-tertiary);
+    }
+    
+    .scan-stage-icon.running {
+      color: var(--soul-primary);
+    }
+    
+    .scan-stage-icon.success {
+      color: var(--soul-primary);
+    }
+    
+    .scan-stage-icon.error {
+      color: #ef4444;
+    }
+    
+    .scan-stage-content {
+      flex: 1;
+    }
+    
+    .scan-stage-label {
+      font-size: 0.875rem;
+      color: var(--text-primary);
+    }
+    
+    .scan-stage-detail {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-top: 0.25rem;
+      font-family: monospace;
+    }
+    
+    /* Result */
+    .result {
+      width: 100%;
+      max-width: 400px;
+      margin-top: var(--space-xl);
+      padding: var(--space-lg);
+      background: var(--bg-elevated);
+      border: 1px solid var(--bg-border);
+      border-radius: 4px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 500ms var(--ease-smooth);
+    }
+    
+    .result.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-lg);
+    }
+    
+    .result-status {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--soul-primary);
+    }
+    
+    .result-accession {
+      font-family: var(--font-display);
+      font-size: 0.875rem;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+    
+    .key-container {
+      background: var(--bg-deep);
+      border: 1px solid var(--bg-border);
+      padding: var(--space-md);
+      border-radius: 2px;
+      margin-bottom: var(--space-md);
+    }
+    
+    .key-label {
+      font-size: 0.6875rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-xs);
+    }
+    
+    .key-value {
+      font-family: monospace;
+      font-size: 0.8125rem;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+    
+    .warning {
+      font-size: 0.8125rem;
+      color: var(--text-tertiary);
+      padding: var(--space-md);
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 2px solid #ef4444;
+      margin-bottom: var(--space-lg);
+    }
+    
+    .result-actions {
+      display: flex;
+      gap: var(--space-sm);
+    }
+    
+    /* Sample button */
+    .sample-btn-container {
+      margin-top: var(--space-xl);
+      text-align: center;
+    }
+    
+    /* Animations */
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    
+    .scanning .drop-zone-icon {
+      animation: pulse 1s ease-in-out infinite;
+    }
+    
+    /* Seal animation */
+    .seal {
+      position: absolute;
+      top: 5%;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, #b8860b, #8b6914);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: all 400ms var(--ease-elastic);
+    }
+    
+    .seal.stamped {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+    
+    .seal-icon {
+      width: 30px;
+      height: 30px;
+      color: var(--bg-deep);
+    }
+    
+    /* Error state */
+    .error-message {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid #ef4444;
+      padding: var(--space-md);
+      border-radius: 4px;
+      margin-top: var(--space-lg);
+      max-width: 400px;
+    }
+    
+    .error-message h3 {
+      color: #ef4444;
+      font-size: 1rem;
+      margin-bottom: var(--space-sm);
+    }
+    
+    .error-message p {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="soul-canvas" aria-hidden="true"></canvas>
+  
+  <main class="main drop-page">
+    <header class="drop-header">
+      <h1 class="drop-headline">Drop your soul.md</h1>
+      <p class="drop-subhead">The vessel awaits your expertise.</p>
+    </header>
+    
+    <div class="vessel-container">
+      <div class="vessel" id="vessel">
+        <!-- Bell Jar SVG -->
+        <div class="vessel-jar">
+          <svg viewBox="0 0 200 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="brass-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#b8860b"/>
+                <stop offset="50%" style="stop-color:#8b6914"/>
+                <stop offset="100%" style="stop-color:#6b5210"/>
+              </linearGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                <feMerge>
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <!-- Lid -->
+            <rect x="50" y="10" width="100" height="20" rx="3" class="jar-lid"/>
+            <rect x="45" y="5" width="110" height="10" rx="2" class="jar-lid"/>
+            <!-- Glass body -->
+            <path d="M 55 30 Q 20 60 20 140 Q 20 250 100 260 Q 180 250 180 140 Q 180 60 145 30" 
+                  class="jar-glass"/>
+            <!-- Glass reflection -->
+            <path d="M 65 50 Q 40 80 40 140" 
+                  stroke="rgba(255,255,255,0.1)" stroke-width="1" fill="none"/>
+          </svg>
+        </div>
+        
+        <!-- Seal -->
+        <div class="seal" id="seal">
+          <svg class="seal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        
+        <!-- Drop Zone -->
+        <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Drop zone for soul.md file">
+          <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 5v14M5 12h14"/>
+            <circle cx="12" cy="12" r="10"/>
+          </svg>
+          <span class="drop-zone-text">Drop soul.md here</span>
+          <input type="file" class="drop-zone-input" id="file-input" accept=".md" aria-label="File input for soul.md">
+        </div>
+      </div>
+    </div>
+    
+    <!-- Scan Stages -->
+    <div class="scan-stages" id="scan-stages" aria-live="polite">
+      <div class="scan-stage" data-stage="read">
+        <div class="scan-stage-icon pending">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v6l4 2"/>
+          </svg>
+        </div>
+        <div class="scan-stage-content">
+          <div class="scan-stage-label">Reading soul.md</div>
+          <div class="scan-stage-detail">—</div>
+        </div>
+      </div>
+      
+      <div class="scan-stage" data-stage="secrets">
+        <div class="scan-stage-icon pending">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <div class="scan-stage-content">
+          <div class="scan-stage-label">Second sweep for secrets</div>
+          <div class="scan-stage-detail">—</div>
+        </div>
+      </div>
+      
+      <div class="scan-stage" data-stage="injection">
+        <div class="scan-stage-icon pending">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="scan-stage-content">
+          <div class="scan-stage-label">Prompt-injection check</div>
+          <div class="scan-stage-detail">—</div>
+        </div>
+      </div>
+      
+      <div class="scan-stage" data-stage="quality">
+        <div class="scan-stage-icon pending">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+        <div class="scan-stage-content">
+          <div class="scan-stage-label">Quality and originality</div>
+          <div class="scan-stage-detail">—</div>
+        </div>
+      </div>
+      
+      <div class="scan-stage" data-stage="domains">
+        <div class="scan-stage-icon pending">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </div>
+        <div class="scan-stage-content">
+          <div class="scan-stage-label">Domains tagged</div>
+          <div class="scan-stage-detail">—</div>
+        </div>
+      </div>
+      
+      <div class="scan-stage" data-stage="index">
+        <div class="scan-stage-icon pending">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <div class="scan-stage-content">
+          <div class="scan-stage-label">Indexed for soul search</div>
+          <div class="scan-stage-detail">—</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Result -->
+    <div class="result" id="result" aria-live="polite">
+      <div class="result-header">
+        <span class="result-status">Bound</span>
+        <span class="result-accession">SOUL-7QM2X9</span>
+      </div>
+      
+      <div class="key-container">
+        <div class="key-label">Soul Key (save this)</div>
+        <div class="key-value" id="key-value">ssk_9f3Q-7mXa-2LwT-vK8p-RdZ4</div>
+      </div>
+      
+      <div class="warning">
+        This key is your only proof of ownership. We store only its hash. We cannot recover it. Anyone holding it can replace or delete the soul. Keep it safe.
+      </div>
+      
+      <div class="result-actions">
+        <button class="btn btn-primary" id="download-key">Download key file</button>
+        <button class="btn btn-secondary" id="claim-link">Copy claim link</button>
+      </div>
+    </div>
+    
+    <!-- Error message -->
+    <div class="error-message" id="error-message" style="display: none;">
+      <h3>Error</h3>
+      <p id="error-text"></p>
+    </div>
+    
+    <!-- Sample button -->
+    <div class="sample-btn-container">
+      <button class="btn btn-ghost" id="sample-btn">Use the sample soul</button>
+    </div>
+    
+    <p class="text-tertiary mt-xl"><a href="index.html">← Back to entrance</a></p>
+  </main>
+  
+  <script src="assets/soul.js"></script>
+  <script>
+    // DOM elements
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const scanStages = document.getElementById('scan-stages');
+    const result = document.getElementById('result');
+    const seal = document.getElementById('seal');
+    const sampleBtn = document.getElementById('sample-btn');
+    const downloadKey = document.getElementById('download-key');
+    const claimLink = document.getElementById('claim-link');
+    const errorMessage = document.getElementById('error-message');
+    const errorText = document.getElementById('error-text');
+    
+    // Scan stages data
+    const stagesData = [
+      { id: 'read', detail: '24,812 tokens (limit 80,000)', duration: 600 },
+      { id: 'secrets', detail: '0 secrets, 0 personal details', duration: 1200 },
+      { id: 'injection', detail: 'clean', duration: 800 },
+      { id: 'quality', detail: '8.1 / 10', duration: 1400 },
+      { id: 'domains', detail: 'architectural visualisation, lighting, client pricing', duration: 600 },
+      { id: 'index', detail: 'ready', duration: 500 }
+    ];
+    
+    // Demo mode
+    const demoMode = window.location.search.includes('demo=1');
+    if (demoMode) {
+      setTimeout(() => {
+        handleFile({ name: 'sample-soul.md', size: 98000 });
+      }, 1000);
+    }
+    
+    // Drag and drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('dragover');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFile(files[0]);
+      }
+    });
+    
+    // File input
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+    
+    // Keyboard accessibility
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    
+    // Sample button
+    sampleBtn.addEventListener('click', () => {
+      handleFile({ name: 'sample-soul.md', size: 98000 });
+    });
+    
+    // Handle file
+    async function handleFile(file) {
+      // Check file type
+      if (!file.name.endsWith('.md')) {
+        showError('That isn\'t a soul.md file.');
+        return;
+      }
+      
+      // Simulate file size check
+      if (file.size > 80000 * 4) { // Rough token estimate
+        showError('This soul is too long. The limit is 80,000 tokens.');
+        return;
+      }
+      
+      // Hide drop zone, start scan
+      dropZone.style.opacity = '0.3';
+      dropZone.style.pointerEvents = 'none';
+      
+      // Run scan stages
+      for (let i = 0; i < stagesData.length; i++) {
+        const stage = stagesData[i];
+        const stageEl = scanStages.querySelector(`[data-stage="${stage.id}"]`);
+        
+        // Show stage
+        stageEl.classList.add('visible');
+        const icon = stageEl.querySelector('.scan-stage-icon');
+        const detail = stageEl.querySelector('.scan-stage-detail');
+        
+        // Running
+        icon.classList.remove('pending');
+        icon.classList.add('running');
+        
+        await sleep(stage.duration);
+        
+        // Success
+        icon.classList.remove('running');
+        icon.classList.add('success');
+        detail.textContent = stage.detail;
+      }
+      
+      // Stamp seal
+      seal.classList.add('stamped');
+      
+      // Show result
+      await sleep(300);
+      result.classList.add('visible');
+    }
+    
+    function showError(message) {
+      errorText.textContent = message;
+      errorMessage.style.display = 'block';
+    }
+    
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+    
+    // Download key
+    downloadKey.addEventListener('click', () => {
+      const key = document.getElementById('key-value').textContent;
+      const blob = new Blob([key], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'the-lightkeeper.soulkey';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    
+    // Copy claim link
+    claimLink.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('sellyoursoul.example/claim/7qm2x9');
+        claimLink.textContent = 'Copied!';
+        setTimeout(() => {
+          claimLink.textContent = 'Copy claim link';
+        }, 2000);
+      } catch (err) {
+        claimLink.textContent = 'Failed';
+      }
+    });
+  </script>
+</body>
+</html>

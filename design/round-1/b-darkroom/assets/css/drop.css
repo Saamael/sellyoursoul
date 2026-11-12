@@ -1,0 +1,203 @@
+/* Drop page: the developing tank */
+
+.soul-fixed { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+.page-drop .masthead { z-index: 2; background: rgba(11, 11, 10, 0.86); }
+.drop { position: relative; z-index: 1; }
+/* with WebGL the shader draws the glass and the liquid; the SVG keeps the lid, reel and marks */
+.gl .tank > rect, .gl .tank .liquid, .gl .tank .hl { display: none; }
+.gl .tank .glass { stroke: rgba(232, 228, 218, 0.38); }
+body.failed .drop-intro { display: none; }
+
+.drop {
+  display: grid; gap: 26px;
+  padding: 26px var(--gutter) 64px;
+  grid-template-areas: "intro" "controls" "tank" "key" "extras" "log";
+}
+.drop-intro { grid-area: intro; display: grid; gap: 12px; }
+.drop-intro h1 { font-size: 46px; }
+.drop-lead { color: var(--silver-2); font-size: 16px; max-width: 40ch; }
+code { font: 400 0.88em/1 var(--mono); color: var(--silver); }
+
+/* ---------- tank ---------- */
+.tank-wrap {
+  grid-area: tank; position: relative; justify-self: center; width: min(76vw, 300px);
+  display: grid; justify-items: center; gap: 6px;
+  border-radius: 6px;
+}
+.tank { width: 100%; height: auto; overflow: visible; }
+.tank .glass { fill: none; stroke: #8a867d; stroke-width: 1.2; }
+.tank .hl { stroke: #e8e4da; stroke-opacity: 0.2; stroke-width: 2.5; stroke-linecap: round; }
+.tank .hl-2 { stroke-opacity: 0.1; stroke-width: 1.5; }
+.tank .reel { stroke: #57544d; stroke-width: 1.1; transition: stroke 600ms var(--fix); }
+.tank .reel .spiral { stroke: #6b675f; }
+.tank .reel .film { stroke-dasharray: 3 5; }
+.tank .grads path { stroke: #57544d; stroke-width: 1; }
+.tank text { font: 500 10px/1 var(--mono); letter-spacing: 0.1em; fill: #8a867d; }
+.tank .etch { font-size: 9.5px; }
+.tank .liq-level { --lvl: 0; transform: translateY(calc(556px - var(--lvl) * 420px)); transition: transform 900ms var(--agitate); }
+.tank .liquid { --liq: #6d6a62; }
+.tank .meniscus { fill: none; stroke: var(--liq, #8a867d); stroke-opacity: 0.9; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; }
+.tank-wrap.agitate .meniscus { animation: agitate 900ms var(--agitate) infinite alternate; }
+@keyframes agitate { from { transform: rotate(-1.2deg) translateY(-1.5px); } to { transform: rotate(1.2deg) translateY(1.5px); } }
+
+.tank .lid { transform-box: view-box; transform-origin: 210px 100px; transform: translateY(-92px) rotate(-3.5deg); transition: transform 640ms var(--seal); }
+.tank .lid-body { fill: #151513; stroke: #8a867d; stroke-width: 1.2; }
+.tank .spout { fill: #121110; stroke: #8a867d; stroke-width: 1.2; }
+.tank .knurl { stroke: #3a3935; stroke-width: 2; transition: transform 520ms var(--seal) 600ms; }
+.tank .seam { stroke: #ff3d2a; stroke-width: 2; stroke-opacity: 0; transition: stroke-opacity 200ms; }
+.tank-wrap.sealed .lid { transform: none; }
+.tank-wrap.sealed .knurl { transform: translateX(-30px); }
+.tank-wrap.clicked .seam { animation: seam 1100ms var(--fix) both; }
+@keyframes seam { 0% { stroke-opacity: 1; filter: drop-shadow(0 0 6px #ff3d2a); } 100% { stroke-opacity: 0; } }
+.tank-wrap.sealed .reel { stroke: #3a3935; }
+
+.drop-hint { position: absolute; left: 0; right: 0; top: 54%; text-align: center; font-size: 11px; pointer-events: none; transition: opacity 300ms var(--fix); }
+.drop-hint span { background: var(--black); color: var(--silver); padding: 6px 8px; box-shadow: 0 0 0 1px var(--rule-2); }
+.drop-hint .hint-drag { display: none; color: var(--red); }
+body.dragging .drop-hint .hint-idle { display: none; }
+body.dragging .drop-hint .hint-drag { display: inline; }
+body.dragging .tank .glass { stroke: var(--red); }
+body.busy .drop-hint, body.done .drop-hint { opacity: 0; }
+
+.tank-caption {
+  min-height: 2.9em; max-width: 34ch; text-align: center;
+  font: italic 400 16px/1.4 var(--serif); color: var(--silver);
+}
+.tank-caption b { font: 500 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--red); font-style: normal; display: block; margin-bottom: 6px; }
+
+/* no WebGL: a still glow lives in the tank instead */
+.tank-glow { display: none; }
+.no-gl .tank-glow { display: block; }
+
+/* ---------- controls ---------- */
+.controls { grid-area: controls; display: grid; gap: 14px; align-content: start; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-row .btn { flex: 1 1 auto; }
+.sample-note { font-size: 10.5px; }
+.fails { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 15px; color: var(--silver-2); }
+.linkish {
+  background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--silver);
+  text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; text-decoration-thickness: 1px;
+  font: 400 15px/1.4 var(--serif);
+}
+.linkish:hover { text-decoration-color: var(--red); }
+.drop-note { font-size: 14.5px; color: var(--silver-3); max-width: 44ch; }
+.extras { grid-area: extras; display: grid; gap: 14px; align-content: start; }
+body.busy .controls button, body.busy .extras button { pointer-events: none; opacity: 0.4; }
+
+/* ---------- log ---------- */
+.log { grid-area: log; display: grid; gap: 12px; align-content: start; }
+.log-head { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+.log-head #log-file { color: var(--silver-2); text-transform: none; letter-spacing: 0.02em; }
+.baths { list-style: none; margin: 0; padding: 0; display: grid; }
+.bath {
+  display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 10px; align-items: baseline;
+  padding: 11px 0 12px; border-bottom: 1px solid var(--rule);
+  color: var(--silver-3);
+}
+.bath .n { font: 500 11px/1 var(--mono); }
+.bath .bn { font: 500 10.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.bath .t { grid-column: 2 / 3; font-size: 16px; line-height: 1.35; color: var(--silver-3); }
+.bath .r { grid-column: 2 / 4; font: 400 12.5px/1.45 var(--mono); color: var(--silver-2); min-height: 0; }
+.bath .s { font: 500 11px/1 var(--mono); grid-row: 1; grid-column: 3; text-align: right; }
+.bath.run { color: var(--red); }
+.bath.run .t { color: var(--silver); }
+.bath.run .s::after { content: "▮"; animation: blink 0.6s steps(2) infinite; margin-left: 4px; }
+@keyframes blink { 50% { opacity: 0; } }
+.bath.ok .t { color: var(--silver); }
+.bath.ok .n, .bath.ok .bn { color: var(--silver-2); }
+.bath.ok .r { animation: develop 420ms var(--develop) both; color: var(--silver); }
+.bath.fail { color: var(--red); }
+.bath.fail .t { color: var(--silver); }
+.bath.fail .r { color: var(--red); animation: develop 420ms var(--develop) both; }
+.log-foot { font-size: 10.5px; color: var(--silver-3); }
+
+/* ---------- the key slip ---------- */
+.keyslip { grid-area: key; display: grid; gap: 14px; align-content: start; }
+.keyslip[hidden], .refusal[hidden] { display: none; }
+.keyslip h2 { font-size: 84px; outline: none; }
+.keyslip.in > * { animation: develop 520ms var(--develop) both; }
+.keyslip.in > *:nth-child(2) { animation: overexpose 760ms var(--develop) both; }
+.keyslip.in > *:nth-child(3) { animation-delay: 140ms; }
+.keyslip.in > *:nth-child(4) { animation-delay: 220ms; }
+.keyslip.in > *:nth-child(5) { animation-delay: 360ms; }
+.bound-lead { color: var(--silver-2); font-size: 17px; }
+.slip {
+  background: var(--paper); color: var(--ink); padding: 18px 16px 16px; display: grid; gap: 12px;
+  box-shadow: 0 0 0 1px #d8d2c5, 0 24px 60px rgba(0, 0, 0, 0.55);
+  position: relative;
+}
+.slip::before { /* safelight tint that clears once fixed */
+  content: ""; position: absolute; inset: 0; background: var(--paper-safe); mix-blend-mode: multiply; opacity: 0; pointer-events: none;
+}
+.keyslip.in .slip::before { animation: fixtint 900ms var(--fix) both; }
+@keyframes fixtint { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
+.slip-label { font-size: 10.5px; color: var(--ink-2); }
+.key { font: 500 19px/1.3 var(--mono); letter-spacing: 0.02em; color: var(--ink); word-break: break-all; user-select: all; }
+.btn.ghost-ink { background: transparent; color: var(--ink); border-color: #b9b3a6; }
+.btn.ghost-ink:hover { border-color: var(--ink); }
+.slip .btn.red { color: var(--black); }
+.key-status { font-size: 10.5px; color: var(--grease); min-height: 1em; }
+.warning { border-left: 3px solid var(--grease); padding: 2px 0 2px 12px; display: grid; gap: 6px; font-size: 15.5px; line-height: 1.45; color: var(--ink); }
+.warning b { font-weight: 600; }
+.claim { font-size: 10.5px; color: var(--ink-2); text-transform: none; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.again { font-size: 15px; color: var(--silver-3); }
+.again a { color: var(--silver); text-underline-offset: 4px; }
+
+/* ---------- refusal ---------- */
+.refusal { grid-area: key; display: grid; gap: 12px; align-content: start; border-top: 2px solid var(--red); padding-top: 16px; }
+.refusal h2 { font-size: 60px; outline: none; }
+.refusal.in > * { animation: develop 480ms var(--develop) both; }
+.refusal-msg { font-size: 19px; line-height: 1.45; color: var(--silver); max-width: 36ch; }
+.refusal-safe { color: var(--silver-2); }
+.refusal .btn { justify-self: start; }
+
+/* ---------- the file card ---------- */
+.card {
+  position: fixed; z-index: 4; left: 0; top: 0; width: 248px;
+  background: var(--paper); color: var(--ink); padding: 12px 14px 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  opacity: 0; pointer-events: none;
+  transform-origin: center;
+}
+.card.show { opacity: 1; animation: develop 300ms var(--develop) both; }
+.card.dissolve { animation: burn 760ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+.card.refuse { animation: refuse 1400ms var(--fix) both; }
+@keyframes burn {
+  0% { opacity: 1; filter: none; }
+  45% { opacity: 0.9; filter: brightness(1.5) blur(0.5px); }
+  100% { opacity: 0; filter: brightness(3) blur(10px); }
+}
+@keyframes refuse { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.card-name { font-size: 12px; color: var(--ink); letter-spacing: 0.04em; text-transform: none; }
+.card-size { font-size: 10px; color: var(--ink-2); margin-top: 2px; }
+.card-yaml { margin: 10px 0 0; font: 400 10.5px/1.5 var(--mono); color: var(--ink-2); white-space: pre; overflow: hidden; }
+.card-stamp { position: absolute; right: 10px; top: 10px; border: 1.5px solid var(--grease); color: var(--grease); padding: 4px 6px 3px; font-size: 10px; transform: rotate(-6deg); display: none; }
+.card-stamp.on { display: block; }
+
+body.done .controls, body.done .extras, body.failed .extras { display: none; }
+body.done .drop-intro { display: none; }
+body.failed .controls { display: none; }
+
+/* ---------- desktop ---------- */
+@media (min-width: 820px) {
+  .drop {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "intro tank log" "controls tank log" "extras tank log" "key tank log";
+    column-gap: clamp(32px, 4vw, 72px); row-gap: 30px;
+    padding: 44px var(--gutter) 64px;
+    min-height: calc(100vh - 82px);
+  }
+  .drop-intro h1 { font-size: clamp(64px, 6.2vw, 96px); }
+  .drop-lead { font-size: 19px; }
+  .tank-wrap { width: 100%; grid-row: 1 / span 4; align-self: start; }
+  .keyslip, .refusal { grid-row: 1 / span 4; }
+  .keyslip h2 { font-size: clamp(96px, 9vw, 140px); }
+  .key { font-size: 21px; }
+  .log { padding-top: 6px; }
+  .bath .t { font-size: 17px; }
+}
+@media (min-width: 820px) and (max-height: 960px) {
+  .tank-wrap { width: min(100%, calc((100vh - 230px) * 0.6)); }
+}

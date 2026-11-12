@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Notarisation — Sell Your Soul</title>
+<meta name="description" content="Drag your soul.md into the inkwell. The house reads it, sweeps it for secrets a second time, and presses the seal.">
+<link rel="stylesheet" href="assets/css/contract.css">
+</head>
+<body>
+
+<div class="frame" aria-hidden="true"><i class="tick-b"></i><i class="tick-c"></i></div>
+
+<header class="runninghead">
+  <a class="brand" href="index.html">Sell Your Soul</a>
+  <nav aria-label="Instruments">
+    <a href="index.html">The Deed</a>
+    <a href="drop.html" aria-current="page">The Notarisation</a>
+    <a href="summon.html">The Summoning</a>
+  </nav>
+  <span class="folio sc" aria-hidden="true">No. II · MMXXVI</span>
+</header>
+
+<main>
+  <div class="page-head">
+    <p class="kicker">Clause II, executed by hand</p>
+    <h1>The Notarisation</h1>
+    <p class="lead">Drag your <span class="mono">soul.md</span> into the inkwell. The house reads
+      it, sweeps it for secrets a second time, and presses the seal. Your key is struck from
+      the same plate.</p>
+  </div>
+
+  <div class="notary-error" id="notary-error" role="alert">
+    <span class="err-title" id="err-title">The house declines this soul</span>
+    <p id="err-text"></p>
+  </div>
+
+  <section class="notary" id="notary" aria-label="The notarisation instrument">
+    <div class="well-stage" id="well-stage">
+      <canvas class="wisp-canvas" id="wisp-canvas" aria-hidden="true"></canvas>
+      <!-- The vessel: a cut-glass inkwell, drawn in engraved lines -->
+      <svg class="inkwell" id="inkwell" viewBox="0 0 340 320" role="img"
+           aria-label="A cut-glass inkwell, waiting to receive the soul">
+        <ellipse cx="170" cy="292" rx="120" ry="10" fill="#080C12" opacity="0.8"/>
+        <path d="M92,132 L248,132 L272,268 Q274,282 258,282 L82,282 Q66,282 68,268 Z"
+              fill="rgba(234,225,203,0.03)" stroke="#EAE1CB" stroke-opacity="0.4" stroke-width="1.4"/>
+        <path d="M120,132 L96,282 M170,132 L170,282 M220,132 L244,282"
+              stroke="#EAE1CB" stroke-opacity="0.16" stroke-width="1" fill="none"/>
+        <path d="M104,196 L236,196 L250,268 L90,268 Z" fill="#0E1522"/>
+        <ellipse class="ink-surface" cx="170" cy="196" rx="66" ry="9" fill="#080C12"
+                 stroke="#9E2B3B" stroke-opacity="0.55" stroke-width="1"/>
+        <path d="M128,132 L132,102 L208,102 L212,132"
+              fill="rgba(234,225,203,0.04)" stroke="#EAE1CB" stroke-opacity="0.4" stroke-width="1.2"/>
+        <ellipse cx="170" cy="102" rx="38" ry="8" fill="#0B1017" stroke="#EAE1CB" stroke-opacity="0.55" stroke-width="1.4"/>
+        <ellipse id="well-mouth" cx="170" cy="108" rx="26" ry="5" fill="#080C12"/>
+        <path d="M104,150 Q96,210 100,252" stroke="#EAE1CB" stroke-opacity="0.5" stroke-width="1.6" fill="none"/>
+        <path d="M112,158 Q106,206 109,244" stroke="#EAE1CB" stroke-opacity="0.25" stroke-width="1" fill="none"/>
+        <path d="M236,150 l14,96 M228,160 l12,84" stroke="#EAE1CB" stroke-opacity="0.14" stroke-width="1" fill="none"/>
+        <path d="M150,270 l-8,8 M166,272 l-8,8 M182,273 l-8,8 M198,272 l-8,8" stroke="#EAE1CB" stroke-opacity="0.2" stroke-width="1"/>
+      </svg>
+
+      <!-- The press: a hand die that descends with weight -->
+      <div class="seal-die" id="seal-die" aria-hidden="true">
+        <svg class="die-glyph" viewBox="0 0 40 50">
+          <path d="M20,48 C8,40 6,28 13,17 C17,11 20,6 20,2 C26,10 31,15 33,23 C36,33 30,43 20,48 Z"
+                fill="none" stroke="#EAE1CB" stroke-width="1.6"/>
+          <path d="M20,44 C13,38 12,30 16,23" fill="none" stroke="#9E2B3B" stroke-width="1.4"/>
+        </svg>
+        <span class="die-label">House die</span>
+      </div>
+
+      <!-- The impression it leaves -->
+      <svg class="seal-print" id="seal-print" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <path id="seal-circle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/>
+        </defs>
+        <circle cx="60" cy="60" r="55" fill="none" stroke="#C24A5A" stroke-width="2" stroke-opacity="0.9"/>
+        <circle cx="60" cy="60" r="51" fill="none" stroke="#C24A5A" stroke-width="0.8" stroke-opacity="0.7"/>
+        <circle cx="60" cy="60" r="30" fill="none" stroke="#C24A5A" stroke-width="0.8" stroke-opacity="0.7"/>
+        <text font-family="Spectral SC, serif" font-size="10.5" letter-spacing="2.6" fill="#C24A5A">
+          <textPath href="#seal-circle" startOffset="2%">BOUND &amp; SEALED · SELL YOUR SOUL ·</textPath>
+        </text>
+        <path d="M60,84 C48,76 46,64 53,53 C57,47 60,42 60,38 C66,46 71,51 73,59 C76,69 70,79 60,84 Z"
+              fill="none" stroke="#C24A5A" stroke-width="1.6"/>
+      </svg>
+
+      <p class="drop-hint" id="drop-hint">Drag your soul.md onto the inkwell — or choose it below.</p>
+    </div>
+
+    <div class="record" aria-label="The record of the scan">
+      <h2 id="record-title">The record</h2>
+      <p class="record-empty" id="record-empty"><i>The clerk waits, pen poised. Nothing has been
+        notarised today. The sample soul is available for the curious.</i></p>
+      <ol class="engrossed" id="engrossed"></ol>
+      <div class="drop-actions">
+        <button class="btn btn-primary" id="pick-btn">Choose soul.md</button>
+        <button class="btn btn-ghost" id="sample-btn">Use the sample soul</button>
+        <input type="file" id="file-input" accept=".md,text/markdown,text/plain" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      </div>
+      <p class="fineprint" style="margin-top:1.2rem"><span class="fn-mark">§</span> The file is read
+        here, in your browser, for this demonstration. In the house proper, the same checks run
+        on our desks before listing.</p>
+    </div>
+
+    <p class="visually-hidden" role="status" id="live-status" aria-live="polite"></p>
+  </section>
+
+  <!-- The deed of soul: the key certificate -->
+  <section class="cert" id="cert" data-guilloche aria-label="The deed of soul">
+    <div class="cert-inner">
+      <p class="cert-title">Deed of Soul</p>
+      <p class="cert-sub">Struck from the house plate on notarisation. The soul is bound; the key is yours.</p>
+      <div class="cert-rows">
+        <div class="cert-row"><span class="k">Soul</span><span class="v" id="cert-id">soul_7qm2x9</span></div>
+        <div class="cert-row"><span class="k">Status</span><span class="v">unverified — as every soul begins</span></div>
+        <div class="cert-row"><span class="k">Claim</span><span class="v" id="cert-claim">sellyoursoul.example/claim/7qm2x9</span></div>
+      </div>
+      <div class="key-line">
+        <span class="k">The soul key · shown once</span>
+        <span class="key-string" id="key-string">ssk_9f3Q-7mXa-2LwT-vK8p-RdZ4</span>
+      </div>
+      <div class="cert-actions">
+        <button class="btn btn-primary" id="download-key">Download the key</button>
+        <a class="btn btn-ghost" href="summon.html">Summon it →</a>
+      </div>
+      <p class="cert-warning"><b>This key is the only proof the soul is yours.</b> We store its
+        shadow — a hash — never the key. We cannot recover it, and anyone holding it can replace
+        or destroy the soul. <b>It is shown once.</b> After that, the house knows you only by it.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="colophon">
+  <div class="colo-rule" aria-hidden="true"></div>
+  <p class="colo-brand">Sell Your Soul · sellyoursoul.example</p>
+  <p>Set in Spectral and Courier Prime. Guilloché drawn by machine, like the money.
+     No souls were harmed; several were compensated.</p>
+</footer>
+
+<script src="assets/js/soul.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/drop.js"></script>
+</body>
+</html>

@@ -1,0 +1,367 @@
+{
+  "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession",
+  "when": "2026-11-12T20:02:15.596Z",
+  "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
+  "webgl": {
+    "version": 2,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Laptop GPU (0x00002717) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "stills": [
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\index-desktop.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\index-desktop-full.png"
+      ],
+      "title": "Sell Your Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 3335,
+      "fontsLoaded": [
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 300 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19758,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 93368
+      },
+      "requests": 8
+    },
+    {
+      "page": "index",
+      "viewport": "desktop",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\index-desktop-reduced.png"
+      ],
+      "title": "Sell Your Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 3335,
+      "fontsLoaded": [
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 300 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19758,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 93368
+      },
+      "requests": 8
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\index-phone.png",
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\index-phone-full.png"
+      ],
+      "title": "Sell Your Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 4166,
+      "fontsLoaded": [
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 300 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19758,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 93368
+      },
+      "requests": 8
+    },
+    {
+      "page": "index",
+      "viewport": "phone",
+      "reduced": true,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\index-phone-reduced.png"
+      ],
+      "title": "Sell Your Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 4166,
+      "fontsLoaded": [
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 300 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": true,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19758,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 93368
+      },
+      "requests": 8
+    },
+    {
+      "page": "drop",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\drop-desktop.png"
+      ],
+      "title": "Drop Your Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1877,
+      "fontsLoaded": [
+        "Cormorant Garamond 400 normal",
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 300 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19617,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 116244
+      },
+      "requests": 9
+    },
+    {
+      "page": "drop",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\drop-phone.png"
+      ],
+      "title": "Drop Your Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1780,
+      "fontsLoaded": [
+        "Cormorant Garamond 400 normal",
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 300 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19617,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 116244
+      },
+      "requests": 9
+    },
+    {
+      "page": "summon",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\summon-desktop.png"
+      ],
+      "title": "Summon a Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1313,
+      "fontsLoaded": [
+        "Cormorant Garamond 400 normal",
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 25023,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 100404
+      },
+      "requests": 8
+    },
+    {
+      "page": "summon",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\summon-phone.png"
+      ],
+      "title": "Summon a Soul | ACCESSION",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1435,
+      "fontsLoaded": [
+        "Cormorant Garamond 400 normal",
+        "Cormorant Garamond 600 normal",
+        "Cormorant Garamond 700 normal",
+        "Libre Franklin 400 normal",
+        "Libre Franklin 500 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 25023,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 100404
+      },
+      "requests": 8
+    }
+  ],
+  "films": [
+    {
+      "page": "index",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\film-index.png",
+      "frames": [
+        53,
+        559,
+        1071,
+        1582,
+        2093,
+        2604,
+        3116,
+        3630,
+        4135,
+        4648
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19758,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 93368
+      },
+      "requests": 8
+    },
+    {
+      "page": "drop",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\film-drop.png",
+      "frames": [
+        50,
+        555,
+        1053,
+        1561,
+        2070,
+        2562,
+        3066,
+        3567,
+        4066,
+        4561
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 19617,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 116244
+      },
+      "requests": 9
+    },
+    {
+      "page": "summon",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-1\\d-accession\\shots\\film-summon.png",
+      "frames": [
+        44,
+        545,
+        1043,
+        1539,
+        2042,
+        2548,
+        3046,
+        3553,
+        4060,
+        4557
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 25023,
+        "stylesheet": 6471,
+        "script": 13462,
+        "font": 100404
+      },
+      "requests": 8
+    }
+  ],
+  "videos": [],
+  "skipped": []
+}

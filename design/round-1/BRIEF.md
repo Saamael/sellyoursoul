@@ -179,3 +179,20 @@ Output in `<slot>/shots/`:
 - `report.json`: console errors, page errors, horizontal overflow, fonts loaded or failed, bytes by type, WebGL renderer.
 
 The headless browser renders WebGL in software, so it is slower than a real GPU; judge smoothness from your code, not from the capture speed. If your file tool cannot display images, rely on `report.json` and the DOM, and say so in your report.
+
+## 11. Founder feedback, 2026-11-13 (outranks sections 6 and 7 where they differ)
+
+The founder saw Designer C's landing page (split layout, small-caps serif headline in a left column, a flat striped-teardrop flame over faint rings, two boxed door cards with stamp tags) and called it "really, really, really bad". Designers A and B were steered with this section while still running.
+
+1. First-screen visual impact is the gate. A design-literate person must stop and stare in the first second: cinematic light, depth, atmosphere, real motion. A first screen that could be a static poster or a document fails, however clear it is.
+2. The soul must look alive and luminous: volumetric, glowing, breathing, reacting. Not a flat icon, not a dot cloud, not line art.
+3. Avoid flat vector icons as the hero, document layouts, small caps and wide letter-spacing everywhere, boxed cards, muddy palettes, textures too faint to see.
+4. The hero is full-bleed and immersive; text lives inside the scene.
+5. The founder wants to explore a character or mascot (for example an elegant ghost: luxury, not costume shop), made with an image-generation MCP (FLORA or Magnific). Designers do not draw cartoon ghosts.
+
+Rule changes:
+
+- three.js is allowed (vendored `three.module.min.js` plus addons such as EffectComposer and UnrealBloomPass, MIT licence file included).
+- Post-processing is allowed: bloom, grain, depth of field, light chromatic aberration, with discipline.
+- Budget: first paint at most 150 KB of HTML+CSS+JS and never waits for WebGL. WebGL code and assets may load after first paint, up to 1 MB uncompressed.
+- Generated imagery from an image-generation MCP is allowed once the founder connects one.

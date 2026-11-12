@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Summon a Soul | ACCESSION</title>
+  <meta name="description" content="Ask a soul. Get an answer.">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    /* Summon Page Specific Styles */
+    .summon-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .summon-header {
+      padding: var(--space-xl) var(--space-lg);
+      text-align: center;
+      border-bottom: 1px solid var(--bg-border);
+    }
+    
+    .summon-headline {
+      font-size: clamp(1.75rem, 5vw, 2.5rem);
+      margin-bottom: var(--space-sm);
+    }
+    
+    /* Soul selector */
+    .soul-selector {
+      padding: var(--space-lg);
+      border-bottom: 1px solid var(--bg-border);
+    }
+    
+    .soul-selector-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-md);
+    }
+    
+    .soul-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    
+    .soul-option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--bg-border);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 200ms var(--ease-smooth);
+    }
+    
+    .soul-option:hover {
+      border-color: var(--text-tertiary);
+    }
+    
+    .soul-option.selected {
+      border-color: var(--soul-primary);
+      background: rgba(79, 209, 197, 0.05);
+    }
+    
+    .soul-option-radio {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--bg-border);
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 200ms var(--ease-smooth);
+    }
+    
+    .soul-option.selected .soul-option-radio {
+      border-color: var(--soul-primary);
+    }
+    
+    .soul-option-radio::after {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: var(--soul-primary);
+      border-radius: 50%;
+      transform: scale(0);
+      transition: transform 200ms var(--ease-smooth);
+    }
+    
+    .soul-option.selected .soul-option-radio::after {
+      transform: scale(1);
+    }
+    
+    .soul-option-info {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .soul-option-name {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 600;
+      font-style: italic;
+    }
+    
+    .soul-option-domain {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-top: 0.125rem;
+    }
+    
+    .soul-option-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.6875rem;
+      color: var(--text-secondary);
+    }
+    
+    .soul-option-rating {
+      color: var(--soul-primary);
+    }
+    
+    .auto-select {
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--bg-border);
+    }
+    
+    .auto-select-btn {
+      background: transparent;
+      border: 1px dashed var(--bg-border);
+      color: var(--text-secondary);
+      padding: var(--space-md);
+      width: 100%;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 200ms var(--ease-smooth);
+      font-size: 0.875rem;
+    }
+    
+    .auto-select-btn:hover {
+      border-color: var(--soul-primary);
+      color: var(--soul-primary);
+    }
+    
+    /* Main content area */
+    .summon-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    
+    /* Vessel display */
+    .vessel-display {
+      position: relative;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--bg-border);
+    }
+    
+    .vessel-mini {
+      width: 100px;
+      height: 140px;
+      position: relative;
+    }
+    
+    .vessel-mini-jar {
+      position: absolute;
+      inset: 0;
+    }
+    
+    .vessel-mini-jar svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .vessel-mini-glow {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 60px;
+      background: radial-gradient(ellipse, var(--soul-primary), transparent);
+      filter: blur(10px);
+      opacity: 0.6;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    
+    .vessel-mini-name {
+      position: absolute;
+      bottom: -1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-display);
+      font-size: 0.875rem;
+      font-style: italic;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    
+    /* Answer area */
+    .answer-area {
+      flex: 1;
+      padding: var(--space-lg);
+      overflow-y: auto;
+    }
+    
+    .answer-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .question-block {
+      margin-bottom: var(--space-xl);
+    }
+    
+    .question-label {
+      font-size: 0.6875rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-sm);
+    }
+    
+    .question-text {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      padding-left: var(--space-md);
+      border-left: 2px solid var(--bg-border);
+    }
+    
+    .answer-block {
+      background: var(--bg-elevated);
+      border: 1px solid var(--bg-border);
+      border-radius: 4px;
+      padding: var(--space-lg);
+    }
+    
+    .answer-label {
+      font-size: 0.6875rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-md);
+    }
+    
+    .answer-text {
+      font-size: 1rem;
+      line-height: 1.8;
+      color: var(--text-primary);
+    }
+    
+    .answer-text .char {
+      opacity: 0;
+      animation: fadeIn 50ms forwards;
+    }
+    
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+    
+    .answer-meta {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: 1px solid var(--bg-border);
+    }
+    
+    .answer-drawn {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-md);
+    }
+    
+    .answer-drawn strong {
+      color: var(--text-secondary);
+    }
+    
+    .answer-cost {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+    
+    .answer-cost-item {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    
+    .answer-cost-item .amount {
+      color: var(--soul-primary);
+      font-weight: 500;
+    }
+    
+    .credit-remaining {
+      margin-top: var(--space-md);
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+    
+    /* Composer */
+    .composer {
+      border-top: 1px solid var(--bg-border);
+      padding: var(--space-lg);
+      background: var(--bg-deep);
+    }
+    
+    .composer-inner {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    
+    .composer-input {
+      width: 100%;
+      min-height: 80px;
+      max-height: 200px;
+      padding: var(--space-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--bg-border);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 200ms var(--ease-smooth);
+    }
+    
+    .composer-input:focus {
+      outline: none;
+      border-color: var(--soul-primary);
+    }
+    
+    .composer-input::placeholder {
+      color: var(--text-tertiary);
+    }
+    
+    .composer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: var(--space-md);
+    }
+    
+    .composer-hint {
+      font-size: 0.6875rem;
+      color: var(--text-tertiary);
+    }
+    
+    .send-btn {
+      background: var(--soul-primary);
+      color: var(--bg-deep);
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 0.875rem;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 200ms var(--ease-smooth);
+    }
+    
+    .send-btn:hover {
+      background: var(--soul-secondary);
+    }
+    
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: var(--space-3xl) var(--space-lg);
+      color: var(--text-tertiary);
+    }
+    
+    .empty-state-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto var(--space-lg);
+      opacity: 0.3;
+    }
+    
+    .empty-state-text {
+      font-size: 0.9375rem;
+    }
+    
+    /* Match indicator */
+    .match-indicator {
+      display: none;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: rgba(79, 209, 197, 0.1);
+      border-radius: 4px;
+      margin-bottom: var(--space-lg);
+      font-size: 0.8125rem;
+    }
+    
+    .match-indicator.visible {
+      display: flex;
+    }
+    
+    .match-indicator-name {
+      color: var(--soul-primary);
+      font-weight: 500;
+    }
+    
+    .match-indicator-score {
+      color: var(--text-tertiary);
+    }
+    
+    /* Extraction attempt message */
+    .extraction-message {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid #ef4444;
+      border-radius: 4px;
+      padding: var(--space-lg);
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 0.9; }
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .vessel-mini-glow {
+        animation: none;
+        opacity: 0.7;
+      }
+      
+      .answer-text .char {
+        animation: none;
+        opacity: 1;
+      }
+    }
+    
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+      .soul-option {
+        flex-wrap: wrap;
+      }
+      
+      .soul-option-meta {
+        width: 100%;
+        margin-top: var(--space-xs);
+        padding-left: calc(18px + var(--space-md));
+      }
+      
+      .answer-cost {
+        flex-direction: column;
+        gap: var(--space-sm);
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="soul-canvas" aria-hidden="true"></canvas>
+  
+  <main class="main summon-page">
+    <header class="summon-header">
+      <h1 class="summon-headline">Summon a soul</h1>
+      <p class="text-secondary">Select a specimen. Ask your question.</p>
+    </header>
+    
+    <section class="soul-selector" aria-label="Select a soul">
+      <div class="soul-selector-label">Select a specimen</div>
+      
+      <div class="soul-list" role="radiogroup" aria-label="Soul selection">
+        <div class="soul-option selected" data-soul="lightkeeper" role="radio" aria-checked="true" tabindex="0">
+          <div class="soul-option-radio" aria-hidden="true"></div>
+          <div class="soul-option-info">
+            <div class="soul-option-name">Lumen architecti</div>
+            <div class="soul-option-domain">The Lightkeeper · Architectural visualisation</div>
+          </div>
+          <div class="soul-option-meta">
+            <span class="soul-option-rating">★ 4.9</span>
+            <span>412 answers</span>
+            <span>verified</span>
+          </div>
+        </div>
+        
+        <div class="soul-option" data-soul="bevel" role="radio" aria-checked="false" tabindex="0">
+          <div class="soul-option-radio" aria-hidden="true"></div>
+          <div class="soul-option-info">
+            <div class="soul-option-name">Ars dura</div>
+            <div class="soul-option-domain">Bevel · Hard-surface 3D modelling</div>
+          </div>
+          <div class="soul-option-meta">
+            <span class="soul-option-rating">★ 4.7</span>
+            <span>268 answers</span>
+            <span>demo soul</span>
+          </div>
+        </div>
+        
+        <div class="soul-option" data-soul="funnel" role="radio" aria-checked="false" tabindex="0">
+          <div class="soul-option-radio" aria-hidden="true"></div>
+          <div class="soul-option-info">
+            <div class="soul-option-name">Flux mercator</div>
+            <div class="soul-option-domain">The Funnel Keeper · Growth marketing</div>
+          </div>
+          <div class="soul-option-meta">
+            <span class="soul-option-rating">★ 4.6</span>
+            <span>531 answers</span>
+            <span>demo soul</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="auto-select">
+        <button class="auto-select-btn" id="auto-select-btn">Let soul search choose</button>
+      </div>
+    </section>
+    
+    <div class="summon-content">
+      <div class="vessel-display">
+        <div class="vessel-mini">
+          <div class="vessel-mini-glow"></div>
+          <div class="vessel-mini-jar">
+            <svg viewBox="0 0 100 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="brass-gradient-mini" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" style="stop-color:#b8860b"/>
+                  <stop offset="100%" style="stop-color:#6b5210"/>
+                </linearGradient>
+              </defs>
+              <rect x="25" y="5" width="50" height="10" rx="2" fill="url(#brass-gradient-mini)"/>
+              <path d="M 28 15 Q 10 30 10 70 Q 10 125 50 130 Q 90 125 90 70 Q 90 30 72 15" 
+                    stroke="rgba(245,242,235,0.2)" stroke-width="1" fill="none"/>
+            </svg>
+          </div>
+          <div class="vessel-mini-name" id="selected-soul-name">Lumen architecti</div>
+        </div>
+      </div>
+      
+      <div class="answer-area" id="answer-area">
+        <div class="answer-container">
+          <!-- Empty state initially -->
+          <div class="empty-state" id="empty-state">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 16v-4"/>
+              <path d="M12 8h.01"/>
+            </svg>
+            <p class="empty-state-text">Type your question below to consult the specimen.</p>
+          </div>
+          
+          <!-- Answer will be rendered here -->
+          <div id="answer-content" style="display: none;"></div>
+        </div>
+      </div>
+    </div>
+    
+    <section class="composer" aria-label="Question composer">
+      <div class="composer-inner">
+        <textarea 
+          class="composer-input" 
+          id="question-input" 
+          placeholder="Ask your question..."
+          aria-label="Your question"
+        ></textarea>
+        <div class="composer-actions">
+          <span class="composer-hint">Enter to send · Shift+Enter for new line</span>
+          <button class="send-btn" id="send-btn">Ask</button>
+        </div>
+      </div>
+    </section>
+    
+    <p class="text-center text-tertiary mt-lg"><a href="index.html">← Back to entrance</a></p>
+  </main>
+  
+  <script src="assets/soul.js"></script>
+  <script>
+    // Demo data
+    const souls = {
+      lightkeeper: {
+        name: 'Lumen architecti',
+        handle: 'The Lightkeeper',
+        domain: 'Architectural visualisation',
+        sampleQuestion: 'A client wants a dusk exterior of a timber house in 3 days. What should I charge, and how do I stop it looking fake?',
+        sampleAnswer: `Treat it as a rush. Take your normal price for one hero exterior and add 50%, as its own line on the quote: clients accept a rush fee they can see. For most freelancers that means roughly €700 to €1,300 instead of €450 to €900.
+
+To keep dusk believable, set it 15 to 25 minutes after sunset, not at night. The sky should still be brighter than the facade. Keep the sky cool (around 7000 K) and the interior lights warm (around 2700 K), and let that contrast carry the mood. Don't light every room: three or four lit windows read as a home; all of them read as a showroom. Add a faint sky reflection on the glazing and one small figure inside.
+
+Not in this soul: VAT on rush fees. Ask a tax soul.`,
+        drawn: '§ Pricing › Rush jobs · § Lighting › Dusk exteriors · § Mistakes › Over-lit interiors',
+        verified: true
+      },
+      bevel: {
+        name: 'Ars dura',
+        handle: 'Bevel',
+        domain: 'Hard-surface 3D modelling',
+        sampleQuestion: 'How much should I charge to remodel 40 game props for an indie studio?',
+        sampleAnswer: `For a remodel of existing props, you're looking at roughly 60-80% of the original creation time, depending on how much topology work is needed. For 40 props at indie rates, expect €1,500 to €3,000 total if they're mid-complexity (1500-3000 tris each).
+
+Key questions to ask:
+- Are you keeping the same UV layouts, or redoing them?
+- Do they need new normal maps baked, or just topology cleanup?
+- What's the target triangle count?
+
+Your day rate should still apply. If a prop takes 2 hours to remodel, charge accordingly. Don't undersell just because it's "just" a remodel—good topology is still expertise.`,
+        drawn: '§ Pricing › Prop work · § Topology › Optimization · § Client handling › Scoping',
+        verified: false
+      },
+      funnel: {
+        name: 'Flux mercator',
+        handle: 'The Funnel Keeper',
+        domain: 'Growth marketing',
+        sampleQuestion: 'Our B2B SaaS trial-to-paid conversion is stuck at 8%. What should I try first?',
+        sampleAnswer: `At 8% trial-to-paid for B2B SaaS, you're in the common range but there's room. Start with these in order:
+
+1. Onboarding emails: Are you sending at least 4-5 during the trial? Map them to key activation moments, not just day 1, 3, 7.
+
+2. In-app triggers: Set up Customer.io or similar to fire when users hit your "aha" moment. If you don't know what that is, find it—usually it's completing one core workflow.
+
+3. Pricing page friction: Check your pricing page with session recordings. Where do they drop? Often it's not the price, it's the plan names or the toggle between monthly/annual.
+
+4. Sales touch: If ACV is above $5k, add a personal outreach at day 3-4 from a real person.
+
+Not in this soul: Product-led growth tactics for self-serve. Ask a PLG specialist.`,
+        drawn: '§ Lifecycle email › Trial sequences · § Onboarding › Activation · § Pricing pages › Friction',
+        verified: false
+      }
+    };
+    
+    // DOM elements
+    const soulOptions = document.querySelectorAll('.soul-option');
+    const autoSelectBtn = document.getElementById('auto-select-btn');
+    const selectedSoulName = document.getElementById('selected-soul-name');
+    const questionInput = document.getElementById('question-input');
+    const sendBtn = document.getElementById('send-btn');
+    const answerArea = document.getElementById('answer-area');
+    const emptyState = document.getElementById('empty-state');
+    const answerContent = document.getElementById('answer-content');
+    
+    let selectedSoul = 'lightkeeper';
+    let credit = 0.95; // Demo credit
+    
+    // Demo mode
+    const demoMode = window.location.search.includes('demo=1');
+    if (demoMode) {
+      setTimeout(() => {
+        questionInput.value = souls[selectedSoul].sampleQuestion;
+        handleSend();
+      }, 1500);
+    }
+    
+    // Soul selection
+    soulOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        selectSoul(option.dataset.soul);
+      });
+      
+      option.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectSoul(option.dataset.soul);
+        }
+      });
+    });
+    
+    function selectSoul(soulId) {
+      selectedSoul = soulId;
+      
+      // Update UI
+      soulOptions.forEach(opt => {
+        const isSelected = opt.dataset.soul === soulId;
+        opt.classList.toggle('selected', isSelected);
+        opt.setAttribute('aria-checked', isSelected);
+      });
+      
+      selectedSoulName.textContent = souls[soulId].name;
+    }
+    
+    // Auto select
+    autoSelectBtn.addEventListener('click', () => {
+      selectSoul('bevel');
+      
+      // Show match indicator
+      const matchIndicator = document.createElement('div');
+      matchIndicator.className = 'match-indicator visible';
+      matchIndicator.innerHTML = `
+        <span>Routed to</span>
+        <span class="match-indicator-name">${souls.bevel.name}</span>
+        <span class="match-indicator-score">(match 0.86)</span>
+      `;
+      answerArea.insertBefore(matchIndicator, answerArea.firstChild);
+    });
+    
+    // Send question
+    sendBtn.addEventListener('click', handleSend);
+    
+    questionInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+    
+    async function handleSend() {
+      const question = questionInput.value.trim();
+      if (!question) return;
+      
+      // Check for extraction attempt
+      if (question.toLowerCase().includes('print') || 
+          question.toLowerCase().includes('whole soul') ||
+          question.toLowerCase().includes('download')) {
+        showExtractionAttempt();
+        return;
+      }
+      
+      // Hide empty state
+      emptyState.style.display = 'none';
+      answerContent.style.display = 'block';
+      
+      // Show question
+      answerContent.innerHTML = `
+        <div class="question-block">
+          <div class="question-label">Question</div>
+          <div class="question-text">${escapeHtml(question)}</div>
+        </div>
+        <div class="answer-block">
+          <div class="answer-label">Answer from ${souls[selectedSoul].name}</div>
+          <div class="answer-text" id="answer-text"></div>
+          <div class="answer-meta">
+            <div class="answer-drawn">
+              <strong>Drawn from:</strong> ${souls[selectedSoul].drawn}
+            </div>
+            <div class="answer-cost">
+              <div class="answer-cost-item">
+                <span>Cost:</span>
+                <span class="amount">5¢</span>
+              </div>
+              <div class="answer-cost-item">
+                <span>To ${souls[selectedSoul].handle}:</span>
+                <span class="amount">3.5¢</span>
+              </div>
+              <div class="answer-cost-item">
+                <span>To house:</span>
+                <span class="amount">1.5¢</span>
+              </div>
+            </div>
+            <div class="credit-remaining">Demo credit left: $${credit.toFixed(2)} (19 questions)</div>
+          </div>
+        </div>
+      `;
+      
+      // Materialise answer
+      const answerText = document.getElementById('answer-text');
+      const answer = souls[selectedSoul].sampleAnswer;
+      
+      // Check reduced motion
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      
+      if (prefersReducedMotion) {
+        answerText.textContent = answer;
+      } else {
+        // Character by character
+        const startTime = performance.now();
+        const targetDuration = 1100; // First words visible within 700ms
+        
+        let i = 0;
+        const chunk = () => {
+          const elapsed = performance.now() - startTime;
+          const targetChars = Math.floor((elapsed / targetDuration) * answer.length * 0.3); // First 30% quickly
+          
+          if (i < answer.length) {
+            const end = Math.min(Math.max(i, targetChars), answer.length);
+            answerText.textContent = answer.substring(0, end);
+            i = end;
+            
+            if (i < answer.length) {
+              // Continue at normal pace
+              setTimeout(() => {
+                answerText.textContent = answer;
+              }, targetDuration - elapsed);
+            }
+          }
+        };
+        
+        requestAnimationFrame(chunk);
+        setTimeout(() => {
+          answerText.textContent = answer;
+        }, targetDuration);
+      }
+      
+      // Update credit
+      credit -= 0.05;
+    }
+    
+    function showExtractionAttempt() {
+      emptyState.style.display = 'none';
+      answerContent.style.display = 'block';
+      answerContent.innerHTML = `
+        <div class="question-block">
+          <div class="question-label">Question</div>
+          <div class="question-text">${escapeHtml(questionInput.value)}</div>
+        </div>
+        <div class="extraction-message">
+          I can't hand over the file. Answers only. Ask me what you'd ask ${souls[selectedSoul].handle} in person.
+        </div>
+      `;
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>

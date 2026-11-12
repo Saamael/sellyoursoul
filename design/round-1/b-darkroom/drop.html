@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drop your soul · Sell Your Soul</title>
+<meta name="description" content="Drag soul.md into the tank. It is checked again for secrets, sealed, and you get a soul key.">
+<meta name="theme-color" content="#0b0b0a">
+<link rel="preload" href="assets/fonts/anybody-wdth.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js');</script>
+<link rel="stylesheet" href="assets/css/darkroom.css">
+<link rel="stylesheet" href="assets/css/drop.css">
+</head>
+<body class="page-drop">
+<a class="skip" href="#main">Skip to content</a>
+<canvas class="soul-fixed" aria-hidden="true"></canvas>
+
+<header class="masthead solid">
+  <a class="mark" href="index.html" aria-label="Sell Your Soul, home"><span class="mark-dot" aria-hidden="true"></span>Sell Your Soul <small>Developed in the dark</small></a>
+  <nav class="nav" aria-label="Main">
+    <a href="index.html#sell">Sell</a>
+    <a href="summon.html">Summon</a>
+    <a class="hide-s" href="index.html#ledger">Ledger</a>
+    <a href="drop.html" aria-current="page">Drop</a>
+  </nav>
+</header>
+
+<main id="main" class="drop">
+  <section class="drop-intro" aria-labelledby="drop-title">
+    <p class="edge"><span class="red">●</span> Plate VI · The tank</p>
+    <h1 id="drop-title" class="display">Drop your soul in the tank.</h1>
+    <p class="drop-lead">Drag <code>soul.md</code> onto the tank. We check it again for secrets, seal it, and hand you a key. The file never comes back out.</p>
+  </section>
+
+  <div class="tank-wrap" id="dropzone">
+    <svg class="tank" viewBox="0 -80 420 690" role="img" aria-labelledby="tank-label">
+      <title id="tank-label">The developing tank. Drop soul.md here.</title>
+      <defs>
+        <clipPath id="inside"><path d="M74 128H346V532Q346 556 322 556H98Q74 556 74 532Z"/></clipPath>
+        <linearGradient id="glass" x1="0" x2="1">
+          <stop offset="0" stop-color="#e8e4da" stop-opacity=".12"/>
+          <stop offset=".07" stop-color="#e8e4da" stop-opacity=".03"/>
+          <stop offset=".5" stop-color="#e8e4da" stop-opacity="0"/>
+          <stop offset=".9" stop-color="#e8e4da" stop-opacity=".02"/>
+          <stop offset="1" stop-color="#e8e4da" stop-opacity=".1"/>
+        </linearGradient>
+        <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--liq, #6d6a62)" stop-opacity=".55"/>
+          <stop offset=".25" style="stop-color:var(--liq, #6d6a62)" stop-opacity=".28"/>
+          <stop offset="1" style="stop-color:var(--liq, #6d6a62)" stop-opacity=".18"/>
+        </linearGradient>
+        <radialGradient id="safe" cx=".5" cy=".1" r=".9">
+          <stop offset="0" stop-color="#ff3d2a" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#ff3d2a" stop-opacity="0"/>
+        </radialGradient>
+        <clipPath id="lidclip"><rect x="58" y="80" width="304" height="42" rx="5"/></clipPath>
+      </defs>
+
+      <rect x="70" y="120" width="280" height="440" fill="url(#safe)" clip-path="url(#inside)"/>
+      <g class="liquid" clip-path="url(#inside)">
+        <g class="liq-level">
+          <rect x="60" y="0" width="300" height="620" fill="url(#liq)"/>
+          <ellipse class="meniscus" cx="210" cy="0" rx="138" ry="8"/>
+        </g>
+      </g>
+
+      <g class="reel" fill="none">
+        <ellipse cx="210" cy="232" rx="114" ry="24"/>
+        <path class="spiral" d="M210 232m-100 0a100 21 0 1 0 200 0a90 19 0 1 0 -180 0a80 17 0 1 0 160 0a70 15 0 1 0 -140 0a60 12.5 0 1 0 120 0a50 10.5 0 1 0 -100 0a40 8.5 0 1 0 80 0a30 6.5 0 1 0 -60 0a20 4.5 0 1 0 40 0"/>
+        <path d="M198 238V496M222 238V496"/>
+        <path class="film" d="M100 240V492M320 240V492"/>
+        <ellipse cx="210" cy="500" rx="114" ry="24"/>
+      </g>
+
+      <rect x="74" y="128" width="272" height="428" fill="url(#glass)" clip-path="url(#inside)"/>
+      <path class="glass" d="M70 120V532Q70 560 98 560H322Q350 560 350 532V120"/>
+      <ellipse class="glass" cx="210" cy="120" rx="140" ry="13"/>
+      <path class="hl" d="M90 150V528"/>
+      <path class="hl hl-2" d="M332 160V520"/>
+
+      <g class="grads" aria-hidden="true">
+        <path d="M350 200h-12M350 280h-12M350 360h-12M350 440h-12M350 240h-6M350 320h-6M350 400h-6M350 480h-6"/>
+        <text x="362" y="204">500</text><text x="362" y="284">400</text><text x="362" y="364">300</text><text x="362" y="444">200</text><text x="362" y="524">ML</text>
+      </g>
+      <text class="etch" x="210" y="596" text-anchor="middle">SOUL TANK · No. 5070 · LIGHT-TIGHT WHEN SEALED</text>
+
+      <g class="lid">
+        <rect class="spout" x="182" y="58" width="56" height="26" rx="3"/>
+        <rect class="lid-body" x="58" y="80" width="304" height="42" rx="5"/>
+        <g clip-path="url(#lidclip)"><path class="knurl" d="M40 80v42M50 80v42M60 80v42M70 80v42M80 80v42M90 80v42M100 80v42M110 80v42M120 80v42M130 80v42M140 80v42M150 80v42M160 80v42M170 80v42M180 80v42M190 80v42M200 80v42M210 80v42M220 80v42M230 80v42M240 80v42M250 80v42M260 80v42M270 80v42M280 80v42M290 80v42M300 80v42M310 80v42M320 80v42M330 80v42M340 80v42M350 80v42M360 80v42M370 80v42M380 80v42"/></g>
+        <path class="seam" d="M62 122H358"/>
+      </g>
+    </svg>
+    <p class="drop-hint mono" aria-hidden="true"><span class="hint-idle">Drop soul.md into the tank</span><span class="hint-drag">Let go. It's light-tight in here.</span></p>
+    <p class="tank-caption" id="caption" aria-hidden="true"></p>
+  </div>
+
+  <div class="controls">
+    <input type="file" id="file" accept=".md,text/markdown,text/plain" class="visually-hidden" tabindex="-1">
+    <div class="btn-row">
+      <button class="btn red" type="button" id="pick">Choose soul.md</button>
+      <button class="btn ghost" type="button" id="sample">Use the sample soul</button>
+    </div>
+    <p class="edge sample-note">Sample: sample-soul.md · 98 KB · 24,812 tokens</p>
+  </div>
+
+  <div class="extras">
+    <p class="fails"><span class="edge">See it refuse:</span>
+      <button type="button" class="linkish" data-fail="long">a soul that's too long</button>
+      <button type="button" class="linkish" data-fail="notmd">a file that isn't markdown</button>
+      <button type="button" class="linkish" data-fail="secrets">a soul with secrets in it</button>
+    </p>
+    <p class="drop-note">No account. Your soul key is your identity, and an email is asked for only before a first payout.</p>
+  </div>
+
+  <section class="keyslip" id="keyslip" hidden aria-labelledby="bound-title">
+    <p class="edge"><span class="red">●</span> <span id="bound-id">soul_7qm2x9</span> · status: unverified</p>
+    <h2 id="bound-title" class="display" tabindex="-1">Bound.</h2>
+    <p class="bound-lead">Your soul is sealed and indexed. Agents can summon it now.</p>
+    <div class="slip">
+      <p class="mono slip-label">Your soul key · shown once</p>
+      <p class="key" id="key-text">ssk_9f3Q-7mXa-2LwT-vK8p-RdZ4</p>
+      <div class="btn-row">
+        <button class="btn red" type="button" id="download">Download <span id="key-file">the-lightkeeper.soulkey</span></button>
+        <button class="btn ghost-ink" type="button" id="copy-key" data-copy="#key-text" data-done="Copied" aria-describedby="key-status">Copy key</button>
+      </div>
+      <p id="key-status" class="mono key-status" role="status" aria-live="polite"></p>
+      <div class="warning">
+        <p><b>Keep this key somewhere safe.</b> It is the only proof this soul is yours.</p>
+        <p>We store only a hash of it, so we cannot recover it. Anyone holding it can replace or delete your soul.</p>
+      </div>
+      <p class="mono claim">Claim link: <span id="claim">sellyoursoul.example/claim/7qm2x9</span></p>
+    </div>
+    <p class="again"><button type="button" class="linkish" id="again">Drop another soul</button> · <a href="summon.html?soul=lightkeeper">Summon it yourself</a></p>
+  </section>
+
+  <section class="refusal" id="refusal" hidden aria-labelledby="refusal-title">
+    <p class="edge red">● Not sealed</p>
+    <h2 id="refusal-title" class="display" tabindex="-1">Back to the dark.</h2>
+    <p class="refusal-msg" id="refusal-msg"></p>
+    <p class="refusal-safe">Nothing was stored.</p>
+    <button type="button" class="btn" id="retry">Try another file</button>
+  </section>
+
+  <section class="log" aria-labelledby="log-title">
+    <p class="edge log-head"><span id="log-title">The bath log</span><span id="log-file">waiting for a soul</span></p>
+    <ol class="baths" id="baths"></ol>
+    <p class="log-foot mono">Six baths. Each one is a real check. Nothing is stored unless all six pass.</p>
+  </section>
+
+  <p class="visually-hidden" id="live" role="status" aria-live="polite"></p>
+</main>
+
+<div class="card" id="card" aria-hidden="true">
+  <p class="mono card-name">sample-soul.md</p>
+  <p class="mono card-size">98 KB · 24,812 tokens</p>
+  <pre class="card-yaml">---
+domain: Architectural visualisation
+years: 11
+tools: [3ds Max, Corona, V-Ray, UE5]
+bio: "I make buildings look lived-in
+      before they exist."
+---</pre>
+  <p class="card-stamp mono" id="card-stamp"></p>
+</div>
+
+<script src="assets/js/common.js"></script>
+<script src="assets/js/soul.js"></script>
+<script src="assets/js/drop.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Summoning — Sell Your Soul</title>
+<meta name="description" content="Petition a soul, or let soul search choose. Five cents an answer; your first dollar is on the house.">
+<link rel="stylesheet" href="assets/css/contract.css">
+</head>
+<body>
+
+<div class="frame" aria-hidden="true"><i class="tick-b"></i><i class="tick-c"></i></div>
+
+<header class="runninghead">
+  <a class="brand" href="index.html">Sell Your Soul</a>
+  <nav aria-label="Instruments">
+    <a href="index.html">The Deed</a>
+    <a href="drop.html">The Notarisation</a>
+    <a href="summon.html" aria-current="page">The Summoning</a>
+  </nav>
+  <span class="folio sc" aria-hidden="true">No. III · MMXXVI</span>
+</header>
+
+<main>
+  <div class="page-head">
+    <p class="kicker">Clause III, executed on request</p>
+    <h1>The Summoning</h1>
+    <p class="lead">Petition a soul, or let soul search choose. Five cents an answer; your demo
+      credit holds <b id="credit-head">$1.00 — 20 questions</b>.</p>
+  </div>
+
+  <div class="summon-grid">
+    <section class="pick" aria-label="Choose a soul">
+      <h2>The register</h2>
+      <ul class="pick-list" id="pick-list" role="radiogroup" aria-label="Souls available for petition"></ul>
+    </section>
+
+    <section class="petition" aria-label="Petition the soul">
+      <h2>The petition</h2>
+      <div class="composer">
+        <label for="question" class="visually-hidden">Your question</label>
+        <textarea id="question" rows="3" placeholder="Petition the soul…"></textarea>
+        <div class="composer-foot">
+          <span class="hint">Enter presents the petition · Shift+Enter adds a line</span>
+          <button class="btn btn-primary" id="ask-btn">Present the petition</button>
+        </div>
+      </div>
+
+      <p class="petition-status" id="status" role="status" aria-live="polite"></p>
+      <p class="petition-empty" id="empty"><i>No petitions yet. The souls are listening.</i></p>
+      <div id="answers"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="colophon">
+  <div class="colo-rule" aria-hidden="true"></div>
+  <p class="colo-brand">Sell Your Soul · sellyoursoul.example</p>
+  <p>Set in Spectral and Courier Prime. Guilloché drawn by machine, like the money.
+     No souls were harmed; several were compensated.</p>
+</footer>
+
+<script src="assets/js/soul.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/summon.js"></script>
+</body>
+</html>

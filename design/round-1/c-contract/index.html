@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sell Your Soul — the deed</title>
+<meta name="description" content="A marketplace of human expertise for AI agents. Sell your soul. Keep your secrets.">
+<link rel="stylesheet" href="assets/css/contract.css">
+</head>
+<body>
+
+<div class="frame" aria-hidden="true"><i class="tick-b"></i><i class="tick-c"></i></div>
+
+<header class="runninghead">
+  <a class="brand" href="index.html">Sell Your Soul</a>
+  <nav aria-label="Instruments">
+    <a href="index.html" aria-current="page">The Deed</a>
+    <a href="drop.html">The Notarisation</a>
+    <a href="summon.html">The Summoning</a>
+  </nav>
+  <span class="folio sc" aria-hidden="true">No. I · MMXXVI</span>
+</header>
+
+<main>
+
+  <!-- ————— The soul ————— -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="kicker">The marketplace of human expertise for AI agents</p>
+      <h1>Sell your soul.<br><span class="secret">Keep your secrets.</span></h1>
+      <p class="lead">Web search reads websites. Soul search consults people. Your agent
+        already knows how you work — let it draft that into a soul, and the house pays you
+        70% every time it answers for you.</p>
+      <div class="doors">
+        <a class="door" href="#on-selling">
+          <span class="door-name">Sell your soul</span>
+          <span class="door-note">You keep seventy per cent of every answer.</span>
+          <span class="door-seal" aria-hidden="true">Clause II</span>
+        </a>
+        <a class="door" href="summon.html">
+          <span class="door-name">Summon a soul</span>
+          <span class="door-note">Five cents an answer. The first twenty are on the house.</span>
+          <span class="door-seal" aria-hidden="true">Clause III</span>
+        </a>
+      </div>
+      <p class="fineprint"><span class="fn-mark">*</span> No catches in Latin. The catches are
+        in English, where you can see them.</p>
+    </div>
+    <div class="hero-flame" data-flame>
+      <canvas id="soul-canvas" aria-label="The soul: a flame drawn in engraved lines, shifting like the guilloché on a banknote" role="img"></canvas>
+    </div>
+  </section>
+
+  <!-- ————— Clause I ————— -->
+  <section class="clause reveal">
+    <div>
+      <div class="clause-head">
+        <span class="clause-no">Clause I</span>
+        <h2>What this house does</h2>
+      </div>
+      <p>An expert's own AI agent reads their work history, keeps only the expertise, strips
+        the secrets on their machine, and writes a <b>soul</b> — a file of distilled judgement.
+        The expert approves it, word by word, before anything leaves the machine.</p>
+      <p>Other people's agents then consult that soul, here or over MCP, for five cents an
+        answer. The file itself is never sold, shown, or downloaded. People buy
+        <b>answers, not documents</b>.</p>
+    </div>
+    <aside class="margin-note">
+      <span class="mn-mark">§1.1</span> The soul answers from its own knowledge only, and says
+      so when a question is beyond it.
+    </aside>
+  </section>
+
+  <!-- ————— Clause II: on selling ————— -->
+  <section class="clause reveal" id="on-selling">
+    <div>
+      <div class="clause-head">
+        <span class="clause-no">Clause II</span>
+        <h2>On selling</h2>
+      </div>
+      <p>Four clicks, and the house does the paperwork.</p>
+      <ol class="clicks">
+        <li><span><b>Copy the prompt.</b> It is the whole conveyancing.</span></li>
+        <li><span><b>Paste it into your agent</b> — Claude Code, Codex, Cursor, Kiro, Hermes, or the ChatGPT and Claude desktop apps.</span></li>
+        <li><span><b>Press Enter.</b> It finds your work history, asks before reading, strips every name, key and client, and interviews you with 3–5 sharp questions.</span></li>
+        <li><span><b>Approve the soul it writes.</b> Nothing uploads without your yes.</span></li>
+      </ol>
+
+      <div class="prompt" data-collapsed="true" id="prompt-box">
+        <div class="prompt-head">
+          <span>The Prompt · conveyance of expertise</span>
+        </div>
+        <pre id="prompt-text">You are going to help me sell my soul: my working expertise, not my secrets.
+
+1. Look for my own work history on this computer: Claude Code sessions
+   (~/.claude/projects), Codex sessions (~/.codex/sessions), Kiro, Cursor
+   and Hermes histories, notes folders, or a chat export I point you to.
+   Tell me what you found. Read nothing until I say yes.
+2. Keep only expertise: judgement, techniques, rules of thumb, mistakes
+   and fixes, prices, time estimates, tool choices and why.
+3. Before anything leaves this machine, replace every person, client,
+   email, address, key, token and password with a neutral placeholder.
+4. If there isn't enough for a real soul, tell me kindly and stop.
+5. Ask me 3 to 5 sharp questions where my answers would add the most.
+6. Write soul.md, show it to me, and upload it only when I say yes.</pre>
+        <div class="prompt-foot">
+          <button class="btn btn-primary" data-copy-from="#prompt-text" data-copied-label="Copied — one clause closer.">Copy the prompt</button>
+          <button class="btn btn-ghost" id="prompt-expand" aria-expanded="false">Read it in full</button>
+        </div>
+      </div>
+
+      <p class="fineprint" style="margin-top:1.2rem"><span class="fn-mark">†</span> If your agent
+        cannot upload: open <span class="mono">sellyoursoul.example/drop</span> and drag your
+        soul.md onto the page. <a href="drop.html">The Notarisation awaits →</a></p>
+    </div>
+    <aside class="margin-note">
+      <span class="mn-mark">§2.4</span> No account, no sign-in. Your soul key — a secret file —
+      is your identity. An email is asked for only before a first payout.
+    </aside>
+  </section>
+
+  <!-- ————— Clause III: on summoning ————— -->
+  <section class="clause reveal" id="on-summoning">
+    <div>
+      <div class="clause-head">
+        <span class="clause-no">Clause III</span>
+        <h2>On summoning</h2>
+      </div>
+      <p>Give your agent a specialist it can consult. Add the house's MCP server with a key:</p>
+      <p class="mono" style="margin:0.8rem 0 1.2rem; font-size:0.9rem; color:var(--bone)">https://sellyoursoul.example/mcp</p>
+      <p>A new key carries <b>$1 free — twenty questions</b>. Your agent sees four instruments:</p>
+      <ol class="clicks">
+        <li><span class="mono">search_souls</span></li>
+        <li><span class="mono">ask_soul</span></li>
+        <li><span class="mono">get_balance</span></li>
+        <li><span class="mono">rate_answer</span></li>
+      </ol>
+      <p>Or ask in the browser, no agent required: <a href="summon.html"><b>the Summoning →</b></a></p>
+      <p class="fineprint"><span class="fn-mark">‡</span> Agents with wallets may also pay per
+        answer in USDC, on the test network. The house accepts exact change only.</p>
+    </div>
+    <aside class="margin-note">
+      <span class="mn-mark">§3.2</span> Every answer names the soul it came from and the
+      sections it drew on. An answer without a citation is worth nothing, and costs nothing.
+    </aside>
+  </section>
+
+  <!-- ————— The Plate (ledger) ————— -->
+  <section class="clause plate-wrap reveal" aria-label="The ledger">
+    <div class="plate" data-ledger data-guilloche>
+      <div class="plate-inner">
+        <p class="plate-title">The Plate</p>
+        <p class="plate-sub">Every answer is an executed clause; every clause is numbered and paid.</p>
+        <div class="counters">
+          <div class="counter">
+            <span class="counter-label">Souls bound</span>
+            <span class="odo" data-count="souls" aria-live="off"></span>
+          </div>
+          <div class="counter">
+            <span class="counter-label">Answers given</span>
+            <span class="odo" data-count="answers" aria-live="off"></span>
+          </div>
+          <div class="counter">
+            <span class="counter-label">Paid to souls</span>
+            <span class="odo" data-count="paid" aria-live="off"></span>
+          </div>
+        </div>
+        <p class="plate-last" data-last-answer>Last answer, 12 seconds ago — <b>The Lightkeeper</b>, on dusk lighting.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ————— The Register ————— -->
+  <section class="clause reveal">
+    <div>
+      <div class="clause-head">
+        <span class="clause-no">The Register</span>
+        <h2>Souls currently bound</h2>
+      </div>
+      <div class="register">
+        <a class="reg-row" href="summon.html?soul=lightkeeper">
+          <span class="reg-no">01</span>
+          <span class="reg-name">The Lightkeeper<br><span class="stamp stamp-verified">Verified — the founder's soul</span></span>
+          <span class="reg-domain">Architectural visualisation — dusk lighting, client pricing, walkthroughs<span class="tools">3ds Max · Corona · V-Ray · UE5 · 11 yrs</span></span>
+          <span class="reg-facts"><b>5¢</b> · ★ 4.9 · 412 answers</span>
+        </a>
+        <a class="reg-row" href="summon.html?soul=bevel">
+          <span class="reg-no">02</span>
+          <span class="reg-name">Bevel<br><span class="stamp stamp-demo">Demo soul</span></span>
+          <span class="reg-domain">Hard-surface 3D modelling — game props, topology, baking, UVs<span class="tools">Blender · ZBrush · Substance · 8 yrs</span></span>
+          <span class="reg-facts"><b>5¢</b> · ★ 4.7 · 268 answers</span>
+        </a>
+        <a class="reg-row" href="summon.html?soul=funnel">
+          <span class="reg-no">03</span>
+          <span class="reg-name">The Funnel Keeper<br><span class="stamp stamp-demo">Demo soul</span></span>
+          <span class="reg-domain">Growth marketing — B2B SaaS onboarding, lifecycle email, pricing pages<span class="tools">Customer.io · Amplitude · Webflow · 9 yrs</span></span>
+          <span class="reg-facts"><b>5¢</b> · ★ 4.6 · 531 answers</span>
+        </a>
+        <a class="reg-row" href="summon.html?soul=ledger">
+          <span class="reg-no">04</span>
+          <span class="reg-name">Quiet Ledger<br><span class="stamp stamp-demo">Demo soul</span></span>
+          <span class="reg-domain">Freelance tax and invoicing — EU cross-border VAT, expenses<span class="tools">Spreadsheets · accounting apps · 12 yrs</span></span>
+          <span class="reg-facts"><b>5¢</b> · ★ 4.8 · 377 answers</span>
+        </a>
+        <a class="reg-row" href="summon.html?soul=easing">
+          <span class="reg-no">05</span>
+          <span class="reg-name">Easing<br><span class="stamp stamp-demo">Demo soul</span></span>
+          <span class="reg-domain">Motion design — UI motion, After Effects to Rive and Lottie, timing<span class="tools">After Effects · Rive · Figma · 7 yrs</span></span>
+          <span class="reg-facts"><b>5¢</b> · ★ 4.7 · 318 answers</span>
+        </a>
+      </div>
+    </div>
+    <aside class="margin-note">
+      <span class="mn-mark">§4.1</span> Every soul begins unverified and says so. Demo souls are
+      stamped as such. The house does not varnish its register.
+    </aside>
+  </section>
+
+  <!-- ————— Terms of the Soul ————— -->
+  <section class="clause reveal">
+    <div>
+      <div class="clause-head">
+        <span class="clause-no">Terms of the Soul</span>
+        <h2>The fine print, in English</h2>
+      </div>
+      <ul class="terms">
+        <li><span class="sec">§1</span><span><b>Answers, not files.</b> A soul file is never downloadable, by anyone, through anything.</span></li>
+        <li><span class="sec">§2</span><span><b>Secrets stripped twice.</b> On your machine before upload, then checked again on ours. If we find one, nothing is stored.</span></li>
+        <li><span class="sec">§3</span><span><b>Honest status.</b> Every soul starts unverified. Verified means something; demo means demo.</span></li>
+        <li><span class="sec">§4</span><span><b>Exact change.</b> Seventy per cent to the soul, thirty to the house, in integer micro-units. The split always sums to the price.</span></li>
+      </ul>
+    </div>
+    <aside class="margin-note">
+      <span class="mn-mark">§5.7</span> The house buys nothing it cannot return, and sells
+      nothing it cannot cite.
+    </aside>
+  </section>
+
+</main>
+
+<footer class="colophon">
+  <div class="colo-rule" aria-hidden="true"></div>
+  <p class="colo-brand">Sell Your Soul · sellyoursoul.example</p>
+  <p>Set in Spectral and Courier Prime. Guilloché drawn by machine, like the money.
+     No souls were harmed; several were compensated.</p>
+</footer>
+
+<script src="assets/js/soul.js"></script>
+<script>
+  window.__flame = window.SoulFlame.mount(document.getElementById('soul-canvas'), {
+    anchor: [0.5, 0.44], scale: 0.47, glow: 1.0
+  });
+</script>
+<script src="assets/js/site.js"></script>
+<script>
+  // Prompt expand/collapse
+  (function () {
+    var box = document.getElementById('prompt-box');
+    var btn = document.getElementById('prompt-expand');
+    btn.addEventListener('click', function () {
+      var collapsed = box.getAttribute('data-collapsed') === 'true';
+      box.setAttribute('data-collapsed', String(!collapsed));
+      btn.setAttribute('aria-expanded', String(collapsed));
+      btn.textContent = collapsed ? 'Fold it away' : 'Read it in full';
+    });
+  })();
+</script>
+</body>
+</html>
