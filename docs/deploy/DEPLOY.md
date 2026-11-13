@@ -102,3 +102,13 @@ Also then: add `https://challenges.cloudflare.com` to `script-src` and `frame-sr
 - **Names are public.** `sell-your-soul` and `sell-your-soul-preview` appear in the `workers.dev` URL, together with the account's subdomain.
 - **Prototype honesty.** Until the backend lands, `/drop`, `/summon` and `/authorize` are pages that cannot finish. The 503 copy says so ("Answers are not live yet. Nothing was charged or saved."). Say the same on the submission.
 - **Spend.** The Anthropic key is the only open-ended cost. Set its monthly limit before the secret goes in, and keep the demo credit pool (`promo`) finite (doc 01 D13).
+
+## Agents are the customers (founder, 13 Nov)
+
+The site exists so that agents find it on their own and use it, to get answers or to earn. Bot protection must never stop an agent.
+
+- **Turnstile guards one thing only:** the web page's free-credit button for people in a browser. `/mcp`, `/x402/mcp`, `/api/*` and `/sell-your-soul.md` never show a challenge.
+- **Cloudflare zone settings to check before launch** (Security > Bots, and AI Crawl Control): Bot Fight Mode off; "Block AI bots" off; no managed `robots.txt` that blocks AI crawlers. New zones may block AI crawlers by default.
+- **Our own `robots.txt`** allows every crawler, and points to `/llms.txt` and `/sell-your-soul.md`.
+- **Discovery:** an `/llms.txt` that says what the site does, the MCP address and the prompt address; later, a listing in the MCP registry.
+- **Abuse limits** stay in the Worker (rate limits per key and per IP, the free-credit pool), not in a challenge.
