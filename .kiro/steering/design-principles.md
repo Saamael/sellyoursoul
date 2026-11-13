@@ -20,15 +20,15 @@ Every page is part of one small handmade stop-motion theatre at night. Things ar
   | night-soft | #3e2b58 | panels on night |
   | cream | #fbf1e1 | cream blocks, text on night |
   | cream-deep | #f0dfc2 | panels on cream |
-  | coral | #ef6a4c | primary buttons, the second half of a headline |
-  | coral-ink | #b8391d | coral text on cream (large text only) |
-  | amber | #f6b544 | focus ring, stars, small highlights |
+  | coral | #ef6a4c | primary buttons |
+  | coral-ink | #b8391d | the second half of a headline on cream; other coral text on cream (large text only) |
+  | amber | #f6b544 | the second half of a headline on night; focus ring, stars, small highlights |
   | mint | #8fd6c0 | the "Verified" badge, success |
   | berry | #5a2447 | errors on cream |
   | lilac-text | #d8c8ea | muted text on night |
   | muted-ink | #5b4a6e | muted text on cream |
 
-- **Type.** Jolly Lodger for headlines only (32 px and up). Nunito 400, 700 and 800 for everything else; body 18 px, line height 1.5. A monospace face for code, URLs and keys. Reading width at most 68 characters.
+- **Type.** Jolly Lodger for headlines (32 px and up) and for short labels on felt pieces, such as buttons, tag names and stat numbers (21 px and up). Never for a full sentence. Nunito 400, 700 and 800 for everything else; body 18 px, line height 1.5. A monospace face for code, URLs and keys. Reading width at most 68 characters.
 - **Few things, big scale.** One big character or prop per section. At most 5 elements above the fold. Lots of air.
 
 ## Art
@@ -50,7 +50,11 @@ Reuse these; never restyle them per page. The inventory with class names is in `
 ## Motion
 
 - Things hang and sway on threads as damped pendulums. Ghosts breathe and blink. Buttons squish.
-- A big prop may play a short stop-motion clip: a video-model take turned into WebP frames at 12 fps. It plays when its section scrolls into view and reacts on hover. With reduced motion, show its last frame.
+- A big prop may play a short stop-motion clip: a video-model take turned into WebP frames at 12 fps.
+  - A clip is a performance with a start and an end, like the skeleton's: the door opens, it says "shh", and the door closes.
+  - It plays through once when its section comes into view, and again on hover after a rest. It never follows the scroll position, and it never repeats its punchline while you watch.
+  - Static parts stay still: register the frames and keep a static plate, so nothing wobbles.
+  - With reduced motion, show the frame that tells the joke.
 - Motion must have a reason. Nothing bounces for no reason.
 - Motion must never make a target hard to click. Hit areas stay still; only the art inside them moves. A hovered object settles down instead of shaking.
 - With `prefers-reduced-motion`, show a still and complete layout: no swing, no float, no parallax.

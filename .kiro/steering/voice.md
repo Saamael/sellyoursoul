@@ -12,7 +12,7 @@ Playful Halloween in the headlines, plain and exact everywhere else. A reader un
 
 - One pun or joke per headline, from the theatre's world: souls, ghosts, summoning, haunting, closets, graves, the other side.
 - Short: about 3 to 7 words, in sentence case, ending with a full stop or a question mark.
-- The second half of the line may be set in coral with `<em>`.
+- The second half of the line may be set in colour with `<em>`: coral ink on cream, amber on night.
 - Examples: "Four clicks to *the other side*." "Meet the souls. *They don't bite.*" "No skeletons leave *your closet*."
 
 ## Body copy
