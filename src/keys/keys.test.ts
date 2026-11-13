@@ -44,8 +44,9 @@ function makeDb() {
   `);
   const reads: string[] = [];
   // D1 runs a batch as one transaction with no interleaving, so batch() here runs synchronously.
-  const syncRun = (s: Stmt) => (s as Stmt & { sync(): unknown }).sync();
-  const mk = (text: string, values: unknown[] = []): Stmt => ({
+  type SyncStmt = Stmt & { sync(): unknown };
+  const syncRun = (s: Stmt) => (s as SyncStmt).sync();
+  const mk = (text: string, values: unknown[] = []): SyncStmt => ({
     sync: () => sql.prepare(text).run(...(values as never[])),
     bind: (...v: unknown[]) => mk(text, v),
     first: async <T>() => {
@@ -287,14 +288,26 @@ describe('P11 quotas hold', () => {
 
   it('a failed mint leaves nothing behind, and the quota resets the next day', async () => {
     const t = seeded(0);
-    assert.equal((await mint(t, '203.0.113.1')).ok, false);
+    const empty = await mint(t, '203.0.113.1');
+    assert.ok(!empty.ok && empty.reason === 'pool_empty' && empty.error === 'promo_empty');
     assert.equal(count(t, 'quotas'), 0);
     assert.equal(count(t, 'api_keys'), 0);
 
     const u = seeded(10);
     for (let i = 0; i < 3; i++) assert.ok((await mint(u, '203.0.113.2')).ok);
-    assert.equal((await mint(u, '203.0.113.2')).ok, false);
+    const full = await mint(u, '203.0.113.2');
+    assert.ok(!full.ok && full.reason === 'limit_reached' && full.error === 'quota_full');
     assert.ok((await mint(u, '203.0.113.2', new Date('2026-11-14T00:00:01Z'))).ok);
+  });
+
+  it('the default is 1 free key per IP hash per day, and the error codes are rows of the error table', async () => {
+    const { ERRORS } = await import('../http/errors.ts');
+    const t = seeded(10);
+    const args = { db: t.db, hasher, ledger: stubLedger, ipSalt: salt, ip: '203.0.113.50', now, grantMicro: GRANT };
+    const results = await Promise.all(Array.from({ length: 5 }, () => mintDemoKey(args)));
+    assert.equal(results.filter((x) => x.ok).length, 1);
+    for (const x of results) if (!x.ok) assert.ok(x.error in ERRORS);
+    assert.ok('quota_full' in ERRORS && 'promo_empty' in ERRORS);
   });
 
   it('takeQuota stops at max under concurrency', async () => {
