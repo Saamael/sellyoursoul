@@ -128,9 +128,21 @@ The landing loads `felt.css` and `felt.js` first, like every app page. Tokens, t
 
 ## The peeking skeleton (stop-motion clip)
 
-One performance, the founder's story: closed, the door opens, the skeleton peeks, "shh" (about 1.2 s, with its one blink), back in, the door closes, rest closed. Until the real exit clip arrives the closing is the opening played backwards.
+One performance, the founder's story: closed, the door opens, the skeleton peeks, "shh", then the exit take: a tiny wave, a step back, and the door pulled shut. 75 frames, 6.25 s. The "shh" hold is opening frames 37 to 42, cut into exit frame 1 where they match best (3.05 levels inside the mask); hold plus exit 1 to 8 is 14 frames, 1.17 s. The exit ends on exit 38, the door shut, then the closed plate; the take's closed tail is cut. The exit is its own list (`seq.exit`), so a take without the wave swaps in with no player change.
 
-`tools/make-anim.mjs` registers every master frame to the closed frame (sub-pixel shift on image gradients over the never-moving parts, plus a per-channel light gain), builds one static plate and one fixed soft mask (the union of real motion, dilated 8 px, feathered 6 px), and stores each frame as a full-size overlay inside the mask. One WebP quality for all; exact repeats share a file. `anim.json` holds the frame lists `enter`, `hold` and `exit` and the stories, so an exit clip replaces the reverse without a player change.
+`tools/make-anim.mjs` joins both takes into one clip (exit frame k is clip frame 100 + k), registers every master frame to the closed frame (sub-pixel shift on image gradients over the never-moving parts, plus a per-channel light gain), builds one static plate and one fixed soft mask for both takes (the union of real motion, dilated 8 px, feathered 6 px), and stores each frame as a full-size overlay inside the mask. One WebP quality for all; exact and near repeats share a file; partial alpha is stored in steps of 4 levels (WebP keeps alpha lossless, and it was the costly part). `anim.json` holds the frame lists and the stories.
 
-`assets/js/anim.js` is a shared player for any number of clips (the ball's rising ghost is next). Time-based at 12 fps, never tied to the scroll. "view" plays once when the clip is 60% on screen and re-arms when it fully leaves; "poke" (hover, tap, focus, Enter) plays only at rest and 2 s after the last performance; nothing restarts halfway. It starts once 12 frames are decoded, keeps 16 decoded ahead, and holds (never skips) a late frame, counting the stall. Reduced motion and no JS: the "shh" still.
+`assets/js/anim.js` is the shared player for every clip. Time-based at 12 fps, never tied to the scroll. "view" plays once when the clip is 60% on screen and re-arms when it fully leaves; "poke" (hover, tap, focus, Enter) plays only at rest and 2 s after the last performance; nothing restarts halfway. It starts once 12 frames are decoded, keeps 16 decoded ahead, and holds (never skips) a late frame, counting the stall. It draws the plate, cuts it by the mask (destination-out) and adds the overlay (lighter), so inside the mask the frame replaces the plate exactly, alpha included, and outside it nothing is redrawn. Reduced motion and no JS: the still, and nothing of the clip is fetched.
+
+## The ghost in the crystal ball (stop-motion clip)
+
+Ball b's ghost rises out of the felt clouds. The clip is pinned to ball b's still (640x800; scale and offset fitted on the cushion and rim of frame 49), so the canvas lies exactly over it.
+
+- Before its first view the clip rests on frame 8 (the ghost hidden), swapped in for the still while the ball is off screen.
+- View (60% on screen, once): the rise, 9 to 49, 3.5 s; it rests on 49, the ball b pose.
+- Poke at rest: the ghost dips back down the rise (49, 13, 12, 11, 10, 9) and rises again, 46 frames, 3.8 s. The cut 49 to 13 is 16.3 levels, smaller than a step of the rise itself (20.1).
+- If the ball is already on screen when the clip is ready (connect.html), it keeps the still and its first view plays the dip and rise from 49, so nothing vanishes in view.
+- The mask is the ghost's path only (a higher motion threshold and islands under 15% dropped), so the globe, cushion, tassel and most of the dome are the plate and never redrawn; the dome keeps the plate's alpha.
+- On connect.html the page has only the `data-anim` hook and the script: the player makes the canvas over the img with the img's filter, z-index and float (synced to the img's own animation), and the label comes from the clip ("Wake the ghost").
+
 The crystal ball is crystal ball b, the felt snow globe (640x800, 93 KB). Its frosted dome is see-through between the clouds, so a light dusk-plum disc sits behind it, inside the dome, and the warm glow breathes over it. The tiny ghost's eyes are painted; no code eyes.

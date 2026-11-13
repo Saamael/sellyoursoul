@@ -1,8 +1,10 @@
-// Wobble proof for the skeleton clip: the old player's frames (a changed box over the "shh" base, mixed
-// scales) against the new ones (registered overlays over one static plate, soft mask).
-// Run from the repo root:  node design/round-2/landing/tools/anim-wobble.mjs <folder with the old frames>
-// Writes shots/anim-wobble.png: 6 frames, 2x zoom on the door edge, before above and after below,
-// and prints how much the static left door changes from frame to frame (mean RGB levels, 0 to 255).
+// The joints of the clips, as the player draws them (plate, cut by the mask, plus the overlay), from the
+// web frames in assets/img/anim/. Run from the repo root:  node design/round-2/landing/tools/anim-wobble.mjs
+// Writes shots/anim-wobble.png, one row per joint, with each cut's difference (mean RGB levels inside the
+// mask core, 0 to 255) next to an ordinary step of the same clip for scale:
+//   skeleton: the end of the "shh" hold (opening 40 to 42) into the exit take (101 to 103, exit frames 1 to 3);
+//             the door pulled shut (exit 36 to 38 = 136 to 138) into the closed plate (frame 1);
+//   ball:     the rest pose (47 to 49) into the dip (13, 12, 11); the bottom of the dip (11, 10, 9, 10, 11).
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -10,77 +12,78 @@ import { chromium } from 'playwright';
 
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
 const root = path.resolve(here, '..');
-const oldDir = process.argv[2];
-if (!oldDir || !fs.existsSync(path.join(oldDir, 'anim.json'))) { console.error('Pass the folder with the old frames (anim.json, still.webp, f-NNN.webp).'); process.exit(1); }
-const newDir = path.join(root, 'assets/img/anim/skeleton-closet');
+const dir = path.join(root, 'assets/img/anim');
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  if (u === '/tool') { res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>wobble</title>'); return; }
-  const m = /^\/(old|new)\/([\w.-]+)$/.exec(u);
-  const p = m && path.join(m[1] === 'old' ? oldDir : newDir, m[2]);
+  if (u === '/tool') { res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>joints</title>'); return; }
+  const m = /^\/(skeleton-closet|crystal-ball)\/([\w.-]+)$/.exec(u);
+  const p = m && path.join(dir, m[1], m[2]);
   if (!p || !fs.existsSync(p)) { res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'content-type': p.endsWith('.json') ? 'application/json' : 'image/webp' }).end(fs.readFileSync(p));
+  res.writeHead(200, { 'content-type': p.endsWith('.json') ? 'application/json' : p.endsWith('.png') ? 'image/png' : 'image/webp' }).end(fs.readFileSync(p));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ channel: 'chrome' });
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+const page = await browser.newPage();
 await page.goto(base + '/tool');
-const r = await page.evaluate(async () => {
-  const get = async (u) => createImageBitmap(await (await fetch(u)).blob());
-  const O = await (await fetch('/old/anim.json')).json(), N = await (await fetch('/new/anim.json')).json();
-  const W = N.w, H = N.h;
-  const oldBase = await get('/old/' + O.still), plate = await get('/new/' + N.plate);
-  const oldFrames = Object.fromEntries(O.frames.map((f) => [f.n, f]));
+const ROWS = [
+  { clip: 'skeleton-closet', title: 'skeleton: end of the "shh" hold (40-42) into the exit take (exit 1-3)', frames: [40, 41, 42, 101, 102, 103], cut: [2, 3], ref: [41, 42], crop: { x: 300, y: 150, w: 300, h: 300 } },
+  { clip: 'skeleton-closet', title: 'skeleton: the door pulled shut (exit 36-38) into the closed plate (frame 1)', frames: [135, 136, 137, 138, 1], cut: [3, 4], ref: [136, 137], crop: { x: 300, y: 150, w: 300, h: 500 } },
+  { clip: 'crystal-ball', title: 'ball: the rest pose (47-49) into the dip (13, 12, 11)', frames: [47, 48, 49, 13, 12, 11], cut: [2, 3], ref: [12, 13], crop: { x: 190, y: 60, w: 350, h: 350 } },
+  { clip: 'crystal-ball', title: 'ball: the bottom of the dip (11, 10, 9) and the rise again (10, 11)', frames: [11, 10, 9, 10, 11], cut: [2, 3], ref: [10, 11], crop: { x: 190, y: 60, w: 350, h: 350 } },
+];
+const r = await page.evaluate(async (rows) => {
   const cache = {};
-  const img = async (u) => (cache[u] ||= await get(u));
-  async function before(n) {
-    const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
-    const f = oldFrames[n] || oldFrames[1];
-    x.drawImage(oldBase, 0, 0);
-    if (f.file) { x.clearRect(f.x, f.y, f.w, f.h); x.drawImage(await img('/old/' + f.file), f.x, f.y, f.w, f.h); }
-    return c;
-  }
-  async function after(n) {
-    const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
-    x.drawImage(plate, 0, 0);
-    if (n !== N.plateFrame) x.drawImage(await img('/new/' + N.files[n]), N.box.x, N.box.y);
-    return c;
-  }
-  // Static left door, right of its knob and left of the moving region: frame-to-frame change.
-  const R = { x: 200, y: 160, w: 80, h: 520 };
-  const region = (c) => c.getContext('2d').getImageData(R.x, R.y, R.w, R.h).data;
-  const seq = [1, ...Array.from({ length: 41 }, (_, i) => i + 8)];
-  const jump = async (fn) => {
-    let prev = null, max = 0, sum = 0, k = 0;
-    for (const n of seq) {
-      const d = region(await fn(n));
-      if (prev) { let s = 0, c = 0; for (let q = 0; q < d.length; q += 4) if (d[q + 3] > 200) { s += Math.abs(d[q] - prev[q]) + Math.abs(d[q + 1] - prev[q + 1]) + Math.abs(d[q + 2] - prev[q + 2]); c += 3; } const v = c ? s / c : 0; max = Math.max(max, v); sum += v; k++; }
-      prev = d;
+  const bm = async (u) => (cache[u] ||= await createImageBitmap(await (await fetch(u)).blob()));
+  const man = {};
+  async function frame(clip, n) {
+    const M = (man[clip] ||= await (await fetch(`/${clip}/anim.json`)).json());
+    const c = new OffscreenCanvas(M.w, M.h), x = c.getContext('2d', { willReadFrequently: true }), b = M.box;
+    x.drawImage(await bm(`/${clip}/${M.plate}`), 0, 0);
+    if (n !== M.plateFrame) {
+      x.globalCompositeOperation = 'destination-out'; x.drawImage(await bm(`/${clip}/${M.mask}`), b.x, b.y);
+      x.globalCompositeOperation = 'lighter'; x.drawImage(await bm(`/${clip}/${M.files[n]}`), b.x, b.y);
     }
-    return { maxLevels: +max.toFixed(2), meanLevels: +(sum / k).toFixed(2) };
-  };
-  const stats = { before: await jump(before), after: await jump(after) };
-  // The strip: 6 frames, 2x zoom on the door edge.
-  const pick = [12, 16, 22, 28, 34, 40], crop = { x: 250, y: 120, w: 160, h: 210 }, Z = 2, gap = 8;
-  const strip = new OffscreenCanvas(pick.length * (crop.w * Z + gap) + gap, 2 * (crop.h * Z + gap) + gap + 40);
-  const s = strip.getContext('2d');
-  s.fillStyle = '#fbf1e1'; s.fillRect(0, 0, strip.width, strip.height);
-  s.imageSmoothingEnabled = false;
-  s.fillStyle = '#5b4a6e'; s.font = '14px monospace';
-  s.fillText(`before (box over the "shh" base, half-size moving frames): left-door change max ${stats.before.maxLevels}, mean ${stats.before.meanLevels} levels`, gap, 18);
-  s.fillText(`after (registered overlays over one plate, soft mask): max ${stats.after.maxLevels}, mean ${stats.after.meanLevels} levels.  Frames ${pick.join(', ')}`, gap, 36);
-  for (let i = 0; i < pick.length; i++) {
-    const X = gap + i * (crop.w * Z + gap);
-    s.drawImage(await before(pick[i]), crop.x, crop.y, crop.w, crop.h, X, 44, crop.w * Z, crop.h * Z);
-    s.drawImage(await after(pick[i]), crop.x, crop.y, crop.w, crop.h, X, 44 + crop.h * Z + gap, crop.w * Z, crop.h * Z);
+    return c;
+  }
+  async function diff(clip, p, q) {     // mean premultiplied RGB levels inside the mask core
+    const fp = await frame(clip, p), fq = await frame(clip, q);
+    const M = man[clip], b = M.box;
+    const mk = new OffscreenCanvas(b.w, b.h).getContext('2d', { willReadFrequently: true }); mk.drawImage(await bm(`/${clip}/${M.mask}`), 0, 0);
+    const md = mk.getImageData(0, 0, b.w, b.h).data;
+    const A = fp.getContext('2d').getImageData(b.x, b.y, b.w, b.h).data, B = fq.getContext('2d').getImageData(b.x, b.y, b.w, b.h).data;
+    let s = 0, c = 0;
+    for (let k = 0; k < md.length; k += 4) if (md[k + 3] > 128) { for (let j = 0; j < 3; j++) s += Math.abs(A[k + j] * A[k + 3] - B[k + j] * B[k + 3]) / 255; c += 3; }
+    return +(s / c).toFixed(2);
+  }
+  const gap = 8, head = 22, out = [];
+  let Wt = 0, Ht = 10;
+  for (const row of rows) { Wt = Math.max(Wt, gap + row.frames.length * (row.crop.w + gap)); Ht += head + row.crop.h + 20 + gap; }
+  const strip = new OffscreenCanvas(Wt, Ht), s = strip.getContext('2d');
+  s.fillStyle = '#fbf1e1'; s.fillRect(0, 0, Wt, Ht);
+  let Y = 10;
+  for (const row of rows) {
+    const cutD = await diff(row.clip, row.frames[row.cut[0]], row.frames[row.cut[1]]);
+    const refD = await diff(row.clip, row.ref[0], row.ref[1]);
+    out.push({ title: row.title, cut: `${row.frames[row.cut[0]]}->${row.frames[row.cut[1]]}`, cutLevels: cutD, step: `${row.ref[0]}->${row.ref[1]}`, stepLevels: refD });
+    s.fillStyle = '#2a1b3d'; s.font = '15px monospace';
+    s.fillText(`${row.title}. Cut ${row.frames[row.cut[0]]}→${row.frames[row.cut[1]]}: ${cutD} levels; a step of the take (${row.ref[0]}→${row.ref[1]}): ${refD}`, gap, Y + 15);
+    for (let i = 0; i < row.frames.length; i++) {
+      const X = gap + i * (row.crop.w + gap), c = row.crop;
+      if (i === row.cut[1]) { s.fillStyle = '#ef6a4c'; s.fillRect(X - gap + 2, Y + head, 4, c.h); }
+      s.drawImage(await frame(row.clip, row.frames[i]), c.x, c.y, c.w, c.h, X, Y + head, c.w, c.h);
+      s.fillStyle = '#5b4a6e'; s.font = '13px monospace';
+      const n = row.frames[i];
+      s.fillText(row.clip === 'skeleton-closet' && n > 100 ? `exit ${n - 100}` : `frame ${n}`, X, Y + head + c.h + 15);
+    }
+    Y += head + row.crop.h + 20 + gap;
   }
   const blob = await strip.convertToBlob({ type: 'image/png' });
   const buf = new Uint8Array(await blob.arrayBuffer());
   let str = ''; for (let i = 0; i < buf.length; i += 0x8000) str += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return { stats, png: btoa(str) };
-});
+  return { out, png: btoa(str) };
+}, ROWS);
 fs.writeFileSync(path.join(root, 'shots', 'anim-wobble.png'), Buffer.from(r.png, 'base64'));
 await browser.close();
 server.close();
-console.log(JSON.stringify(r.stats));
+console.log(JSON.stringify(r.out));

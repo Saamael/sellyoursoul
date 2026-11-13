@@ -101,3 +101,12 @@ Still weak:
 - The jump from the end of the hold (frame 48) to the start of the reverse (frame 36) is a small hand shift.
 - The skeleton is 647 KB in all (plate, still and 32 overlays), just under the 650 KB budget, at WebP quality 0.66. The real exit clip will need its own room: dropping more near-repeats or a lower quality.
 - With the CPU throttled 4x, 2 or 3 loop frames out of about 1,600 took 2.1 to 3.1 ms, all in the decode feed. At normal speed the worst frame is 0.7 ms.
+
+## Round 7: the exit take and the rising ghost
+
+- The exit take is lit a little differently from the opening take. The joint into the exit is clean (3.05 levels), but the cut from exit 38 to the closed plate is 9.6 levels: the shut door brightens by a shade as it lands. The door's own swing hides most of it.
+- Exit 35 to 36 is the take's own fast swing: the door goes from wide open to nearly shut in one frame (81.8 levels unregistered). It reads as a slam, which suits the "shh", but it is the biggest step in the clip.
+- The ball's plate is the clip's frame 49, not ball b's still, so after the swap the rim carries the video matte's slightly ragged dark fringe at the top right. It shows on cream at 2x if you look for it.
+- The dip's first step, 49 to 13, moves the ghost down and changes its mouth and arms at once. It reads as one stop-motion step, but the arm vanishes in that frame.
+- Budget: the skeleton holds Q 0.66 only because partial alpha is stored in steps of 4 levels; the ball is at Q 0.6 with three frames held on twos. Both sit at their limits: the skeleton's clip plus its still is 997,271 bytes of 1,000,000, and the ball is 699,361 bytes of 700,000.
+- The landing ledger's number formatter (`toLocaleString('en-GB')` on every tick) cost 56 ms frames at 4x CPU and held the ball's frames. It now uses one `Intl.NumberFormat`, and the pop is a Web Animation instead of a forced reflow.

@@ -287,8 +287,10 @@ html { scroll-behavior: smooth; }
 .agents-grid { display: grid; gap: 30px; align-items: center; }
 @media (min-width: 900px) { .agents-grid { grid-template-columns: .7fr 1.3fr; gap: 60px; } }
 /* Felt snow globe (FLORA render, crystal ball b): felt clouds and a tiny ghost with painted eyes under a
-   frosted dome. Its glow breathes; nothing else moves. Dome centre (50%, 40%) and size measured on the web image. */
-.crystal { position: relative; width: clamp(180px, 24vw, 320px); justify-self: center; }
+   frosted dome. Its glow breathes. The ghost's rise is a 12 fps clip (anim.js makes its canvas over the
+   still); the globe, cushion and tassel never move. Dome centre (50%, 40%) and size measured on the web image. */
+.crystal { position: relative; width: clamp(180px, 24vw, 320px); justify-self: center; border-radius: 18px; -webkit-tap-highlight-color: transparent; }
+.crystal.is-anim { cursor: pointer; }
 .crystal::before { /* a light dusk-plum sky behind the frosted gaps, kept inside the dome, so the dome reads on cream */
   content: ""; position: absolute; left: 50%; top: 40%; width: 112%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
   background: radial-gradient(circle, rgba(62, 43, 88, .5) 0 40%, rgba(62, 43, 88, .22) 50%, rgba(62, 43, 88, 0) 64%);
@@ -319,7 +321,6 @@ html { scroll-behavior: smooth; }
 .grave svg { width: 100%; aspect-ratio: 260 / 300; }
 .grave p { position: absolute; inset: 40% 8% auto; margin: 0; display: grid; gap: 6px; }
 .grave .n { font: 400 clamp(36px, 6vw, 84px)/.9 var(--display); display: inline-block; }
-.grave .n.tick { animation: tick .5s var(--squish); }
 .grave .l { font-size: clamp(13px, 1.4vw, 18px); font-weight: 800; color: #3b2a50; line-height: 1.2; }
 @media (max-width: 600px) {
   .graves { gap: 6px; }
@@ -329,7 +330,7 @@ html { scroll-behavior: smooth; }
   .grave .n { font-size: 40px; }
   .grave .l { font-size: 12px; }
 }
-@keyframes tick { 0% { transform: scale(1); } 40% { transform: scale(1.14) rotate(-3deg); } 100% { transform: scale(1); } }
+/* The numbers' pop is a Web Animation in landing.js (no forced layout). */
 .last { margin: 60px auto 0; font-size: clamp(17px, 1.6vw, 21px); color: var(--lilac-text); max-width: 36em; }
 .last b { color: var(--cream); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); margin-right: 10px; box-shadow: 0 0 0 4px rgba(143, 214, 192, .25); }

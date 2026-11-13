@@ -121,9 +121,14 @@
   ];
   const state = { answers: 1906, paid: 66_710_000, souls: 37, ago: 12, i: 0 };
   const PER_ANSWER_TO_SOUL = money ? money.split().soul : 35_000;   // 3.5¢ of a 5¢ answer
-  const fmtInt = (n) => n.toLocaleString('en-GB');
+  const NF = new Intl.NumberFormat('en-GB');   // made once: toLocaleString('en-GB') builds a new formatter each call
+  const fmtInt = (n) => NF.format(n);
   const fmtUsd = money ? money.usd : (micro) => '$' + (Math.floor(micro / 10_000) / 100).toFixed(2);
-  const pop = (el) => { if (still()) return; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); };
+  // The number pops (Web Animations, so no forced layout: restarting a CSS class cost a whole-page reflow
+  // that held the clips' frames at 4x CPU). Each step eases like the felt squish.
+  const SQUISH = 'cubic-bezier(.3, 1.6, .5, 1)';
+  const POP = [{ transform: 'scale(1)', easing: SQUISH }, { transform: 'scale(1.14) rotate(-3deg)', offset: 0.4, easing: SQUISH }, { transform: 'scale(1)' }];
+  const pop = (el) => { if (!still()) el.animate(POP, { duration: 500 }); };
   function tick() {
     state.answers += 1;
     state.paid += PER_ANSWER_TO_SOUL;

@@ -1,6 +1,6 @@
 {
   "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
-  "when": "2026-11-13T14:50:11.383Z",
+  "when": "2026-11-13T16:27:59.298Z",
   "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
   "webgl": {
     "version": 2,
@@ -33,14 +33,14 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34391,
-        "stylesheet": 75945,
-        "image": 591170,
+        "document": 34475,
+        "stylesheet": 76046,
+        "image": 741150,
         "font": 66936,
-        "script": 93818,
+        "script": 98067,
         "other": 659
       },
-      "requests": 28
+      "requests": 33
     },
     {
       "page": "index",
@@ -67,11 +67,11 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "image": 602596,
-        "stylesheet": 75945,
-        "document": 34391,
+        "document": 34475,
+        "stylesheet": 76046,
+        "image": 604174,
         "font": 66936,
-        "script": 93818,
+        "script": 98067,
         "other": 659
       },
       "requests": 28
@@ -102,11 +102,11 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34391,
-        "image": 591170,
-        "stylesheet": 75945,
+        "document": 34475,
+        "stylesheet": 76046,
+        "image": 592748,
         "font": 66936,
-        "script": 93818,
+        "script": 98067,
         "other": 659
       },
       "requests": 28
@@ -136,14 +136,84 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "image": 602596,
-        "stylesheet": 75945,
-        "document": 34391,
+        "stylesheet": 76046,
+        "image": 604174,
+        "document": 34475,
         "font": 66936,
-        "script": 93818,
+        "script": 98067,
         "other": 659
       },
       "requests": 28
+    },
+    {
+      "page": "connect",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\connect-desktop.png"
+      ],
+      "title": "Connect your agent: Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1972,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 12900,
+        "stylesheet": 56949,
+        "image": 94884,
+        "font": 66936,
+        "script": 38666,
+        "other": 659,
+        "fetch": 1314
+      },
+      "requests": 53
+    },
+    {
+      "page": "connect",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\connect-phone.png"
+      ],
+      "title": "Connect your agent: Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 2570,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 12900,
+        "stylesheet": 56949,
+        "image": 94884,
+        "font": 66936,
+        "script": 38666,
+        "fetch": 1314,
+        "other": 659
+      },
+      "requests": 53
     }
   ],
   "films": [
@@ -152,30 +222,61 @@
       "demo": true,
       "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-index.png",
       "frames": [
-        372,
-        1164,
-        1949,
-        2727,
-        3528,
-        4322,
-        5113,
-        5914,
-        6721,
-        7526
+        394,
+        1186,
+        1979,
+        2774,
+        3563,
+        4357,
+        5160,
+        5948,
+        6752,
+        7559
       ],
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34391,
-        "image": 591170,
-        "stylesheet": 75945,
+        "image": 592748,
+        "stylesheet": 76046,
         "font": 66936,
-        "script": 93818,
+        "document": 34475,
+        "script": 98067,
         "other": 659
       },
       "requests": 28
+    },
+    {
+      "page": "connect",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-connect.png",
+      "frames": [
+        312,
+        1069,
+        1834,
+        2581,
+        3326,
+        4050,
+        4781,
+        5538,
+        6309,
+        7069
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 12900,
+        "stylesheet": 56949,
+        "image": 94884,
+        "font": 66936,
+        "script": 38666,
+        "fetch": 1314,
+        "other": 659
+      },
+      "requests": 53
     }
   ],
   "videos": [],
