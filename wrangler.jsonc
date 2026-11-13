@@ -1,4 +1,4 @@
-// One Worker: static pages plus the backend paths. D1, R2, rate limits and crons are bound below.
+﻿// One Worker: static pages plus the backend paths. D1, R2, rate limits and crons are bound below.
 // The ids marked REPLACE_ are placeholders. The lead fills them after creating the real resources
 // (docs/deploy/DEPLOY.md section 4). Local `wrangler dev --local` and the tests do not need real ids.
 {
@@ -45,7 +45,7 @@
     {
       "binding": "DB",
       "database_name": "sys-prod",
-      "database_id": "REPLACE_WITH_PROD_D1_ID",
+      "database_id": "c5e6c129-becc-4a20-9f09-05a7afdc5c88",
       "migrations_dir": "migrations"
     }
   ],
@@ -89,7 +89,7 @@
         {
           "binding": "DB",
           "database_name": "sys-preview",
-          "database_id": "REPLACE_WITH_PREVIEW_D1_ID",
+          "database_id": "e9a811e8-4181-462c-9e42-7057c8fbd047",
           "migrations_dir": "migrations"
         }
       ],
