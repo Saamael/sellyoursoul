@@ -45,7 +45,7 @@ The founder said the first brief already says how it should work. These question
 
 | # | Question | Recommended default |
 |---|---|---|
-| 1 | Accounts: Cloudflare Workers Paid ($5 a month, required because search runs on Vectorize), an Anthropic API key, and 2 fresh test wallets (no real money) | The founder sets them up before the build starts; the lead supplies exact steps |
+| 1 | Accounts: Cloudflare Workers Paid ($5 a month, required because search runs on Vectorize), an Anthropic API key, and 2 fresh test wallets (no real money) | Answered on 13 Nov: Workers Paid is on and the Anthropic key is in `.dev.vars`. Still open: the 2 test wallets |
 | 2 | Free-credit cap: how much real Anthropic spend free answers may use | A $500 credit pool, about $42 of spend at most, plus a monthly spend limit in the Claude Console |
 | 3 | Buyers' question text | Kept 30 days, then deleted; sellers see counts and ratings only |
 | 4 | Licence | MIT |
