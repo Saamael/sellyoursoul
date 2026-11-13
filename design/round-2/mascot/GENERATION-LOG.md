@@ -425,3 +425,38 @@ No clip was made. The brief asked for one only "if it fits". It does not fit her
 - Batch total: US$1.088 (cap US$4.00). With batches 1 to 6 (US$11.246), the total is US$12.334.
 
 BATCH 7 DONE
+
+# Batch 8: waving Lightkeeper and the felt paper (JAR-AND-DOOR.md, "Still needed", items 1 and 3)
+
+- FLORA project: https://app.flora.ai/projects/ns735tc4g2rj4ca56gtde889b18j35xc
+- Models: Nano Banana Pro image-to-image (`i2i-gemini-3-pro`), 2K, 1:1, no seed. BiRefNet "Matting" (`i2i-birefnet`) for cut-outs. Quotes before generating: US$0.18 per image, US$0.002 per cut-out. Budget cap US$1.50. No local file was uploaded.
+- Item 2 (the Kling jar clip) was skipped, as asked.
+
+## 1. Waving Lightkeeper, eyeless (`soul-lightkeeper-wave-noeyes`)
+- Input: the eyeless Lightkeeper image `soul-lightkeeper-noeyes.jpg` (run_m170rb0h2jnkvkb239w6fz37f98j5ar7). Its cut-out is the same picture on a plum background, and an edit keeps the lighting and framing, so the JPEG was used as the reference.
+- Try 1 (run_m178jwh9hwe0fjy979cz1pb1z18j500n), prompt: "The same felt toy ghost: same colours, felt texture, stitching, amber felt scarf, felt-and-wood house model with glowing windows, lighting, framing and plum background. Change only the pose: the ghost's arm on the right side of the picture is raised up beside its head in a small friendly wave, with the soft rounded felt hand open, and the other arm still holds the house model against its body. The face stays exactly as it is: no eyes at all, plain felt where the eyes would be, the same thin closed smile and pink cheek stitches. The ghost stays the same size and in the same place, floating above the same soft shadow. No text, no other characters." The pose was right, but the model drew two closed-eye arcs and a wider smile. Rejected: the eyes are drawn in code.
+- Try 2, kept (run_m171myaawm4711f0f4r88x3a918j4myc), an edit of try 1: "Remove only the two dark curved closed-eye lines above the cheeks and fill those areas with the same cream felt texture, so the face has no eyes and no brows. Keep everything else exactly the same: the smile, pink cheek stitches, body shape, raised waving arm, stitching, scarf, house model, lighting, pose, framing and background."
+- Cut-out (run_m17e06gtf16n8vw6bxp5r58ddh8j4e3n): corners alpha 0, 25.5% opaque, clean edges on a green preview.
+- Checks: one ghost, no eyes or brows, thin closed smile and pink cheek stitches kept, amber scarf and house model kept, no text, no bright violet. The body mask against `cutout/soul-lightkeeper-noeyes.png` (below the shoulders, left of the raised arm) has an IoU of 0.997, so it can swap with the standing Lightkeeper without a jump.
+- Web file: the siblings' crop was recovered by fitting the cut-out against `landing/assets/img/soul-lightkeeper-noeyes.webp` (mean alpha error 0.18 of 255). The crop box is (228,116) to (1892,1688) of the 2048 frame, resized to 560x529. The wave uses the same box, so the ghost's feet and body sit on the same pixels.
+- Deviations: the raised arm reaches x=477 of 560 in the web file (the siblings stop at 467), and the fur looks a little sharper than the standing version.
+
+## 2. Felt paper (`prop-soul-paper`)
+- Reference: `house-ghost-b-felt.jpg` (canvas node 02948d54-103c-4b60-bf35-67ddcc879713). Run kept: run_m1759ww0926ahse7zjzdknz3tx8j4x3w, no retry.
+- Prompt: PROP BASE (batch 4) + "A paper sheet: a chunky, softly stuffed page of cream felt, portrait-shaped and slightly curled, standing upright and leaning a little, with a thick stitched edge in cream thread and one top corner folded down like a dog-ear. Across it run five stitched horizontal lines of coral thread, each a different length, as plain straight stitches standing in for lines of text. They are only plain lines, with no letters, no numbers and no symbols."
+- Cut-out (run_m1766bqjv68yhqkyz0ndy5zccd8j5ycz): corners alpha 0, 30.1% opaque, clean edges on a green preview. The ground shadow is removed.
+- Checks: a felt toy with a blanket-stitched edge, one prop, no characters, no letters or numbers in the stitched lines, no bright violet, no glass.
+- Web file: tight crop of the alpha box plus an 11 px margin, long side 600, like `prop-soul-key.webp` (520x600).
+- Deviation: the top-right fold sits on the page's right edge and the lower body has a faint grey smudge. Both are small.
+
+## Files
+- JPEG: `mascot/soul-lightkeeper-wave-noeyes.jpg`, `mascot/prop-soul-paper.jpg`
+- Cut-out PNG: `mascot/cutout/soul-lightkeeper-wave-noeyes.png`, `mascot/cutout/prop-soul-paper.png`
+- WebP for the pages: `landing/assets/img/soul-lightkeeper-wave-noeyes.webp` (560x529, 26,436 bytes), `landing/assets/img/prop-soul-paper.webp` (477x600, 36,216 bytes)
+
+## Batch 8 cost
+- Images: wave try 1, wave try 2, paper = 3 x US$0.18 = US$0.54
+- Cut-outs: 3 x US$0.002 = US$0.006
+- Batch total: US$0.546 (cap US$1.50). With batches 1 to 7 (US$12.334), the total is US$12.88.
+
+BATCH 8 DONE
