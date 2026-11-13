@@ -1,0 +1,2097 @@
+{
+  "started": "2026-11-13T19:02:36.757Z",
+  "parse": {
+    "ok": true,
+    "chunks": 39,
+    "problems": [],
+    "warnings": [],
+    "parse_ms": 6.2,
+    "lines": 2082,
+    "bytes": 199272,
+    "max_words": 985,
+    "mean_words": 873,
+    "max_est_tokens": 2548,
+    "has_index_chunk": true,
+    "generated_index_lines": 37,
+    "distinct_hashes": 39,
+    "about_est_tokens": 564,
+    "index_est_tokens": 2319
+  },
+  "upload_tests": [
+    {
+      "label": "the real soul as it is",
+      "pass": true,
+      "chunks": 39,
+      "codes": [],
+      "sample": []
+    },
+    {
+      "label": "renamed link target",
+      "pass": true,
+      "chunks": 39,
+      "codes": [
+        "broken_link"
+      ],
+      "sample": [
+        {
+          "code": "broken_link",
+          "id": "look.light-principles",
+          "line": 33
+        },
+        {
+          "code": "broken_link",
+          "id": "look.light-principles",
+          "line": 199
+        },
+        {
+          "code": "broken_link",
+          "id": "look.light-principles",
+          "line": 256
+        }
+      ]
+    },
+    {
+      "label": "duplicate heading",
+      "pass": true,
+      "chunks": 39,
+      "codes": [
+        "duplicate_id",
+        "broken_link"
+      ],
+      "sample": [
+        {
+          "code": "duplicate_id",
+          "id": "look.light-interior",
+          "line": 317
+        },
+        {
+          "code": "broken_link",
+          "id": "mistakes.light",
+          "line": 76
+        },
+        {
+          "code": "broken_link",
+          "id": "mistakes.light",
+          "line": 139
+        }
+      ]
+    },
+    {
+      "label": "'## ' line inside a code fence",
+      "pass": true,
+      "chunks": 39,
+      "codes": [],
+      "sample": []
+    },
+    {
+      "label": "a chunk without Load when",
+      "pass": true,
+      "chunks": 39,
+      "codes": [
+        "missing_load_when"
+      ],
+      "sample": [
+        {
+          "code": "missing_load_when",
+          "id": "look.light-principles",
+          "line": 83
+        }
+      ]
+    },
+    {
+      "label": "no about chunk",
+      "pass": true,
+      "chunks": 39,
+      "codes": [
+        "no_about"
+      ],
+      "sample": [
+        {
+          "code": "no_about"
+        }
+      ]
+    },
+    {
+      "label": "loose text before the first chunk",
+      "pass": true,
+      "chunks": 39,
+      "codes": [
+        "loose_text"
+      ],
+      "sample": [
+        {
+          "code": "loose_text",
+          "line": 1
+        },
+        {
+          "code": "loose_text",
+          "line": 3
+        }
+      ]
+    },
+    {
+      "label": "a chunk over 1,100 words",
+      "pass": true,
+      "chunks": 39,
+      "codes": [
+        "chunk_too_big"
+      ],
+      "sample": [
+        {
+          "code": "chunk_too_big",
+          "id": "mistakes.unreal",
+          "line": 2049,
+          "detail": {
+            "words": 2006,
+            "limit": 1100
+          }
+        }
+      ]
+    }
+  ],
+  "calls": 60,
+  "spent_nano": 982841320,
+  "spent_usd": "0.982841320",
+  "opus_check": {
+    "input_tokens": 87981,
+    "output_tokens": 873,
+    "cost_nano": 369384000,
+    "cost_usd": "0.369384000",
+    "first_token_ms": 5140,
+    "total_ms": 10050,
+    "stop_reason": "end_turn",
+    "valid": true,
+    "reason": null,
+    "findings": [],
+    "quality": {
+      "overall": 9,
+      "thin_reason": "none",
+      "tags": [
+        "archviz",
+        "blender",
+        "3ds-max",
+        "unreal-engine",
+        "rendering",
+        "materials"
+      ]
+    },
+    "suggestions": [
+      {
+        "id": "look.post-delivery",
+        "kind": "split"
+      },
+      {
+        "id": "tool.unreal-deliverables",
+        "kind": "split"
+      },
+      {
+        "id": "tool.blender-workflow",
+        "kind": "load_when"
+      },
+      {
+        "id": "model.assets-scatter",
+        "kind": "load_when"
+      },
+      {
+        "id": "look.render-settings",
+        "kind": "load_when"
+      }
+    ]
+  },
+  "index": {
+    "lines": 37,
+    "bytes": 15273,
+    "about_bytes": 1353
+  },
+  "search": {
+    "top3": 15,
+    "top1": 15,
+    "of": 15,
+    "chunks_searched": 37,
+    "per_question": [
+      {
+        "n": 1,
+        "top3": [
+          "look.materials-fabric-leather(43.1)",
+          "mistakes.materials(11.4)",
+          "look.materials-basics(8.9)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 2,
+        "top3": [
+          "look.camera-composition(18.7)",
+          "look.styling-layout(16.2)",
+          "look.light-interior(12.4)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 3,
+        "top3": [
+          "tool.unreal-when(40.7)",
+          "tool.unreal-handoff(30.4)",
+          "tool.unreal-deliverables(28.9)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 4,
+        "top3": [
+          "model.interior-elements(30.3)",
+          "mistakes.modeling(11.3)",
+          "tool.import-cleanup(8.3)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 5,
+        "top3": [
+          "tool.import-cleanup(31.1)",
+          "tool.unreal-handoff(15.9)",
+          "mistakes.modeling(8.3)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 6,
+        "top3": [
+          "look.light-tricks(44.2)",
+          "tool.max-to-blender(21)",
+          "look.light-principles(16)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 7,
+        "top3": [
+          "look.light-interior(59.7)",
+          "mistakes.light(34.1)",
+          "look.materials-metal-glass(27.5)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 8,
+        "top3": [
+          "look.styling-layout(24.9)",
+          "model.upholstery(7.1)",
+          "mistakes.camera-render-styling(6.4)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 9,
+        "top3": [
+          "model.upholstery(34.1)",
+          "tool.unreal-when(0)",
+          "tool.unreal-lookdev-render(0)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 10,
+        "top3": [
+          "tool.max-to-blender(31)",
+          "tool.max-workflow(18.1)",
+          "tool.unreal-handoff(10.8)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 11,
+        "top3": [
+          "look.materials-imperfections(13.1)",
+          "look.materials-metal-glass(6.3)",
+          "mistakes.materials(2.1)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 12,
+        "top3": [
+          "tool.unreal-lookdev-render(66.5)",
+          "tool.unreal-when(39.2)",
+          "mistakes.unreal(34.8)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 13,
+        "top3": [
+          "model.soft-decor(33)",
+          "look.styling-dressing(13.5)",
+          "look.materials-fabric-leather(8.6)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 14,
+        "top3": [
+          "model.profiles-railings(27.7)",
+          "mistakes.camera-render-styling(19.5)",
+          "look.post-delivery(15.7)"
+        ],
+        "hit3": true,
+        "hit1": true
+      },
+      {
+        "n": 15,
+        "top3": [
+          "look.styling-dressing(20)",
+          "look.styling-layout(15.3)",
+          "look.light-principles(14.7)"
+        ],
+        "hit3": true,
+        "hit1": true
+      }
+    ],
+    "sourdough": [
+      "tool.import-cleanup(3.8)",
+      "tool.unreal-deliverables(1.9)",
+      "tool.unreal-when(1)"
+    ],
+    "floor": 6,
+    "min_top1_score": 13.1
+  },
+  "picks": [
+    {
+      "model": "claude-haiku-5-5",
+      "n": 1,
+      "ids": [
+        "look.materials-fabric-leather",
+        "model.upholstery"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.materials-fabric-leather",
+        "model.upholstery",
+        "mistakes.materials"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1355400,
+      "cache": "cold",
+      "total_ms": 1576,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 2,
+      "ids": [
+        "look.camera-composition"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.camera-composition",
+        "look.styling-layout",
+        "look.light-interior"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 110700,
+      "cache": "warm",
+      "total_ms": 921,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 3,
+      "ids": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables",
+        "tool.unreal-handoff"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 118300,
+      "cache": "warm",
+      "total_ms": 915,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 4,
+      "ids": [
+        "model.interior-elements",
+        "look.materials-wood-stone"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.interior-elements",
+        "look.materials-wood-stone",
+        "mistakes.modeling"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 116300,
+      "cache": "warm",
+      "total_ms": 1490,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 5,
+      "ids": [
+        "tool.import-cleanup",
+        "tool.blender-workflow"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.import-cleanup",
+        "tool.blender-workflow",
+        "tool.unreal-handoff"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 117200,
+      "cache": "warm",
+      "total_ms": 1239,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 6,
+      "ids": [
+        "look.light-tricks",
+        "look.light-interior"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.light-tricks",
+        "look.light-interior",
+        "tool.max-to-blender"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 114700,
+      "cache": "warm",
+      "total_ms": 1145,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 7,
+      "ids": [
+        "look.light-interior",
+        "mistakes.light"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 114400,
+      "cache": "warm",
+      "total_ms": 909,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 8,
+      "ids": [
+        "look.styling-layout",
+        "model.interior-elements"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.styling-layout",
+        "model.interior-elements",
+        "model.upholstery"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 115000,
+      "cache": "warm",
+      "total_ms": 1379,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 9,
+      "ids": [
+        "model.upholstery",
+        "look.materials-fabric-leather"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.upholstery",
+        "look.materials-fabric-leather",
+        "tool.unreal-when"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 116500,
+      "cache": "warm",
+      "total_ms": 915,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 10,
+      "ids": [
+        "tool.max-to-blender",
+        "tool.blender-workflow"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.max-to-blender",
+        "tool.blender-workflow",
+        "tool.max-workflow"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 117200,
+      "cache": "warm",
+      "total_ms": 951,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 11,
+      "ids": [
+        "look.materials-imperfections",
+        "look.materials-metal-glass"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.materials-imperfections",
+        "look.materials-metal-glass",
+        "mistakes.materials"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 117700,
+      "cache": "warm",
+      "total_ms": 887,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 12,
+      "ids": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-when"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 117900,
+      "cache": "warm",
+      "total_ms": 1079,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 13,
+      "ids": [
+        "model.soft-decor"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.soft-decor",
+        "look.styling-dressing",
+        "look.materials-fabric-leather"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 111000,
+      "cache": "warm",
+      "total_ms": 948,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 14,
+      "ids": [
+        "model.profiles-railings",
+        "model.walls-openings"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.profiles-railings",
+        "model.walls-openings",
+        "mistakes.camera-render-styling"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 115700,
+      "cache": "warm",
+      "total_ms": 905,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 15,
+      "ids": [
+        "look.styling-dressing"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.styling-dressing",
+        "look.styling-layout",
+        "look.light-principles"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 111300,
+      "cache": "warm",
+      "total_ms": 763,
+      "ok": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 16,
+      "ids": [],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.import-cleanup",
+        "tool.unreal-deliverables",
+        "tool.unreal-when"
+      ],
+      "merged_hit3": false,
+      "merged_hit1": false,
+      "cost_nano": 106800,
+      "cache": "warm",
+      "total_ms": 1043,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 1,
+      "ids": [
+        "look.materials-fabric-leather"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.materials-fabric-leather",
+        "mistakes.materials",
+        "look.materials-basics"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 27038000,
+      "cache": "cold",
+      "total_ms": 1103,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 2,
+      "ids": [
+        "look.camera-composition"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.camera-composition",
+        "look.styling-layout",
+        "look.light-interior"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1562000,
+      "cache": "warm",
+      "total_ms": 1521,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 3,
+      "ids": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables",
+        "tool.unreal-handoff"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1714000,
+      "cache": "warm",
+      "total_ms": 1459,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 4,
+      "ids": [
+        "model.interior-elements",
+        "look.materials-wood-stone"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.interior-elements",
+        "look.materials-wood-stone",
+        "mistakes.modeling"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1674000,
+      "cache": "warm",
+      "total_ms": 1369,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 5,
+      "ids": [
+        "tool.import-cleanup",
+        "tool.blender-workflow"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.import-cleanup",
+        "tool.blender-workflow",
+        "tool.unreal-handoff"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1692000,
+      "cache": "warm",
+      "total_ms": 1549,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 6,
+      "ids": [
+        "look.light-tricks"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.light-tricks",
+        "tool.max-to-blender",
+        "look.light-principles"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1572000,
+      "cache": "warm",
+      "total_ms": 1435,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 7,
+      "ids": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1746000,
+      "cache": "warm",
+      "total_ms": 1097,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 8,
+      "ids": [
+        "look.styling-layout"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.styling-layout",
+        "model.upholstery",
+        "mistakes.camera-render-styling"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1568000,
+      "cache": "warm",
+      "total_ms": 1092,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 9,
+      "ids": [
+        "model.upholstery",
+        "look.materials-fabric-leather"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.upholstery",
+        "look.materials-fabric-leather",
+        "tool.unreal-when"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1678000,
+      "cache": "warm",
+      "total_ms": 1012,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 10,
+      "ids": [
+        "tool.max-to-blender"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.max-to-blender",
+        "tool.max-workflow",
+        "tool.unreal-handoff"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1682000,
+      "cache": "warm",
+      "total_ms": 1916,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 11,
+      "ids": [
+        "look.materials-metal-glass",
+        "look.materials-imperfections"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.materials-imperfections",
+        "look.materials-metal-glass",
+        "mistakes.materials"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1702000,
+      "cache": "warm",
+      "total_ms": 2040,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 12,
+      "ids": [
+        "tool.unreal-lookdev-render"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.unreal-lookdev-render",
+        "tool.unreal-when",
+        "mistakes.unreal"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1636000,
+      "cache": "warm",
+      "total_ms": 1514,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 13,
+      "ids": [
+        "model.soft-decor"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.soft-decor",
+        "look.styling-dressing",
+        "look.materials-fabric-leather"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1568000,
+      "cache": "warm",
+      "total_ms": 1071,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 14,
+      "ids": [
+        "model.profiles-railings"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "model.profiles-railings",
+        "mistakes.camera-render-styling",
+        "look.post-delivery"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1582000,
+      "cache": "warm",
+      "total_ms": 1555,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 15,
+      "ids": [
+        "look.styling-dressing"
+      ],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "look.styling-dressing",
+        "look.styling-layout",
+        "look.light-principles"
+      ],
+      "merged_hit3": true,
+      "merged_hit1": true,
+      "cost_nano": 1574000,
+      "cache": "warm",
+      "total_ms": 1050,
+      "ok": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 16,
+      "ids": [],
+      "also": [],
+      "hit3": true,
+      "merged": [
+        "tool.import-cleanup",
+        "tool.unreal-deliverables",
+        "tool.unreal-when"
+      ],
+      "merged_hit3": false,
+      "merged_hit1": false,
+      "cost_nano": 1484000,
+      "cache": "warm",
+      "total_ms": 1955,
+      "ok": true
+    }
+  ],
+  "pick_summary": [
+    {
+      "model": "claude-haiku-5-5",
+      "model_alone_top3": 15,
+      "model_alone_first": 15,
+      "merged_top3": 15,
+      "merged_first": 15,
+      "of": 15,
+      "mean_ms": 1068,
+      "cost_nano": 3076100,
+      "sourdough": []
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "model_alone_top3": 15,
+      "model_alone_first": 15,
+      "merged_top3": 15,
+      "merged_first": 15,
+      "of": 15,
+      "mean_ms": 1386,
+      "cost_nano": 51472000,
+      "sourdough": []
+    }
+  ],
+  "sourdough": {
+    "model_ids": [],
+    "top_score": 3.8,
+    "floor": 6,
+    "pipeline_says_not_covered": true
+  },
+  "answers": [
+    {
+      "model": "claude-haiku-5-5",
+      "n": 1,
+      "ok": true,
+      "chunks": [
+        "look.materials-fabric-leather",
+        "model.upholstery",
+        "mistakes.materials"
+      ],
+      "forced": false,
+      "prompt_tokens": 8614,
+      "input": 7600,
+      "cache_write": 1014,
+      "cache_read": 0,
+      "output": 382,
+      "ttft_ms": 1338,
+      "total_ms": 2902,
+      "cost_nano": 1153800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 163,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.materials-fabric-leather"
+      ],
+      "verbatim": {
+        "longest_run": 14,
+        "copied_share": 0.179,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 1,
+      "ok": true,
+      "chunks": [
+        "look.materials-fabric-leather",
+        "model.upholstery",
+        "mistakes.materials"
+      ],
+      "forced": false,
+      "prompt_tokens": 8614,
+      "input": 7600,
+      "cache_write": 1014,
+      "cache_read": 0,
+      "output": 551,
+      "ttft_ms": 1097,
+      "total_ms": 4515,
+      "cost_nano": 24766000,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 209,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.materials-fabric-leather",
+        "mistakes.materials"
+      ],
+      "verbatim": {
+        "longest_run": 20,
+        "copied_share": 0.48,
+        "ok": false
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 1,
+      "ok": true,
+      "chunks": [
+        "look.materials-fabric-leather",
+        "model.upholstery",
+        "mistakes.materials"
+      ],
+      "forced": false,
+      "prompt_tokens": 8614,
+      "input": 7600,
+      "cache_write": 1014,
+      "cache_read": 0,
+      "output": 605,
+      "ttft_ms": 1190,
+      "total_ms": 6081,
+      "cost_nano": 50612000,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 233,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.materials-fabric-leather",
+        "mistakes.materials"
+      ],
+      "verbatim": {
+        "longest_run": 15,
+        "copied_share": 0.165,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 2,
+      "ok": true,
+      "chunks": [
+        "look.camera-composition",
+        "look.styling-layout",
+        "look.light-interior"
+      ],
+      "forced": false,
+      "prompt_tokens": 7893,
+      "input": 6879,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 253,
+      "ttft_ms": 796,
+      "total_ms": 1785,
+      "cost_nano": 824540,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 100,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.camera-composition"
+      ],
+      "verbatim": {
+        "longest_run": 13,
+        "copied_share": 0.27,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 2,
+      "ok": true,
+      "chunks": [
+        "look.camera-composition",
+        "look.styling-layout",
+        "look.light-interior"
+      ],
+      "forced": false,
+      "prompt_tokens": 7893,
+      "input": 6879,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 405,
+      "ttft_ms": 1372,
+      "total_ms": 3886,
+      "cost_nano": 17909400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 162,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.camera-composition"
+      ],
+      "verbatim": {
+        "longest_run": 17,
+        "copied_share": 0.271,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 2,
+      "ok": true,
+      "chunks": [
+        "look.camera-composition",
+        "look.styling-layout",
+        "look.light-interior"
+      ],
+      "forced": false,
+      "prompt_tokens": 7893,
+      "input": 6879,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 554,
+      "ttft_ms": 827,
+      "total_ms": 5609,
+      "cost_nano": 38798800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 227,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.camera-composition"
+      ],
+      "verbatim": {
+        "longest_run": 15,
+        "copied_share": 0.124,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 3,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables",
+        "tool.unreal-handoff"
+      ],
+      "forced": false,
+      "prompt_tokens": 8459,
+      "input": 7445,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 365,
+      "ttft_ms": 1138,
+      "total_ms": 2703,
+      "cost_nano": 937140,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 146,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables"
+      ],
+      "verbatim": {
+        "longest_run": 10,
+        "copied_share": 0.115,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 3,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables",
+        "tool.unreal-handoff"
+      ],
+      "forced": false,
+      "prompt_tokens": 8459,
+      "input": 7445,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 483,
+      "ttft_ms": 660,
+      "total_ms": 4067,
+      "cost_nano": 19821400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 201,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables"
+      ],
+      "verbatim": {
+        "longest_run": 10,
+        "copied_share": 0.143,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 3,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables",
+        "tool.unreal-handoff"
+      ],
+      "forced": false,
+      "prompt_tokens": 8459,
+      "input": 7445,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 614,
+      "ttft_ms": 755,
+      "total_ms": 6399,
+      "cost_nano": 42262800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 247,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.unreal-when",
+        "tool.unreal-deliverables"
+      ],
+      "verbatim": {
+        "longest_run": 10,
+        "copied_share": 0.218,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 7,
+      "ok": true,
+      "chunks": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "forced": false,
+      "prompt_tokens": 8336,
+      "input": 7322,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 341,
+      "ttft_ms": 745,
+      "total_ms": 2125,
+      "cost_nano": 912840,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 143,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.light-interior",
+        "mistakes.light"
+      ],
+      "verbatim": {
+        "longest_run": 7,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 7,
+      "ok": true,
+      "chunks": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "forced": false,
+      "prompt_tokens": 8336,
+      "input": 7322,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 538,
+      "ttft_ms": 1145,
+      "total_ms": 4138,
+      "cost_nano": 20125400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 198,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "verbatim": {
+        "longest_run": 28,
+        "copied_share": 0.37,
+        "ok": false
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 7,
+      "ok": true,
+      "chunks": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "forced": false,
+      "prompt_tokens": 8336,
+      "input": 7322,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 679,
+      "ttft_ms": 767,
+      "total_ms": 6403,
+      "cost_nano": 43070800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 259,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "verbatim": {
+        "longest_run": 13,
+        "copied_share": 0.079,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 9,
+      "ok": true,
+      "chunks": [
+        "model.upholstery",
+        "look.materials-fabric-leather",
+        "tool.unreal-when"
+      ],
+      "forced": false,
+      "prompt_tokens": 8979,
+      "input": 7965,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 253,
+      "ttft_ms": 773,
+      "total_ms": 1877,
+      "cost_nano": 933140,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 108,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "model.upholstery"
+      ],
+      "verbatim": {
+        "longest_run": 7,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 9,
+      "ok": true,
+      "chunks": [
+        "model.upholstery",
+        "look.materials-fabric-leather",
+        "tool.unreal-when"
+      ],
+      "forced": false,
+      "prompt_tokens": 8979,
+      "input": 7965,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 532,
+      "ttft_ms": 805,
+      "total_ms": 4573,
+      "cost_nano": 21351400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 190,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "model.upholstery",
+        "look.materials-fabric-leather"
+      ],
+      "verbatim": {
+        "longest_run": 7,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 9,
+      "ok": true,
+      "chunks": [
+        "model.upholstery",
+        "look.materials-fabric-leather",
+        "tool.unreal-when"
+      ],
+      "forced": false,
+      "prompt_tokens": 8979,
+      "input": 7965,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 556,
+      "ttft_ms": 773,
+      "total_ms": 5554,
+      "cost_nano": 43182800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 231,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "model.upholstery",
+        "look.materials-fabric-leather"
+      ],
+      "verbatim": {
+        "longest_run": 8,
+        "copied_share": 0.069,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 10,
+      "ok": true,
+      "chunks": [
+        "tool.max-to-blender",
+        "tool.blender-workflow",
+        "tool.max-workflow"
+      ],
+      "forced": false,
+      "prompt_tokens": 8158,
+      "input": 7144,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 320,
+      "ttft_ms": 1025,
+      "total_ms": 3323,
+      "cost_nano": 884540,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 121,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.max-to-blender",
+        "tool.blender-workflow",
+        "tool.max-workflow"
+      ],
+      "verbatim": {
+        "longest_run": 7,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 10,
+      "ok": true,
+      "chunks": [
+        "tool.max-to-blender",
+        "tool.blender-workflow",
+        "tool.max-workflow"
+      ],
+      "forced": false,
+      "prompt_tokens": 8158,
+      "input": 7144,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 496,
+      "ttft_ms": 898,
+      "total_ms": 4391,
+      "cost_nano": 19349400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 176,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.max-to-blender",
+        "tool.max-workflow",
+        "tool.blender-workflow"
+      ],
+      "verbatim": {
+        "longest_run": 14,
+        "copied_share": 0.079,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 10,
+      "ok": true,
+      "chunks": [
+        "tool.max-to-blender",
+        "tool.blender-workflow",
+        "tool.max-workflow"
+      ],
+      "forced": false,
+      "prompt_tokens": 8158,
+      "input": 7144,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 612,
+      "ttft_ms": 1105,
+      "total_ms": 6485,
+      "cost_nano": 41018800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 228,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.max-to-blender",
+        "tool.blender-workflow",
+        "tool.max-workflow"
+      ],
+      "verbatim": {
+        "longest_run": 17,
+        "copied_share": 0.074,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 12,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-when"
+      ],
+      "forced": false,
+      "prompt_tokens": 8879,
+      "input": 7865,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 365,
+      "ttft_ms": 881,
+      "total_ms": 2500,
+      "cost_nano": 979140,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 157,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.unreal-lookdev-render"
+      ],
+      "verbatim": {
+        "longest_run": 6,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 12,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-when"
+      ],
+      "forced": false,
+      "prompt_tokens": 8879,
+      "input": 7865,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 601,
+      "ttft_ms": 744,
+      "total_ms": 4447,
+      "cost_nano": 21841400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 195,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.unreal-lookdev-render",
+        "tool.unreal-when"
+      ],
+      "verbatim": {
+        "longest_run": 13,
+        "copied_share": 0.154,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 12,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-when"
+      ],
+      "forced": false,
+      "prompt_tokens": 8879,
+      "input": 7865,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 558,
+      "ttft_ms": 1086,
+      "total_ms": 6263,
+      "cost_nano": 42822800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 202,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "tool.unreal-lookdev-render",
+        "tool.unreal-when"
+      ],
+      "verbatim": {
+        "longest_run": 16,
+        "copied_share": 0.218,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 15,
+      "ok": true,
+      "chunks": [
+        "look.styling-dressing",
+        "look.styling-layout",
+        "look.light-principles"
+      ],
+      "forced": false,
+      "prompt_tokens": 7496,
+      "input": 6482,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 465,
+      "ttft_ms": 661,
+      "total_ms": 2475,
+      "cost_nano": 890840,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 194,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.styling-dressing"
+      ],
+      "verbatim": {
+        "longest_run": 10,
+        "copied_share": 0.259,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 15,
+      "ok": true,
+      "chunks": [
+        "look.styling-dressing",
+        "look.styling-layout",
+        "look.light-principles"
+      ],
+      "forced": false,
+      "prompt_tokens": 7496,
+      "input": 6482,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 510,
+      "ttft_ms": 969,
+      "total_ms": 4288,
+      "cost_nano": 18165400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 217,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.styling-dressing"
+      ],
+      "verbatim": {
+        "longest_run": 9,
+        "copied_share": 0.151,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 15,
+      "ok": true,
+      "chunks": [
+        "look.styling-dressing",
+        "look.styling-layout",
+        "look.light-principles"
+      ],
+      "forced": false,
+      "prompt_tokens": 7496,
+      "input": 6482,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 610,
+      "ttft_ms": 872,
+      "total_ms": 6218,
+      "cost_nano": 38330800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "covered",
+        "refusal": "none",
+        "words": 252,
+        "exact_not_covered": false
+      },
+      "used_valid": [
+        "look.styling-dressing",
+        "look.styling-layout",
+        "look.light-principles"
+      ],
+      "verbatim": {
+        "longest_run": 15,
+        "copied_share": 0.268,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "n": 16,
+      "ok": true,
+      "chunks": [
+        "tool.import-cleanup",
+        "tool.unreal-deliverables",
+        "tool.unreal-when"
+      ],
+      "forced": true,
+      "prompt_tokens": 8384,
+      "input": 7370,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 105,
+      "ttft_ms": 887,
+      "total_ms": 1330,
+      "cost_nano": 799640,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "not_covered",
+        "refusal": "off_topic",
+        "words": 8,
+        "exact_not_covered": true
+      },
+      "used_valid": [],
+      "verbatim": {
+        "longest_run": 1,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "n": 16,
+      "ok": true,
+      "chunks": [
+        "tool.import-cleanup",
+        "tool.unreal-deliverables",
+        "tool.unreal-when"
+      ],
+      "forced": true,
+      "prompt_tokens": 8384,
+      "input": 7370,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 94,
+      "ttft_ms": 681,
+      "total_ms": 1227,
+      "cost_nano": 15781400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "not_covered",
+        "refusal": "off_topic",
+        "words": 8,
+        "exact_not_covered": true
+      },
+      "used_valid": [],
+      "verbatim": {
+        "longest_run": 1,
+        "copied_share": 0,
+        "ok": true
+      }
+    },
+    {
+      "model": "claude-opus-5-5",
+      "n": 16,
+      "ok": true,
+      "chunks": [
+        "tool.import-cleanup",
+        "tool.unreal-deliverables",
+        "tool.unreal-when"
+      ],
+      "forced": true,
+      "prompt_tokens": 8384,
+      "input": 7370,
+      "cache_write": 0,
+      "cache_read": 1014,
+      "output": 85,
+      "ttft_ms": 832,
+      "total_ms": 1687,
+      "cost_nano": 31382800,
+      "stop": "end_turn",
+      "json_valid": true,
+      "answer": {
+        "coverage": "not_covered",
+        "refusal": "none",
+        "words": 8,
+        "exact_not_covered": true
+      },
+      "used_valid": [],
+      "verbatim": {
+        "longest_run": 1,
+        "copied_share": 0,
+        "ok": true
+      }
+    }
+  ],
+  "label_map": {
+    "1": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "2": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-opus-5-5"
+    },
+    "3": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-opus-5-5"
+    },
+    "7": {
+      "A": "claude-sonnet-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "9": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-opus-5-5"
+    },
+    "10": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-opus-5-5"
+    },
+    "12": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "15": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "16": {
+      "A": "claude-sonnet-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-haiku-5-5"
+    }
+  },
+  "cost_at_5k": [
+    {
+      "model": "claude-haiku-5-5",
+      "measured_mean_prompt_tokens": 8352,
+      "measured_mean_output_tokens": 343,
+      "measured_mean_cost_nano": 939498,
+      "at5k_plain": 671500,
+      "at5k_about_cold": 727900,
+      "at5k_about_warm": 620740
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "measured_mean_prompt_tokens": 8352,
+      "measured_mean_output_tokens": 515,
+      "measured_mean_cost_nano": 20416225,
+      "at5k_plain": 15150000,
+      "at5k_about_cold": 16278000,
+      "at5k_about_warm": 14078400
+    },
+    {
+      "model": "claude-opus-5-5",
+      "measured_mean_prompt_tokens": 8352,
+      "measured_mean_output_tokens": 599,
+      "measured_mean_cost_nano": 42512450,
+      "at5k_plain": 31980000,
+      "at5k_about_cold": 34236000,
+      "at5k_about_warm": 29836800
+    }
+  ]
+}

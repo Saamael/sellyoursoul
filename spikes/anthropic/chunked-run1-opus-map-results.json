@@ -1,0 +1,1045 @@
+{
+  "started": "2026-11-13T18:53:32.210Z",
+  "soul": {
+    "lines": 2082,
+    "bytes": 199272,
+    "tokens_opus_count_tokens": 80370,
+    "own_heading_chunks": 39
+  },
+  "map_call": {
+    "model": "claude-opus-5-5",
+    "input_tokens": 88264,
+    "output_tokens": 7350,
+    "cache_write": 0,
+    "cost_nano": 500056000,
+    "cost_usd": "0.500056000",
+    "first_token_ms": 7521,
+    "total_ms": 56973,
+    "stop_reason": "end_turn",
+    "json_valid": true,
+    "json_reason": null,
+    "chunks": 39,
+    "roles": {
+      "about": 1,
+      "index": 1,
+      "content": 37
+    },
+    "problems": [],
+    "compare_with_own_split": {
+      "own": 39,
+      "kept": 39,
+      "sameRange": 39,
+      "missing": [],
+      "extra": []
+    },
+    "findings": [],
+    "quality": {
+      "overall": 9,
+      "thin_reason": "none"
+    },
+    "estimate_nano": 471000000
+  },
+  "calls": 39,
+  "spent_nano": 890504030,
+  "spent_usd": "0.890504030",
+  "index": {
+    "pickable": 37,
+    "bytes": 13293,
+    "about_bytes": 1573
+  },
+  "picks": [
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 1,
+      "ok": true,
+      "ids": [
+        "look.light-interior",
+        "look.light-principles"
+      ],
+      "raw_chunks": [
+        "look.light-interior"
+      ],
+      "raw_also": [
+        "look.light-principles"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1269600,
+      "cache": "cold",
+      "total_ms": 2638,
+      "tokens": {
+        "input": 350,
+        "write": 6093,
+        "read": 0,
+        "output": 32
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 2,
+      "ok": true,
+      "ids": [
+        "look.materials-fabric-leather",
+        "look.light-tricks"
+      ],
+      "raw_chunks": [
+        "look.materials-fabric-leather"
+      ],
+      "raw_also": [
+        "look.light-tricks"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 114830,
+      "cache": "warm",
+      "total_ms": 1694,
+      "tokens": {
+        "input": 349,
+        "write": 0,
+        "read": 6093,
+        "output": 38
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 3,
+      "ok": true,
+      "ids": [
+        "look.camera-composition"
+      ],
+      "raw_chunks": [
+        "look.camera-composition"
+      ],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 108330,
+      "cache": "warm",
+      "total_ms": 1825,
+      "tokens": {
+        "input": 344,
+        "write": 0,
+        "read": 6093,
+        "output": 26
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 4,
+      "ok": true,
+      "ids": [
+        "model.upholstery",
+        "model.soft-decor"
+      ],
+      "raw_chunks": [
+        "model.upholstery"
+      ],
+      "raw_also": [
+        "model.soft-decor"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 111730,
+      "cache": "warm",
+      "total_ms": 936,
+      "tokens": {
+        "input": 343,
+        "write": 0,
+        "read": 6093,
+        "output": 33
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 5,
+      "ok": true,
+      "ids": [
+        "tool.max-to-blender"
+      ],
+      "raw_chunks": [
+        "tool.max-to-blender"
+      ],
+      "raw_also": [
+        "look.materials-imperfections"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 1
+      },
+      "cost_nano": 116330,
+      "cache": "warm",
+      "total_ms": 1809,
+      "tokens": {
+        "input": 364,
+        "write": 0,
+        "read": 6093,
+        "output": 38
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 6,
+      "ok": true,
+      "ids": [
+        "tool.unreal-handoff",
+        "tool.unreal-when"
+      ],
+      "raw_chunks": [
+        "tool.unreal-handoff"
+      ],
+      "raw_also": [
+        "tool.unreal-when"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 115230,
+      "cache": "warm",
+      "total_ms": 1666,
+      "tokens": {
+        "input": 353,
+        "write": 0,
+        "read": 6093,
+        "output": 38
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 7,
+      "ok": true,
+      "ids": [],
+      "raw_chunks": [],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 103630,
+      "cache": "warm",
+      "total_ms": 821,
+      "tokens": {
+        "input": 337,
+        "write": 0,
+        "read": 6093,
+        "output": 18
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 8,
+      "ok": true,
+      "ids": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-handoff"
+      ],
+      "raw_chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior"
+      ],
+      "raw_also": [
+        "tool.unreal-handoff"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 122130,
+      "cache": "warm",
+      "total_ms": 1672,
+      "tokens": {
+        "input": 362,
+        "write": 0,
+        "read": 6093,
+        "output": 50
+      },
+      "expect_hit": false
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 1,
+      "ok": true,
+      "ids": [
+        "look.light-interior",
+        "mistakes.light",
+        "look.materials-metal-glass"
+      ],
+      "raw_chunks": [
+        "look.light-interior",
+        "mistakes.light"
+      ],
+      "raw_also": [
+        "look.materials-metal-glass"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 25502000,
+      "cache": "cold",
+      "total_ms": 1921,
+      "tokens": {
+        "input": 350,
+        "write": 6093,
+        "read": 0,
+        "output": 43
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 2,
+      "ok": true,
+      "ids": [
+        "look.materials-fabric-leather"
+      ],
+      "raw_chunks": [
+        "look.materials-fabric-leather"
+      ],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1607300,
+      "cache": "warm",
+      "total_ms": 1115,
+      "tokens": {
+        "input": 349,
+        "write": 0,
+        "read": 6093,
+        "output": 30
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 3,
+      "ok": true,
+      "ids": [
+        "look.camera-composition"
+      ],
+      "raw_chunks": [
+        "look.camera-composition"
+      ],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1557300,
+      "cache": "warm",
+      "total_ms": 1092,
+      "tokens": {
+        "input": 344,
+        "write": 0,
+        "read": 6093,
+        "output": 26
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 4,
+      "ok": true,
+      "ids": [
+        "model.upholstery"
+      ],
+      "raw_chunks": [
+        "model.upholstery"
+      ],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1545300,
+      "cache": "warm",
+      "total_ms": 900,
+      "tokens": {
+        "input": 343,
+        "write": 0,
+        "read": 6093,
+        "output": 25
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 5,
+      "ok": true,
+      "ids": [
+        "tool.max-to-blender",
+        "look.materials-imperfections"
+      ],
+      "raw_chunks": [
+        "tool.max-to-blender",
+        "look.materials-imperfections"
+      ],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1717300,
+      "cache": "warm",
+      "total_ms": 2012,
+      "tokens": {
+        "input": 364,
+        "write": 0,
+        "read": 6093,
+        "output": 38
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 6,
+      "ok": true,
+      "ids": [
+        "tool.unreal-handoff"
+      ],
+      "raw_chunks": [
+        "tool.unreal-handoff"
+      ],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1605300,
+      "cache": "warm",
+      "total_ms": 1604,
+      "tokens": {
+        "input": 353,
+        "write": 0,
+        "read": 6093,
+        "output": 29
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 7,
+      "ok": true,
+      "ids": [],
+      "raw_chunks": [],
+      "raw_also": [],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1463300,
+      "cache": "warm",
+      "total_ms": 2178,
+      "tokens": {
+        "input": 337,
+        "write": 0,
+        "read": 6093,
+        "output": 18
+      },
+      "expect_hit": true
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 8,
+      "ok": true,
+      "ids": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior"
+      ],
+      "raw_chunks": [
+        "tool.unreal-lookdev-render"
+      ],
+      "raw_also": [
+        "look.light-interior"
+      ],
+      "dropped": {
+        "unknown": 0,
+        "over_limit": 0,
+        "not_linked": 0
+      },
+      "cost_nano": 1723300,
+      "cache": "warm",
+      "total_ms": 2126,
+      "tokens": {
+        "input": 362,
+        "write": 0,
+        "read": 6093,
+        "output": 39
+      },
+      "expect_hit": false
+    }
+  ],
+  "answers": [
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 1,
+      "ok": true,
+      "chunks": [
+        "look.light-interior",
+        "look.light-principles"
+      ],
+      "prompt_tokens": 5848,
+      "input": 4751,
+      "cache_write": 1097,
+      "cache_read": 0,
+      "output": 395,
+      "ttft_ms": 1013,
+      "total_ms": 2794,
+      "cost_nano": 892000,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.light-interior",
+        "look.light-principles"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 1,
+      "ok": true,
+      "chunks": [
+        "look.light-interior",
+        "look.light-principles"
+      ],
+      "prompt_tokens": 5848,
+      "input": 4751,
+      "cache_write": 1097,
+      "cache_read": 0,
+      "output": 547,
+      "ttft_ms": 674,
+      "total_ms": 4094,
+      "cost_nano": 19360000,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.light-interior",
+        "look.light-principles"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 1,
+      "ok": true,
+      "chunks": [
+        "look.light-interior",
+        "look.light-principles"
+      ],
+      "prompt_tokens": 5848,
+      "input": 4751,
+      "cache_write": 1097,
+      "cache_read": 0,
+      "output": 582,
+      "ttft_ms": 1165,
+      "total_ms": 6051,
+      "cost_nano": 39420000,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.light-interior",
+        "look.light-principles"
+      ]
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 2,
+      "ok": true,
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.light-tricks"
+      ],
+      "prompt_tokens": 6584,
+      "input": 5487,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 424,
+      "ttft_ms": 738,
+      "total_ms": 2561,
+      "cost_nano": 771670,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.materials-fabric-leather"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 2,
+      "ok": true,
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.light-tricks"
+      ],
+      "prompt_tokens": 6584,
+      "input": 5487,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 600,
+      "ttft_ms": 1008,
+      "total_ms": 4547,
+      "cost_nano": 17083700,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.materials-fabric-leather",
+        "look.light-tricks"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 2,
+      "ok": true,
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.light-tricks"
+      ],
+      "prompt_tokens": 6584,
+      "input": 5487,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 672,
+      "ttft_ms": 1007,
+      "total_ms": 6398,
+      "cost_nano": 35607400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.materials-fabric-leather",
+        "look.light-tricks"
+      ]
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 3,
+      "ok": true,
+      "chunks": [
+        "look.camera-composition"
+      ],
+      "prompt_tokens": 3944,
+      "input": 2847,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 359,
+      "ttft_ms": 722,
+      "total_ms": 2116,
+      "cost_nano": 475170,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.camera-composition"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 3,
+      "ok": true,
+      "chunks": [
+        "look.camera-composition"
+      ],
+      "prompt_tokens": 3944,
+      "input": 2847,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 556,
+      "ttft_ms": 712,
+      "total_ms": 4024,
+      "cost_nano": 11363700,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.camera-composition"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 3,
+      "ok": true,
+      "chunks": [
+        "look.camera-composition"
+      ],
+      "prompt_tokens": 3944,
+      "input": 2847,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 598,
+      "ttft_ms": 804,
+      "total_ms": 5739,
+      "cost_nano": 23567400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "look.camera-composition"
+      ]
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 4,
+      "ok": true,
+      "chunks": [
+        "model.upholstery",
+        "model.soft-decor"
+      ],
+      "prompt_tokens": 6490,
+      "input": 5393,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 374,
+      "ttft_ms": 1217,
+      "total_ms": 2869,
+      "cost_nano": 737270,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "model.upholstery"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 4,
+      "ok": true,
+      "chunks": [
+        "model.upholstery",
+        "model.soft-decor"
+      ],
+      "prompt_tokens": 6490,
+      "input": 5393,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 525,
+      "ttft_ms": 1082,
+      "total_ms": 4173,
+      "cost_nano": 16145700,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "model.upholstery"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 4,
+      "ok": true,
+      "chunks": [
+        "model.upholstery",
+        "model.soft-decor"
+      ],
+      "prompt_tokens": 6490,
+      "input": 5393,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 600,
+      "ttft_ms": 1189,
+      "total_ms": 5727,
+      "cost_nano": 33791400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "model.upholstery"
+      ]
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 5,
+      "ok": true,
+      "chunks": [
+        "tool.max-to-blender"
+      ],
+      "prompt_tokens": 4109,
+      "input": 3012,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 1025,
+      "ttft_ms": 5218,
+      "total_ms": 5951,
+      "cost_nano": 824670,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.max-to-blender"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 5,
+      "ok": true,
+      "chunks": [
+        "tool.max-to-blender"
+      ],
+      "prompt_tokens": 4109,
+      "input": 3012,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 432,
+      "ttft_ms": 1409,
+      "total_ms": 4370,
+      "cost_nano": 10453700,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.max-to-blender"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 5,
+      "ok": true,
+      "chunks": [
+        "tool.max-to-blender"
+      ],
+      "prompt_tokens": 4109,
+      "input": 3012,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 688,
+      "ttft_ms": 2320,
+      "total_ms": 8172,
+      "cost_nano": 26027400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.max-to-blender"
+      ]
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 6,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-handoff",
+        "tool.unreal-when"
+      ],
+      "prompt_tokens": 6425,
+      "input": 5328,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 282,
+      "ttft_ms": 954,
+      "total_ms": 1852,
+      "cost_nano": 684770,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.unreal-handoff"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 6,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-handoff",
+        "tool.unreal-when"
+      ],
+      "prompt_tokens": 6425,
+      "input": 5328,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 509,
+      "ttft_ms": 783,
+      "total_ms": 3946,
+      "cost_nano": 15855700,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.unreal-handoff"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 6,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-handoff",
+        "tool.unreal-when"
+      ],
+      "prompt_tokens": 6425,
+      "input": 5328,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 499,
+      "ttft_ms": 1189,
+      "total_ms": 5815,
+      "cost_nano": 31511400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.unreal-handoff"
+      ]
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 8,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-handoff"
+      ],
+      "prompt_tokens": 8867,
+      "input": 7770,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 510,
+      "ttft_ms": 2531,
+      "total_ms": 4427,
+      "cost_nano": 1042970,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.unreal-lookdev-render"
+      ]
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 8,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-handoff"
+      ],
+      "prompt_tokens": 8867,
+      "input": 7770,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 608,
+      "ttft_ms": 453,
+      "total_ms": 4295,
+      "cost_nano": 21729700,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior"
+      ]
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 8,
+      "ok": true,
+      "chunks": [
+        "tool.unreal-lookdev-render",
+        "look.light-interior",
+        "tool.unreal-handoff"
+      ],
+      "prompt_tokens": 8867,
+      "input": 7770,
+      "cache_write": 0,
+      "cache_read": 1097,
+      "output": 651,
+      "ttft_ms": 807,
+      "total_ms": 6250,
+      "cost_nano": 44319400,
+      "stop": "end_turn",
+      "json_valid": true,
+      "used_valid": [
+        "tool.unreal-lookdev-render",
+        "tool.unreal-handoff",
+        "look.light-interior"
+      ]
+    }
+  ],
+  "label_map": {
+    "1": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-sonnet-5-5"
+    },
+    "2": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "3": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-sonnet-5-5"
+    },
+    "4": {
+      "A": "claude-sonnet-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "5": {
+      "A": "claude-sonnet-5-5",
+      "B": "claude-haiku-5-5",
+      "C": "claude-opus-5-5"
+    },
+    "6": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-sonnet-5-5"
+    },
+    "7": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-sonnet-5-5"
+    },
+    "8": {
+      "A": "claude-opus-5-5",
+      "B": "claude-haiku-5-5",
+      "C": "claude-sonnet-5-5"
+    }
+  },
+  "projection": [
+    {
+      "model": "claude-haiku-5-5",
+      "avg_prompt_tokens": 6038,
+      "avg_output_tokens": 481,
+      "with_chunks_cold": 919700,
+      "with_chunks_warm": 776440,
+      "whole_cold": 16450500,
+      "whole_warm": 1056700
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "avg_prompt_tokens": 6038,
+      "avg_output_tokens": 540,
+      "with_chunks_cold": 18984000,
+      "with_chunks_warm": 16043400,
+      "whole_cold": 329600000,
+      "whole_warm": 13622000
+    },
+    {
+      "model": "claude-opus-5-5",
+      "avg_prompt_tokens": 6038,
+      "avg_output_tokens": 613,
+      "with_chunks_cold": 39428000,
+      "with_chunks_warm": 33546800,
+      "whole_cold": 660660000,
+      "whole_warm": 28704000
+    }
+  ]
+}
