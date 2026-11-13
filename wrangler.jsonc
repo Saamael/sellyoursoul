@@ -102,7 +102,7 @@
       ],
       "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
       "vars": {
-        "SITE_URL": "REPLACE_WITH_PREVIEW_URL",
+        "SITE_URL": "https://sell-your-soul-preview.polished-sky-29e3.workers.dev",
         "ANSWER_MODEL": "claude-opus-5-5",
         "PICK_MODEL": "claude-haiku-5-5",
         "CHECK_MODEL": "claude-opus-5-5",
