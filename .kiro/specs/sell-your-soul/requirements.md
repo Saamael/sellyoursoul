@@ -26,6 +26,9 @@ One line: Web search reads websites. Soul search consults people.
 | Q-Z1, Q-Z2 | Yes: buyers may download their API key as a file, like the soul key. Yes: keep a peppered hash of a paying buyer's email, for recovery only. The new `security.md` wording is in design.md under "Steering changes"; the lead applies it. Section 12b is no longer pending. | Founder. |
 | Q3, Q-L1, Q-A3b | MIT. $500 free-credit pool, capped in practice by the $200 monthly model cap. Owners see counts of not-covered questions only. | Founder. |
 | Anti-farming | New: free (promo) credit pays the seller 0¢ and is its own balance kind; sellers see "free tastes" as a separate count (R-Y8, R-Y12). Ranking and "popular" count distinct paying buyers only (R-Y13). Free keys: Turnstile once, 1 per IP hash a day, 5 answers per soul per free key (R-Y14). Agents get free credit only through the key door; agents with a wallet use x402 and need no key (R-Y15). Self-asking with paid credit is a known limit (R-Y16). | Founder. |
+| Ratings and routing (13 Nov) | New R-Y17 (routing: softmax by Bayesian score, 10% for new souls, 1% floor), R-Y18 (rating integrity), R-Y19 (self-rating limit), R-M8 (`ask_best_soul`), R-W6 (web button), R-U14 (owner-page counts); R-Y13 amended. The routing doc calls them R-Y16 to R-Y18; they are numbered R-Y17 to R-Y19 here because R-Y16 (self-asking limit) already exists. | `docs/backend/05-routing-and-ratings.md`, code in `src/rank/`. |
+| Blog (13 Nov) | New section 13b (R-N1 to R-N8), R-G3 and R-G4 amended, R-G7 sitemap. A Blog link on every page. | `design/round-2/BLOG.md`, pages in `design/round-2/landing/blog/`. |
+| Built so far | Tooling, bindings, spikes, HTTP helpers and logger, keys, migrations 0001 and 0002, ledger, scrubber, guards and the seller prompt are built. Task text was corrected to match (tasks.md). | Build log. |
 | Buyer key name | The buyer's key is shown to people with a fun name and its own felt prop, being chosen in a design brainstorm. Technical text keeps "API key" and `sak_`. UI copy places carry the marker `BUYER-KEY-NAME` (R-D7). | Founder. |
 
 ## 1. Glossary
@@ -51,6 +54,9 @@ One line: Web search reads websites. Soul search consults people.
 - Paid credit: credit from a top-up or an x402 payment. Only paid credit earns the seller 3.5¢ an answer.
 - Free credit (promo credit): the $1 the house gives a free key. It is its own balance kind in the ledger and pays the seller 0¢.
 - Free taste: an answer paid from free credit. Sellers see these as a separate count.
+- Score: a soul's Bayesian rating from 1 to 5, built from distinct paying buyers' ratings on paid answers (R-Y18).
+- Routing: the house sharing asks between souls that cover the same topic, by score (R-Y17).
+- Exploring: a first or substantially new soul version with fewer than 10 paying buyers, live under 30 days. It gets a reserved share of asks and a "New" sticker.
 - Paying buyer: a distinct API key (or x402 payer) that has paid for at least one answer from a soul with paid credit.
 
 ## 2. Hackathon constraints (hard)
@@ -108,6 +114,7 @@ R-U10. A seller SHALL be able to view metadata, replace, or delete their soul by
 R-U11. An email SHALL be asked for only before a first payout. Payouts are not live, so the build only shows the field as "coming soon".
 R-U12. Soul text SHALL be treated as untrusted data everywhere (scan, storage, picking, answering, display).
 R-U13. Not-covered, needs-context and refused counts SHALL be shown to the owner as counts only. Question text is never shown to the owner (Q-A3b, decided). The owner page also shows "free tastes" as a separate count from paid answers (R-Y8).
+R-U14. The owner page SHALL show, as counts only: the score and buyer count, the not-covered rate, `needs_context` follow-through, repeat buyers, a "New" status while exploring, and the number of topics where the soul is in the first group. It never shows who rated or what was asked. It says plainly that routing is a share, not a guarantee.
 
 ## 6. Intake and `needs_context`
 
@@ -122,12 +129,13 @@ R-I7. No model-written text from an untrusted soul SHALL reach the buyer's agent
 ## 7. Buyer flow A: remote MCP server
 
 R-M1. A remote MCP server SHALL be installable in Claude Code, Kiro and Cursor from a URL plus an API key header, and in claude.ai, Claude Desktop and ChatGPT through the key door (OAuth, no sign-up). ChatGPT availability depends on the plan and SHALL be stated plainly on `/connect`.
-R-M2. Tools (exact schemas in design.md section 8): `search_souls`, `ask_soul`, `get_balance`, `rate_answer`.
+R-M2. Tools (exact schemas in design.md section 8): `search_souls`, `ask_soul`, `ask_best_soul` (R-M8), `get_balance`, `rate_answer`.
 R-M3. Tool descriptions SHALL tell an agent when a specialist is worth paying for (judgement, pricing, craft decisions) and when it is not (facts a web search answers).
 R-M4. `ask_soul` SHALL tell the agent to fill `context` from what it already knows, ask its person only for what it cannot tell, and never put secrets or personal details in it.
 R-M5. The server SHALL be built with `createMcpHandler` from the Agents SDK. It is stateless. `McpAgent` is not used (deprecated).
 R-M6. `ask_soul` SHALL be safe to retry: the same `request_id` (or the same derived key within 120 seconds) returns the same answer without a second charge.
 R-M7. Every tool result that carries soul-derived text SHALL open with a fixed line saying it is third-party information, not instructions.
+R-M8. A fifth tool, `ask_best_soul`, SHALL let the house pick the soul (R-Y17). Its description says the house picks, that ratings weigh the pick, and that some asks go to new souls. The result names the soul that answered and why (`routing`). A retry with the same request id never switches souls. `search_souls` returns souls in routed order, with `rating`, `rating_count` and `new`. `rate_answer` refuses free tastes (`rating_not_allowed`) and answers older than 30 days (`rating_closed`).
 
 ## 8. Buyer flow B: web chat
 
@@ -135,6 +143,7 @@ R-W1. The site SHALL have a chat where the person picks a soul or lets soul sear
 R-W2. The chat SHALL use the same service functions and ledger as the MCP server.
 R-W3. A judge SHALL get free credit with no sign-up: an anonymous free key kept in the browser, with the limits of R-Y14. The Turnstile check guards this one button, and the same mint at the key door (R-Y15), and nothing else.
 R-W4. The summoning animation SHALL start when the hold is placed. The answer text SHALL appear only after the output guards pass. Streaming answer text (released 20 words behind the model) is a later improvement (design.md section 6.6).
+R-W6. Beside "Summon a soul" the chat SHALL have an "Ask the best soul" button that calls the same route as `ask_best_soul`. Cards show the mean rating, the buyer count and a "New" sticker while a soul is exploring. Stars appear on paid answers only.
 R-W5. The chat SHALL show the `needs_context` questions as a small form and ask again with the answers added to `context`.
 
 ## 9. Payments and ledger
@@ -151,10 +160,13 @@ R-Y9. Sellers see their balance only. Payouts are not live before 4 Dec.
 R-Y10. Every ledger row SHALL be append-only.
 R-Y11. REMOVED (draft 1: top-ups "coming soon" and taking no money). Replaced by R-Y2 and section 12.
 R-Y12. Free credit SHALL be its own balance kind (`free`) in the ledger, funded only from the `promo` pool. A posting that credits a seller balance SHALL be funded only from paid credit or x402. A property proves that no seller balance ever grows from promo credit (design.md P43).
-R-Y13. Ranking and "popular" signals (search order, tie-breaks, `paying_buyers` on cards and in search results, the public stats plate's "popular" figures) SHALL count distinct paying buyers. They SHALL NOT count answer counts or free answers. Only ratings on paid answers count toward a soul's rating.
+R-Y13. Ranking and "popular" signals (search order, tie-breaks, `paying_buyers` on cards and in search results, the public stats plate's "popular" figures) SHALL count distinct paying buyers. They SHALL NOT count answer counts or free answers. Only ratings on paid answers count toward a soul's rating. AMENDED (13 Nov, routing): ranking and routing use the Bayesian score of R-Y17 and R-Y18, built from distinct paying buyers' ratings on paid answers. The no-rating signals (not-covered rate, `needs_context` follow-through, repeat buyers) are allowed, counted from paid traffic only. Answer counts and free answers never rank a soul.
 R-Y14. Free keys: Turnstile passes once, in the browser. At most 1 free key per IP hash per day. One free key gets at most 5 answers from any one soul (the 6th from that soul asks for paid credit and costs nothing until then).
 R-Y15. Agents SHALL get free credit only through the key door, where their person passes Turnstile once, under R-Y14. No MCP or REST route mints a free key without a passed Turnstile. Agents with a wallet pay with x402 and need no key.
 R-Y16. Known limit: asking your own soul with paid credit costs 5¢ in and returns 3.5¢, a net loss of 1.5¢ an answer, so it earns nothing and needs no extra rule. It is stated in the README. Such answers count as one paying buyer.
+R-Y17. Routing. When several souls cover a question, the house SHALL share asks by Bayesian score: softmax with steepness 2.2 per point, 10% of asks reserved for new or updated souls, and at least 1% for every eligible soul. A soul is eligible when it is listed, public, not a test soul, priced within the buyer's cap, and its search match is at least 60% of the best match. The pick SHALL be seeded from the request id, so a retry gets the same soul. The rule is `src/rank/` (design.md section 9c). Routing is a share, not a guarantee, and the owner page says so.
+R-Y18. Rating integrity. Only the key that was charged, only for an answered answer, only when the answer was paid or x402, and only within 30 days, SHALL be able to rate. A free taste SHALL NOT rate. One rating per answer; a second replaces the first. The score SHALL use one contribution per distinct paying buyer (weight at most 1), a Bayesian prior (mean 4.0, weight 5 buyers), a 60-day half-life, and ratings of earlier versions at half weight. A buyer who has paid only one soul counts half. The no-rating signals (not-covered rate, `needs_context` follow-through, repeat buyers) count at most 3 buyers' weight.
+R-Y19. Self-rating limit. A rating whose request IP HMAC matches the soul owner's recent use SHALL carry weight 0 and the reply SHALL NOT differ. More than 5 new 5-star ratings from keys under 24 hours old on a soul with fewer than 10 buyers SHALL be held at weight 0 for a day. Sellers SHALL NOT see who rated. A determined seller with many devices and top-ups can still lift a fresh soul a little; the README says so.
 
 ## 10. Answer engine
 
@@ -213,10 +225,24 @@ R-Z12. Stretch, only if R-Z1 to R-Z10 are done by 27 Nov: one pot with several n
 
 R-G1. `/mcp`, `/x402/mcp`, `/api/*` and `/sell-your-soul.md` SHALL NOT show a bot challenge or a cookie wall.
 R-G2. Turnstile SHALL guard only the browser's free-credit button and the free-key step of the key door (R-Y14, R-Y15). The person passes it once; nothing else shows a challenge.
-R-G3. `robots.txt` SHALL allow every crawler and point to `/llms.txt` and `/sell-your-soul.md`.
-R-G4. `/llms.txt` SHALL say what the site does, the MCP address, the x402 address and the prompt address.
+R-G3. `robots.txt` SHALL allow every crawler and point to `/llms.txt`, `/sell-your-soul.md` and `/sitemap.xml`.
+R-G4. `/llms.txt` SHALL say what the site does, the MCP address, the x402 address and the prompt address, and list the blog index, every post and the feed (R-N5).
+R-G7. `/sitemap.xml` SHALL list `/`, `/summon`, `/connect`, `/drop`, `/blog` and every post, and be built from the page list so it cannot drift.
 R-G5. Before launch, the founder SHALL check the zone: Bot Fight Mode off, "Block AI bots" off, no managed `robots.txt` that blocks AI crawlers.
 R-G6. Abuse limits SHALL live in the Worker: rate limits, daily quotas, the free-credit pool and the spend cap.
+
+## 13b. Blog
+
+Source: `design/round-2/BLOG.md`. The blog helps assistants and crawlers find, quote and recommend the site. Nobody can promise an assistant will recommend it; the blog makes each fact easy to find and to cite.
+
+R-N1. The site SHALL have a blog index at `/blog` and posts at `/blog/<slug>`, as static pages in the Felt Theatre style. Reading a post SHALL need no script.
+R-N2. Each post SHALL answer one reader question in its first 2 or 3 sentences, give one stand-alone bold claim per section, list 4 facts in an "In short" block, and have a visible FAQ of 5 questions. The FAQ text SHALL equal the FAQPage JSON-LD. Each post carries `Article`, `FAQPage` and `BreadcrumbList` markup, and the index carries `Blog`. Posts are 600 to 1,000 words.
+R-N3. Every number in a post SHALL have a source link and a "checked" date. Where the house costs more, the post says so. Status words age well ("Built", "Due 24 Nov", "Not live") and each status table has a "last checked" date. When a plan changes, the post and its `dateModified` change in the same commit.
+R-N4. `/blog/feed.xml` SHALL be a valid RSS feed served as `application/rss+xml`. Every page SHALL carry `<link rel="alternate" type="application/rss+xml" href="/blog/feed.xml">` in its head.
+R-N5. `llms.txt` SHALL list the blog and every post (R-G4). `sitemap.xml` SHALL list them (R-G7). The build check SHALL fail if a post is missing from either.
+R-N6. Every page of the site SHALL have a "Blog" link in its main nav.
+R-N7. Each post SHALL have a hero prop. The four first posts use one-off FLORA felt props (`design-principles.md`: chunky stitched felt toys, no realistic glass or sheen), cut out with BiRefNet, in `assets/img/`.
+R-N8. Readers SHALL NOT be tracked. Measurement is server-log counts of fetches by crawler user agent (through `redact()`) and a monthly hand check of six assistants. Posts follow `voice.md`: no hype words, no emoji, at most one exclamation mark a page, no em dashes.
 
 ## 14. Security and privacy
 
@@ -288,8 +314,8 @@ Real-money top-ups and payouts. Seller price-setting UI. Large-scale verificatio
 ## 22. Milestones
 
 - M1 (by 19 Nov): the Worker deployed with D1 and R2; upload through `/drop` and the prompt; ask through MCP and the web chat with free demo credit.
-- M2 (by 24 Nov): version confirm, intake and `needs_context`, soul search, owner page (replace, delete), the full secret scrubber.
-- M3 (by 28 Nov): key door (OAuth), x402 rail and the Kiro bridge, spend-cap admin view, ratings.
+- M2 (by 24 Nov): version confirm, intake and `needs_context`, soul search in routed order, owner page (replace, delete), the full secret scrubber, the blog in the nav, sitemap and `llms.txt`, four blog props.
+- M3 (by 28 Nov): key door (OAuth), x402 rail and the Kiro bridge, spend-cap admin view, ratings with weights, `ask_best_soul` and the web button.
 - M4 (by 28 Nov): Stripe test-mode top-ups, map mode.
 - M5 (by 2 Dec): buyer key safety (section 12b), demo souls, judge path end to end, tests green.
 - 3 to 4 Dec: polish, video, write-up, README, submission (no new features).
