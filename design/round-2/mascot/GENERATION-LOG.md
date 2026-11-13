@@ -1,4 +1,4 @@
-# Mascot generation log (round 2)
+﻿# Mascot generation log (round 2)
 
 - Date: 2026-11-13 (generated 2026-11-12 21:48 UTC)
 - Tool: FLORA MCP server
@@ -311,3 +311,79 @@ Checks: corner pixels have alpha 0, each subject is whole, edges are clean on a 
 - Batch total: US$1.454 (budget US$2.00). With batches 1 to 4 (US$8.884), the total is US$10.338.
 
 BATCH 5 DONE
+
+# Batch 6 (felt toy crystal ball, three ways)
+
+- Date: 2026-11-13 (generated 12:59 to 13:10 UTC)
+- Brief: `C:\Users\turch\workspace\sell-your-soul\design\round-2\PROPS-BATCH-6.md`
+- FLORA project: https://app.flora.ai/projects/ns735tc4g2rj4ca56gtde889b18j35xc
+- Models: Nano Banana Pro image-to-image (`i2i-gemini-3-pro`), 2K, 1:1, no seed (random), style reference `house-ghost-b-felt.jpg`. BiRefNet "Matting" for cut-outs.
+- Quotes matched the log: US$0.18 per 2K image, US$0.002 per cut-out.
+- Files are JPEG saved as `.jpg`. Cut-outs are PNG with alpha. Files were downloaded to a temporary folder and moved into place after the checks.
+- Contact sheet: `props-batch6-sheet.jpg` (batch 4 ball, then a, b, c).
+
+## Prompts
+
+Each prompt is PROP BASE (batch 4, unchanged) + one space + the line from the brief.
+
+PROP BASE: Same material and style as the reference image: soft cream felt and fleece with visible stitching, slightly imperfect handmade shapes, like a stop-motion puppet set. Three-quarter view, centred, floating a little above a soft shadow. Plain deep plum-purple background like the reference. Soft cinematic lighting with a cool lilac rim light. A single handmade stop-motion theatre prop, centred, with clear space around it. No characters unless described. No text, letters or numbers anywhere.
+
+| File | Run kept | Line |
+|---|---|---|
+| `prop-crystal-ball-felt-a.jpg` | run_m178n63v148xem1yte8thm42zn8j5p6e (retry) | A plush toy crystal ball made entirely of felt: a round, softly stuffed sphere of pale cream and warm amber felt with visible seams, a big curved white felt highlight sewn onto its upper left, and a few small gold star stitches. It sits on a short carved wooden stand wrapped in a stitched dusky plum felt cloth with one gold tassel. Simple, chunky and handmade, like a stop-motion puppet prop. No glass, no smoke, no realistic reflections. |
+| `prop-crystal-ball-felt-b.jpg` | run_m17c18fyns2xrj9bd8tat6th1n8j5hs4 | A toy crystal ball like a chunky handmade snow globe: a thick, softly frosted dome with simple rounded felt shapes inside. Soft cream and amber felt clouds fill it, and a tiny cream felt ghost, the same character as the reference ghost, peeks out of the clouds with big glossy bead eyes. The stand is carved wood wrapped in stitched dusky plum felt with one gold tassel. Stylised and toy-like, not realistic: no smoke and no fine reflections. |
+| `prop-crystal-ball-felt-c.jpg` | run_m17b2vh6r40wm676ar7egnqkvd8j5872 | A crystal ball made like a felt craft ornament: a puffy, stuffed felt circle in deep night plum, with an appliqué crescent moon and little stars in gold felt, a swirl embroidered in cream thread, and a white felt shine patch sewn on its upper left. It sits on a small dusky plum felt cushion with one gold tassel. |
+
+Discarded first try for a: run_m17409a14mkzart9ynjq7rxr518j513t (never saved to the folder).
+
+## Cut-outs (`cutout\*.png`, 2048x2048, US$0.002 each, no retries)
+
+| File | Run |
+|---|---|
+| `prop-crystal-ball-felt-a.png` | run_m172s7vf5pa8yg8v0t2652wp8n8j5696 |
+| `prop-crystal-ball-felt-b.png` | run_m174v1scw98n4eh19sqsyqpwx18j5fxx |
+| `prop-crystal-ball-felt-c.png` | run_m17fhrx7b3wxnncma3enytsehd8j49ty |
+
+Checks: corner pixels have alpha 0, the subject is whole, edges are clean on a green test background (viewed: b and c).
+- In b the frosted dome is semi-transparent in the cut-out (the top of the dome shows the page background through it). That is the intended look, and the felt clouds, ghost and stand are solid.
+
+## Checks and deviations
+
+- All three read as felt toys at a glance: stuffed felt, fibres, seams, stitched edges. None has real glass, smoke or photographic reflections. Compared with the batch 4 ball, the difference is clear on the sheet.
+- No bright violet. The plum felt is dusky. In c the sphere is a deep indigo-plum (the darkest of the three) and the cushion is dusky plum.
+- a: FAILED TWICE on the "no text, letters or numbers" check. The white felt highlight on the upper left is one long curved bar plus one round dot, and it reads as an exclamation mark or the letter "i". Both tries did this. I kept the second, which also has a better wood stand and one tassel (the first had two). The amber felt crescent on the right side is a plus. Without the highlight it is the best match for the cast.
+- b: one tiny ghost, face fully visible (two bead eyes, small round mouth, pink cheeks). The ghost is a cream bean shape with a stitched head seam and one small arm, so it reads as a simplified house ghost. The dome has a faint lilac tint from the rim light, not a violet. One tassel, as asked.
+- c: no text. The swirl is a double spiral joined by a loose S line, so it does not read as a digit. The cushion has four tassels, one on each corner, where the brief asks for one. The two white shine patches (one large, one small) sit on the upper left.
+
+## Batch 6 cost
+- Four images at US$0.18 (a, a retry, b, c): US$0.72
+- Three cut-outs: US$0.006
+- Batch total: US$0.726 (budget US$1.20). With batches 1 to 5 (US$10.338), the total is US$11.064.
+
+
+## Variant d (added after the founder's second note)
+
+The founder's second note: the batch 4 glass ball does not fit the design principles, and the old SVG ball "was better but not perfect" (good design, but noisy grain, jagged edges and a swirl that read as a "6"). Variant d keeps that design in felt. Budget for the whole batch is now US$1.60.
+
+| File | Run | Line |
+|---|---|---|
+| `prop-crystal-ball-felt-d.jpg` | run_m173jawb8ctgft4c581btvwepn8j5qjv | A plush toy crystal ball, in the same handmade felt style as the reference ghost. A round, softly stuffed ball of dusky lavender-plum felt, lighter at the upper left and deeper plum at the lower right. A ring of cream running stitches sits just inside its edge, and a soft white felt highlight patch is sewn on its upper left. A small cream felt cloud wisp is sewn across its middle (not a spiral), with three tiny gold felt dots around it. It sits on a two-tier stand of warm brown felt: a short tapered block on a wide rounded base, each tier edged with a line of cream running stitches. Simple, chunky and clean, like a stop-motion puppet prop. No glass, no smoke, no realistic reflections, no noise. |
+
+- Prompt = PROP BASE (batch 4) + the line above. Input: `house-ghost-b-felt.jpg` as the style reference. 2K, 1:1, US$0.18, no retry.
+- Cut-out: `cutout\prop-crystal-ball-felt-d.png`, run_m17e941f5d7bva9ycthgbg5dps8j4mmb, 2048x2048, US$0.002. Corners have alpha 0, 25% of the area is opaque, the ball and stand are whole.
+- Old SVG screenshot as a second reference: NOT USED. FLORA reserved an upload slot for it (asset_jd78kpyw91peevmkg7ywn2n6h98j4ck8). The only way to send the file bytes from this machine was a form upload from the shell, which the Kiro Crew safety policy blocked as a data-exfiltration shape. I did not look for another route. The slot stays empty with status failed. Variant d was made from the text alone. If the screenshot is wanted as a reference, the founder can open the asset's upload page and send it from a browser.
+- Contact sheet remade: `props-batch6-sheet.jpg` now shows six labelled images: old SVG (the screenshot, local copy), batch 4: too realistic, a, b, c and d.
+
+Checks for d:
+- Reads as a felt toy at a glance: stuffed felt ball, visible fibres, stitched ring and edges. No glass, smoke, reflections or grain noise. The edges are clean.
+- Matches the old SVG's design: round ball with a stitched ring inside the edge, a highlight patch on the upper left, a cloud wisp across the middle, gold dots, and a two-tier brown stand with a tapered block on a wide rounded base. Lighter lavender-plum at the upper left, deeper plum at the lower right.
+- No text, letters or numbers. The wisp is a tadpole-shaped cloud with a small curl at its head, not a spiral, so it does not read as the old "6". The highlight is one soft oval patch, not a bar and dot.
+- No bright violet. The ball is dusky lavender-plum, with a thin lilac rim from the rim light.
+- Deviations: there are four gold dots, where the line asks for three. The background is a warmer plum-magenta than the batch 4 props.
+
+## Batch 6 cost (updated)
+- Variants a, b, c: US$0.72 (a had one retry) and three cut-outs US$0.006
+- Variant d: US$0.18 and its cut-out US$0.002
+- Batch total: US$0.908 (budget US$1.60). With batches 1 to 5 (US$10.338), the total is US$11.246.
+
+BATCH 6 DONE
