@@ -1,18 +1,18 @@
 {
-  "when": "2026-11-13T11:51:23.325Z",
+  "when": "2026-11-13T12:38:21.509Z",
   "sizes": {
     "desktop": {
       "measure": {
-        "pin": "1440px",
-        "idleMaxDeg": 1.9132571455936005,
-        "steadyMeanDeg": 5.00206348264711,
-        "steadyRailSpeed": 1023.7736169957419,
-        "flingPeakDeg": 23.869734777014205,
-        "flingPeakRailSpeed": 2720.265190412614,
-        "settleEndMaxDeg": 9.165880031937382,
-        "costAvgMs": 0.14431137622019227,
-        "costMaxMs": 2.100000023841858,
-        "frames": 1837,
+        "pin": "1890px",
+        "idleMaxDeg": 1.9130204103969024,
+        "steadyMeanDeg": 4.8831868598635335,
+        "steadyRailSpeed": 1079.4721788715456,
+        "flingPeakDeg": 21.2077805752705,
+        "flingPeakRailSpeed": 2999.341395715369,
+        "settleEndMaxDeg": 8.1039517351158,
+        "costAvgMs": 0.12596205941383753,
+        "costMaxMs": 0.8999999761581421,
+        "frames": 1845,
         "errors": []
       },
       "film": {
@@ -28,6 +28,32 @@
         "allOnScreen": true,
         "offScreen": []
       },
+      "hold": {
+        "holdPx": 450,
+        "railAtEnd": true,
+        "stillThroughHold": true,
+        "pinnedAtHoldEnd": true,
+        "lastSlotOnScreen": true,
+        "tape": "12 of 12 souls",
+        "errors": []
+      },
+      "hover": {
+        "soul": 6,
+        "freeDegEvery500ms": [
+          22.3,
+          4.6,
+          13.7,
+          6.1
+        ],
+        "hoverDegEvery500ms": [
+          22.2,
+          2.3,
+          4,
+          0.8
+        ],
+        "hitBoxStill": true,
+        "errors": []
+      },
       "blink": {
         "souls": [
           "quiet-ledger",
@@ -40,20 +66,20 @@
     },
     "phone": {
       "measure": {
-        "pin": "1355px",
-        "idleMaxDeg": 2.2942687624915195,
-        "steadyMeanDeg": 4.9996128477553246,
-        "steadyRailSpeed": 1231.0551289968903,
-        "flingPeakDeg": 22.101326839007104,
-        "flingPeakRailSpeed": 3232.569790233821,
-        "settleEndMaxDeg": 7.945521272878899,
-        "costAvgMs": 0.11013143334174601,
+        "pin": "1779px",
+        "idleMaxDeg": 1.919220458509654,
+        "steadyMeanDeg": 5.179080645475067,
+        "steadyRailSpeed": 1312.13951288356,
+        "flingPeakDeg": 19.866948285551977,
+        "flingPeakRailSpeed": 3662.261312414018,
+        "settleEndMaxDeg": 7.616124311085143,
+        "costAvgMs": 0.10398613690365814,
         "costMaxMs": 1.100000023841858,
-        "frames": 1826,
+        "frames": 1731,
         "errors": []
       },
       "film": {
-        "frames": 18,
+        "frames": 13,
         "errors": []
       },
       "reduced": {
@@ -64,8 +90,16 @@
         "tabbed": 13,
         "allOnScreen": true,
         "offScreen": []
+      },
+      "hold": {
+        "holdPx": 424,
+        "railAtEnd": true,
+        "stillThroughHold": true,
+        "pinnedAtHoldEnd": true,
+        "lastSlotOnScreen": true,
+        "tape": "12 of 12 souls",
+        "errors": []
       }
     }
-  },
-  "video": "shots\\video\\rail-desktop.webm"
+  }
 }

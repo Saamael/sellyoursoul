@@ -282,7 +282,7 @@ code { font-family: var(--mono); font-size: .92em; }
    rail.js adds .is-live: the section is pinned and the rail slides with the scroll. */
 .souls { padding: 0; }
 .souls-stage { position: relative; z-index: 2; padding: clamp(70px, 9vw, 120px) 0 70px; overflow: clip; }
-.souls .wrap { text-align: center; }
+.souls .wrap { position: relative; z-index: 1; text-align: center; }
 .souls .title { font-size: clamp(54px, 6.4vw, 100px); }
 .souls .lede { margin-inline: auto; margin-bottom: .9em; }
 .rail-wrap {
@@ -312,10 +312,17 @@ code { font-family: var(--mono); font-size: .92em; }
   position: absolute; left: 50%; top: -6px; width: 15px; height: 30px; margin-left: -7.5px; z-index: 3; border-radius: 50%;
   border: 3.5px solid #d9a441; box-shadow: inset 1px 0 0 #fff0c8, 0 2px 3px rgba(0, 0, 0, .4);
 }
-.swing { position: absolute; left: 50%; top: 18px; width: 0; height: 0; transform-origin: 0 0; }
+/* The link is a still, invisible box over the slot. Only the art and tag inside .swing move. */
+.hit {
+  position: absolute; z-index: 5; left: 0; width: 100%; border-radius: 22px;
+  top: calc(18px + var(--len) * var(--lenk) - 14px);
+  height: calc(var(--artw) * var(--ar) * (.93 - var(--ay)) + 178px);
+}
+.hit:focus-visible { outline: none; }
+.is-empty .hit { top: calc(18px + var(--len) * var(--lenk) - 8px); height: 236px; }
+.swing { position: absolute; left: 50%; top: 18px; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; }
 .thread { position: absolute; left: -.75px; top: 0; width: 1.5px; height: calc(var(--len) * var(--lenk)); background: rgba(251, 241, 225, .55); }
-.body { position: absolute; left: 0; top: calc(var(--len) * var(--lenk)); width: 0; height: 0; transform-origin: 0 0; color: inherit; text-decoration: none; }
-.body:focus-visible { outline: none; }
+.body { position: absolute; left: 0; top: calc(var(--len) * var(--lenk)); width: 0; height: 0; transform-origin: 0 0; transition: scale .3s var(--squish); }
 .art {
   position: absolute; width: var(--artw); height: calc(var(--artw) * var(--ar));
   left: calc(var(--artw) * var(--ax) * -1); top: calc(var(--artw) * var(--ar) * var(--ay) * -1);
@@ -349,17 +356,51 @@ code { font-family: var(--mono); font-size: .92em; }
   position: absolute; left: 50%; bottom: -17px; translate: -50% 0; rotate: -3deg; white-space: nowrap;
   padding: 4px 12px 5px; border-radius: 12px; background: var(--coral); color: var(--ink);
   font: 400 21px/1 var(--display); box-shadow: 0 3px 0 var(--coral-edge);
-  opacity: 0; transition: opacity .2s, translate .25s var(--squish);
+  opacity: 0; transition: opacity .2s;
 }
 .sell-yours { opacity: 1; }
-.body:hover .tag, .body:focus-visible .tag { translate: 0 -4px; }
-.body:hover .ask, .body:focus-visible .ask { opacity: 1; translate: -50% 2px; }
-.body:focus-visible .tag { outline: 3px solid var(--amber); outline-offset: 4px; }
-.is-empty .art.hook { width: 30px; height: 46px; left: -15px; top: -6px; }
-.is-empty .tag { top: 34px; background: transparent; color: var(--cream); box-shadow: none; border: 0; }
-.is-empty .tag::before { border-color: rgba(251, 241, 225, .55); }
-.is-empty .tag-trade { color: var(--lilac-text); margin-bottom: 26px; }
+/* Hover or focus: the soul lifts a little; "Ask for 5¢" appears in place. */
+.hit:hover ~ .swing .body, .hit:focus-visible ~ .swing .body { scale: 1.03; }
+.hit:hover ~ .swing .ask, .hit:focus-visible ~ .swing .ask { opacity: 1; }
+.hit:focus-visible ~ .swing .tag { outline: 3px solid var(--amber); outline-offset: 4px; }
+/* The empty slot: one felt tag with a brass eyelet, hung on a brass hook. */
+.is-empty .art.hook { width: 30px; height: 45px; left: -21px; top: -3px; z-index: 2; }
+.is-empty .art.hook svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(8, 3, 16, .45)); }
+.soul.is-empty .tag { top: 15px; left: calc(-6px - var(--slot) * .45); width: calc(var(--slot) * .9); padding: 30px 12px 16px; rotate: 0deg; z-index: 1; }
+.eyelet {
+  position: absolute; left: 50%; top: 6px; width: 17px; height: 17px; margin-left: -8.5px; border-radius: 50%;
+  background: radial-gradient(circle, var(--night) 0 3.8px, #7a4d1c 4.4px, #f3cd7a 5.6px, #d9a441 7px, #9a6a28 8.5px);
+  box-shadow: 0 1px 2px rgba(8, 3, 16, .4);
+}
+.is-empty .tag-trade { margin-bottom: 12px; }
+.is-empty .sell-yours { position: relative; left: auto; bottom: auto; translate: none; display: inline-block; rotate: -2deg; padding: 6px 14px 7px; font-size: 22px; }
 .swipe { display: block; margin: 6px auto 0; text-align: center; font-weight: 800; font-size: 16px; color: var(--amber); }
+
+/* Back layer: small far-off stars and bats on threads. rail.js slides it at a fraction of the rail. */
+.backdrop { position: absolute; left: 0; top: 0; height: 100%; width: calc(100% + 480px); z-index: 0; pointer-events: none; }
+.bk { position: absolute; left: var(--x); top: var(--y); width: var(--s); opacity: var(--o); }
+.bk::before { content: ""; position: absolute; left: 50%; bottom: 72%; width: 1px; height: var(--len); background: linear-gradient(rgba(251, 241, 225, 0), rgba(251, 241, 225, .32)); }
+.bk svg { display: block; width: 100%; aspect-ratio: 1; }
+.bk-bat svg { aspect-ratio: 200 / 110; }
+
+/* Progress: a small felt tape measure under the rail (live only). */
+.tape { display: none; }
+.tape-case {
+  position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #f3cd7a, #d9a441 55%, #8f6124); box-shadow: 0 2px 3px rgba(8, 3, 16, .45);
+}
+.tape-case::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1.6px dashed rgba(80, 45, 10, .65); }
+.tape-strip {
+  position: relative; width: clamp(130px, 15vw, 210px); height: 13px; margin-left: -8px; border-radius: 2px 4px 4px 2px; overflow: hidden;
+  background: #e9d6b4; box-shadow: 0 2px 0 #b99b6c;
+}
+.tape-strip::after { /* tick marks, printed on top of the fill */
+  content: ""; position: absolute; inset: 0 0 auto; height: 6px;
+  background: repeating-linear-gradient(90deg, rgba(42, 27, 61, .6) 0 1.5px, transparent 1.5px 10px);
+}
+.tape-fill { position: absolute; inset: 0; background: var(--coral); transform-origin: 0 50%; transform: scaleX(0); }
+.tape-count { font-size: 15px; font-weight: 800; color: var(--lilac-text); white-space: nowrap; }
+.tape-count b { color: var(--cream); }
 
 /* Live: pinned stage, the track moves by transform only. */
 .souls.is-live { height: calc(100svh + var(--pin, 0px)); }
@@ -369,14 +410,26 @@ code { font-family: var(--mono); font-size: .92em; }
 }
 .souls.is-live .track { overflow: visible; scroll-snap-type: none; will-change: transform; }
 .souls.is-live .swipe { display: none; }
+.souls.is-live .tape { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.souls.is-live .backdrop { will-change: transform; }
 .souls.is-live .swing, .souls.is-live .body, .souls.is-live .art { will-change: transform; }
 /* ---------- 3. for agents ---------- */
 .agents-grid { display: grid; gap: 30px; align-items: center; }
 @media (min-width: 900px) { .agents-grid { grid-template-columns: .7fr 1.3fr; gap: 60px; } }
+/* Felt crystal ball (FLORA render). Its mist glows and breathes; nothing else moves. */
 .crystal { position: relative; width: clamp(180px, 24vw, 320px); justify-self: center; }
-.crystal svg { width: 100%; aspect-ratio: 260 / 300; filter: drop-shadow(0 18px 20px rgba(42, 27, 61, .25)); }
-.crystal .swirl { transform-box: view-box; transform-origin: 130px 122px; animation: swirl 16s linear infinite; }
-@keyframes swirl { to { transform: rotate(360deg); } }
+.crystal::before { /* dusky plum halo behind the glass, so the see-through ball reads as glass on cream */
+  content: ""; position: absolute; left: 44.4%; top: 32.2%; width: 118%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(42, 27, 61, .92) 0 30%, rgba(62, 43, 88, .55) 40%, rgba(62, 43, 88, .18) 54%, rgba(62, 43, 88, 0) 68%);
+}
+.crystal img { position: relative; z-index: 1; display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 18px rgba(42, 27, 61, .22)); }
+.crystal .ball-glow { z-index: 2; }
+.ball-glow { /* centred on the ball: measured on the web image */
+  position: absolute; left: 44.4%; top: 32.2%; width: 84%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 120, .55), rgba(255, 170, 90, .18) 45%, rgba(255, 170, 90, 0) 68%);
+  mix-blend-mode: screen; opacity: .45; pointer-events: none; animation: ball-breathe 4.6s ease-in-out infinite;
+}
+@keyframes ball-breathe { 50% { opacity: .95; scale: 1.04; } }
 .mcp {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 12px 22px; background: var(--night); color: var(--cream);
   border-radius: 20px 24px 18px 22px; box-shadow: 0 6px 0 #160d22; width: fit-content; max-width: 100%; position: relative;
@@ -414,11 +467,15 @@ code { font-family: var(--mono); font-size: .92em; }
 
 /* ---------- 5. trust ---------- */
 .trust-grid { display: grid; gap: 20px; }
-@media (min-width: 900px) { .trust-grid { grid-template-columns: 180px 1fr; gap: 50px; } }
-.key-prop { position: relative; top: auto; justify-self: center; }
-.key-prop .thread { background: rgba(42, 27, 61, .35); }
-.key-prop svg { width: clamp(70px, 9vw, 110px); aspect-ratio: 120 / 300; }
-@media (max-width: 899px) { .key-prop { display: none; } }
+@media (min-width: 900px) { .trust-grid { grid-template-columns: 250px 1fr; gap: 56px; align-items: center; } }
+/* Felt wardrobe with the skeleton (FLORA render). It creaks now and then: a small rock on its feet. */
+.closet { justify-self: center; width: clamp(170px, 46vw, 250px); }
+.closet img { display: block; width: 100%; height: auto; transform-origin: 50% 96%; filter: drop-shadow(0 16px 16px rgba(42, 27, 61, .22)); animation: creak 9s ease-in-out infinite; }
+@keyframes creak {
+  0%, 62%, 100% { rotate: 0deg; }
+  66% { rotate: -1.1deg; } 70% { rotate: .6deg; } 74% { rotate: -.3deg; } 78% { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) { .ball-glow, .closet img { animation: none; } }
 .vows { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 30px; }
 @media (min-width: 900px) { .vows { grid-template-columns: repeat(3, 1fr); } }
 .vows h3 { font: 400 clamp(36px, 3.2vw, 46px)/1 var(--display); margin: 0 0 8px; }

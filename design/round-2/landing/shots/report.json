@@ -1,6 +1,6 @@
 {
   "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
-  "when": "2026-11-13T11:46:39.834Z",
+  "when": "2026-11-13T12:36:40.408Z",
   "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
   "webgl": {
     "version": 2,
@@ -18,7 +18,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 1440,
-      "pageHeight": 6842,
+      "pageHeight": 7319,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -33,14 +33,14 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34581,
-        "image": 443468,
-        "stylesheet": 26054,
+        "stylesheet": 30324,
+        "document": 34963,
+        "image": 601448,
         "font": 66936,
-        "script": 31195,
+        "script": 33850,
         "other": 659
       },
-      "requests": 22
+      "requests": 24
     },
     {
       "page": "index",
@@ -52,7 +52,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 1440,
-      "pageHeight": 5448,
+      "pageHeight": 5475,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -67,14 +67,14 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34581,
-        "image": 454894,
-        "stylesheet": 26054,
+        "document": 34963,
+        "stylesheet": 30324,
         "font": 66936,
-        "script": 31195,
+        "image": 612874,
+        "script": 33850,
         "other": 659
       },
-      "requests": 22
+      "requests": 24
     },
     {
       "page": "index",
@@ -87,7 +87,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 391,
-      "pageHeight": 6835,
+      "pageHeight": 7536,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -102,14 +102,14 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "image": 443468,
-        "document": 34581,
-        "stylesheet": 26054,
+        "document": 34963,
         "font": 66936,
-        "script": 31195,
+        "stylesheet": 30324,
+        "image": 601448,
+        "script": 33850,
         "other": 659
       },
-      "requests": 22
+      "requests": 24
     },
     {
       "page": "index",
@@ -121,7 +121,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 391,
-      "pageHeight": 5448,
+      "pageHeight": 5725,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -136,14 +136,14 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "image": 454894,
-        "document": 34581,
+        "image": 612874,
+        "stylesheet": 30324,
+        "document": 34963,
         "font": 66936,
-        "stylesheet": 26054,
-        "script": 31195,
+        "script": 33850,
         "other": 659
       },
-      "requests": 22
+      "requests": 24
     }
   ],
   "films": [
@@ -152,30 +152,30 @@
       "demo": true,
       "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-index.png",
       "frames": [
-        360,
-        1127,
-        1896,
-        2658,
-        3409,
-        4201,
-        4966,
-        5737,
-        6532,
-        7291
+        783,
+        1981,
+        3131,
+        4161,
+        5095,
+        5997,
+        6908,
+        7794,
+        8710,
+        9710
       ],
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34581,
-        "image": 443468,
-        "stylesheet": 26054,
+        "document": 34963,
+        "image": 601448,
+        "stylesheet": 30324,
         "font": 66936,
-        "script": 31195,
+        "script": 33850,
         "other": 659
       },
-      "requests": 22
+      "requests": 24
     }
   ],
   "videos": [],

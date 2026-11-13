@@ -33,35 +33,38 @@ for (const s of SOULS) {
     ? `<img src="assets/img/soul-${s.id}.webp" width="${m.size.split('x')[0]}" height="${m.size.split('x')[1]}" alt="${esc(`${s.name}: ${s.alt}`)}" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas>`
     : `<span class="standin" role="img" aria-label="${esc(`${s.name}: picture coming soon`)}"><span>Stand-in</span></span>`;
   items.push(`        <li class="soul${ok ? '' : ' is-standin'}" style="--len:${len}px;--ax:${ax};--ay:${ay}"${eyes ? ` data-eyes="${eyes}"` : ''}${noeyes}>
+          <a class="hit" href="summon.html?soul=${s.slug}" aria-label="${esc(label)}"></a>
           <span class="ring" aria-hidden="true"></span>
-          <div class="swing">
-            <span class="thread" aria-hidden="true"></span>
-            <a class="body" href="summon.html?soul=${s.slug}" aria-label="${esc(label)}">
+          <div class="swing" aria-hidden="true">
+            <span class="thread"></span>
+            <div class="body">
               <span class="art">${art}</span>
               <span class="tag">
                 <span class="tag-name">${esc(s.name)}</span>
                 <span class="tag-trade">${esc(s.trade)}</span>
                 <span class="tag-row"><span class="price">5¢ an answer</span>${badge}</span>
-                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+                <span class="ask">Ask for 5¢ →</span>
               </span>
-            </a>
+            </div>
           </div>
         </li>`);
   i++;
 }
 const len = LENGTHS[i % LENGTHS.length];
 items.push(`        <li class="soul is-empty" style="--len:${len}px;--ax:.5;--ay:0">
+          <a class="hit" href="#sell" aria-label="Your soul here. This hook is free. Sell yours."></a>
           <span class="ring" aria-hidden="true"></span>
-          <div class="swing">
-            <span class="thread" aria-hidden="true"></span>
-            <a class="body" href="#sell" aria-label="Your soul here. Sell yours.">
-              <span class="art hook" aria-hidden="true"><svg viewBox="0 0 40 60"><path d="M20 2v26c0 10-14 10-14 2" fill="none" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="4" r="4" fill="#d9a441"/></svg></span>
+          <div class="swing" aria-hidden="true">
+            <span class="thread"></span>
+            <div class="body">
               <span class="tag">
+                <span class="eyelet"></span>
                 <span class="tag-name">Your soul here</span>
                 <span class="tag-trade">This hook is free. Your know-how could hang here.</span>
                 <span class="sell-yours">Sell yours →</span>
               </span>
-            </a>
+              <span class="art hook"><svg viewBox="0 0 40 60"><path d="M28 6v20c0 11-16 11-16 2" fill="none" stroke="#9a6a28" stroke-width="5.5" stroke-linecap="round"/><path d="M28 6v20c0 11-16 11-16 2" fill="none" stroke="#e2b04f" stroke-width="3.2" stroke-linecap="round"/><circle cx="28" cy="4" r="3.6" fill="#d9a441"/></svg></span>
+            </div>
           </div>
         </li>`);
 

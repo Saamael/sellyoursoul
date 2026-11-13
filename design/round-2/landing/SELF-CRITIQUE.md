@@ -58,3 +58,22 @@ What is still weak:
 4. **Lilac is still present in props**: Easing's ribbon and the bodies' rim light are lavender. They come from the renders and are far from Kiro's `#9046FF`, but they are the nearest thing to violet on the page.
 5. **Two images per soul.** Each visitor with motion on loads both the eyed and eyeless WebP (about 50 KB per soul). 634 KB for all 24 files is under the 700 KB budget, but only just.
 6. **The pin is long on desktop**: 1440 px, the full 1.6 screens. Twelve souls at 1440 px wide need it, and the title stays visible, but a visitor who wants to skip the section scrolls through it.
+
+## Round 3: the founder's feedback
+
+Checked with `tools/rail-film.mjs` (now with end-hold and hover checks), `shoot.mjs` and `review.mjs`. No console errors, no failed requests, no horizontal overflow.
+
+What works:
+
+- Souls are easy to click. The link box stands still, and a soul under the pointer settles from 22° to under 1° in 2 s.
+- The hold leaves the empty hook in full view with the rail still, on desktop and phone. The tape reads "12 of 12 souls" there.
+- The steady trail stays at 4.8° / 5.2° after the eased pin, inside the 4 to 8° band.
+- The felt crystal ball and the closet match the ghosts. The SVG ball and the key are gone, so item 1 of "What still looks weak" in round 1 is fixed for these two props.
+
+What is still weak:
+
+1. **The plum halo is quiet.** On cream it reads as a soft grey-plum shadow more than a glow. The glass rim now shows, but a felt backdrop would be more theatrical.
+2. **The skeleton never blinks.** The eyeless render has closed-eye dimples and pink cheeks, so a swap would flicker. It is the one face on the page that is not alive.
+3. **The back layer touches the tape.** At the end of the pin a dim bat sits behind "12 of 12 souls" on desktop, and a star does on phone. It is readable, but it looks accidental.
+4. **The film tool is flaky on desktop.** One run captured only 2 frames of the contact sheet (screenshots stalled), the next captured 34. The measuring pass is unaffected.
+5. **Image weight grew.** The two props add 154 KB. All images in `assets/img` are now 1.09 MB, including a key prop that is not mine.

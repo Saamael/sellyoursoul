@@ -81,7 +81,9 @@ Short and pun-led, one joke per headline, and the line under each headline says 
 
 Twelve demo-and-verified souls hang by threads from brass rings on the felt rod, then an empty hook, "Your soul here", that links to `#sell`. The rod stays put; the rings slide along it.
 
-- **Pin:** the section is `100svh + --pin` tall with a sticky stage inside. `--pin` = min(1.6 screen heights, rail travel). Scroll progress maps linearly to the rail offset; souls enter from the right. Title and lede stay on screen for the whole pin.
+- **Pin:** the section is `100svh + --pin` tall with a sticky stage inside. `--pin` = move + hold, where move = min(1.6 screen heights, rail travel) and hold = 0.5 screen heights. The rail maps over the move part only, so through the hold it stands still with the empty hook fully on screen. The map eases in and out over the first and last 10% of the move (quadratic), so the pin starts and ends without a jolt. Title and lede stay on screen for the whole pin.
+- **Back layer:** 16 felt stars and bats on threads behind the rail, moving at 0.22 of the rail's speed. They are dim so they never compete with the souls.
+- **Tape measure:** a brass felt tape under the rail. Its coral fill and the count "N of 12 souls" follow the rail. It shows only when the rail is live.
 - **Rail spring:** the drawn rail follows the scroll target through a critically damped spring, natural period 0.25 s. Its velocity and acceleration are low-pass filtered (0.04 s) and drive the souls. When the section comes back on screen the rail jumps to the target with zero speed, so there is no jolt.
 - **Pendulum per soul:** θ'' = −ωn²·sin θ − 2ζωn·θ' − (κa·a + κv·v)·cos θ / L + wind + kicks, integrated at a fixed 1/120 s step. CSS `rotate(−θ)`, so the bottoms lag behind the travel direction.
 
@@ -89,24 +91,33 @@ Twelve demo-and-verified souls hang by threads from brass rings on the felt rod,
 |---|---|---|
 | Period T | 1.6 to 2.4 s | longer thread, longer period; neighbours drift out of phase |
 | ζ | 0.12 | |
-| κa | 0.06 | start and stop swing |
-| κv | 0.115 | air drag while moving |
+| ζ on hover or focus | 0.5 (flop 0.8), blended in over 0.25 s; wind −85% | the soul settles under the pointer |
+| κa | 0.07 | start and stop swing (raised from 0.06 after the eased pin) |
+| κv | 0.155 | air drag while moving (raised from 0.115) |
 | drive scale | (range / travel) · (slot / 230 px) | same swing for the same scroll at every screen size |
 | clamp | ±28° | |
 | wind | 0.11 | three sines per soul, about ±2° |
-| pointer kick | 0.0009 · pointer px/s, max ±1.2 rad/s | |
+| pointer kick | 0.000225 · pointer px/s, max ±0.3 rad/s, on pointer enter only | |
 | plush flop δ | period 0.45 s, ζ 0.3, driven by −0.25·θ'' | the body turns a little more than the thread |
 | squash | 5% at |ω| ≥ 3 rad/s | scaleX = 1 / scaleY |
 | breath | ±1.2%, 3 to 4 s | |
 | tag | 30% of the body angle, max ±6° | |
 
-- **Measured on film** (`tools/rail-film.mjs`, desktop / phone): idle sway 1.9° / 2.3°; steady 900 px/s scroll trails 5.0° / 5.0°; hard fling peaks 23.9° / 22.1°; loop cost 0.14 ms average, 2.1 ms worst single frame / 0.11 ms, 1.1 ms.
+- **Measured on film** (`tools/rail-film.mjs`, desktop / phone): idle sway 1.9° / 1.7°; steady 900 px/s scroll trails 4.8° / 5.2°; hard fling peaks 21.1° / 19.7°; loop cost 0.13 ms average, 0.8 ms worst single frame / 0.09 ms, 0.6 ms. Hold: 450 px / 424 px, rail still and at its end, empty hook on screen. Hover: a soul swung to 22° is at 0.9° after 2 s under the pointer, against 5.9° with no pointer; the hit box does not move.
 - **Eyes:** each soul shows its eyed WebP until the script starts, then swaps to the eyeless WebP and `EyeRig` draws the beads at positions measured on the eyed/eyeless pair (`tools/make-souls.mjs`, a difference mask, so dark props are ignored). Blinks every 3 to 7 s, sometimes twice. Gaze: the pointer while it is in the stage, the travel direction while the rail moves, otherwise a glance every 4 to 9 s. The sunken bead shadow fades to 15% while an eye is shut.
 - **Felt under the eyes:** the eyeless renders kept a faint stitched ring where each bead was. `make-souls.mjs` paints it out in the eyeless WebP, out to 1.15x the eye at full strength and fading by 1.45x: the colour is a plane fitted to the cream ring just outside the eye (so it keeps the face's shading), and the felt grain is borrowed from the cleanest nearby patch of the same body, high-passed so no edge comes with it. It is baked in, so it costs nothing per frame and cannot drift with the gaze.
-- **Hover or focus:** a wiggle (a kick on δ); the tag lifts 4 px and shows "Ask for 5¢ →". **Keyboard:** a focused soul scrolls the page so it is on screen.
+- **Still hit box:** each soul's link is an invisible box that never moves (`a.hit`). The thread, body and tag swing inside a separate `aria-hidden` layer with `pointer-events: none`.
+- **Hover or focus:** the soul calms (the higher ζ above) instead of wiggling, scales to 1.03, and "Ask for 5¢ →" fades in under the tag without moving it. **Keyboard:** a focused soul scrolls the page so it is on screen; the scroll inverts the eased map.
+- **The empty slot** is one object: a cream felt tag with a stitched edge and a brass eyelet, hung on a brass hook. "Your soul here", its line and the "Sell yours" patch are inside the tag, and it swings with the same pendulum.
 - **Off screen:** souls outside the viewport are not animated, and the shared loop stops when the section is off screen or the tab is hidden.
 - **Reduced motion and no JS:** no pin and no physics; a horizontal scroll-snap row of still souls with the eyed images.
 
 ## Images
 
 `tools/make-images.mjs` makes the hero: 1100 px wide (122 KB). `tools/make-souls.mjs` makes the souls from `mascot/cutout/soul-<name>.png` and `-noeyes.png`: one shared crop box, so every ghost body is the same size, 560x529 WebP at quality 0.8, 22 to 46 KB each, 634 KB for all 24 files. Kerning's front swatch was violet; it is recoloured to coral (`#ef6a4c`, shading kept) in both of Kerning's files. No halo showed on plum, so no erode was needed.
+
+`tools/make-props.mjs` makes the two felt props from `mascot/cutout/`: the crystal ball (640x825, 104 KB) and the skeleton in the closet (520x674, 50 KB), WebP at quality 0.82, cropped to their alpha. Violet pixels (hue 250 to 312) are pulled toward dusky plum; the closet's inner door orchid is kept. They replace the SVG crystal ball and the key, whose symbols are gone.
+
+- **Crystal ball:** a dusky plum halo sits behind the glass so the see-through ball reads on cream. The mist glow breathes over 4.6 s. Nothing else moves.
+- **Closet:** creaks with a small rock every 9 s. It shows on phone too, above the vows. The skeleton does not blink: the eyeless render changes the face, so no code eyes are drawn on it.
+- Under reduced motion both props are still.

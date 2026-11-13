@@ -167,3 +167,79 @@ Eyeless (12, named `soul-<name>-noeyes.png`): lightkeeper run_m17fe72a43fjacv3x5
 - Batch total: US$4.358 (budget US$4.50). With batches 1 and 2 (US$1.44 and US$1.454), the total is US$7.252.
 
 BATCH 3 DONE
+
+# Batch 4 (felt props)
+
+- Date: 2026-11-13 (generated 12:10 to 12:30 UTC)
+- Brief: `C:\Users\turch\workspace\sell-your-soul\design\round-2\PROPS-BATCH-4.md`
+- FLORA project: https://app.flora.ai/projects/ns735tc4g2rj4ca56gtde889b18j35xc
+- Models: Nano Banana Pro image-to-image (`i2i-gemini-3-pro`), 2K, 1:1, no seed (random). BiRefNet "Matting" (`i2i-birefnet`) for cut-outs.
+- Style reference for the four new props: `house-ghost-b-felt.jpg`. Quotes before generating matched the log: US$0.18 per 2K image, US$0.002 per cut-out.
+- Files are JPEG saved as `.jpg`. Cut-outs are PNG with alpha. Each file was downloaded to a temporary folder and moved into place only after its check.
+- Contact sheet: `props-batch4-sheet.jpg` (the six images, labelled with file names).
+
+## PROP BASE
+
+Same material and style as the reference image: soft cream felt and fleece with visible stitching, slightly imperfect handmade shapes, like a stop-motion puppet set. Three-quarter view, centred, floating a little above a soft shadow. Plain deep plum-purple background like the reference. Soft cinematic lighting with a cool lilac rim light. A single handmade stop-motion theatre prop, centred, with clear space around it. No characters unless described. No text, letters or numbers anywhere.
+
+Each full prompt is PROP BASE, one space, then the line from the brief.
+
+## Props (2048x2048, US$0.18 per try)
+
+| File | Run kept | Line |
+|---|---|---|
+| `prop-crystal-ball.jpg` | run_m178g5kr4et6g24d6kntpe5er98j5fd5 | A crystal ball: a clear glass orb with soft swirling cream and warm amber mist inside and two tiny golden sparkles, on a short carved wooden stand wrapped in a stitched dusky plum felt cloth with one small gold tassel. The mist is soft and shapeless; it must not form a letter, a number or a face. |
+| `prop-skeleton-closet.jpg` | run_m17dfz8d91wbycan3q7ac7y9d58j4afq | A small handmade wardrobe made of dusky plum felt on wooden feet, with brass knobs and visible stitching. One door is open a little, and a cute, friendly felt skeleton peeks out from inside: cream felt bones, a round skull with big glossy black bead eyes and a small smile, holding one bony finger to its mouth in a "shh" gesture. Only its head, one hand and a little of its ribcage show; it stays inside the wardrobe. Cute, not scary. |
+| `prop-soul-jar-open.jpg` | run_m17bne2ekkckhdfx0nswew4spx8j4zr5 (retry) | A glass mason jar, empty, with a faint warm glow inside. Its round cream felt lid, tied with twine, rests tilted on the rim, so the jar is open. |
+| `prop-soul-key.jpg` | run_m17802319mb9swmwce6qyew4ex8j4z0p | A big chunky key made of mustard-gold felt, with cream running stitches along its edges and a round bow, tied with a twine loop to a small blank cream felt tag. The tag has no writing. |
+
+Discarded first try: jar run_m170d53555sm7tkt4bffcrjk6s8j512a. The glass jar had become a felt sleeve with a window and a felt-lined inside, so it was no longer a glass jar. Never saved to the folder.
+
+## Edits
+
+Both edits use the closest prop image as the input.
+
+| File | Run kept | Input |
+|---|---|---|
+| `prop-soul-jar-sealed.jpg` | run_m17f83dgh2qst1r0md7500e52n8j42b8 | `prop-soul-jar-open.jpg` |
+| `prop-skeleton-closet-noeyes.jpg` | run_m171r5mhb2s9ttsg972czsbahd8j476q | `prop-skeleton-closet.jpg` |
+
+Sealed jar prompt: Close the jar: the cream felt lid now sits flat and shut, stitched closed with one big cross-stitch in coral thread. Inside, a small glowing cream felt wisp is curled up asleep. Keep everything else exactly the same: the jar, the twine, the lighting, the framing and the background.
+
+Skeleton eyeless prompt (the batch 3 eyeless prompt, unchanged): Remove only the two black bead eyes and fill those areas with the same cream felt texture, so the face has no eyes. Keep everything else exactly the same: the mouth, pink cheeks, body shape, stitching, prop, accessory, lighting, pose, framing and background.
+
+Discarded tries: sealed jar run_m17efb0kwbpn1pkygyrsssmwgs8j4pqf (retry), skeleton eyeless run_m17008e7xhx7t0r4ae3pdrdcm18j587t (retry).
+
+## Cut-outs (`cutout\*.png`, 2048x2048, US$0.002 each, no retries)
+
+| File | Run |
+|---|---|
+| `prop-crystal-ball.png` | run_m174ngagbjch2gyhg0rn1wns598j5b2y |
+| `prop-skeleton-closet.png` | run_m17bre3v8w6y0qy2x96y350j118j5tt8 |
+| `prop-soul-key.png` | run_m179r34n8neh3ykxhrtw2grj1n8j5bnm |
+| `prop-soul-jar-open.png` | run_m17ac2xtn4dxg4v76qvt2s6hyh8j5p14 |
+| `prop-soul-jar-sealed.png` | run_m175e2jtrfphhgbk6w4swwctkh8j57f0 |
+| `prop-skeleton-closet-noeyes.png` | run_m178szs30e749r40drhdx6vzfd8j4hye |
+
+Checks: corner pixels have alpha 0, each subject is whole, edges are clean on a green test background (viewed: ball, closet, key, open jar).
+- Glass is kept, not eaten away. In the ball and both jars the glass stays see-through, so the page background shows through it and only the rims, highlights, mist and lid are solid. Only 7 to 9% of the jar images is opaque for that reason.
+- The ball's glass rim is a thin, faint edge. On a light page background it will look fainter than on the plum render.
+
+## Checks and deviations
+
+- Crystal ball: one prop, no text, mist is soft and shapeless. It has three tiny golden sparkles (one bigger) and three tassels, not two sparkles and one tassel. A bright cream blob sits in the upper left of the mist; it does not read as a digit or letter. The glass rim has a pale lilac tint from the rim light, nothing near #9046FF.
+- Skeleton closet: cute and friendly, peeks from inside, both eyes, nose and stitched smile fully visible, finger-to-mouth reads (the finger rises to just under the mouth). The inside face of the open door is a dusky orchid (#8A5DA3), not a bright violet.
+- Open jar: a real glass jar with a faint warm glow, empty, felt lid tilted on the rim with twine.
+- Key: one key, blank tag, no writing. The background is a warmer plum-magenta with a paper-like texture, a little different from the other props.
+- Sealed jar vs open jar: the jar body, twine bow position and framing match; only the lid moved down and shut. The coral stitch is one big X cross-stitch as asked, so it can be read as a letter X at a glance.
+- FAILED TWICE, sealed jar: the brief asks for a small glowing cream felt wisp curled up asleep. Both tries drew a sleeping cream felt kitten instead. The second try also stitched a many-stroke criss-cross that looks like a "#" symbol, so I kept the first try (one clean X). The sleeping shape inside works as a "soul asleep", but it is a kitten, not a wisp.
+- FAILED TWICE, skeleton eyeless: both tries added pink cheeks and removed the nose hole, which the original skeleton does not have. The first try keeps the head pose and has two shallow sunken dimples where the eyes were; the retry turned the head down and lost the sockets. I kept the first try. The head, arms, hand, ribs, doors and background are in the same place. The cheeks and missing nose are the visible changes, so a blinking-eye version needs the code eyes drawn over the dimples.
+
+## Batch 4 cost
+- Four props: US$0.72, plus the jar retry US$0.18
+- Sealed jar edit US$0.18, plus retry US$0.18
+- Skeleton eyeless edit US$0.18, plus retry US$0.18
+- Six cut-outs: US$0.012
+- Batch total: US$1.632 (budget US$2.50). With batches 1 to 3 (US$7.252), the total is US$8.884.
+
+BATCH 4 DONE

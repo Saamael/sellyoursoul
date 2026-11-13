@@ -161,13 +161,61 @@ for (const name of Object.keys(SIZES)) {
       const r = await page.evaluate(() => {
         const a = document.activeElement;
         if (!a.closest('.soul')) return { done: true, label: a.textContent.trim().slice(0, 30) };
-        const b = a.querySelector('.tag').getBoundingClientRect();
+        const b = a.closest('.soul').querySelector('.tag').getBoundingClientRect();
         return { label: a.getAttribute('aria-label').split(',')[0].split('.')[0], onScreen: b.left >= -4 && b.right <= innerWidth + 4 && b.top >= 0 && b.bottom <= innerHeight };
       });
       if (r.done) break;
       seen.push(r);
     }
     out.keyboard = { tabbed: seen.length, allOnScreen: seen.every((s) => s.onScreen), offScreen: seen.filter((s) => !s.onScreen).map((s) => s.label) };
+    await ctx.close();
+  }
+  // End hold: scroll into the hold; the rail must be at its end and still, the last slot fully on screen.
+  {
+    const { ctx, page, errors } = await openPage(name);
+    const go = (k) => page.evaluate((k) => {
+      const G = window.__rail.G; scrollTo({ top: G.secTop + G.moveRange + G.hold * k, behavior: 'instant' });
+    }, k);
+    await go(0.15); await page.waitForTimeout(2500);
+    const a = await page.evaluate(() => {
+      const G = window.__rail.G, r = window.__rail.rail;
+      const t = document.querySelector('.is-empty .tag').getBoundingClientRect();
+      return { railX: r.x, travel: G.travel, hold: G.hold, tagOnScreen: t.left >= 0 && t.right <= innerWidth && t.top >= 0 && t.bottom <= innerHeight,
+        count: document.querySelector('.tape-count').textContent };
+    });
+    await page.screenshot({ path: path.join(shots, `rail-end-${name}.png`) });
+    await go(0.85); await page.waitForTimeout(600);
+    const b = await page.evaluate(() => ({ railX: window.__rail.rail.x, pinned: document.querySelector('.souls-stage').getBoundingClientRect().top === 0 }));
+    out.hold = { holdPx: Math.round(a.hold), railAtEnd: Math.abs(a.railX + a.travel) < 1, stillThroughHold: Math.abs(a.railX - b.railX) < 1, pinnedAtHoldEnd: b.pinned, lastSlotOnScreen: a.tagOnScreen, tape: a.count, errors };
+    await ctx.close();
+  }
+  // Hover (desktop): swing a soul hard, then rest the pointer on it. The hit box must not move and
+  // the soul must come to rest; compare with the same swing and no pointer.
+  if (name === 'desktop') {
+    const { ctx, page, errors } = await openPage(name);
+    await page.evaluate(() => { const G = window.__rail.G; scrollTo({ top: G.secTop + G.moveRange * 0.5, behavior: 'instant' }); });
+    await page.waitForTimeout(2500);
+    const pick = await page.evaluate(() => {
+      const S = window.__rail.souls.filter((s) => !s.isEmpty && s.visible);
+      const s = S[Math.floor(S.length / 2)]; window.__hoverSoul = s;
+      const r = s.hit.getBoundingClientRect(); return { id: s.i, x: r.left + r.width / 2, y: r.top + r.height * 0.45, rect: [r.left, r.top, r.width, r.height].map(Math.round) };
+    });
+    const swingAndWait = async (hover) => {
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const s = window.__hoverSoul; s.th = 0; s.om = 1.6; });
+      if (hover) await page.mouse.move(pick.x, pick.y, { steps: 4 });
+      const deg = [];
+      for (let i = 0; i < 4; i++) { await page.waitForTimeout(500); deg.push(await page.evaluate(() => Math.abs(window.__hoverSoul.th) * 57.3)); }
+      const r = await page.evaluate(() => { const r = window.__hoverSoul.hit.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
+      return { deg: deg.map((d) => +d.toFixed(1)), rect: r };
+    };
+    const free = await swingAndWait(false);
+    const held = await swingAndWait(true);
+    await page.waitForTimeout(300);
+    const box = await page.evaluate(() => { const r = window.__hoverSoul.li.getBoundingClientRect(); return { x: Math.max(0, r.left - 60), y: 0, width: r.width + 120, height: innerHeight }; });
+    await page.screenshot({ path: path.join(shots, 'rail-hover.png'), clip: box });
+    out.hover = { soul: pick.id, freeDegEvery500ms: free.deg, hoverDegEvery500ms: held.deg, hitBoxStill: JSON.stringify(pick.rect) === JSON.stringify(held.rect), errors };
     await ctx.close();
   }
   // Closed eyes (desktop): hold every blink shut and photograph the souls whose eyeless renders had

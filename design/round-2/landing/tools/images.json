@@ -538,5 +538,31 @@
       ],
       "recolor": null
     }
+  ],
+  "props": [
+    {
+      "id": "crystal-ball",
+      "size": "640x825",
+      "kb": 104,
+      "crop": [
+        0.2393,
+        0.1689,
+        0.522,
+        0.6729
+      ],
+      "violetChanged": 41840
+    },
+    {
+      "id": "skeleton-closet",
+      "size": "520x674",
+      "kb": 50,
+      "crop": [
+        0.2104,
+        0.1226,
+        0.5562,
+        0.7212
+      ],
+      "violetChanged": 31793
+    }
   ]
 }
