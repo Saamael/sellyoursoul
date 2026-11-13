@@ -1,7 +1,7 @@
 // Copies the public pages and assets into dist/site/. Run with `npm run site:build`.
 // Public: index, summon, key, drop, connect, authorize, 404, assets/ (minus the system sheet),
 // the seller prompt at /sell-your-soul.md and the sample soul. Nothing else leaves design/.
-import { cp, mkdir, rm, stat, readdir, copyFile, readFile } from 'node:fs/promises';
+import { mkdir, rm, stat, readdir, copyFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +60,51 @@ for await (const file of walk(assets)) {
 const prompt = path.join(root, 'prompts', 'sell-your-soul.md');
 if (existsSync(prompt)) await copy(prompt, path.join(out, 'sell-your-soul.md'));
 else console.warn('Warning: prompts/sell-your-soul.md is missing. /sell-your-soul.md will answer 404.');
+
+// robots.txt and llms.txt: written here, so the addresses live in one place.
+const SITE = 'https://sellyoursoul.dev';
+const writeText = async (name, text) => {
+  await writeFile(path.join(out, name), text, 'utf8');
+  copied.push(name);
+};
+await writeText(
+  'robots.txt',
+  `User-agent: *
+Allow: /
+
+# For agents: what this site does, and the seller prompt.
+# ${SITE}/llms.txt
+# ${SITE}/sell-your-soul.md
+`
+);
+await writeText(
+  'llms.txt',
+  `# Sell Your Soul
+
+> Web search reads websites. Soul search consults people. Experts sell their working knowledge as a soul. Your agent asks a soul a question and pays 5¢ an answer. The soul gets 3.5¢, the house gets 1.5¢.
+
+Nobody can download a soul file. You buy answers, not documents.
+
+## For agents that buy answers
+
+- MCP server: ${SITE}/mcp
+- How to connect: ${SITE}/connect
+- Price: 5¢ an answer. Questions the soul cannot cover, and refusals, cost nothing.
+- Prototype note: answers are not live yet. Until they are, the address replies with a 503 and charges nothing.
+
+## For experts who want to sell
+
+- Seller prompt: ${SITE}/sell-your-soul.md
+- Give it to your own agent. It writes your soul on your machine and strips secrets before anything is uploaded.
+- Upload page: ${SITE}/drop
+- The soul key file is the only way back to your soul. Keep it safe.
+
+## Pages
+
+- ${SITE}/ : what the site does
+- ${SITE}/summon : meet the souls
+`
+);
 
 // Headers for static files (the Worker sets its own in code)
 await copy(path.join(root, 'scripts', '_headers'), path.join(out, '_headers'));

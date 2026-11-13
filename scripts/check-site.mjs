@@ -82,6 +82,16 @@ if (sp.status() === 200) {
 // The claim fragment survives page load and is cleared only by the page itself.
 const ctx = await browser.newContext();
 const page = await ctx.newPage();
+for (const [p, needles] of [
+  ['/robots.txt', ['User-agent: *', 'Allow: /', '/llms.txt', '/sell-your-soul.md']],
+  ['/llms.txt', ['https://sellyoursoul.dev/mcp', 'https://sellyoursoul.dev/sell-your-soul.md', '5¢']],
+]) {
+  const r = await req.get(base + p);
+  const h = r.headers();
+  const t = await r.text();
+  check(`${p} is text/plain with a short cache and its facts`, r.status() === 200 && /^text\/plain; charset=utf-8/i.test(h['content-type'] || '') && /max-age=300/.test(h['cache-control'] || '') && needles.every((n) => t.includes(n)), `${r.status()} ${h['content-type']} ${h['cache-control']}`);
+}
+
 // The marker is made at run time and is not key-shaped.
 const marker = 'frag' + Math.random().toString(36).slice(2, 12);
 const seen = [];
