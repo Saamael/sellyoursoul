@@ -1,0 +1,167 @@
+/* Your soul: open the door with the soul key file.
+   Demo only. The key is checked for its shape in this browser and then forgotten:
+   it is never shown back, never stored, never put in a URL and never logged.
+   States by URL: key.html?state=idle|dragging|checking|wrong-key|open|delete|deleted */
+(() => {
+  'use strict';
+  const F = window.Felt, D = window.SoulsData;
+  if (!F) return;
+  const $ = (id) => document.getElementById(id);
+  const STATES = ['idle', 'dragging', 'checking', 'wrong-key', 'open', 'delete', 'deleted'];
+  const STATE = STATES.includes(F.params.get('state')) ? F.params.get('state') : '';
+  const fixed = Boolean(STATE);
+
+  const door = $('door'), keyFile = $('key-file'), paste = $('paste'), pasteForm = $('paste-form');
+  const status = $('key-status'), bannerBox = $('key-banner');
+  const closed = $('closed'), opened = $('opened'), deleted = $('deleted');
+  const dialog = $('delete-dialog');
+  const replace = $('replace'), replaceFile = $('replace-file'), replaceStatus = $('replace-status');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* ---------- art and motion ---------- */
+  const lk = D && D.bySlug('the-lightkeeper');
+  F.ghost($('seller-ghost'), { eyes: lk ? lk.eyeList : undefined, float: true, lift: 0.018 });
+  F.swing($('hung-key'), { k: 1.1, period: 2.3, hit: door });
+  document.querySelectorAll('.hang-star').forEach((s, i) => F.swing(s, { k: 1.4 + i * 0.5, period: 1.8 + i * 0.4 }));
+
+  /* ---------- states ---------- */
+  const DOOR = { idle: 'idle', dragging: 'dragging', checking: 'checking', 'wrong-key': 'error', open: 'done', delete: 'done', deleted: 'done' };
+  const STATUS = { dragging: 'Let go to try the key.', checking: 'Checking your key…' };
+  let state = 'idle';
+  function setState(s, why) {
+    state = s;
+    document.body.dataset.state = s;
+    door.dataset.state = DOOR[s];
+    swingDoor(['open', 'delete', 'deleted'].includes(s));
+    closed.hidden = !['idle', 'dragging', 'checking', 'wrong-key'].includes(s);
+    opened.hidden = !['open', 'delete'].includes(s);
+    deleted.hidden = s !== 'deleted';
+    status.textContent = STATUS[s] || '';
+    bannerBox.replaceChildren();
+    if (s === 'wrong-key') {
+      const file = why === 'file';
+      const title = file ? 'That file isn’t a soul key.' : 'That key doesn’t fit.';
+      const body = file
+        ? 'Nothing was saved. Choose the .soulkey file the drop page gave you, then try again.'
+        : 'It doesn’t open any soul here, and nothing was changed. Check it’s the .soulkey file the drop page gave you, then try again.';
+      bannerBox.append(F.el('div', { class: 'banner is-error on-night' },
+        F.el('span', { class: 'banner-mark', 'aria-hidden': 'true', text: '×' }),
+        F.el('div', { class: 'banner-body' }, F.el('p', { class: 'banner-title', text: title }), F.el('p', { text: body }))));
+      F.announce(`${title} ${body}`);
+    }
+  }
+
+  /* ---------- the door swings on its left-hand hinges ----------
+     Closed: the single closed render. Opening: the open frame + the leaf, which then swings.
+     Reduced motion: the closed render, then the open doorway, with no swing in between. */
+  let swingTimer = 0;
+  function swingDoor(open) {
+    clearTimeout(swingTimer);
+    if (open) {
+      if (door.classList.contains('is-swung')) return;
+      door.classList.add('is-open');
+      requestAnimationFrame(() => requestAnimationFrame(() => door.classList.add('is-swung')));
+    } else if (door.classList.contains('is-open')) {
+      door.classList.remove('is-swung');
+      swingTimer = setTimeout(() => door.classList.remove('is-open'), F.still() ? 0 : 1300);
+    }
+  }
+
+  /* ---------- checking a key (shape only, in this demo) ---------- */
+  const SHAPE = /^ssk_[A-Za-z0-9_-]{16,80}$/;
+  async function tryKey(read) {
+    if (state === 'checking') return;
+    setState('checking');
+    const [text] = await Promise.all([read().catch(() => ''), wait(900)]);
+    const ok = SHAPE.test(String(text).trim());
+    if (ok) openDoor(); else setState('wrong-key', 'key');
+  }
+  function tryFile(file) {
+    if (!file) return;
+    if (!/\.soulkey$/i.test(file.name) || file.size > 4096) { setState('wrong-key', 'file'); keyFile.value = ''; return; }
+    tryKey(async () => (await file.text()).split(/\r?\n/).map((l) => l.trim()).find(Boolean) || '').finally(() => { keyFile.value = ''; });
+  }
+  keyFile.addEventListener('change', () => tryFile(keyFile.files[0]));
+  pasteForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = paste.value;
+    paste.value = '';                       // forget it at once
+    if (!v.trim()) { status.textContent = 'Paste your key first, or choose the key file.'; paste.focus(); return; }
+    tryKey(async () => v);
+  });
+  door.addEventListener('click', () => { if (!closed.hidden && state !== 'checking') keyFile.click(); });
+
+  function openDoor() {
+    setState('open');
+    $('open-title').focus({ preventScroll: true });
+    F.announce('The door is open. The Lightkeeper, verified. 412 answers given, rated 4.9, $14.42 earned. Payouts are not live yet.');
+  }
+
+  /* ---------- drag and drop anywhere on the page ---------- */
+  let depth = 0;
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    depth++;
+    if (!closed.hidden && state !== 'checking') setState('dragging');
+    else if (!opened.hidden) { replace.dataset.state = 'dragging'; replaceStatus.textContent = 'Let go to replace your soul.'; }
+  });
+  addEventListener('dragleave', () => {
+    depth = Math.max(0, depth - 1);
+    if (depth) return;
+    if (state === 'dragging') setState('idle');
+    if (replace.dataset.state === 'dragging') { replace.dataset.state = 'idle'; replaceStatus.textContent = ''; }
+  });
+  addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    const file = e.dataTransfer.files[0];
+    if (!closed.hidden) tryFile(file);
+    else if (!opened.hidden) replaceSoul(file);
+  });
+
+  /* ---------- replace ---------- */
+  async function replaceSoul(file) {
+    if (!file) return;
+    if (!/\.md$/i.test(file.name) || file.size > 400_000) {
+      replace.dataset.state = 'error';
+      replaceStatus.textContent = 'That isn’t a soul.md file. Nothing was changed. Choose a .md file and try again.';
+      replaceFile.value = '';
+      return;
+    }
+    replace.dataset.state = 'checking';
+    replaceStatus.textContent = 'Sending your new soul…';
+    await wait(1200);
+    replace.dataset.state = 'done';
+    replaceStatus.textContent = 'Got it. The scan runs now. Your old soul keeps answering until the new one passes.';
+    replaceFile.value = '';
+  }
+  replaceFile.addEventListener('change', () => replaceSoul(replaceFile.files[0]));
+
+  /* ---------- delete ---------- */
+  $('delete-open').addEventListener('click', () => { setState('delete'); dialog.showModal(); $('keep').focus(); });
+  $('keep').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    if (state === 'delete') { setState('open'); $('delete-open').focus(); }
+  });
+  $('delete-go').addEventListener('click', () => {
+    state = 'deleted';
+    dialog.close();
+    setState('deleted');
+    $('deleted-title').focus({ preventScroll: true });
+    F.announce('Your soul is deleted. The soul file and its place in soul search are gone.');
+  });
+  $('close-door').addEventListener('click', () => {
+    setState('idle');
+    F.announce('The door is closed.');
+    keyFile.focus();
+  });
+
+  /* ---------- fixed states for review ---------- */
+  if (fixed) {
+    setState(STATE === 'delete' ? 'open' : STATE, 'key');
+    if (STATE === 'delete') { setState('delete'); dialog.showModal(); }
+  } else setState('idle');
+})();

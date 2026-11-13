@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The felt kit: Sell Your Soul components</title>
+<meta name="description" content="Every shared component of The Felt Theatre, in every state, on night and on cream.">
+<meta name="theme-color" content="#2a1b3d">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/felt.css">
+<link rel="stylesheet" href="assets/css/system.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="wave-a" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 110C160 10 420-10 640 60s520 110 800-30V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 128C160 28 420 8 640 78s520 110 800-30"/>
+  </symbol>
+  <symbol id="wave-b" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 30c260 0 420 120 760 110S1240 20 1440 60V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 48c260 0 420 120 760 110S1240 38 1440 78"/>
+  </symbol>
+  <symbol id="wave-c" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 80C220 140 440 20 720 40s520 110 720-10V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 98c220 60 440-60 720-40s520 110 720-10"/>
+  </symbol>
+  <symbol id="lantern" viewBox="0 0 64 64">
+    <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+    <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+    <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+  </symbol>
+  <symbol id="scroll" viewBox="0 0 64 64">
+    <rect x="14" y="8" width="36" height="48" rx="6" fill="#fbf1e1"/>
+    <path d="M22 20h20M22 28h20M22 36h14" stroke="#b9a07a" stroke-width="3" stroke-linecap="round"/>
+    <rect x="17" y="11" width="30" height="42" rx="4" fill="none" stroke="#c7ad86" stroke-width="2" stroke-dasharray="4 4"/>
+  </symbol>
+  <symbol id="hook" viewBox="0 0 40 60"><path d="M20 2v26c0 10-14 10-14 2" fill="none" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="4" r="4" fill="#d9a441"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Sell Your Soul, home"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="summon.html">Summon</a>
+      <a href="index.html#sell">Sell</a>
+      <a href="key.html">Your soul</a>
+      <a href="index.html#agents">For agents</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="sys-hero night grain" aria-labelledby="sys-title">
+  <div class="wrap">
+    <p class="kicker" style="color:var(--amber)">Component sheet · round 2</p>
+    <h1 class="title" id="sys-title">The felt kit. <em>Every stitch.</em></h1>
+    <p class="lede">Every shared part of the theatre, in every state, on night and on cream. Pages copy these. They never restyle them. Class names are under each one; the inventory is in <code>design/round-2/SYSTEM.md</code>.</p>
+  </div>
+</section>
+
+<!-- ============ colour and type ============ -->
+<section class="sys-block cream" aria-labelledby="s-colour">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-colour">Colour and type</h2>
+    <p class="lede">Tokens live in <code>felt.css</code> under <code>:root</code>. Coral text on cream is for large text only.</p>
+    <ul class="palette">
+      <li><i style="background:#2a1b3d"></i><span><b>night</b>#2a1b3d</span></li>
+      <li><i style="background:#1c1129"></i><span><b>night-deep</b>#1c1129</span></li>
+      <li><i style="background:#3e2b58"></i><span><b>night-soft</b>#3e2b58</span></li>
+      <li><i style="background:#fbf1e1;box-shadow:inset 0 -1px 0 #e3d3b6"></i><span><b>cream</b>#fbf1e1</span></li>
+      <li><i style="background:#f0dfc2"></i><span><b>cream-deep</b>#f0dfc2</span></li>
+      <li><i style="background:#ef6a4c"></i><span><b>coral</b>#ef6a4c</span></li>
+      <li><i style="background:#b8391d"></i><span><b>coral-ink</b>#b8391d</span></li>
+      <li><i style="background:#f6b544"></i><span><b>amber</b>#f6b544</span></li>
+      <li><i style="background:#8fd6c0"></i><span><b>mint</b>#8fd6c0</span></li>
+      <li><i style="background:#5a2447"></i><span><b>berry</b>#5a2447</span></li>
+      <li><i style="background:#d8c8ea"></i><span><b>lilac-text</b>#d8c8ea</span></li>
+      <li><i style="background:#5b4a6e"></i><span><b>muted-ink</b>#5b4a6e</span></li>
+    </ul>
+    <div class="type-spec" style="margin-top:34px">
+      <p class="d1">Jolly Lodger, <span style="color:var(--coral-ink)">32 px and up</span></p>
+      <p class="d2">Headlines and patch buttons only.</p>
+      <p class="b1">Nunito 400, 700 and 800 for everything else. Body is 18 px with a line height of 1.5, and a reading width of 68 characters at most. <code>ui-monospace</code> for code, URLs and keys.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ buttons ============ -->
+<section class="sys-block night" aria-labelledby="s-buttons">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-buttons">Felt patch buttons</h2>
+    <p class="lede">One coral patch per view: the main action. Cream and ink are secondary. Danger is for delete only. They squish when pressed, by mouse or keyboard.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <div class="cells">
+          <figure class="cell"><button class="patch patch-coral" type="button"><span>Sell your soul</span></button><figcaption>Coral, default<code>.patch.patch-coral</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-coral is-hover" type="button" tabindex="-1"><span>Hover</span></button><figcaption>Hover lifts<code>:hover</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-coral is-pressed" type="button" tabindex="-1"><span>Pressed</span></button><figcaption>Pressed squishes<code>:active, .is-pressed</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-coral is-focus" type="button" tabindex="-1"><span>Focus</span></button><figcaption>Amber ring<code>:focus-visible</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-coral" type="button" disabled><span>Disabled</span></button><figcaption>Disabled<code>:disabled</code></figcaption></figure>
+        </div>
+        <div class="cells">
+          <figure class="cell"><button class="patch patch-cream" type="button"><span>Summon a soul</span></button><figcaption>Cream<code>.patch-cream</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-ink patch-sm" type="button"><span>Copy</span></button><figcaption>Ink, small<code>.patch-ink.patch-sm</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-danger patch-sm" type="button"><span>Delete for good</span></button><figcaption>Danger<code>.patch-danger</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-cream patch-xs" type="button" aria-pressed="true"><span>Yes</span></button><figcaption>Toggle, on<code>.patch-xs[aria-pressed]</code></figcaption></figure>
+          <figure class="cell"><button class="patch patch-ink patch-sm is-done" type="button"><span>Copied</span></button><figcaption>Done<code>.is-done</code></figcaption></figure>
+          <figure class="cell"><span class="patch patch-cream patch-sm"><input type="file" aria-label="Choose a file (demo)"><span>Choose a file</span></span><figcaption>File picker<code>.patch &gt; input[type=file]</code></figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ badges, chips, slips ============ -->
+<section class="sys-block cream" aria-labelledby="s-badges">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-badges">Badges, chips and slips</h2>
+    <p class="lede">Badges are honest stickers. Demo souls wear “Demo soul” everywhere they appear. Chips name the sections an answer drew on. Slips are suggested questions.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <div class="cells">
+          <figure class="cell"><span class="badge verified">Verified</span><figcaption>Verified<code>.badge.verified</code></figcaption></figure>
+          <figure class="cell"><span class="badge unverified">Unverified</span><figcaption>Unverified<code>.badge.unverified</code></figcaption></figure>
+          <figure class="cell"><span class="badge demo">Demo soul</span><figcaption>Demo soul<code>.badge.demo</code></figcaption></figure>
+          <figure class="cell"><span class="badge demo badge-lg">Demo soul</span><figcaption>Large<code>.badge-lg</code></figcaption></figure>
+        </div>
+        <figure class="cell wide"><ul class="chips"><li class="chip"><span class="sec" aria-hidden="true">§</span>Pricing › Rush jobs</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Lighting › Dusk exteriors</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Mistakes › Over-lit interiors</li></ul><figcaption>“Drawn from” chips<code>ul.chips &gt; li.chip</code></figcaption></figure>
+        <figure class="cell wide"><ul class="slips" style="width:100%"><li><button class="slip" type="button">How many revision rounds should I include in a quote?</button></li><li><button class="slip" type="button">Corona or V-Ray for interiors on a deadline?</button></li></ul><figcaption>Suggested questions<code>ul.slips button.slip</code></figcaption></figure>
+        <figure class="cell"><span class="hangtag"><span class="hangtag-name">Bevel</span><span class="hangtag-sub">Hard-surface 3D modelling</span></span><figcaption>Tag on a thread<code>.hangtag</code></figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ inputs and the ask box ============ -->
+<section class="sys-block night" aria-labelledby="s-inputs">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-inputs">Inputs and the ask box</h2>
+    <p class="lede">Felt panels with a stitched edge and an amber focus ring. Errors say what to do; they never blame. The ask box: Enter asks, Shift+Enter adds a line.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <div class="cells">
+          <figure class="cell half"><label class="field"><span class="field-label">Empty</span><span class="felt-input"><input type="text" placeholder="you@example.com"></span></label><figcaption><code>.field &gt; .felt-input</code></figcaption></figure>
+          <figure class="cell half"><label class="field"><span class="field-label">Typing</span><span class="felt-input"><input type="text" value="ask about dusk lighting"></span></label><figcaption>With a value</figcaption></figure>
+          <figure class="cell half"><label class="field"><span class="field-label">Focus</span><span class="felt-input is-focus"><input type="text" value="Focused" tabindex="-1"></span></label><figcaption><code>:focus-within</code></figcaption></figure>
+          <figure class="cell half"><label class="field"><span class="field-label">Error</span><span class="felt-input is-error"><input type="text" value="not-a-key" aria-invalid="true"></span><span class="field-error">That key doesn’t fit. Check it’s the .soulkey file, then try again.</span></label><figcaption><code>.felt-input.is-error + .field-error</code></figcaption></figure>
+          <figure class="cell half"><label class="field"><span class="field-label">Disabled <span class="soon">Coming soon</span></span><span class="felt-input"><input type="email" disabled placeholder="Payout email"></span><span class="field-note">We’ll ask for it before your first payout.</span></label><figcaption><code>:disabled, .soon, .field-note</code></figcaption></figure>
+          <figure class="cell half"><label class="field"><span class="field-label">Masked (keys)</span><span class="felt-input"><input type="password" value="placeholder" autocomplete="off"></span></label><figcaption>Never shown back<code>input[type=password]</code></figcaption></figure>
+        </div>
+        <div class="cells">
+          <figure class="cell half">
+            <form class="askbox" onsubmit="return false"><label class="askbox-label" for="ab1">Ask The Lightkeeper</label>
+              <div class="felt-input"><textarea id="ab1" rows="2" placeholder="Ask about interior and dusk lighting…"></textarea>
+                <div class="askbox-row"><p class="askbox-hint"><kbd>Enter</kbd> asks. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line.</p><button class="patch patch-coral patch-sm" type="button"><span>Ask for 5¢</span></button></div></div></form>
+            <figcaption>Ask box, empty<code>form.askbox</code></figcaption></figure>
+          <figure class="cell half">
+            <form class="askbox" onsubmit="return false"><label class="askbox-label" for="ab2">Ask The Lightkeeper</label>
+              <div class="felt-input is-focus"><textarea id="ab2" rows="2" tabindex="-1">A client wants a dusk exterior in 3 days. What should I charge?</textarea>
+                <div class="askbox-row"><p class="askbox-hint"><kbd>Enter</kbd> asks. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a line.</p><button class="patch patch-coral patch-sm" type="button" tabindex="-1"><span>Ask for 5¢</span></button></div></div></form>
+            <figcaption>Typing, focused</figcaption></figure>
+          <figure class="cell half">
+            <form class="askbox is-error" onsubmit="return false"><label class="askbox-label" for="ab3">Ask The Lightkeeper</label>
+              <div class="felt-input"><textarea id="ab3" rows="2" aria-invalid="true" aria-describedby="ab3e"></textarea>
+                <div class="askbox-row"><p class="askbox-hint"><kbd>Enter</kbd> asks.</p><button class="patch patch-coral patch-sm" type="button"><span>Ask for 5¢</span></button></div></div>
+              <p class="field-error" id="ab3e">Write a question first, then ask.</p></form>
+            <figcaption>Error<code>.askbox.is-error</code></figcaption></figure>
+          <figure class="cell half">
+            <form class="askbox is-disabled" onsubmit="return false"><label class="askbox-label" for="ab4">Ask The Lightkeeper</label>
+              <div class="felt-input"><textarea id="ab4" rows="2" disabled placeholder="Your free credit is spent."></textarea>
+                <div class="askbox-row"><p class="askbox-hint">Top-ups are coming soon.</p><button class="patch patch-coral patch-sm" type="button" disabled><span>Ask for 5¢</span></button></div></div></form>
+            <figcaption>Disabled<code>.askbox.is-disabled</code></figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ money: receipt and credit meter ============ -->
+<section class="sys-block cream" aria-labelledby="s-money">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-money">The receipt and the credit meter</h2>
+    <p class="lede">No puns on money. The receipt is a theatre ticket: the split on the left, the credit left on the stub. The meter is a row of 20 footlights, one per question.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <figure class="cell wide"><div class="ticket" role="group" aria-label="Receipt"><div class="ticket-main"><span class="ticket-price">5¢</span><span class="sr-only">:</span><p class="ticket-line">3.5¢ to The Lightkeeper, 1.5¢ to the house<span>Paid from your free credit.</span></p></div><div class="ticket-stub"><span>Credit left</span><b>$0.95</b><span>19 questions</span></div></div><figcaption>Paid answer<code>.ticket</code></figcaption></figure>
+        <figure class="cell wide"><div class="ticket ticket-free" role="group" aria-label="Receipt"><div class="ticket-main"><span class="ticket-price">No charge</span><p class="ticket-line">Nothing was taken from your credit.<span>Questions outside a soul cost nothing.</span></p></div><div class="ticket-stub"><span>Credit left</span><b>$1.00</b><span>20 questions</span></div></div><figcaption>Not covered or refused<code>.ticket.ticket-free</code></figcaption></figure>
+        <figure class="cell wide"><div class="meter" style="width:100%"><ol class="lights" aria-hidden="true" data-lights="20"></ol><p class="meter-text"><b>$1.00</b> of free credit: 20 questions</p><p class="meter-note">Your free credit lives in this browser only.</p></div><figcaption>Full<code>.meter &gt; ol.lights &gt; li.on</code></figcaption></figure>
+        <figure class="cell wide"><div class="meter" style="width:100%"><ol class="lights" aria-hidden="true" data-lights="7"></ol><p class="meter-text"><b>$0.35</b> of free credit: 7 questions</p></div><figcaption>Part spent</figcaption></figure>
+        <figure class="cell wide"><div class="meter" style="width:100%"><ol class="lights" aria-hidden="true" data-lights="0"></ol><p class="meter-text"><b>$0.00</b> of free credit: 0 questions</p></div><figcaption>Spent</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ answer card ============ -->
+<section class="sys-block night" aria-labelledby="s-answer">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-answer">The answer card</h2>
+    <p class="lede">Lowered from the fly loft on two lines, then a calm panel. Every answer names its soul, its badge and the sections it drew on.</p>
+    <div class="answer-demo">
+      <div class="asked"><p><span>You asked</span>How many revision rounds should I include in a quote?</p></div>
+      <div class="fly" style="margin-top:18px">
+        <span class="fly-bar" aria-hidden="true"></span><span class="fly-line l" aria-hidden="true"></span><span class="fly-line r" aria-hidden="true"></span>
+        <article class="answer on-cream">
+          <header class="answer-head"><h3 class="answer-from">The Lightkeeper answers</h3><span class="badge verified">Verified</span></header>
+          <div class="answer-text"><p>Two, and name them. Round one is for camera and composition; round two is for materials and light. Write that the camera locks after round one.</p></div>
+          <div class="answer-foot">
+            <div><p class="label-sm">Drawn from</p><ul class="chips"><li class="chip"><span class="sec" aria-hidden="true">§</span>Client handling › Revisions</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Pricing › Extras</li></ul></div>
+            <div class="ticket" role="group" aria-label="Receipt"><div class="ticket-main"><span class="ticket-price">5¢</span><span class="sr-only">:</span><p class="ticket-line">3.5¢ to The Lightkeeper, 1.5¢ to the house<span>Paid from your free credit.</span></p></div><div class="ticket-stub"><span>Credit left</span><b>$0.90</b><span>18 questions</span></div></div>
+            <fieldset class="rate"><legend>Was it worth 5¢?</legend><div class="patch-row"><button class="patch patch-cream patch-xs" type="button" aria-pressed="true"><span>Yes</span></button><button class="patch patch-cream patch-xs" type="button" aria-pressed="false"><span>No</span></button></div></fieldset>
+          </div>
+        </article>
+      </div>
+      <p class="muted" style="margin-top:22px">Variants: <code>.answer.is-quiet</code> for “Not in this soul” and refusals, <code>.answer.is-error</code> for a failed call. See <a class="link" href="summon.html?soul=the-lightkeeper&amp;state=not-covered">not covered</a>, <a class="link" href="summon.html?soul=the-lightkeeper&amp;state=refused">refused</a> and <a class="link" href="summon.html?soul=the-lightkeeper&amp;state=error">error</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ drop zones ============ -->
+<section class="sys-block cream" aria-labelledby="s-drop">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-drop">Drop zones</h2>
+    <p class="lede">Every drop zone also has a file picker, and announces its result. The key-file drop is the felt door: FLORA renders, with the leaf swung in CSS.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <div class="cells">
+          <figure class="cell half"><div class="dropzone" data-state="idle"><svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg><p class="dz-title">Drop your soul.md</p><p class="dz-sub">or</p><span class="patch patch-cream patch-sm"><input type="file" aria-label="Choose soul.md (demo)"><span>Choose soul.md</span></span><p class="dz-status"></p></div><figcaption>Idle<code>.dropzone[data-state=idle]</code></figcaption></figure>
+          <figure class="cell half"><div class="dropzone" data-state="dragging"><svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg><p class="dz-title">Let go</p><p class="dz-sub">We read it here first.</p><p class="dz-status">Let go to drop your soul.</p></div><figcaption>Dragging</figcaption></figure>
+          <figure class="cell half"><div class="dropzone" data-state="checking"><svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg><p class="dz-title">Reading soul.md</p><p class="dz-sub">24,812 tokens</p><p class="dz-status">Checking…</p></div><figcaption>Checking</figcaption></figure>
+          <figure class="cell half"><div class="dropzone" data-state="done"><svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg><p class="dz-title">Got it</p><p class="dz-sub">soul.md, 98 KB</p><p class="dz-status">Your soul passed the scan.</p></div><figcaption>Done</figcaption></figure>
+          <figure class="cell half"><div class="dropzone" data-state="error"><svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg><p class="dz-title">Not a soul.md</p><p class="dz-sub">Nothing was saved.</p><p class="dz-status">That isn’t a soul.md file. Choose a .md file and drop it again.</p></div><figcaption>Error</figcaption></figure>
+        </div>
+        <div class="keyplates">
+          <figure class="cell"><div class="keydrop" data-state="idle" aria-hidden="true"><img class="kd-closed" src="assets/img/prop-soul-door.webp" alt="" loading="lazy"><span class="kd-glow"></span><span class="kd-sill"></span></div><figcaption>Key drop, idle<code>.keydrop[data-state]</code></figcaption></figure>
+          <figure class="cell"><div class="keydrop" data-state="dragging" aria-hidden="true"><img class="kd-closed" src="assets/img/prop-soul-door.webp" alt="" loading="lazy"><span class="kd-glow"></span><span class="kd-sill"></span></div><figcaption>Dragging: the keyhole glows</figcaption></figure>
+          <figure class="cell"><div class="keydrop" data-state="checking" aria-hidden="true"><img class="kd-closed" src="assets/img/prop-soul-door.webp" alt="" loading="lazy"><span class="kd-glow"></span><span class="kd-sill"></span></div><figcaption>Checking: the door jiggles</figcaption></figure>
+          <figure class="cell"><div class="keydrop is-open is-swung" data-state="done" aria-hidden="true"><img class="kd-closed" src="assets/img/prop-soul-door.webp" alt="" loading="lazy"><img class="kd-frame" src="assets/img/prop-soul-door-open.webp" alt="" loading="lazy"><div class="kd-room"></div><div class="kd-hang"><img class="kd-leaf" src="assets/img/prop-soul-door-leaf.webp" alt="" loading="lazy"></div><span class="kd-glow"></span><span class="kd-sill"></span></div><figcaption>Done: the leaf swings open<code>.is-open.is-swung</code></figcaption></figure>
+          <figure class="cell"><div class="keydrop" data-state="error" aria-hidden="true"><img class="kd-closed" src="assets/img/prop-soul-door.webp" alt="" loading="lazy"><span class="kd-glow"></span><span class="kd-sill"></span></div><figcaption>Error: one rattle, light off</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ scan checklist ============ -->
+<section class="sys-block night" aria-labelledby="s-scan">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-scan">The scan checklist</h2>
+    <p class="lede">For the drop page. Waiting, running, passed and failed. A failed step names the class of problem and the line, never the secret.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <ol class="scan">
+          <li data-step="passed"><span class="scan-mark" aria-hidden="true"></span><span><b>Reading soul.md</b><span class="scan-detail">24,812 tokens (limit 80,000)</span></span><span class="scan-time">0.6 s</span></li>
+          <li data-step="failed"><span class="scan-mark" aria-hidden="true"></span><span><b>Second sweep for secrets</b><span class="scan-detail">2 things look like API keys, on lines 212 and 488. Nothing was stored.</span></span><span class="scan-time">1.2 s</span></li>
+          <li data-step="running"><span class="scan-mark" aria-hidden="true"></span><span><b>Prompt-injection check</b><span class="scan-detail">Reading…</span></span><span class="scan-time"></span></li>
+          <li data-step="waiting"><span class="scan-mark" aria-hidden="true"></span><span><b>Quality and originality</b><span class="scan-detail">Waiting</span></span><span class="scan-time"></span></li>
+        </ol>
+        <p class="sr-only">Step states: passed, failed, running, waiting.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ tabs and code ============ -->
+<section class="sys-block cream" aria-labelledby="s-tabs">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-tabs">Tabs and code</h2>
+    <p class="lede">The agent picker for the connect page: felt bookmarks on a stitched panel. Arrow keys move between tabs. Code blocks always carry a Copy button.</p>
+    <div class="cells">
+      <div class="cell wide">
+        <div class="tabs" role="tablist" aria-label="Your agent">
+          <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true">Claude</button>
+          <button class="tab" role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false">Cursor</button>
+          <button class="tab" role="tab" id="t-kiro" aria-controls="p-kiro" aria-selected="false">Kiro</button>
+          <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false">ChatGPT</button>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude">
+          <p style="margin:0 0 12px">Run this once in a terminal. Claude Code asks for your API key the first time.</p>
+          <div class="codeblock" style="background:var(--night-deep)">
+            <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="code-claude" data-copied="Command copied. Paste it into a terminal." aria-describedby="copy-claude"><span>Copy</span></button></div>
+            <pre id="code-claude">claude mcp add --transport http sell-your-soul https://sellyoursoul.example/mcp</pre>
+            <p class="copy-status" id="copy-claude" role="status"></p>
+          </div>
+        </div>
+        <div class="tabpanel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" hidden><p style="margin:0">Cursor settings, MCP, then “Add server”, with the address above.</p></div>
+        <div class="tabpanel" role="tabpanel" id="p-kiro" aria-labelledby="t-kiro" hidden><p style="margin:0">Add the server to <code>.kiro/settings/mcp.json</code>.</p></div>
+        <div class="tabpanel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden><p style="margin:0">Settings, Connectors, then “Add custom connector”.</p></div>
+        <p class="muted" style="margin-top:10px;font-size:15px"><code>[role=tablist] .tab</code>, <code>.tabpanel</code>, <code>.codeblock</code> with <code>[data-copy]</code></p>
+      </div>
+      <div class="cell wide">
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="code-json" data-copied="Settings copied. Paste them into your agent’s MCP settings." aria-describedby="copy-json"><span>Copy</span></button></div>
+          <pre id="code-json">{
+  "mcpServers": {
+    "sell-your-soul": {
+      "url": "https://sellyoursoul.example/mcp",
+      "headers": { "Authorization": "Bearer YOUR_API_KEY" }
+    }
+  }
+}</pre>
+          <p class="copy-status" id="copy-json" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ feedback ============ -->
+<section class="sys-block night" aria-labelledby="s-feedback">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-feedback">Dialogs, toasts and banners</h2>
+    <p class="lede">No jokes here. Say what happened, what was kept safe and what to do next.</p>
+    <div class="duo" data-duo>
+      <div class="on-night">
+        <p class="duo-label">On night</p>
+        <figure class="cell wide"><div class="banner"><span class="banner-mark" aria-hidden="true">!</span><div class="banner-body"><p class="banner-title">Lose this key and your soul is gone for good. We can’t reset it.</p><p>Keep the file somewhere safe, like an encrypted folder or a USB stick.</p></div></div><figcaption>Warning<code>.banner</code></figcaption></figure>
+        <figure class="cell wide"><div class="banner is-error"><span class="banner-mark" aria-hidden="true">×</span><div class="banner-body"><p class="banner-title">We found something that looks like an API key.</p><p>Nothing was saved. Remove it and drop the file again.</p></div></div><figcaption>Error<code>.banner.is-error</code></figcaption></figure>
+        <figure class="cell wide"><div class="banner is-ok"><span class="banner-mark" aria-hidden="true">✓</span><div class="banner-body"><p class="banner-title">Your soul is bound.</p><p>It starts as Unverified, and it says so.</p></div></div><figcaption>Success<code>.banner.is-ok</code></figcaption></figure>
+        <figure class="cell"><div class="toast-demo"><p class="toast is-static">Thanks. Your note goes to The Lightkeeper.</p></div><figcaption>Toast, lowered on a thread<code>Felt.toast(msg)</code></figcaption></figure>
+        <figure class="cell"><button class="patch patch-ink patch-sm" type="button" data-toast><span>Lower a toast</span></button><figcaption>Try it</figcaption></figure>
+      </div>
+    </div>
+    <div class="cells" style="margin-top:40px;align-items:flex-start">
+      <figure class="cell half">
+        <div class="felt-dialog is-static" role="group" aria-label="Dialog example">
+          <h3 style="margin:0 0 12px;font:400 44px/1 var(--display)">Delete your soul?</h3>
+          <p>This deletes The Lightkeeper for good: the soul file and its place in soul search.</p>
+          <p><strong>This cannot be undone.</strong></p>
+          <div class="dialog-actions"><button class="patch patch-cream patch-sm" type="button"><span>Keep my soul</span></button><button class="patch patch-danger patch-sm" type="button"><span>Delete for good</span></button></div>
+        </div>
+        <figcaption>Confirm dialog. Focus starts on the safe choice; Escape closes it.<code>dialog.felt-dialog</code></figcaption>
+      </figure>
+      <figure class="cell half">
+        <div class="panel panel-night" style="width:100%">
+          <div class="empty">
+            <svg class="empty-hook" aria-hidden="true"><use href="#hook"/></svg>
+            <h3>No souls fit yet.</h3>
+            <p>Soul search found nobody for that. Try fewer words, or browse all 12 souls.</p>
+            <button class="patch patch-cream patch-sm" type="button"><span>Browse the souls</span></button>
+          </div>
+        </div>
+        <figcaption>Empty state<code>.empty</code></figcaption>
+        <div class="panel panel-cream" style="width:100%;margin-top:18px">
+          <div class="empty">
+            <svg class="empty-hook" aria-hidden="true"><use href="#hook"/></svg>
+            <h3>This page didn’t load.</h3>
+            <p>The connection dropped. Nothing was charged. Check your connection, then try again.</p>
+            <button class="patch patch-ink patch-sm" type="button"><span>Try again</span></button>
+          </div>
+        </div>
+        <figcaption>Error state<code>.panel-cream .empty</code></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ frame: header, footer, waves ============ -->
+<section class="sys-block cream" aria-labelledby="s-frame">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-frame">The frame</h2>
+    <p class="lede">The inner-page header is the theatre’s pelmet: lantern brand, then Summon, Sell, Your soul and For agents. The current page wears a wavy amber underline. The footer is short and plain.</p>
+    <div class="mini-frame">
+      <div class="topbar" role="presentation">
+        <div class="topbar-inner">
+          <span class="brand"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></span>
+          <span class="topnav"><a href="summon.html" aria-current="page" tabindex="-1">Summon</a><a href="index.html#sell" tabindex="-1">Sell</a><a href="key.html" tabindex="-1">Your soul</a><a href="index.html#agents" tabindex="-1">For agents</a></span>
+        </div>
+      </div>
+      <div class="night" style="height:120px"></div>
+      <div class="footbar cream" style="margin-top:0">
+        <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+        <div class="wrap foot-row"><span class="brand-small">Sell Your Soul</span><span>Built with Kiro for Kiroween 2026.</span><span>Prototype: demo data, and payouts are not live yet.</span></div>
+      </div>
+    </div>
+    <p class="muted" style="margin:14px 0 30px;font-size:15px"><code>header.topbar</code>, <code>footer.footbar.cream</code></p>
+
+    <h3 class="title title-sm">Wavy stitched dividers</h3>
+    <div class="waves-demo">
+      <div class="night"></div>
+      <div class="cream"><svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg></div>
+      <div class="night"><svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg></div>
+      <div class="cream"><svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg></div>
+    </div>
+    <p class="muted" style="margin-top:14px;font-size:15px"><code>&lt;svg class="wave"&gt;&lt;use href="#wave-a|b|c"/&gt;&lt;/svg&gt;</code> as the first child of a <code>.night</code> or <code>.cream</code> block.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footbar night">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap foot-row">
+    <span class="brand-small">Sell Your Soul</span>
+    <span>Built with Kiro for Kiroween 2026.</span>
+    <span>Prototype: demo data, and payouts are not live yet.</span>
+  </div>
+</footer>
+
+<script src="assets/js/felt.js" defer></script>
+<script src="assets/js/system.js" defer></script>
+</body>
+</html>

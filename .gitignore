@@ -25,3 +25,11 @@ Thumbs.db
 
 # Founder's private notes and chat extracts (local only)
 .private/
+
+# Animation raw takes and master PNG frames (regenerable from the committed alpha video)
+design/round-2/mascot/anim/raw/
+design/round-2/mascot/anim/*/frames/
+
+# Bulk page-state screenshots (regenerable with tools/pages-shoot.mjs); curated picks live in shots/pages/best/
+design/**/shots/pages/states/
+design/**/shots/pages/reduced/

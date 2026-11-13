@@ -1,0 +1,82 @@
+/* Your soul: the door a seller opens with their key file. Page layout only. */
+
+.keyroom {
+  position: relative; isolation: isolate; overflow: clip;
+  padding: 30px clamp(18px, 4vw, 56px) 40px;
+  background: radial-gradient(60% 55% at 26% 40%, rgba(246, 181, 68, .1), transparent 70%), radial-gradient(70% 55% at 22% 8%, #3a2654 0%, transparent 70%), var(--night);
+}
+.keyroom::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: var(--grain); background-size: 180px; mix-blend-mode: overlay; opacity: .2; }
+.scenery { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.hang-star { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
+.hang-star .thread-line { height: var(--len); background: rgba(251, 241, 225, .3); }
+.hang-star svg { width: 30px; height: 30px; margin-top: -2px; }
+.hang-star.s1 { left: 4%; } .hang-star.s2 { right: 5%; }
+
+.keyroom-grid {
+  position: relative; z-index: 2; display: grid; align-items: center;
+  grid-template-columns: minmax(320px, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px);
+  max-width: 1240px; margin: 0 auto; min-height: min(calc(100svh - 150px), 760px);
+}
+
+/* ---------- the door: FLORA renders in the shared .keydrop component ---------- */
+.door-stage { position: relative; display: grid; place-items: center; padding: 50px 0 40px; align-self: start; }
+@media (min-width: 900px) { .door-stage { position: sticky; top: 10px; } }
+.doorway { --dw: min(32vw, 440px); width: var(--dw); cursor: pointer; }
+.doorway .kd-room .felt-ghost { position: absolute; width: 96%; left: 2%; bottom: 3%; }
+.doorway .kd-room .fg-shadow { bottom: -3%; }
+.doorway.is-open .kd-room .felt-ghost { animation: ghost-in 1s .45s var(--soft) both; }
+@keyframes ghost-in { from { opacity: 0; translate: 0 18%; } }
+body[data-state="deleted"] .doorway .kd-room .felt-ghost { animation: ghost-out .9s var(--soft) both; }
+@keyframes ghost-out { to { opacity: 0; translate: 0 -30%; } }
+body[data-state="open"] .doorway, body[data-state="delete"] .doorway, body[data-state="deleted"] .doorway { cursor: default; }
+/* the felt key, hanging by the door */
+.hung-key { position: absolute; top: 0; left: calc(50% + var(--dw, 360px) / 2 - 10px); width: clamp(96px, 10vw, 150px); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; transition: opacity .5s; z-index: 3; }
+.hung-key .thread-line { height: 70px; background: rgba(251, 241, 225, .45); }
+.hung-key img { width: 100%; height: auto; margin-top: -6%; filter: drop-shadow(0 12px 14px rgba(8, 3, 16, .5)); transition: transform .5s var(--squish), filter .3s; }
+body[data-state="dragging"] .hung-key img { transform: scale(1.08) rotate(-8deg); filter: drop-shadow(0 0 18px rgba(246, 181, 68, .7)); }
+body[data-state="checking"] .hung-key img { animation: turn 0.8s ease-in-out infinite; }
+@keyframes turn { 0%, 100% { transform: rotateY(0) rotate(-6deg); } 50% { transform: rotateY(70deg) rotate(-6deg); } }
+body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[data-state="deleted"] .hung-key { opacity: 0; }
+
+/* ---------- the copy column ---------- */
+.key-copy { max-width: 640px; padding: 20px 0; }
+.key-copy .title { font-size: clamp(54px, 5.6vw, 90px); }
+.key-copy .title-md { font-size: clamp(46px, 4.6vw, 72px); }
+.key-copy .title-sm { font-size: clamp(32px, 3vw, 42px); margin-bottom: .3em; }
+.paste { margin-top: 26px; display: grid; gap: 8px; }
+.paste-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.paste-row .felt-input { flex: 1 1 260px; }
+.paste input { font-family: var(--mono); letter-spacing: .12em; }
+.key-status { min-height: 1.5em; margin: 14px 0 0; font-weight: 800; color: var(--amber); }
+#key-banner:not(:empty) { margin-top: 6px; }
+.warn { margin-top: 28px; }
+.soul-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 18px; }
+.soul-name { margin: 0; font: 400 42px/1 var(--display); }
+.soul-trade { flex-basis: 100%; margin: 0; color: var(--lilac-text); }
+.stats { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.stats li { position: relative; display: grid; gap: 2px; padding: 16px 16px 14px; border-radius: 18px 22px 16px 20px; background: var(--night-soft); box-shadow: 0 5px 0 var(--night-deep); }
+.stats li::before { content: ""; position: absolute; inset: 6px; border: 2px dashed rgba(251, 241, 225, .2); border-radius: 13px 17px 11px 15px; pointer-events: none; }
+.stats b { font: 400 46px/1 var(--display); color: var(--amber); }
+.stats .earned b { color: var(--mint); }
+.stats span { font-size: 15px; font-weight: 700; color: var(--lilac-text); }
+.payout { margin-top: 18px; }
+.block-part { margin-top: 36px; }
+.block-part .dropzone { margin-top: 6px; }
+.block-part .muted { margin: 0 0 14px; }
+
+@media (max-width: 899px) {
+  .keyroom { padding: 16px 16px 30px; }
+  .keyroom-grid { grid-template-columns: 1fr; gap: 6px; min-height: 0; }
+  .door-stage { padding: 30px 0 18px; }
+  .doorway { --dw: 220px; }
+  .hung-key { width: 84px; left: calc(50% + 110px - 14px); }
+  .hung-key .thread-line { height: 40px; }
+  .key-copy { padding: 6px 0; }
+  .key-copy .title { font-size: 50px; }
+  .key-copy .title-md { font-size: 44px; }
+  .stats { gap: 8px; }
+  .stats li { padding: 12px 10px; }
+  .stats b { font-size: 34px; }
+  .stats span { font-size: 13px; }
+  .paste-row .patch { width: 100%; }
+}

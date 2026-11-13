@@ -34,7 +34,8 @@ Every page is part of one small handmade stop-motion theatre at night. Things ar
 ## Art
 
 - Characters and every section's main prop are FLORA felt renders: Nano Banana Pro with the house ghost as the style reference, cut out with BiRefNet. The log is `design/round-2/mascot/GENERATION-LOG.md`.
-- Never draw a section's main prop as an SVG. The founder found the SVG crystal ball "too AI-like, with artifacts". Small background props (stars, moon, clouds) may stay SVG.
+- Main props are felt toy renders, never hand-drawn SVG. Small background props (stars, moon, clouds) may stay SVG.
+- Aim between the two crystal balls the founder turned down. The SVG ball had a good design but looked AI-made: noisy grain, jagged edges, and a swirl that read as a "6". The glass render was "too realistic" and did not fit. Props are simple, chunky, stitched felt toys, with no realistic glass, smoke, metal sheen or photo-like reflections.
 - Ghost eyes are drawn in code on the eyeless renders, so they blink and follow the cursor.
 
 ## Shared components
@@ -49,6 +50,7 @@ Reuse these; never restyle them per page. The inventory with class names is in `
 ## Motion
 
 - Things hang and sway on threads as damped pendulums. Ghosts breathe and blink. Buttons squish.
+- A big prop may play a short stop-motion clip: a video-model take turned into WebP frames at 12 fps. It plays when its section scrolls into view and reacts on hover. With reduced motion, show its last frame.
 - Motion must have a reason. Nothing bounces for no reason.
 - Motion must never make a target hard to click. Hit areas stay still; only the art inside them moves. A hovered object settles down instead of shaking.
 - With `prefers-reduced-motion`, show a still and complete layout: no swing, no float, no parallax.

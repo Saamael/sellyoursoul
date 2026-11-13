@@ -52,7 +52,8 @@ Example: "We found something that looks like an API key. Nothing was saved. Remo
 | answer | response, output |
 | Verified, Unverified, Demo soul | trusted, beta, sample |
 
-- There are no accounts. Never write "sign in", "log in", "sign up", "account" or "user".
+- There are no accounts. Never write "sign in", "log in", "sign up", "account" or "user", not even to say they don't exist ("No accounts" counts). Say what to do instead: "The key file is the only way in."
+- These rules cover our own product words. A soul's trade words, in its trade name or its answers, are fine: "incident response", "user research", "a separate account".
 - Prices are written as "5¢ an answer". The split reads "3.5¢ to the soul, 1.5¢ to the house".
 
 ## Honesty

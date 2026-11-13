@@ -1,0 +1,297 @@
+{
+  "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
+  "when": "2026-11-13T13:18:48.784Z",
+  "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
+  "webgl": {
+    "version": 2,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Laptop GPU (0x00002717) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "stills": [
+    {
+      "page": "system",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\system-desktop.png"
+      ],
+      "title": "The felt kit: Sell Your Soul components",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 16333,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 0,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 36724,
+        "stylesheet": 48998,
+        "font": 66936,
+        "script": 19238,
+        "image": 315160,
+        "other": 659
+      },
+      "requests": 13
+    },
+    {
+      "page": "system",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\system-phone.png"
+      ],
+      "title": "The felt kit: Sell Your Soul components",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 29123,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 0,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 36724,
+        "font": 66936,
+        "stylesheet": 48998,
+        "script": 19238,
+        "image": 315160,
+        "other": 659
+      },
+      "requests": 13
+    },
+    {
+      "page": "summon",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\summon-desktop.png"
+      ],
+      "title": "Summon a soul: Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1064,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 5367,
+        "stylesheet": 59801,
+        "font": 66936,
+        "script": 82047,
+        "image": 124442,
+        "other": 659
+      },
+      "requests": 12
+    },
+    {
+      "page": "summon",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\summon-phone.png"
+      ],
+      "title": "Summon a soul: Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1010,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 5367,
+        "stylesheet": 59801,
+        "font": 66936,
+        "script": 82047,
+        "image": 124442,
+        "other": 659
+      },
+      "requests": 12
+    },
+    {
+      "page": "key",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\key-desktop.png"
+      ],
+      "title": "Your soul: Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1058,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 11051,
+        "stylesheet": 51309,
+        "font": 66936,
+        "image": 420496,
+        "script": 64063,
+        "other": 659
+      },
+      "requests": 17
+    },
+    {
+      "page": "key",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\key-phone.png"
+      ],
+      "title": "Your soul: Sell Your Soul",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1323,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 1,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 11051,
+        "stylesheet": 51309,
+        "image": 420496,
+        "font": 66936,
+        "script": 64063,
+        "other": 659
+      },
+      "requests": 17
+    }
+  ],
+  "films": [
+    {
+      "page": "system",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\film-system.png",
+      "frames": [
+        94,
+        630,
+        1173,
+        1722,
+        2266,
+        2799
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 36724,
+        "stylesheet": 48998,
+        "font": 66936,
+        "script": 19238,
+        "image": 315160,
+        "other": 659
+      },
+      "requests": 13
+    },
+    {
+      "page": "summon",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\film-summon.png",
+      "frames": [
+        252,
+        942,
+        1611,
+        2284,
+        2974,
+        3645
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 5367,
+        "stylesheet": 59801,
+        "font": 66936,
+        "script": 82047,
+        "image": 124442,
+        "other": 659
+      },
+      "requests": 12
+    },
+    {
+      "page": "key",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\film-key.png",
+      "frames": [
+        265,
+        965,
+        1670,
+        2363,
+        3065,
+        3781
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "stylesheet": 51309,
+        "document": 11051,
+        "image": 420496,
+        "font": 66936,
+        "script": 64063,
+        "other": 659
+      },
+      "requests": 17
+    }
+  ],
+  "videos": [],
+  "skipped": []
+}
