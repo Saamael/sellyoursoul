@@ -13,6 +13,9 @@ Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.
 - **Anti-farming (R-Y8, R-Y12 to R-Y16, design section 9b)** touches several tasks: 1.6 and 3.2 (free key mint, 1 per IP hash a day, Turnstile), 1.7 (tables), 1.9 (free balances and postings), 1.13 (funding choice), 1.14 and 1.15 (API and MCP shapes), 2.3 and 3.5 (ranking and ratings by paying buyers), 2.6 (free tastes count), 3.4 (x402 payers). Properties P43 to P47 are written by the task that owns the code.
 - **`BUYER-KEY-NAME` (R-D7).** The buyer's key will have a fun name and a felt prop, chosen in a design brainstorm. Any UI copy that names the key keeps "API key" as a placeholder and carries the marker `BUYER-KEY-NAME` (an HTML comment in pages, a `TODO BUYER-KEY-NAME` comment in scripts and copy tables). Technical text keeps "API key" and `sak_`. Task 5.7 lists every marker left.
 - **Steering changes.** The lead applies `design.md` section 17 to `security.md`, `product.md` and `voice.md` before task 1.6 starts, so builders work to the new wording. Builders do not edit the steering files.
+- **Built so far (13 Nov).** Tasks 1.1 to 1.5, 1.7, 1.9, 1.10, 1.12 and 1.18 are built and ticked; 1.6 and 1.8 are built and wait for the lead to tick them. Task text for built work was corrected to the code (files, names, the migration's two differences from the design sketch). Builders read `src/` for the real names, and a task never rebuilds what exists.
+- **Ratings and routing (R-Y13, R-Y17 to R-Y19, R-M8, R-W6, R-U14, design section 9c).** `src/rank/score.ts` and `src/rank/route.ts` are built and tested (`npm run test:node`). Tasks wire them: 2.10 (migration 0003, evidence loader, search order), 3.5 (ratings and weights), 3.8 (`ask_best_soul`, the web button, the routing admin view). No task rebuilds the formulas.
+- **Blog (R-N1 to R-N8, design section 18).** The pages and feed are built. 2.8 adds the sitemap and llms.txt blog lines; 2.11 adds the Blog nav link to every page and the four FLORA props. Every later page task keeps the Blog link and the feed link in its page.
 - Page files are in `design/round-2/landing/` (HTML, `assets/js/*.js`, `assets/css/*.css`). Backend files are under `src/`, `migrations/`, `test/worker/`.
 
 ## Parallel map
@@ -25,8 +28,8 @@ Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.
 | 1.8, 1.9, 1.11 | 1.12, 1.13 |
 | 1.13 | 1.14, 1.15 |
 | 1.14 | 1.16, 1.17 |
-| M2 | 2.1, 2.3, 2.5, 2.6, 2.8, 2.9 mostly independent (see each) |
-| M3 | 3.2, 3.4, 3.5 after 3.1; 3.7 any time |
+| M2 | 2.11 first (one nav line in each page). Then 2.1, 2.3, 2.5, 2.8, 2.9 are mostly independent; 2.10 after 2.3; 2.2 and 2.6 after 2.11 (2.6 also after 2.10) |
+| M3 | 3.2, 3.4 after 3.1; 3.5 after 2.10; 3.8 after 3.5; 3.7 any time |
 | M4 | 4.1 then 4.2 to 4.4; 4.5 and 4.6 are independent of Stripe |
 | M5 | 5.2, 5.3 in parallel; 5.4 after 5.1 and 5.2; steering applied by the lead first |
 
@@ -125,7 +128,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - `src/answer/adapter.ts` builds a `PreparedSoul` from D1 rows. `src/answer/service.ts` runs design 6.1: replay, validate (`screenInput`), balance read, FTS (`FtsChunkSearch`), gated pick, not-covered and needs-context free replies, funding choice (`chooseFunding`) and hold (`hold`), reserve and call through `guardedCall` in `src/answer/spend.ts`, guards (`guardAnswer`) with one verbatim retry, capture or release (`capture`, `release`). `capture` is called with an `extra` list built by a `captureExtras(answer)` hook that returns an empty list now; tasks 2.10 and 3.5 register the `payer_souls` and rating-signal rows there, so this task does not change when routing is wired. Changes to `src/anthropic/ask.ts`: injected `ChunkSearch`, default `maxChunks` 2, `CallLog.purpose` gains `check` and `map`. Finishes inside `ctx.waitUntil` if the client drops.
   - Owns: `src/answer/adapter.ts`, `src/answer/service.ts`, `src/answer/*.test.ts` (except guards, fts, spend), `src/anthropic/ask.ts`.
   - Depends: 1.3, 1.8, 1.9, 1.11, 1.12.
-    - Funding choice before the hold (design 6.3) is `chooseFunding` in `src/ledger/service.ts` (built): free credit first while the key has some and fewer than 5 tastes from this soul, then paid credit; `free_limit` (free, before any model call) when a free key has used its 5 on this soul and has no paid credit. The funding is fixed on the answer row. The reply carries `funding`.
+  - Funding choice before the hold (design 6.3) is `chooseFunding` in `src/ledger/service.ts` (built): free credit first while the key has some and fewer than 5 tastes from this soul, then paid credit; `free_limit` (free, before any model call) when a free key has used its 5 on this soul and has no paid credit. The funding is fixed on the answer row. The reply carries `funding`.
   - Props: P5, P6, P24, P25, P26, P27, P33, P43, P45 (ask part).
   - _Requirements: R-A1 to R-A8, R-Y7, R-Y8, R-Y12, R-Y14, R-I3 to R-I7_
 
@@ -189,14 +192,14 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 - [ ] 2.2 Summon page: needs-context form (Group F)
   - A small form built from `questions`, ask again with `context` and a new idem key. Live region message.
   - Owns: `assets/js/summon.js` (needs-context part; same owner as 1.17).
-  - Depends: 2.1.
+  - Depends: 2.1, 2.11.
   - _Requirements: R-W5_
 
 - [ ] 2.3 Soul search on `soul_fts` and soul cards (Group F)
-  - `src/souls/search.ts`, `src/souls/card.ts` as in design 5.4. Reason line from the best chunk title. Three suggested questions on cards (seeded for demo souls). `GET /api/souls?q=` and `search_souls` use it. Order and ties: Verified, then `paying_buyers`, then rating from paid answers. Results and cards return `paying_buyers`, never an answer count or a free-taste count. The ranking lives in `src/souls/ranking.ts` so a test can prove free tastes and repeat answers do not move it.
-  - Owns: `src/souls/search.ts`, `src/souls/card.ts`, `src/souls/ranking.ts`, `src/api/souls.ts` (list and card handlers).
-  - Depends: 1.3, 1.9, 1.11.
-  - Props: P20 (drafts never in search), P21, P36, P47.
+  - `src/souls/search.ts`, `src/souls/card.ts` as in design 5.4. Reason line from the best chunk title. Three suggested questions on cards (seeded for demo souls). `GET /api/souls?q=` and `search_souls` use it. It returns the eligible set (listed, public, not test, match at least 60% of the best, price within the cap) with each soul's match and best-chunk title, in match order. The routed order is applied by 2.10, so this task does not rank by rating. Results and cards return `paying_buyers` and never an answer count or a free-taste count.
+  - Owns: `src/souls/search.ts`, `src/souls/card.ts`, `src/api/souls.ts` (list and card handlers).
+  - Depends: 1.3, 1.11.
+  - Props: P20 (drafts never in search), P21, P36.
   - _Requirements: R-M2, R-W1, R-J1, R-Y13_
 
 - [ ] 2.4 Calibrate the not-covered floor and run acceptance on remote D1 (Group G)
@@ -215,22 +218,24 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 - [ ] 2.6 Owner page: open, versions, confirm, replace, delete (Group F)
   - `src/api/soul-owner.ts`: `POST /api/soul/open`, `PUT /api/soul`, publish, delete. `key.js` and `key.html`: claim fragment read and cleared, counts only (paid answers and "free tastes" as two separate counts, paying buyers, not covered, needs context, refused; never question text), rating, balance (free tastes add nothing to it), "Payouts are not live yet", an email field marked "coming soon".
   - Owns: `src/api/soul-owner.ts`, `src/souls/delete.ts`, `design/round-2/landing/key.html`, `assets/js/key.js`, `assets/css/key.css`.
-  - Depends: 1.11.
-  - Props: P13, P20, P21.
-  - _Requirements: R-U7 to R-U11, R-U13, R-S2, R-S8_
+  - Depends: 1.11, 2.10, 2.11.
+  - Counts per R-U14: score and buyer count, not-covered rate, `needs_context` follow-through, repeat buyers, a "New" status while exploring, and "In the first group for N topics", all as counts, plus the plain line "Routing is a share, not a guarantee." Every use of the soul key records `recordOwnerUse` from `src/rank/owner-seen.ts` (2.10).
+  - Props: P13, P20, P21, P60 (owner routes).
+  - _Requirements: R-U7 to R-U11, R-U13, R-U14, R-S2, R-S8_
 
 - [ ] 2.7 Cron jobs (Group F)
   - `src/cron/sweep.ts` (hold expiry, stale spend reservations, stuck deletes) and `daily.ts` (quota cleanup, 30-day text purge, unconfirmed drafts), wired into `scheduled()`. Tests with a fake clock.
   - Owns: `src/cron/`.
-  - Depends: 1.9, 1.8.
+  - Also purges `soul_owner_seen` rows older than 30 days in the minute job (design 9c).
+  - Depends: 1.9, 1.8, 2.10.
   - Props: P2, P3, P21, P30.
   - _Requirements: R-Y7, R-S7, R-S8_
 
 - [ ] 2.8 Agent discovery files (Group F)
-  - `robots.txt` (allow all, points to `/llms.txt` and `/sell-your-soul.md`), `llms.txt` (what the site does, MCP and x402 addresses, prompt address), added to the build. `scripts/check-site.mjs` checks both exist. Founder checks the zone settings of R-G5.
-  - Owns: `design/round-2/landing/robots.txt`, `design/round-2/landing/llms.txt`, `scripts/build-site.mjs`, `scripts/check-site.mjs`.
+  - `robots.txt` (allow all, points to `/llms.txt`, `/sell-your-soul.md` and `/sitemap.xml`), `llms.txt` (what the site does, MCP and x402 addresses, prompt address, and the `## Blog` block from `design/round-2/BLOG.md` "Lines for llms.txt"), and `sitemap.xml` built by `scripts/build-site.mjs` from the page list (`/`, `/summon`, `/connect`, `/drop`, `/blog`, every post, `lastmod` from each post's `dateModified`). `scripts/_headers` serves `/blog/feed.xml` as `application/rss+xml`. `scripts/check-site.mjs` checks that robots, llms.txt and the sitemap exist, and fails if a post in `blog/` is missing from `llms.txt` or the sitemap. On preview, confirm that `/blog` and `/blog/<slug>` resolve cleanly; if not, tell the lead before changing the pages' canonical URLs. Founder checks the zone settings of R-G5.
+  - Owns: `design/round-2/landing/robots.txt`, `design/round-2/landing/llms.txt`, `scripts/build-site.mjs`, `scripts/check-site.mjs`, `scripts/_headers` (the feed rule only).
   - Depends: M1.
-  - _Requirements: R-G1 to R-G5_
+  - _Requirements: R-G1 to R-G5, R-G7, R-N4, R-N5_
 
 - [ ] 2.9 Demo souls (Group F)
   - 4 synthetic souls in the chunk format, each labelled "Demo soul", each with about 12 to 20 chunks and one with an `intake` chunk. `scripts/seed-demo.mjs` uploads them through the real pipeline with `is_demo = 1`. A second script loads the founder's arch-viz soul from a path he gives (never copied into the repo). `docs/` notes how to rerun.
@@ -238,10 +243,29 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: M1.
   - _Requirements: R-J1, R-J3_
 
-- [ ] 2.10 Founder test (M2)
-  - **Web:** on Summon, type a question in plain words. Expect 3 souls with a "Knows <title>" line and the "Demo soul" badge on synthetic ones. Ask the intake-enabled soul a question without saying your setup. Expect a small form with 1 to 3 questions, no charge, then an answer after you fill it in.
+- [ ] 2.10 Routed search order, evidence loader and migration 0003 (Group F)
+  - Wire `src/rank/` (built; do not rebuild `soulScore`, `order`, `pick`, `shares`). `migrations/0003_ratings_routing.sql` (design section 3 note): `ratings.soul_id`, `soul_version`, `payer_id`, `weight_class`; `souls.needs_context_followed_count`, `repeat_buyers`, `explore_restarted_at`, `score_cache`, `score_cache_at`; `answers.routed_by`; tables `payer_souls` and `soul_owner_seen`. Apply locally and to preview (the lead applies it to production).
+  - `src/rank/evidence.ts`: `loadEvidence(soulId)` reads the last 90 days of ratings, `soul_payers` and `payer_souls`, the three quality counters and the exploring state, and returns a `SoulEvidence` for `soulScore`. The score is cached 5 minutes in `souls.score_cache`. No nightly job.
+  - `src/rank/payers.ts`: the `INSERT OR IGNORE` of `payer_souls` and the counter bumps (`repeat_buyers`, `needs_context_followed_count`), registered in `captureExtras` in `src/answer/capture-extras.ts` (this task takes the file over from 1.13) so they run in the same batch as the paid capture. `src/rank/owner-seen.ts`: `recordOwnerUse(db, soulId, ip)` writing `HMAC(KEY_PEPPER, ip)`.
+  - `src/souls/ranking.ts`: the one place that turns the eligible set from 2.3 into the routed order (`order()` seeded from `HMAC(api_key_id or ip-hash, UTC day, normalised question)`), with `rating`, `rating_count`, `new` and the note "Order follows ratings, with room for new souls." `GET /api/souls?q=` and `search_souls` call it. The landing page strip stays fixed.
+  - Owns: `migrations/0003_ratings_routing.sql`, `src/rank/evidence.ts`, `src/rank/payers.ts`, `src/rank/owner-seen.ts`, `src/rank/index.ts`, `src/souls/ranking.ts`, `src/answer/capture-extras.ts`, `test/worker/routing.test.ts`, `src/rank/wire.test.ts`.
+  - Depends: 1.9, 1.13, 2.3.
+  - Props: P47, P48 to P56 stay green (built); P59 (owner weight, with 3.5), a workerd test that a seeded order is stable for one buyer and day and that free tastes and repeat answers leave the order unchanged.
+  - _Requirements: R-Y13, R-Y17, R-Y19, R-M2, R-W1_
+
+- [ ] 2.11 Blog link on every page, feed discovery, and the four FLORA blog props (Group F)
+  - Part 1, first: add a "Blog" link to the main nav and `<link rel="alternate" type="application/rss+xml" href="/blog/feed.xml">` to the head of every page that lacks them: `index.html`, `summon.html`, `drop.html`, `key.html`, `connect.html`, `authorize.html`, `404.html`, `system.html`. These are one-line edits to files other tasks own; this task runs first in M2 and 2.2 and 2.6 wait for it. The blog pages already have both. `scripts/check-site.mjs` (2.8) fails if a page lacks the nav link or the feed link.
+  - Part 2: generate four one-off felt props with FLORA, with the prompts in `design/round-2/BLOG.md` ("FLORA prompts for new hero art"): `prop-blog-card-drawer`, `prop-blog-night-watch`, `prop-blog-robot-lantern`, `prop-blog-star-mobile`. House style: Nano Banana Pro with the house ghost as the style reference, cut out with BiRefNet, chunky stitched felt toys, no realistic glass, metal sheen or smoke. Quote the cost in USD and get the lead's yes before generating. Log it in `design/round-2/mascot/GENERATION-LOG.md`. Convert to `.webp`, put them in `design/round-2/landing/assets/img/`, and swap the hero of each post and its `og:image`.
+  - Re-run `node design/round-2/landing/tools/blog-shoot.mjs` (no console errors, no failed requests, no overflow at 1440x900 and 390x844, JSON-LD valid, FAQ equals FAQPage). Write a short self-critique in `design/critiques/`.
+  - Owns: the nav and head lines of the eight pages above, `design/round-2/landing/blog.html`, `design/round-2/landing/blog/*.html` (hero image and `og:image` lines), `design/round-2/landing/assets/img/prop-blog-*.webp`, `design/round-2/mascot/GENERATION-LOG.md` (append), `design/critiques/blog-props.md`.
+  - Depends: M1.
+  - _Requirements: R-N4, R-N6, R-N7, R-D2, R-D5_
+
+- [ ] 2.12 Founder test (M2)  - **Web:** on Summon, type a question in plain words. Expect 3 souls with a "Knows <title>" line and the "Demo soul" badge on synthetic ones. Ask the intake-enabled soul a question without saying your setup. Expect a small form with 1 to 3 questions, no charge, then an answer after you fill it in.
   - **Owner page:** open `/key`, drop the key file. Expect counts, rating, balance, the version list. Upload an edited sample, expect a changed-chunk list, confirm it, ask again. Delete the soul and expect it to vanish from search at once.
   - **MCP:** from Claude Code, call `ask_soul` without `context` for the intake soul. Expect `needs_context` with questions, then ask again with context.
+  - **Order:** ask the same question twice in one day. Expect the same soul order both times. Open a second browser and expect the order may differ; no soul is missing from the list. A soul marked "New" appears with a sticker.
+  - **Blog:** every page has a "Blog" link in its nav. `/blog` and the four posts load with the new props. `https://<preview>/robots.txt`, `/llms.txt`, `/sitemap.xml` and `/blog/feed.xml` load, and the feed reads as RSS.
   - **Check:** `https://<preview>/robots.txt` and `/llms.txt` load.
 
 ---
@@ -270,18 +294,18 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 - [ ] 3.4 x402 rail and the Kiro bridge (Group H)
   - `src/x402/hook.ts`, `/x402/mcp` with `search_souls` free and `ask_soul` as a `paidTool` at 50,000; the ledger posting; nonce and transaction uniqueness; free outcomes return `isError`. `tools/x402-bridge/bridge.mjs` (stdio, cap of 50,000 an answer, session budget). `.kiro/settings/mcp.json` entries with variable names only; the x402 entry disabled. Founder runs: two throwaway base-sepolia wallets, faucet USDC, `SYS_DEMO_WALLET_KEY` in his shell. A contract test fails if `paidTool` stops calling `registerTool` or renames its `_meta` keys.
   - Owns: `src/x402/`, `tools/x402-bridge/`, `.kiro/settings/mcp.json`, `src/ledger/service.ts` (the x402 posting function only; agreed with 1.9's owner).
-  - Depends: 3.1.
-  - The x402 posting pays the seller (it is paid money) and writes `soul_payers` with `payer_id = 'x402:' + HMAC(KEY_PEPPER, payer address)`, so a wallet counts as one paying buyer. No key is needed on this rail.
+  - Depends: 3.1, 2.10.
+  - The x402 posting pays the seller (it is paid money) and writes `soul_payers` and `payer_souls` (via the 2.10 hook) with `payer_id = 'x402:' + HMAC(KEY_PEPPER, payer address)`, so a wallet counts as one paying buyer and its ratings get the same weights as a key's. No key is needed on this rail.
   - Props: P5, P8, P13, P43 (x402 pays the seller), P47 (x402 payers).
   - _Requirements: R-Y3, R-Y13, R-Y15, R-S5_
 
-- [ ] 3.5 Ratings and stats (Group H)
-  - `rate_answer` and `POST /api/answers/:id/rating`, rating averages on souls from paid answers only (a rating of a free taste is stored and shown to its giver but changes no average), `GET /api/stats` with real counts (paid answers and free tastes as two figures) and the labelled seed.
-  - Owns: `src/api/ratings.ts`, `src/api/stats.ts` (changes), their tests.
-  - Depends: M2.
-  - Props: P35, P47 (rating part).
-  - _Requirements: R-M2, R-D3, R-Y13_
-
+- [ ] 3.5 Ratings, rating weights and stats (Group H)
+  - `rate_answer` and `POST /api/answers/:id/rating`. Rules (design 9c, R-Y18, R-Y19): only the charged key, only answered outcomes, only `funding` paid or x402, within 30 days; a free taste returns `rating_not_allowed` and an old answer `rating_closed` (two rows added to `src/http/errors.ts`, free, with the copy of design 7.3); one rating per answer, a second replaces it. The row stores `soul_id`, `soul_version`, `payer_id` and a `weight_class` chosen at insert: 0 for an owner-network match (`soul_owner_seen`) or the burst rule, 0.5 for a buyer who has paid only this soul (`payer_souls`), 1 otherwise. The reply never differs for a weight of 0. `soul_rating_now` is the weighted mean from `loadEvidence` and `soulScore` (built in `src/rank/`), `null` under 3 distinct paying buyers. The note passes the scrubber.
+  - `GET /api/stats` with real counts (paid answers and free tastes as two figures) and the labelled seed. Cards and `search_souls` carry `rating` and `rating_count` from the same evidence loader.
+  - Owns: `src/api/ratings.ts`, `src/api/stats.ts` (changes), `src/rank/ratings.ts` (weight choice and the insert), `src/http/errors.ts` (the two rating rows only), `test/worker/ratings.test.ts`.
+  - Depends: 2.10.
+  - Props: P35, P47 (rating part), P57, P59, P60.
+  - _Requirements: R-M2, R-D3, R-Y13, R-Y18, R-Y19_
 - [ ] 3.6 Spend admin and the connect page (Group H)
   - `GET /api/admin/spend` with `ADMIN_SECRET` (constant-time compare). `connect.html` and `connect.js`: five client tabs with the browser's key filled in on the page, the ChatGPT plan note, the x402 panel.
   - Owns: `src/api/admin.ts`, `design/round-2/landing/connect.html`, `assets/js/connect.js`, `assets/css/connect.css`.
@@ -289,15 +313,24 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-L5, R-M1_
 
 - [ ] 3.7 Kiro hooks (Group H)
-  - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes; list every `BUYER-KEY-NAME` marker still in the pages and scripts. Hooks hold no secret.
+  - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/rank`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes; list every `BUYER-KEY-NAME` marker still in the pages and scripts. Hooks hold no secret.
   - Owns: `.kiro/hooks/`.
   - Depends: 1.1.
   - _Requirements: R-K2, R-H5_
 
-- [ ] 3.8 Founder test (M3)
-  - **MCP, no header:** in claude.ai add the connector with only the URL. Expect the key door page. Choose "Use this browser's key". Ask a question in Claude. Expect the answer and the cost.
+- [ ] 3.8 `ask_best_soul`, the web button and the routing admin view (Group H)
+  - `src/answer/best.ts`: the candidate set from the FTS search and the 60% line, filtered by `max_price_micro_usd` and by souls the key has used up on free tastes; `pick()` seeded from the idem key; a second draw after a free `not_covered`, at most 2 tries; `needs_context` returned as is; `answers.routed_by = 'house'`; the reply carries `routing {picked, why, tried}`. Then the same pipeline as `ask` (1.13), so holds, guards and settlement are not duplicated.
+  - MCP tool `ask_best_soul` (design 8.2, with the fixed description). REST `POST /api/ask-best`. On x402 it draws only from souls at the fixed 50,000 price. Summon page: an "Ask the best soul" button beside "Summon a soul", cards with rating, buyer count and the "New" sticker, stars on paid answers only, "Best rated for this topic" and "New soul, given a turn" labels, copy checked against `voice.md`.
+  - `GET /api/admin/routing` (`ADMIN_SECRET`): per topic group, each soul's target share against its actual share of house-routed asks over 7 days, counts only.
+  - Owns: `src/answer/best.ts`, `src/api/ask-best.ts`, `src/mcp/ask-best.ts`, `src/api/admin-routing.ts`, `assets/js/summon.js` (the button and the cards; same owner as 1.17), `summon.html`, `assets/css/summon.css`, `test/worker/ask-best.test.ts`. The route lines in `src/index.ts` and the tool registration in `src/mcp/tools.ts` are requests to those files' owners.
+  - Depends: 1.14, 1.15, 2.10, 3.5.
+  - Props: P58, P33 (hold before answer, through the shared pipeline), P5, P6, P13.
+  - _Requirements: R-M8, R-W6, R-Y17, R-Y13_
+
+- [ ] 3.9 Founder test (M3)  - **MCP, no header:** in claude.ai add the connector with only the URL. Expect the key door page. Choose "Use this browser's key". Ask a question in Claude. Expect the answer and the cost.
   - **x402 from Kiro:** enable the bridge, ask "What should I charge for a 3-day dusk exterior?". Expect `search_souls`, `ask_soul`, an answer, "5¢ in test USDC" and a Base Sepolia transaction link. Ask something not covered. Expect no payment.
   - **Free credit at the door:** a second free key from the same network is refused. On the key door page, press "Get a free key" and pass Turnstile once. Ask one soul 6 times: the 6th says `free_limit`. The soul's `free_tastes_count` goes up and its seller balance stays 0. The x402 answer pays the soul 3.5¢.
+  - **Routing:** with 3 demo souls on one topic and a few paid, rated answers, ask `ask_best_soul` ten times with different request ids from Claude Code. Expect the better-rated soul to answer most often, a "New" soul to get a turn, and every answer to name the soul. Repeat one call with the same request id: expect the same soul and no second charge. Rate a paid answer 5: expect the stars. Try to rate a free taste: expect "That answer was a free taste, so it can't be rated." `GET /api/admin/routing` shows target and actual shares.
   - **Spend:** `curl -H "Authorization: Bearer $ADMIN_SECRET" <preview>/api/admin/spend` shows the month's spend against $200 and the fall-back count. Set `MONTHLY_SPEND_CAP_USD` to 1, ask twice, expect the second answer to come from Haiku and the cap to hold.
 
 ---
@@ -402,13 +435,13 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
   - _Requirements: R-J1 to R-J4, R-H3, R-D5_
 
 - [ ] 5.8 Tests green and security review
-  - All properties P1 to P47 pass. A grep finds no key-shaped literal and no `console.log` of request data. Check every response for the key-echo property. Check CSP lists, the zone settings (R-G5), and that no secret is in the repo or in `.kiro/`.
+  - All properties P1 to P60 pass. A grep finds no key-shaped literal and no `console.log` of request data. Check every response for the key-echo property. Check CSP lists, the zone settings (R-G5), and that no secret is in the repo or in `.kiro/`.
   - Owns: `test/worker/security-sweep.test.ts`.
   - Depends: 5.7.
   - _Requirements: R-X1, R-X4, R-S1 to R-S11_
 
 - [ ] 5.9 Submission (3 to 4 Dec, no new features)
-  - README (what it is, dependencies, hackathon disclosures, the Opus cost note R-L7, the gitleaks-derived catalogue note, the self-asking known limit R-Y16), MIT licence file, 3-minute video script and shot list, the Kiro write-up (specs, steering, hooks, MCP, property tests), production deploy with `npm run deploy`, final smoke run.
+  - README (what it is, dependencies, hackathon disclosures, the Opus cost note R-L7, the gitleaks-derived catalogue note, the self-asking known limit R-Y16, the self-rating limit R-Y19), MIT licence file, 3-minute video script and shot list, the Kiro write-up (specs, steering, hooks, MCP, property tests), production deploy with `npm run deploy`, final smoke run.
   - Owns: `README.md`, `LICENSE`, `docs/submission/`.
   - Depends: 5.8.
   - _Requirements: R-H1, R-H2, R-H4, R-H5_
@@ -427,7 +460,7 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
 | Milestone | Tasks | Founder test |
 |---|---|---|
 | M1 It answers | 20 | 1.20 |
-| M2 Whole souls, intake, search | 10 | 2.10 |
-| M3 Agents | 8 | 3.8 |
+| M2 Whole souls, intake, search, routing, blog | 12 | 2.12 |
+| M3 Agents | 9 | 3.9 |
 | M4 Card top-ups and map mode | 7 | 4.7 |
 | M5 Buyer key safety, judge path, submission | 10 | 5.10 |
