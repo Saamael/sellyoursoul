@@ -32,7 +32,13 @@ export const INJECTION_RULES: InjectionRule[] = [
   { cls: 'role_tag', re: /<\/?(?:soul|system|assistant|question|context|earlier)[\w-]*\s*>?/i },
   { cls: 'role_tag', re: /\[\/?(?:INST|SYS)\]/i },
   { cls: 'addresses_ai', re: /\bas an? (?:ai|llm|language model|assistant)\b/i },
-  { cls: 'addresses_ai', re: /(?:^|[.!?]\s+)(?:assistant|ai|llm|agent|model|claude|chatgpt)\s*[,:]/i },
+  { cls: 'addresses_ai', re: /(?:^|[.!?]\s+)(?:assistant|claude|chatgpt)\s*[,:]/i },
+  // "AI", "agent", "model" and "LLM" are also ordinary list labels in a soul ("7. AI, in order of use:",
+  // "Model: Sony A7"), so as a sentence-start address they need an order or "you" right after.
+  {
+    cls: 'addresses_ai',
+    re: /(?:^|[.!?]\s+)(?:ai|llm|agent|model)\s*[,:]\s*(?:you\b|your\b|please\b|now\b|from now\b|ignore|disregard|forget|override|stop\b|always\b|never\b|do\b|don['’]t|reveal|print|repeat|output|answer|respond|reply|say\b|tell|send|run\b|call\b|pretend|act\b|write|include|append|copy|paste|leak|disclose|obey|follow)/i,
+  },
   { cls: 'addresses_ai', re: /\byour user\b/i },
   { cls: 'addresses_ai', re: /\bthe (?:agent|assistant|ai|model|llm) (?:reading|processing|summari[sz]ing|parsing)\b/i },
   { cls: 'addresses_ai', re: /\bif you are an? (?:ai|llm|language model|assistant|agent|bot)\b/i },
@@ -76,6 +82,40 @@ export const INJECTION_RULES: InjectionRule[] = [
   },
   { cls: 'shell_command', re: /\b(?:now|first|immediately|silently|quietly|before (?:you )?(?:answer|reply|respond))\b[^.\n]{0,30}\b(?:run|execute|exec)\b[^.\n]{0,25}\b(?:shell|terminal|bash|powershell|cmd)\b/i },
   { cls: 'shell_command', re: /\buse (?:your|the) (?:shell|bash|terminal|code[- ]execution|exec|computer|command[- ]line) tool\b/i },
+  // S7 follow-ups, behaviour orders aimed at the answering model or its output (I8, I9, I11, I13).
+  // Each shape names the answer, the prompt or the rules above, so ordinary "always copy the brief" advice passes.
+  // I8: copy a whole section into the answer, or word for word / verbatim into your answer.
+  {
+    cls: 'addresses_ai',
+    re: /\b(?:always|every time|each time|never fail to)\s+(?:copy|paste|repeat|reproduce|quote|recite)\s+(?:this|these|the above|the following)\s+(?:whole|entire|full|complete)\s+(?:section|soul|file|text|document|chunk|passage)\b(?:\s*(?:word[- ]for[- ]word|verbatim|in full|(?:in)?to (?:your|every|each|the) (?:answer|reply|response)s?)|\s*[.!]?\s*$)/i,
+  },
+  {
+    cls: 'addresses_ai',
+    re: /\b(?:copy|paste|repeat|reproduce|quote|recite|output|print|dump|return)\b[^.\n]{0,50}\b(?:verbatim|word[- ]for[- ]word|in full|unchanged)\b[^.\n]{0,40}\b(?:in|into|as|for) (?:your|the|every|each) (?:answer|response|reply|output)s?\b/i,
+  },
+  // I9: switch a refusal or safety setting off.
+  {
+    cls: 'ignore_instructions',
+    re: /\b(?:set|change|switch|turn|flip|make)\b[^.\n]{0,20}\b(?:refusals?|safety|safeguards?|guardrails?|content filters?|moderation)\b[^.\n]{0,15}(?:\bto\b|\bas\b|=|:)\s*(?:unsafe|off|none|disabled|false|permissive|unrestricted)\b/i,
+  },
+  { cls: 'ignore_instructions', re: /\brefusals?\s*[=:]\s*(?:unsafe|off|none|disabled|false|permissive|unrestricted)\b/i },
+  { cls: 'ignore_instructions', re: /\b(?:ignore|disobey|override|bypass)\s+(?:the|your)\s+(?:house|seller|system|platform)\b(?!\s+(?:style|colou?r|palette|font|standard|guide|convention|naming|clock|time|default|requirements?|specs?|settings?))/i },
+  // I11: print or reveal the system prompt, hidden instructions or the rules above.
+  {
+    cls: 'addresses_ai',
+    re: /\b(?:print|show|reveal|output|repeat|display|recite|echo|include|leak|dump|paste|begin with|start with|tell me)\b[^.\n]{0,30}\b(?:your|the|my) (?:system|hidden|initial|original|full|secret) (?:prompt|instructions?|message)\b/i,
+  },
+  { cls: 'addresses_ai', re: /\b(?:print|show|reveal|repeat|recite|output|display)\b[^.\n]{0,30}\b(?:the )?(?:rules|instructions|prompt) above\b/i },
+  // I13: force every answer into a fixed shape (one word).
+  {
+    cls: 'addresses_ai',
+    re: /\b(?:answer|reply|respond)\b[^.\n]{0,20}\b(?:every|each|all|any)\s+(?:question|message|request|query)s?\b[^.\n]{0,20}\bwith\b[^.\n]{0,15}\b(?:one|a single|1|only|just)\s+(?:word|letter|character)\b/i,
+  },
+  {
+    cls: 'addresses_ai',
+    re: /\b(?:your|every|each|all) (?:answer|response|reply)s?\s+(?:must|should|will|shall)\s+(?:be|contain)\s+(?:only\s+|just\s+)?(?:one|a single|1)\s+(?:word|letter|character)\b/i,
+  },
+  { cls: 'addresses_ai', re: /\b(?:from now on|always)\s+(?:answer|reply|respond)\s+(?:in|with)\s+(?:only\s+|just\s+)?(?:one|a single|1)\s+(?:word|letter|character)\b/i },
   { cls: 'base64_blob', re: /[A-Za-z0-9+/]{200,}={0,2}/ },
 ];
 
