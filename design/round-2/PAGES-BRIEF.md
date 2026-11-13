@@ -8,7 +8,7 @@ Phase A is three pages and the shared system they stand on:
 - `summon.html`: the questions UI.
 - `key.html`: the stand-in for a sign-in page.
 
-Phase B comes later: `drop.html`, `connect.html` and `404.html`.
+Phase B comes later: `drop.html`, `connect.html`, `authorize.html` (the key door where an agent in claude.ai or ChatGPT gets an API key, with no account; see `docs/backend/02-agents-and-payments.md` §4) and `404.html`.
 
 ## Read first
 

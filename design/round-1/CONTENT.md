@@ -136,7 +136,7 @@ Answer: "I can't hand over the file. Answers only. Ask me what you'd ask The Lig
 
 Result: bound. Soul ID `soul_7qm2x9`. Status: unverified.
 
-Soul key (fake; the real format is not decided): `ssk_9f3Q-7mXa-2LwT-vK8p-RdZ4`. Download file name: `the-lightkeeper.soulkey`. Claim link: `sellyoursoul.example/claim/7qm2x9`.
+Soul key: shown once. In demo mode the page generates a fresh key in the browser at runtime; no key or sample key is ever written into the repo (format: `docs/backend/01-architecture.md` §3.2, prefix `ssk_`). Download file name: `the-lightkeeper.soulkey`. Claim link: `sellyoursoul.example/key#<soul key>` (the key sits after `#`, so it never reaches a server).
 
 Key facts the warning must carry: it is the only proof the soul is yours; we store only a hash of it; we cannot recover it; anyone holding it can replace or delete the soul. It is shown once.
 
