@@ -1,17 +1,17 @@
 {
-  "when": "2026-11-13T14:04:21.465Z",
+  "when": "2026-11-13T14:48:23.085Z",
   "sizes": {
     "desktop": {
       "measure": {
         "pin": "1890px",
-        "idleMaxDeg": 1.9171238921037572,
-        "steadyMeanDeg": 4.775328804129526,
-        "steadyRailSpeed": 1070.3289058994776,
-        "flingPeakDeg": 21.110654249937134,
-        "flingPeakRailSpeed": 3004.465999211643,
-        "settleEndMaxDeg": 8.14623841726724,
-        "costAvgMs": 0.14924731177668418,
-        "costMaxMs": 0.8000000715255737,
+        "idleMaxDeg": 1.9208971931871301,
+        "steadyMeanDeg": 4.783933542587708,
+        "steadyRailSpeed": 1069.634820522312,
+        "flingPeakDeg": 21.254430033325047,
+        "flingPeakRailSpeed": 2923.5697483579297,
+        "settleEndMaxDeg": 8.028504018711107,
+        "costAvgMs": 0.13274193342014026,
+        "costMaxMs": 0.7000000476837158,
         "frames": 1860,
         "errors": []
       },
@@ -40,16 +40,16 @@
       "hover": {
         "soul": 6,
         "freeDegEvery500ms": [
-          22.6,
-          3.1,
-          14.2,
-          5.3
+          22.3,
+          3.6,
+          13.7,
+          6.2
         ],
         "hoverDegEvery500ms": [
           22.2,
-          2.4,
+          2.1,
           4,
-          0.9
+          0.8
         ],
         "hitBoxStill": true,
         "errors": []
@@ -67,19 +67,19 @@
     "phone": {
       "measure": {
         "pin": "1779px",
-        "idleMaxDeg": 1.6571432274415854,
-        "steadyMeanDeg": 5.294338769467405,
-        "steadyRailSpeed": 1310.5606019897145,
-        "flingPeakDeg": 19.641490426094894,
-        "flingPeakRailSpeed": 3613.7473516804275,
-        "settleEndMaxDeg": 7.429725285294334,
-        "costAvgMs": 0.09156367491804612,
-        "costMaxMs": 1,
-        "frames": 1861,
+        "idleMaxDeg": 1.6875725590550825,
+        "steadyMeanDeg": 5.225128470806123,
+        "steadyRailSpeed": 1310.6912300081206,
+        "flingPeakDeg": 19.654905545248702,
+        "flingPeakRailSpeed": 3637.0816518760453,
+        "settleEndMaxDeg": 7.454866723512686,
+        "costAvgMs": 0.08915598340268828,
+        "costMaxMs": 0.5,
+        "frames": 1872,
         "errors": []
       },
       "film": {
-        "frames": 24,
+        "frames": 27,
         "errors": []
       },
       "reduced": {

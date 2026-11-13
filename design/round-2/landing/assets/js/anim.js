@@ -1,166 +1,163 @@
-/* Sell Your Soul: the peeking skeleton in the trust section, a 12 fps stop-motion clip.
-   Frames come from tools/make-anim.mjs: one sharp base ("shh", also the still <img>) and, for every
-   other frame, only the box that differs, over it. The shown frame steps one frame at a time toward a
-   target, at 12 fps: it never skips and never tweens.
-   - Scroll: as the closet comes on screen the target runs from closed to "shh"; scrolling back closes it.
-   - Hover, focus, tap or Enter when open: a peekaboo, back to frame 14 and forward to the end. 1.5 s rest.
-   - At rest on "shh": the blink frame now and then, with the ghosts' blink timing (Felt.Blinker).
-   - Frames are fetched when the closet is within 1.5 screens. Decoding happens in a small window of
-     ImageBitmaps around the shown frame, off the draw path. Drawing happens only on a frame change,
-     in the one shared loop (Felt.loop).
-   - Reduced motion and no JS: the still <img> only. */
+/* Sell Your Soul: a shared player for 12 fps stop-motion clips (the peeking skeleton, and later the
+   crystal ball). Each element with data-anim="…/anim.json" is one clip, made by tools/make-anim.mjs:
+   a static plate, overlays drawn at one fixed box over it, frame lists "enter", "hold" and "exit", and
+   stories ("view", "poke") that join those lists into one performance.
+   - A performance is time-based at 12 fps. It never follows the scroll and never restarts halfway.
+   - "view" plays when the clip is at least 60% on screen, once, and re-arms after it fully leaves.
+   - "poke" (hover, tap, focus, Enter or Space) plays only at rest, 2 s after the last performance.
+   - A story starts only where the clip rests (its first frame is the frame shown), so nothing jumps.
+   - It starts once its first 12 frames are decoded and keeps 16 decoded ahead. If a frame is still
+     late it holds the current one (never skips) and counts a stall.
+   - At most one frame advance and one draw per animation frame, in the shared loop (Felt.loop).
+   - Frames are fetched when the clip is within 1.5 screens. Reduced motion and no JS: the still <img>.
+   Measurements for tools/anim-film.mjs are in window.__anim. */
 (() => {
   'use strict';
   const F = window.Felt;
-  const box = document.querySelector('.closet[data-anim]');
-  if (!F || !box) return;
-  const still = box.querySelector('img');
-  const canvas = box.querySelector('canvas');
-  const url = box.dataset.anim;
-  const dir = url.slice(0, url.lastIndexOf('/') + 1);
-  const STEP = 1 / 12, WIN = 5, KEEP = 9, REST = 1.5;
+  if (!F) return;
+  const STEP = 1000 / 12, START = 12, AHEAD = 16, BEHIND = 2, REST_MS = 2000, PARALLEL = 3;
+  const clips = [...document.querySelectorAll('[data-anim]')].map(clip);
+  window.__anim = { clips: clips.map((c) => c.stats) };
+  if (!clips.length) return;
+  F.loop.add((now, dt, calm) => { for (const c of clips) c.tick(now, calm); });
 
-  const stats = { bytes: 0, decoded: 0, peak: 0, n: 0, sum: 0, max: 0, shown: [], steps: [], draws: 0 };
-  window.__anim = { stats };
-  let M = null, frames = [], ix = {}, blobs = [], bmp = [], baseBmp = null, ctx = null;
-  let cur = 0, shownIdx = -1, acc = 0, mode = 'scroll', phase = 0, restUntil = 0, scrollGoal = 0;
-  let near = false, ready = false, onScreen = false, docTop = 0, h = 0;
-  let blinker = null, blinkTicks = 0, wasBlink = false;
+  function clip(el) {
+    const url = el.dataset.anim, dir = url.slice(0, url.lastIndexOf('/') + 1);
+    const img = el.querySelector('img'), canvas = el.querySelector('canvas');
+    const label = el.dataset.animLabel || 'Play the animation';
+    const stats = {
+      name: url, bytes: 0, decoded: 0, peak: 0, n: 0, sum: 0, max: 0, stalls: 0, maxBeyond: 0,
+      started: 0, perfs: [], maxPump: 0, maxDraw: 0, pokes: 0, pokesIgnored: 0, views: 0,
+    };
+    let M = null, ctx = null, ready = false, near = false, in60 = false, armed = true;
+    const blobs = new Map(), bmp = new Map(), busy = new Set();
+    let shown = 0, drawn = null, play = null, pending = null, lastEnd = -1e9;
 
-  const bytesOf = (b) => (b ? b.width * b.height * 4 : 0);
-  const recount = () => {
-    stats.decoded = bytesOf(baseBmp) + (canvas ? canvas.width * canvas.height * 4 : 0) + bmp.reduce((s, b) => s + bytesOf(b), 0);
-    if (stats.decoded > stats.peak) stats.peak = stats.decoded;
-  };
+    const key = (n) => (n === M.plateFrame ? 'plate' : M.files[n]);
+    const planOf = (story) => M.play[story].flatMap((s) => M.seq[s]);
+    const recount = () => {
+      let s = canvas.width * canvas.height * 4;
+      for (const b of bmp.values()) s += b.width * b.height * 4;
+      stats.decoded = s; if (s > stats.peak) stats.peak = s;
+    };
 
-  async function load() {
-    M = await (await fetch(url)).json();
-    frames = M.frames;
-    frames.forEach((f, i) => { ix[f.n] = i; });
-    canvas.width = M.w; canvas.height = M.h;
-    ctx = canvas.getContext('2d');
-    still.loading = 'eager';
-    if (!still.complete || !still.naturalWidth) await new Promise((r, j) => { still.addEventListener('load', r, { once: true }); still.addEventListener('error', j, { once: true }); });
-    baseBmp = await createImageBitmap(still);
-    const got = await Promise.all(frames.map((f) => (f.file ? fetch(dir + f.file).then((r) => r.blob()) : null)));
-    blobs = got;
-    stats.bytes = got.reduce((s, b) => s + (b ? b.size : 0), 0);
-    measure();
-    cur = scrollTarget();
-    ready = true;
-    blinker = new F.Blinker(4000 + Math.random() * 3000, 4000, 3000);
-    feed();
-    box.setAttribute('role', 'button');
-    box.tabIndex = 0;
-    box.setAttribute('aria-label', 'Knock on the closet');
-    recount();
-  }
-
-  // Decode a window of frames around the shown one, plus the blink frame; drop the rest.
-  let decoding = false;
-  async function feed() {
-    if (decoding || !ready) return;
-    decoding = true;
-    const want = new Set();
-    const goal = goalIdx();
-    const lo = Math.min(cur, goal), hi = Math.max(cur, goal);
-    for (let i = Math.max(0, cur - WIN); i <= Math.min(frames.length - 1, cur + WIN); i++) {
-      if (i >= lo - 2 && i <= hi + 2) want.add(i);
+    async function load() {
+      M = await (await fetch(url)).json();
+      const keys = ['plate', ...new Set(Object.values(M.files))];
+      const got = await Promise.all(keys.map((k) => fetch(dir + (k === 'plate' ? M.plate : k)).then((r) => {
+        if (!r.ok) throw new Error(`clip frame ${k}: ${r.status}`);
+        return r.blob();
+      })));
+      keys.forEach((k, i) => blobs.set(k, got[i]));
+      stats.bytes = got.reduce((s, b) => s + b.size, 0);
+      canvas.width = M.w; canvas.height = M.h;
+      ctx = canvas.getContext('2d');
+      bmp.set('plate', await createImageBitmap(blobs.get('plate')));   // the plate stays decoded
+      shown = M.seq.enter[0];
+      ready = true;
+      interactive(true);
+      recount();
     }
-    if (ix[M.blink] !== undefined) want.add(ix[M.blink]);
-    for (const i of want) {
-      if (!bmp[i] && blobs[i]) { bmp[i] = await createImageBitmap(blobs[i]); recount(); }
+    function interactive(on) {
+      if (on) { el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-label', label); }
+      else { el.classList.remove('is-anim'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label'); }
     }
-    for (let i = 0; i < bmp.length; i++) {
-      if (bmp[i] && Math.abs(i - cur) > KEEP && i !== ix[M.blink]) { bmp[i].close(); bmp[i] = null; }
+
+    // Which frames should be decoded: the shown one, and a window of the performance ahead.
+    function wanted() {
+      const w = new Set(['plate', key(shown)]);
+      const plan = play ? play.plan : pending ? planOf(pending) : null;
+      const i = play ? play.i : 0;
+      if (plan) for (let k = Math.max(0, i - BEHIND); k < Math.min(plan.length, i + AHEAD + 1); k++) w.add(key(plan[k]));
+      return w;
     }
-    recount();
-    decoding = false;
-  }
-  const have = (i) => !frames[i].file || !!bmp[i];
-
-  function measure() {
-    const r = box.getBoundingClientRect();
-    docTop = r.top + scrollY; h = r.height;
-  }
-  // Closed while the closet's middle is at the bottom of the screen; "shh" once it reaches 45% height.
-  function scrollTarget() {
-    if (!M) return 0;
-    const cy = docTop + h / 2 - scrollY, vh = innerHeight;
-    const p = F.clamp((vh - cy) / (vh * 0.55), 0, 1);
-    const n = 1 + Math.round(p * (M.scrollEnd - 1));
-    let i = 0;
-    while (i + 1 < frames.length && frames[i + 1].n <= n) i++;
-    return i;
-  }
-  function goalIdx() {
-    const end = ix[M.scrollEnd];
-    if (mode === 'peek') return phase === 0 ? ix[M.peekFrom] : frames.length - 1;
-    // After a peekaboo it stays at the end until the scroll closes the door again.
-    if (scrollGoal >= end && cur >= end) return cur;
-    return scrollGoal;
-  }
-
-  function peek() {
-    if (!ready || F.still() || mode === 'peek') return;
-    if (performance.now() < restUntil || cur < ix[M.scrollEnd] - 3) return;
-    mode = 'peek'; phase = 0; feed();
-  }
-  box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') peek(); });
-  box.addEventListener('click', peek);
-  box.addEventListener('focus', () => { if (box.matches(':focus-visible')) peek(); });
-  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); peek(); } });
-
-  function draw(i) {
-    const f = frames[i];
-    ctx.clearRect(0, 0, M.w, M.h);
-    ctx.drawImage(baseBmp, 0, 0);
-    if (f.file) { ctx.clearRect(f.x, f.y, f.w, f.h); ctx.drawImage(bmp[i], f.x, f.y, f.w, f.h); }
-    if (shownIdx < 0) box.classList.add('is-anim');   // the still stays until the first frame is drawn
-    shownIdx = i; stats.draws++;
-    stats.shown.push(f.n);
-    if (stats.shown.length > 2000) stats.shown.splice(0, 1000);
-  }
-
-  new IntersectionObserver(([en]) => {
-    if (en.isIntersecting && !near) { near = true; if (!F.still()) load().catch(() => box.classList.remove('is-anim')); }
-  }, { rootMargin: '150% 0px' }).observe(box);
-  new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; }, { rootMargin: '40px' }).observe(box);
-  addEventListener('resize', () => ready && measure());
-  new ResizeObserver(() => ready && measure()).observe(document.body);
-  F.reduced.addEventListener('change', () => {
-    if (F.still()) { box.classList.remove('is-anim'); box.removeAttribute('role'); box.removeAttribute('tabindex'); box.removeAttribute('aria-label'); }
-    else if (near && !ready) load();
-    else if (ready) { box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Knock on the closet'); shownIdx = -1; }
-  });
-
-  F.loop.add((now, dt, calm) => {
-    if (!ready || calm || !onScreen) return;
-    const c0 = performance.now();
-    scrollGoal = scrollTarget();
-    acc = Math.min(acc + dt, STEP * 2);
-    let show = cur;
-    if (acc >= STEP) {
-      acc -= STEP;
-      const goal = goalIdx();
-      if (cur !== goal) {
-        const next = cur + Math.sign(goal - cur);
-        if (have(next)) { cur = next; stats.steps.push(frames[cur].n); }   // wait for a frame rather than skip it
+    function pump() {
+      const w = wanted();
+      for (const [k, b] of bmp) if (!w.has(k)) { b.close(); bmp.delete(k); break; }   // one release per frame
+      let started = 0;                         // at most one new decode per animation frame: keeps each frame cheap
+      for (const k of w) {
+        if (started || bmp.has(k) || busy.has(k) || busy.size >= PARALLEL) continue;
+        started++;
+        busy.add(k);
+        createImageBitmap(blobs.get(k)).then((b) => {
+          busy.delete(k);
+          if (wanted().has(k)) bmp.set(k, b); else b.close();
+          recount();
+        }, () => busy.delete(k));
       }
-      if (cur !== goalIdx() || !have(cur) || !have(ix[M.blink])) feed();
-      if (mode === 'peek' && cur === goalIdx()) {
-        if (phase === 0) phase = 1;
-        else { mode = 'scroll'; restUntil = now + REST * 1000; }
+      recount();
+    }
+
+    function trigger(story, why) {
+      if (!ready || F.still() || play || pending) return false;
+      if (why === 'poke' && performance.now() - lastEnd < REST_MS) return false;
+      if (planOf(story)[0] !== shown) return false;
+      pending = story;
+      return true;
+    }
+    const poke = () => { stats.pokes++; if (!trigger('poke', 'poke')) stats.pokesIgnored++; };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') poke(); });
+    el.addEventListener('click', poke);
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) poke(); });
+    el.addEventListener('keydown', (e) => { if (ready && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); poke(); } });
+
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting && !near) { near = true; if (!F.still()) load().catch(() => interactive(false)); }
+    }, { rootMargin: '150% 0px' }).observe(el);
+    new IntersectionObserver(([en]) => {
+      in60 = en.intersectionRatio >= 0.6;
+      if (!en.isIntersecting) armed = true;      // fully off screen: the next view plays again
+    }, { threshold: [0, 0.6] }).observe(el);
+    F.reduced.addEventListener('change', () => {
+      if (F.still()) { play = pending = null; interactive(false); }
+      else if (near && !ready) load().catch(() => interactive(false));
+      else if (ready) { interactive(true); drawn = null; }
+    });
+
+    function tick(now, calm) {
+      if (!ready || calm) return;
+      const c0 = performance.now();
+      if (armed && in60 && trigger('view', 'view')) { armed = false; stats.views++; }
+      if (play || pending || drawn === null) { const t = performance.now(); pump(); if (stats.n > 30) stats.maxPump = Math.max(stats.maxPump, performance.now() - t); }
+      if (pending && !play) {
+        const plan = planOf(pending);
+        let ok = true;
+        for (let k = 0; k < Math.min(START, plan.length); k++) if (!bmp.has(key(plan[k]))) { ok = false; break; }
+        if (ok) {
+          play = { story: pending, plan, i: 0, due: now + STEP, shownAt: now, t0: now, late: false, stalls: 0, maxBeyond: 0, seq: [0] };
+          pending = null; stats.started++;
+        }
       }
-      // Blink: only at rest in the "shh" hold.
-      const atRest = mode === 'scroll' && cur === goalIdx() && cur >= ix[M.scrollEnd];
-      const b = blinker.value(now) > 0;
-      if (atRest && b && !wasBlink) blinkTicks = 2;           // two frames of the blink, like a puppet
-      wasBlink = b;
-      if (blinkTicks > 0) { blinkTicks--; if (atRest && have(ix[M.blink])) show = ix[M.blink]; }
-      if (show !== shownIdx && have(show)) draw(show);
-    } else if (shownIdx < 0 && have(cur)) draw(cur);
-    const cost = performance.now() - c0;
-    stats.n++; stats.sum += cost; if (cost > stats.max && stats.n > 30) stats.max = cost;
-  });
+      if (play && now >= play.due) {
+        const p = play, next = p.i + 1;
+        const beyond = now - p.shownAt - STEP;
+        if (next >= p.plan.length) {
+          if (beyond > p.maxBeyond) p.maxBeyond = beyond;
+          stats.perfs.push({ story: p.story, plan: p.plan, seq: p.seq, stalls: p.stalls, maxBeyondMs: +p.maxBeyond.toFixed(1), ms: +(now - p.t0).toFixed(0), plannedMs: +(p.plan.length * STEP).toFixed(0) });
+          if (stats.perfs.length > 50) stats.perfs.shift();
+          if (p.maxBeyond > stats.maxBeyond) stats.maxBeyond = p.maxBeyond;
+          play = null; lastEnd = now;
+        } else if (bmp.has(key(p.plan[next]))) {
+          if (beyond > p.maxBeyond) p.maxBeyond = beyond;
+          p.i = next; p.seq.push(next); p.shownAt = now; p.late = false;
+          p.due = now - p.due < STEP ? p.due + STEP : now + STEP;   // keep to time; drop a debt longer than a frame
+          shown = p.plan[next];
+        } else if (!p.late) { p.late = true; p.stalls++; stats.stalls++; }   // hold this frame; never skip
+      }
+      const k = key(shown);
+      if (k !== drawn && bmp.has(k)) {
+        const t = performance.now(), b = M.box, plate = bmp.get('plate');
+        if (drawn === null) { ctx.clearRect(0, 0, M.w, M.h); ctx.drawImage(plate, 0, 0); }   // outside the box the plate never changes
+        else { ctx.clearRect(b.x, b.y, b.w, b.h); ctx.drawImage(plate, b.x, b.y, b.w, b.h, b.x, b.y, b.w, b.h); }
+        if (k !== 'plate') ctx.drawImage(bmp.get(k), b.x, b.y);
+        drawn = k;
+        el.classList.add('is-anim');           // the still stays until the first frame is drawn
+        if (stats.n > 30) stats.maxDraw = Math.max(stats.maxDraw, performance.now() - t);
+      }
+      const cost = performance.now() - c0;
+      stats.n++; stats.sum += cost; if (cost > stats.max && stats.n > 30) stats.max = cost;
+      if (cost > 2) stats.over2 = (stats.over2 || 0) + 1;
+    }
+    return { tick, stats };
+  }
 })();

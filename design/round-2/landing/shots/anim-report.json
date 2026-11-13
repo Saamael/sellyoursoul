@@ -1,70 +1,219 @@
 {
-  "when": "2026-11-13T14:06:10.065Z",
-  "kept": 42,
-  "sizes": {
-    "desktop": {
-      "scrollIn": {
-        "steps": 29,
-        "last": 36,
-        "skipped": 0
+  "when": "2026-11-13T14:45:37.839Z",
+  "runs": [
+    {
+      "size": "desktop",
+      "cpu": "1x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
+      "ms": 6171,
+      "plannedMs": 6167,
+      "bytes": 609230,
+      "peakDecodedMB": 16.2,
+      "loopAvgMs": 0.025,
+      "loopMaxMs": 0.7,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.6,
+      "loopFrames": 1722,
+      "framesOver2ms": 0,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "cpu": "1x",
+      "filmed": true,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
+      "ms": 6167,
+      "plannedMs": 6167,
+      "bytes": 609230,
+      "peakDecodedMB": 16.2,
+      "loopAvgMs": 0.021,
+      "loopMaxMs": 0.4,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.4,
+      "loopFrames": 1806,
+      "framesOver2ms": 0,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "cpu": "4x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 29.2,
+      "ms": 6167,
+      "plannedMs": 6167,
+      "bytes": 609230,
+      "peakDecodedMB": 16.2,
+      "loopAvgMs": 0.094,
+      "loopMaxMs": 2.2,
+      "drawMaxMs": 0.3,
+      "feedMaxMs": 2,
+      "loopFrames": 1647,
+      "framesOver2ms": 2,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "cpu": "1x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 4,
+      "ms": 6171,
+      "plannedMs": 6167,
+      "bytes": 609230,
+      "peakDecodedMB": 16.2,
+      "loopAvgMs": 0.018,
+      "loopMaxMs": 0.5,
+      "drawMaxMs": 0.1,
+      "feedMaxMs": 0.4,
+      "loopFrames": 1699,
+      "framesOver2ms": 0,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "cpu": "1x",
+      "filmed": true,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 8.3,
+      "ms": 6167,
+      "plannedMs": 6167,
+      "bytes": 609230,
+      "peakDecodedMB": 16.2,
+      "loopAvgMs": 0.018,
+      "loopMaxMs": 0.4,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.3,
+      "loopFrames": 1758,
+      "framesOver2ms": 0,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "cpu": "4x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.2,
+      "ms": 6167,
+      "plannedMs": 6167,
+      "bytes": 609230,
+      "peakDecodedMB": 16.2,
+      "loopAvgMs": 0.086,
+      "loopMaxMs": 3.1,
+      "drawMaxMs": 0.3,
+      "feedMaxMs": 3.1,
+      "loopFrames": 1620,
+      "framesOver2ms": 3,
+      "errors": []
+    }
+  ],
+  "hover": {
+    "hovers": 5,
+    "seconds": 10,
+    "started": 2,
+    "ignored": 3,
+    "perfs": [
+      {
+        "story": "poke",
+        "frames": 74,
+        "shown": 74,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "closedShhClosed": true,
+        "stalls": 0,
+        "maxBeyondMs": 4.3,
+        "ms": 6167,
+        "plannedMs": 6167
       },
-      "peek": {
-        "steps": 56,
-        "min": 14,
-        "last": 48,
-        "skipped": 0
-      },
-      "scrollOut": {
-        "steps": 41,
-        "last": 1,
-        "skipped": 0
-      },
-      "measure": {
-        "bytes": 299460,
-        "peakDecoded": 11886464,
-        "costAvgMs": 0.08004778932167306,
-        "costMaxMs": 1.8000000715255737,
-        "frames": 5022,
-        "draws": 131,
-        "errors": []
-      },
-      "reduced": {
-        "anim": false,
-        "loaded": false,
-        "still": "still.webp"
+      {
+        "story": "poke",
+        "frames": 74,
+        "shown": 74,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "closedShhClosed": true,
+        "stalls": 0,
+        "maxBeyondMs": 4.3,
+        "ms": 6171,
+        "plannedMs": 6167
       }
+    ]
+  },
+  "tap": [
+    {
+      "story": "poke",
+      "frames": 74,
+      "shown": 74,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "closedShhClosed": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
+      "ms": 6167,
+      "plannedMs": 6167
+    }
+  ],
+  "reduced": {
+    "desktop": {
+      "playing": false,
+      "fetched": 0,
+      "still": "still.webp"
     },
     "phone": {
-      "scrollIn": {
-        "steps": 29,
-        "last": 36,
-        "skipped": 0
-      },
-      "peek": {
-        "steps": 56,
-        "min": 14,
-        "last": 48,
-        "skipped": 0
-      },
-      "scrollOut": {
-        "steps": 41,
-        "last": 1,
-        "skipped": 0
-      },
-      "measure": {
-        "bytes": 299460,
-        "peakDecoded": 11886464,
-        "costAvgMs": 0.09171428622780266,
-        "costMaxMs": 1.100000023841858,
-        "frames": 4550,
-        "draws": 129,
-        "errors": []
-      },
-      "reduced": {
-        "anim": false,
-        "loaded": false,
-        "still": "still.webp"
-      }
+      "playing": false,
+      "fetched": 0,
+      "still": "still.webp"
     }
   }
 }

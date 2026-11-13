@@ -567,11 +567,37 @@
   ],
   "anim": {
     "skeleton-closet": {
+      "clip": "skeleton-closet",
       "size": "624x808",
-      "stillKB": 55.2,
-      "motionKB": 292.4,
-      "frames": 42,
-      "violetChanged": 2117140,
+      "box": {
+        "x": 286,
+        "y": 129,
+        "w": 317,
+        "h": 599
+      },
+      "overlays": 32,
+      "sharedRepeats": 9,
+      "plateKB": 50.67,
+      "stillKB": 51.58,
+      "motionKB": 544.29,
+      "totalKB": 646.53,
+      "registration": {
+        "rawShiftMaxPx": 0.19,
+        "residualMaxPx": 0.02,
+        "selfTestFound": [
+          1.63,
+          -2.27
+        ],
+        "selfTestTrue": [
+          1.6,
+          -2.3
+        ],
+        "gainRange": [
+          0.998,
+          1.016
+        ],
+        "staticSamples": 55297
+      },
       "crop": [
         8,
         15,

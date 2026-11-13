@@ -94,3 +94,10 @@ Still weak:
 - The closed frame's box is almost the whole wardrobe (42 KB), because the light on the wardrobe drifts across the clip.
 - The page now loads about 140 KB more images on desktop when the clip plays (still plus frames, minus the old prop).
 - The snow globe's dome is frosted lilac from the render. It is far from Kiro's violet, and the plum disc behind it pulls it toward dusk, but it is still the palest purple on the page.
+
+## Round 6: the skeleton's story
+
+- The closing is the opening reversed, so the skeleton walks backwards into the dark, hand first. It reads as rewinding until the real exit clip arrives.
+- The jump from the end of the hold (frame 48) to the start of the reverse (frame 36) is a small hand shift.
+- The skeleton is 647 KB in all (plate, still and 32 overlays), just under the 650 KB budget, at WebP quality 0.66. The real exit clip will need its own room: dropping more near-repeats or a lower quality.
+- With the CPU throttled 4x, 2 or 3 loop frames out of about 1,600 took 2.1 to 3.1 ms, all in the decode feed. At normal speed the worst frame is 0.7 ms.
