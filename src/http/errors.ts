@@ -15,15 +15,15 @@ export const ERRORS = {
   },
   rate_limited: {
     status: 429,
-    message: "That's a lot of questions in one minute. Nothing was charged. Wait a minute and ask again.",
+    message: "That’s a lot of questions in one minute. Nothing was charged. Wait a minute and ask again.",
   },
   answer_failed: {
     status: 502,
-    message: "The soul couldn't answer just now. Nothing was charged. Ask again in a moment.",
+    message: "The soul couldn’t answer just now. Nothing was charged. Ask again in a moment.",
   },
   wrong_key: {
     status: 401,
-    message: "That key doesn't open anything here. Nothing was changed. Check that you used the key file from your upload.",
+    message: "That key doesn’t open anything here. Nothing was changed. Check that you used the key file from your upload.",
   },
   file_too_big: {
     status: 413,
@@ -72,11 +72,11 @@ export const ERRORS = {
   },
   promo_empty: {
     status: 429,
-    message: "All of today's free credit has been given out. Nothing was charged. Come back tomorrow.",
+    message: "All of today’s free credit has been given out. Nothing was charged. Come back tomorrow.",
   },
   turnstile_failed: {
     status: 400,
-    message: "We couldn't check this browser. Nothing was created. Reload the page and try again.",
+    message: "We couldn’t check this browser. Nothing was created. Reload the page and try again.",
   },
   secret_in_input: {
     status: 422,
@@ -84,7 +84,7 @@ export const ERRORS = {
   },
   soul_unavailable: {
     status: 404,
-    message: "This soul isn't taking questions right now. Nothing was charged. Try another soul.",
+    message: "This soul isn’t taking questions right now. Nothing was charged. Try another soul.",
   },
   payouts_not_live: {
     status: 501,
@@ -92,7 +92,7 @@ export const ERRORS = {
   },
   topup_failed: {
     status: 502,
-    message: "We couldn't start the top-up. Nothing was charged. Try again in a moment.",
+    message: "We couldn’t start the top-up. Nothing was charged. Try again in a moment.",
   },
 
   // Added (design 8.2 names soul_not_found, invalid_input and answer_not_found for tools).
@@ -102,11 +102,11 @@ export const ERRORS = {
   },
   soul_not_found: {
     status: 404,
-    message: "We couldn't find that soul. Nothing was charged. Check the soul id or search again.",
+    message: "We couldn’t find that soul. Nothing was charged. Check the soul id or search again.",
   },
   answer_not_found: {
     status: 404,
-    message: "We couldn't find that answer. Nothing was changed. Check the answer id and try again.",
+    message: "We couldn’t find that answer. Nothing was changed. Check the answer id and try again.",
   },
   not_found: {
     status: 404,

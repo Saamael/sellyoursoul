@@ -8,9 +8,9 @@ import { entropyRun, ownApiKey } from '../scrub/fixtures.ts';
 // The 7.3 table, written out here so a change to a message or a status has to change a test too.
 const TABLE: Array<[string, number, string]> = [
   ['no_credit', 402, 'Your credit is used up. Nothing was charged for this question. Add credit, or ask from an agent with a wallet.'],
-  ['rate_limited', 429, "That's a lot of questions in one minute. Nothing was charged. Wait a minute and ask again."],
-  ['answer_failed', 502, "The soul couldn't answer just now. Nothing was charged. Ask again in a moment."],
-  ['wrong_key', 401, "That key doesn't open anything here. Nothing was changed. Check that you used the key file from your upload."],
+  ['rate_limited', 429, "That’s a lot of questions in one minute. Nothing was charged. Wait a minute and ask again."],
+  ['answer_failed', 502, "The soul couldn’t answer just now. Nothing was charged. Ask again in a moment."],
+  ['wrong_key', 401, "That key doesn’t open anything here. Nothing was changed. Check that you used the key file from your upload."],
   ['file_too_big', 413, 'This soul is 812,400 bytes. The limit is 750,000. Nothing was saved. Trim it and drop it again.'],
   ['format_problems', 422, 'We found 3 problems in the chunk format, such as a broken link in `look.light` (line 212). Nothing was saved. Fix them and drop the file again.'],
   ['not_in_format', 422, 'This file has no chunk headings. Nothing was saved. Use the prompt to write the soul in chunks, then drop it again.'],
@@ -21,12 +21,12 @@ const TABLE: Array<[string, number, string]> = [
   ['too_thin', 422, 'This soul reads as general advice anyone could find. Nothing was saved. Add your own prices, mistakes and rules of thumb, then try again.'],
   ['scan_unavailable', 503, 'The scan could not finish. Nothing was saved. Try again in a minute.'],
   ['quota_full', 429, 'This network has had its free keys for today. Nothing was charged. Use the key already in this browser, or come back tomorrow.'],
-  ['promo_empty', 429, "All of today's free credit has been given out. Nothing was charged. Come back tomorrow."],
-  ['turnstile_failed', 400, "We couldn't check this browser. Nothing was created. Reload the page and try again."],
+  ['promo_empty', 429, "All of today’s free credit has been given out. Nothing was charged. Come back tomorrow."],
+  ['turnstile_failed', 400, "We couldn’t check this browser. Nothing was created. Reload the page and try again."],
   ['secret_in_input', 422, 'Your question looks like it contains a key. Nothing was sent or charged. Remove it and ask again.'],
-  ['soul_unavailable', 404, "This soul isn't taking questions right now. Nothing was charged. Try another soul."],
+  ['soul_unavailable', 404, "This soul isn’t taking questions right now. Nothing was charged. Try another soul."],
   ['payouts_not_live', 501, 'Payouts are not live yet. Your balance is safe. Check back after the hackathon.'],
-  ['topup_failed', 502, "We couldn't start the top-up. Nothing was charged. Try again in a moment."],
+  ['topup_failed', 502, "We couldn’t start the top-up. Nothing was charged. Try again in a moment."],
 ];
 
 test('the error table matches design 7.3 exactly', () => {
@@ -43,6 +43,8 @@ test('every message follows the voice rules: no banned words, no emoji, no em da
     assert.doesNotMatch(spec.message, /\b(?:sign in|log in|account|user|token|password|login)\b/i, code);
     assert.doesNotMatch(spec.message, /—|\p{Extended_Pictographic}/u, code);
     assert.match(spec.message, /\.$/, code);
+    assert.doesNotMatch(spec.message, /[a-z]'[a-z]/i, `${code}: use a curly apostrophe`);
+    assert.match(spec.message, /Nothing was (?:charged|changed|saved|created|sent)|balance is safe/, `${code}: say what was kept safe`);
   }
 });
 
