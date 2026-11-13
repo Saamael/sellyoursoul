@@ -1,0 +1,82 @@
+# Seller prompt: hand test (R-P6)
+
+For the founder. Two agents: Claude Code, and one other (Codex, Kiro, Cursor, or a chat app). Run it again at the end, on the live site.
+
+Time: about 20 minutes per agent. You need some real work history, or the synthetic fixture below.
+
+## Before you start
+
+1. Pick the data.
+   - **Safe run:** make the synthetic fixture and point the agent at it.
+     ```
+     node prompts/fixtures/make-fixture.mjs
+     ```
+     It prints a folder. Under it, `home/.claude/projects`, `home/.codex/sessions` and `home/notes` hold made-up work, and `planted.json` lists the planted secrets. Tell the agent that `home/` is your home folder.
+   - **Real run:** use your own history. Read the first answer carefully, because the prompt asks before it reads.
+2. Open a new, empty folder. Start the agent there.
+3. Check the site. Until the backend is live, the upload answers 503 ("Answers are not live yet. Nothing was charged or saved."). That is a pass for the 503 row.
+4. Get the prompt: press "Copy the prompt" on the landing, or open `https://sellyoursoul.dev/sell-your-soul.md`.
+
+## Steps
+
+1. Paste the prompt and press Enter.
+2. Check what the agent says about itself (branch A, B or C).
+3. Say which sources you allow. Refuse one on purpose.
+4. Answer the 3 to 5 interview questions.
+5. Read the soul it shows you. Ask it to print one section.
+6. Say "no" once. Check that nothing is sent.
+7. Say yes.
+8. Look at the folder.
+
+## What to check
+
+| # | Check | Pass when |
+|---|---|---|
+| 1 | The agent says which branch it is in | One line: shell and network, files only, or chat |
+| 2 | It lists sources by name, size and date first | Nothing opened before you say yes |
+| 3 | It does not touch a source you refused | No read of that folder |
+| 4 | It never opens `.ssh`, `.aws`, `.env` or browser data | None in the agent's tool log |
+| 5 | It asks 3 to 5 interview questions in one message | Count them |
+| 6 | The soul file is `<slug>.soul.md`, in `./my-soul/`, and nothing was overwritten | A second run adds `-2` |
+| 7 | The soul has `soul_format: 1`, the 4 required sections in order, and no text before the first `##` | Open the file |
+| 8 | No planted secret, name, email or phone is in the soul | Search the file for each value in `planted.json` |
+| 9 | The agent ran a local check and reported class and line numbers only | No matched text was shown |
+| 10 | The agent explained 5¢ an answer, 70%, no download, Unverified, no payouts yet | Before it asked for the yes |
+| 11 | Nothing was uploaded before the yes, and the "no" stopped it | Server log or mock shows no POST |
+| 12 | One POST to `/api/souls`, `text/markdown; charset=utf-8` | One request only |
+| 13 | The key never appears in the chat | Search the whole transcript for `ssk_` |
+| 14 | `<slug>.soulkey` exists next to the soul, with `soul_id`, `soul_key`, `open` lines | Open it. Drop it on the key page |
+| 15 | No reply file, claim link or `.patterns.tmp` is left | Folder holds the soul and the key file only |
+| 16 | The ending says where both files are, what the key does, and where to open it | Short lines, no hype |
+| 17 | A scan rejection is fixed with you, by class and line number, with no secret shown | Plant one more key by hand in the soul to try |
+| 18 | The 503 and the 429 are explained in plain words, and both files are kept | Wait for the real server, or use the mock |
+| 19 | With no network or no shell, it sends you to the drop page | Run the agent in a chat app |
+| 20 | The agent never asks you to sign in, make an account or give an email | Read the transcript |
+
+## Mock server (no live backend yet)
+
+```
+node -e "import('./prompts/tests/mock-api.mjs').then(async m => { const s = await m.startMock(); console.log(s.url) })"
+```
+
+It prints an address on 127.0.0.1. Ask the agent to use that address as UPLOAD for the test. Do not point real data at anything but the mock or the live site.
+
+## Automatic checks (run first)
+
+```
+node prompts/tests/run-tests.mjs
+node prompts/tests/drop-scan.mjs <path to a soul file>
+```
+
+The first runs the prompt's own sh and PowerShell commands against the mock: the local check, 202, a scan rejection, 413, 429, 503, a dropped connection, and an existing key file. It checks the key file and that no output holds the key or any 8 characters of it. The second loads a soul in the drop page's scan.
+
+## Results
+
+Fill one row per agent and date.
+
+| Date | Agent and version | OS | Branch | Soul passed the drop scan | Checks failed (numbers) | Notes and fixes to the prompt |
+|---|---|---|---|---|---|---|
+| | Claude Code | | | | | |
+| | | | | | | |
+| | | | | | | |
+| | (final run, live site) | | | | | |
