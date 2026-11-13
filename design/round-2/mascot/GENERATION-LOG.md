@@ -243,3 +243,71 @@ Checks: corner pixels have alpha 0, each subject is whole, edges are clean on a 
 - Batch total: US$1.632 (budget US$2.50). With batches 1 to 3 (US$7.252), the total is US$8.884.
 
 BATCH 4 DONE
+
+# Batch 5 (soul door, jar in parts)
+
+- Date: 2026-11-13 (generated 12:31 to 12:50 UTC)
+- Brief: `C:\Users\turch\workspace\sell-your-soul\design\round-2\PROPS-BATCH-5.md`
+- FLORA project: https://app.flora.ai/projects/ns735tc4g2rj4ca56gtde889b18j35xc
+- Models: Nano Banana Pro image-to-image (`i2i-gemini-3-pro`), 2K, 1:1, no seed (random). The sealed jar used two input images, so FLORA routed it to the multi-image version of the same model (`is2i-gemini-3-pro`, same price). BiRefNet "Matting" for cut-outs.
+- Quotes matched the log: US$0.18 per 2K image, US$0.002 per cut-out.
+- Files are JPEG saved as `.jpg`. Cut-outs are PNG with alpha. Files were downloaded to a temporary folder first. Exception: I moved `prop-soul-door-open.jpg` and `prop-soul-door-leaf.jpg` into the folder before running their overlay check, to get the door to the designer sooner. They passed the check.
+- Contact sheet: `props-batch5-sheet.jpg`.
+
+## PROP BASE used
+
+Same material and style as the reference image: soft cream felt and fleece with visible stitching, slightly imperfect handmade shapes, like a stop-motion puppet set. Centred, floating a little above a soft shadow. Plain deep plum-purple background like the reference. Soft cinematic lighting with a cool lilac rim light. A single handmade stop-motion theatre prop, centred, with clear space around it. No characters unless described. No text, letters or numbers anywhere.
+
+This is PROP BASE from batch 4 without "Three-quarter view,", because both lines ask for a straight-on front view. Reference image: `house-ghost-b-felt.jpg`.
+
+## Door
+
+| File | Run kept | How |
+|---|---|---|
+| `prop-soul-door.jpg` | run_m176725cgfgc26qfhk5c7z1xen8j5v2p | PROP BASE + line: A small arched front door made of dusky plum felt with visible stitching, set in a thick cream felt door frame, closed. In the middle of the door is a big round brass keyhole plate with a clear dark keyhole, and beside it a small brass knob. A thin line of warm golden light leaks out around the edges of the door. Straight-on front view, not angled, so the door is flat to the camera. |
+| `prop-soul-door-open.jpg` | run_m17cnpnka3js7kr62cdgg4pz1h8j522a | Edit of `prop-soul-door.jpg`: Remove the door itself, so the frame stands open. Inside the doorway is a warm, softly glowing, empty space in amber light. Keep the frame, its size and position, the lighting, the framing and the background exactly the same. |
+| `prop-soul-door-leaf.jpg` | run_m17c8pdxkv4r368fk99jshnbqx8j4531 | Edit of `prop-soul-door.jpg`: Show only the door itself, with its keyhole plate and knob, on its own: remove the frame and the light around it. Keep the door's size, position, felt, stitching and lighting exactly the same, on the same plain background. |
+
+Overlay check (leaf over open frame, 2048 px): the leaf's alpha box is x 664 to 1362, y 504 to 1520 (698 x 1016). The amber opening in the open frame is x 656 to 1362, y 488 to 1510 (706 x 1022). Differences: left edge 8 px, right edge 0 px, top edge 16 px, bottom edge 10 px, width 8 px, height 6 px. The arch shape and the hinge side line up. The closed door and the open frame have the same outer box (x 544 to 1532, y 384 to 1652, 0 to 2 px apart).
+
+Door deviation: the door is slightly angled, not dead flat. The hinge side of the frame is visible on the left, and the keyhole plate is a true circle. The light leak shows as a thin amber line on the right and top edge.
+
+## Jar
+
+| File | Run kept | How |
+|---|---|---|
+| `prop-jar-body.jpg` | run_m179jkbqnejznxvy9b360462ex8j4dnv (retry) | PROP BASE + line: An empty glass mason jar standing upright, straight-on front view, with no lid, a faint warm glow inside, and a short twine loop tied around its neck. |
+| `prop-jar-lid.jpg` | run_m17ezh130awd47vaaa6ft57v518j4qjj (retry) | Edit of `prop-jar-body.jpg`: Show only a round cream felt jar lid with a frilled edge, by itself, floating a little above where the jar was. On top of the lid is a small round coral felt patch with a stitched edge. Remove the jar. Keep the lighting, framing and background exactly the same. |
+| `prop-jar-sealed.jpg` | run_m171q7bxtbg651c971pth0ants8j5cam | Edit of `prop-jar-body.jpg`, plus reference `house-ghost-b-felt.jpg`: Close the jar with a round cream felt lid with a frilled edge, tied on with the twine, and a small round coral felt patch with a stitched edge on top. Inside the jar floats a tiny cream felt ghost, the same character as the reference ghost but small, asleep with its eyes closed, pink cheeks, glowing softly. It is a ghost, not an animal. Keep the jar, its size and position, the lighting, the framing and the background exactly the same. |
+
+Discarded tries: jar body run_m17cmp7kh312p4qbvc56mcdk7s8j4p99 (a closed felt jar with no visible glass), lid run_m179czaqhyfv424293j1sgdg398j426x (more tilted, whip-stitched patch). Neither was saved to the folder.
+
+Checks:
+- Sealed jar vs jar body: the jar matches to the pixel. At rows 1000 to 1100 both span x 632 to 1416, and both bottoms are at y 1642. The sealed jar is taller only where the lid sits (top y 358 against the glass rim at y 420).
+- The ghost is clearly the house ghost: cream felt, stitched seam on its head, two small arms, wavy hem, closed eyes, pink cheeks, small round mouth, glowing softly. Not a cat or other animal.
+- The coral patch is a plain round patch with a stitched edge, no cross, letter or number, on the lid and on the sealed jar.
+- FAILED TWICE, jar body: the jar is not a clean glass jar. Both tries made a felt sleeve around a glass jar. The kept one has a clear glass neck and rim, and a large window in the felt that shows the warm glow, but the body is mostly felt. The first try had no glass at all. The felt material sentence in PROP BASE probably causes this, and I did not change PROP BASE. The sealed jar keeps the same felt sleeve.
+- FAILED TWICE, lid width: the lid is rendered tilted about 25 degrees and is too big. Its frill spans 998 px (x 542 to 1540). The jar mouth is 612 px wide (x 718 to 1330), and the lid on the sealed jar is 814 px wide with the frill. So the lid needs about 0.82x scale in code to match the sealed jar, and it has to be set upright, because it is not drawn flat on. The first try was 1050 px wide and more tilted.
+
+## Cut-outs (`cutout\*.png`, 2048x2048, US$0.002 each, no retries on the kept ones)
+
+| File | Run |
+|---|---|
+| `prop-soul-door.png` | run_m1725d3qr63rax9et5nq692fhs8j5kh9 |
+| `prop-soul-door-open.png` | run_m17ar19gg4spn8z2rf801a10g98j5gp2 |
+| `prop-soul-door-leaf.png` | run_m1716547dg9st38n7f95yfgy0h8j46er |
+| `prop-jar-body.png` | run_m170td772ktgjr8555vx9cqemn8j5ehc |
+| `prop-jar-lid.png` | run_m179bpfzhdrbxrbs72h9svrpgx8j5rrx |
+| `prop-jar-sealed.png` | run_m17c8va76ee12f6x7k07jkx4vx8j4694 |
+
+A cut-out of the discarded first lid (run_m17by0c5px498ym65jbt6e1q6d8j4ger) was made and not kept.
+
+Checks: corner pixels have alpha 0, each subject is whole, edges are clean on a green test background (viewed: door, both jars).
+- The matting does not thin the glass, because there is almost no clear glass left. The glass neck of the jar is kept as a faint lilac ring. The window in the felt sleeve is kept as a solid amber glow, so on a light page it shows as an amber panel, not see-through glass.
+
+## Batch 5 cost
+- Eight images at US$0.18 (door, door open, door leaf, jar body, jar body retry, lid, lid retry, sealed jar): US$1.44
+- Seven cut-outs (one discarded): US$0.014
+- Batch total: US$1.454 (budget US$2.00). With batches 1 to 4 (US$8.884), the total is US$10.338.
+
+BATCH 5 DONE
