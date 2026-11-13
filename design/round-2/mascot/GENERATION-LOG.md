@@ -387,3 +387,41 @@ Checks for d:
 - Batch total: US$0.908 (budget US$1.60). With batches 1 to 5 (US$10.338), the total is US$11.246.
 
 BATCH 6 DONE
+
+# Batch 7: the buyer's summoning candle (BUYER-KEY-BRIEF.md)
+
+- FLORA project: https://app.flora.ai/projects/ns735tc4g2rj4ca56gtde889b18j35xc
+- Models: Nano Banana Pro image-to-image (`i2i-gemini-3-pro`), 2K, 1:1, no seed. The hero used two references, so it routed to the two-image shape of the same model. BiRefNet "Matting" (`i2i-birefnet`) for cut-outs. Quotes matched earlier batches: US$0.18 per image, US$0.002 per cut-out.
+- Style reference: `house-ghost-b-felt.jpg` (canvas node 02948d54-103c-4b60-bf35-67ddcc879713). No local file was uploaded.
+- Pick and reasoning: `design/round-2/BUYER-KEY.md`.
+- Prompts: PROP BASE (batch 4) + the lines below. Half and empty are edits of the full candle, so the holder keeps its size and place.
+
+| File | Run kept | Line |
+|---|---|---|
+| `prop-buyer-candle-full.jpg` | run_m178nfy35tgsbfvcagpbt0kyn18j4rbm | A summoning candle: a chunky, softly stuffed felt candle in warm cream wax felt with one coral felt drip down its side and a short dark wick, burning with a soft amber felt flame. It stands in a mint-green felt chamberstick holder with a wide round dish base and a small ring handle on one side. The candle is tall, about twice as tall as the holder. Simple, chunky and handmade, like a stop-motion puppet prop. No smoke, no glass, no realistic reflections, no noise. |
+| `prop-buyer-candle-half.jpg` | run_m171ec9r9nw0ebdgf1njxty3t98j46sk | Edit of full: "Make the candle half as tall, with a smaller amber felt flame and one more short coral felt drip. Keep the mint felt holder, its size and position, the lighting, the framing and the background exactly the same." |
+| `prop-buyer-candle-empty.jpg` | run_m17c9zf1e51pfmx9rpp9agjm5s8j4s4e | Edit of the second empty try (below): "Remove the grey felt smoke curl completely, so nothing is above the wick. Keep the short cream felt wax stub, its dark wick, the mint felt holder, its size and position, the lighting, the framing and the background exactly the same." |
+| `prop-buyer-candle-ghost-hero.jpg` | run_m1704p04xgz24tj5seytafby9d8j5v88 | Two references (house ghost, then the full candle): the SOUL BASE ghost, "It does not hold a lantern; instead it holds, in its stubby arms, the felt summoning candle from the second reference image, exactly as it looks there ... The warm flame light falls on the ghost's face, and its face stays fully visible." |
+
+Cut-outs (Matting): full run_m177a9n3ea2mqdnhgqap74b6398j45j2, half run_m17bq7gv0k4v7rp0snznhxxyjd8j5rzr, empty run_m1792danemvvj24531s79tdk4x8j4byw, hero run_m178cbzkf9yvmc88qf6cf6tem98j5k0p. All four have alpha 0 in the four corners and clean edges on a green preview. The ground shadow is removed.
+
+Small versions (made locally with Pillow, no FLORA call): `cutout/prop-buyer-candle-{full,half,empty}-sm.png`, 256x256, one shared crop box (450,315,1790,1655 of the 2048 frame), so the three states cross-fade without shifting.
+
+## Retries and checks
+- Empty, try 1 (run_m17936vxagdhm4wte6mvw63prd8j4t9f, "short burnt-down stub ... one thin curl of grey felt smoke"): felt, single prop, holder matches. Rejected because the stub is only a little lower than half, so the two states look alike.
+- Empty, try 2 (run_m17br8pf93q4s4585cw5y5s8ah8j4787, "very short ... barely rising above the top rim of the collar"): the stub is right, but the smoke curl reads as a "?". Rejected, the same trap as ball a in batch 6.
+- Empty, try 3 (run_m17c9zf1e51pfmx9rpp9agjm5s8j4s4e): the same image with the smoke removed. Kept.
+- Holder drift against full, over the bowl and collar area: half 0.26% of pixels differ by more than 40 levels, empty 0.82%. Both are small shifts in felt texture, with the same size and position.
+- Every kept image: a felt toy with fibres and stitching, one prop (plus one ghost in the hero), no text or numbers, no bright violet, no glass. The hero has one ghost, a fully visible face, and a candle that matches the full candle.
+- Deviation: the empty state has no smoke. The brief did not ask for smoke, and a smoke curl read as "?". The unpublished smoke tries stay on the canvas only.
+- Deviation: the half candle is about 60% of the full candle's height, not 50%. The extra coral drip shows the level.
+
+## Clip
+No clip was made. The brief asked for one only "if it fits". It does not fit here: a Kling and VEED take needs a first and a last frame, the job would write into `mascot/anim/`, which another helper owns, and the three still states already cross-fade in code. A relight clip (stub, then full candle) is the one to make if the lead wants it; it would cost about US$1 to US$2 of the cap.
+
+## Batch 7 cost
+- Images: full, half, empty (three tries), hero = 6 x US$0.18 = US$1.08
+- Cut-outs: 4 x US$0.002 = US$0.008
+- Batch total: US$1.088 (cap US$4.00). With batches 1 to 6 (US$11.246), the total is US$12.334.
+
+BATCH 7 DONE
