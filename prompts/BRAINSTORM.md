@@ -13,7 +13,7 @@ Status: 13 Nov, for the lead. All facts come from public docs and pages (sources
 
 | Option | For | Against |
 |---|---|---|
-| A. Paste the full prompt (about 2,400 words, 15 KB) | Works in every agent and chat app. Nothing to fetch, nothing hidden. The seller can read it before pressing Enter. | Long to scroll. The landing shows a short version and "Show the whole prompt". |
+| A. Paste the full prompt (about 3,900 words with the commands, 23 KB) | Works in every agent and chat app. Nothing to fetch, nothing hidden. The seller can read it before pressing Enter. | Long to scroll. The landing shows a short version and "Show the whole prompt". |
 | B. One-line starter that fetches `sellyoursoul.dev/sell-your-soul.md` | Short. One place to fix the text. Cloudflare does the same with its agent-setup `prompt.md`. | Claude Code's WebFetch runs the page through a small model and hands back a summary, not the page. Chat apps without browsing cannot fetch at all. A fetched file can be changed after the seller read it. |
 | C. Both | Covers both. | Two things to explain. Keep B as a quiet second button. |
 

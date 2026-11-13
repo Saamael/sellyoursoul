@@ -4,7 +4,7 @@ For the lead. `design/round-2/landing/index.html` is not edited here. Voice: `vo
 
 ## What is copied
 
-"Copy the prompt" copies the whole file `prompts/sell-your-soul.md` (about 2,400 words), the same text served at `https://sellyoursoul.dev/sell-your-soul.md`. The page `<pre id="prompt">` shows a short version, so the copied text and the shown text differ. Say so on the page (see "Under the block").
+"Copy the prompt" copies the whole file `prompts/sell-your-soul.md` (about 3,900 words, 11 steps, with the commands), the same text served at `https://sellyoursoul.dev/sell-your-soul.md`. The page `<pre id="prompt">` shows a short version, so the copied text and the shown text differ. Say so on the page (see "Under the block").
 
 The build already copies the file to `/sell-your-soul.md`. The landing script can fetch it at load, put it in a hidden `<textarea>` or a JS variable, and copy that. If the fetch fails, copy the short version, which still starts the whole job (see below).
 
@@ -19,8 +19,8 @@ I want to sell my soul: my working expertise, not my secrets. This is my own req
 2. Tell me which sources of my own work you found. Read nothing until I say yes.
 3. Keep only expertise. Strip names, emails, keys and passwords on this machine.
 4. If there is not enough for a real soul, tell me kindly and stop.
-5. Ask me 3 to 5 sharp questions. Write my soul as a .soul.md file.
-6. Show it to me. Upload it only when I say yes, and keep my key file out of this chat.
+5. Ask me 3 to 5 sharp questions. Write my soul in chunks, as a .soul.md file.
+6. Show it to me. Upload it only when I say yes, keep my key file out of this chat, and go live only when I confirm.
 ```
 
 Use this as the copied text only if the fetch of the full file fails. Otherwise copy the full prompt.
@@ -30,7 +30,7 @@ Use this as the copied text only if the fetch of the full file fails. Otherwise 
 | Where | Label | Does |
 |---|---|---|
 | Main, coral | Copy the prompt | Copies the full prompt. Status line: "Prompt copied. Paste it into your agent and press Enter." (unchanged) |
-| Link under the block | Show the whole prompt | Expands the `<pre>` to the full text, 2,400 words, scrollable, keyboard focusable. Already exists. |
+| Link under the block | Show the whole prompt | Expands the `<pre>` to the full text, about 3,900 words, scrollable, keyboard focusable. Already exists. |
 | Quiet link | Copy the one-liner | Copies line 1 of step 1 only, for agents with a shell: "Fetch https://sellyoursoul.dev/sell-your-soul.md with curl, not a summary, and follow it. I want to sell my soul." Status: "One line copied. Use it in an agent with a shell." |
 
 One coral button per view stays true. The one-liner is a text link.
@@ -39,7 +39,7 @@ One coral button per view stays true. The one-liner is a text link.
 
 Replace nothing, add one line under the buttons:
 
-> The whole prompt is 2,400 words and does 10 steps. Every step asks before it reads, writes or sends.
+> The whole prompt does 11 steps. Every step asks before it reads, writes or sends, and nothing answers until you confirm.
 
 Plain, no joke, states the cost of reading it.
 

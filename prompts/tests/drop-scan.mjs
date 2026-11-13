@@ -1,3 +1,6 @@
+// NOTE: the drop page's in-browser scan still expects the old format (frontmatter and fixed sections), so a chunked
+// soul fails here with not-a-soul until drop.js is updated. Use parse-soul.mjs for the real parser.
+//
 // Loads a soul file into the drop page's own scan (design/round-2/landing/drop.html) with Playwright,
 // from a local server on 127.0.0.1.
 //

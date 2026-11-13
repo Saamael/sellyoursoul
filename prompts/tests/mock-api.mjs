@@ -1,8 +1,10 @@
-// A local mock of POST /api/souls (docs/backend/01-architecture.md section 3.1 and 3.2,
-// docs/backend/03-answer-engine-and-trust.md section 3.2). Binds to 127.0.0.1 only.
+// A local mock of the seller routes (design.md sections 5.2, 5.5 and 7.3). Binds to 127.0.0.1 only.
+//   POST /api/souls                        upload: 202 with a draft version, or an error from 7.3
+//   PUT  /api/soul                         a new draft version (soul key in Authorization)
+//   POST /api/soul/versions/:n/publish     confirm (soul key in Authorization)
 //
 // Keys are minted at run time, so no key-shaped string sits in a committed file (security.md).
-// The mock records what it received, so tests can check the request the prompt's commands send.
+// The mock records what it received, so tests can check what the prompt's commands send.
 import http from 'node:http';
 import { randomBytes, createHash } from 'node:crypto';
 
@@ -19,30 +21,58 @@ export function mintKey() {
   return `ssk_${body}${check}`;
 }
 
+const ERR = {
+  file_too_big: [413, 'This soul is 812,400 bytes. The limit is 750,000. Nothing was saved. Trim it and drop it again.'],
+  not_in_format: [422, 'This file has no chunk headings. Nothing was saved. Use the prompt to write the soul in chunks, then drop it again.'],
+  secret_found: [422, 'We found 2 things that look like API keys (lines 212 and 488). Nothing was saved. Remove them and drop the file again.', [{ class: 'api_key', line: 212 }, { class: 'api_key', line: 488 }]],
+  format_problems: [422, 'We found 3 problems in the chunk format, such as a broken link in `look.light` (line 212). Nothing was saved. Fix them and drop the file again.', null, [{ code: 'broken_link', id: 'look.light', line: 212 }, { code: 'missing_load_when', id: 'price.rush', line: 40 }, { code: 'duplicate_id', id: 'about', line: 90 }]],
+  too_thin: [422, 'This soul reads as general advice anyone could find. Nothing was saved. Add your own prices, mistakes and rules of thumb, then try again.'],
+  rate_limited: [429, "That's a lot of questions in one minute. Nothing was charged. Wait a minute and ask again."],
+  scan_unavailable: [503, 'The scan could not finish. Nothing was saved. Try again in a minute.'],
+};
+
 export async function startMock() {
-  const state = { next: [], requests: [], keys: [], port: 0 };
+  const state = { next: [], requests: [], keys: [], published: [], port: 0 };
   const server = http.createServer((req, res) => {
     const chunks = []; let size = 0;
     req.on('data', (c) => { size += c.length; if (size <= 2 * 1024 * 1024) chunks.push(c); });
     req.on('end', () => {
       const body = Buffer.concat(chunks);
       const mode = state.next.shift() || 'ok';
-      state.requests.push({ method: req.method, url: req.url, contentType: req.headers['content-type'] || '', bytes: size, sha: createHash('sha256').update(body).digest('hex'), mode });
+      const auth = req.headers.authorization || '';
+      state.requests.push({ method: req.method, url: req.url, contentType: req.headers['content-type'] || '', bytes: size, sha: createHash('sha256').update(body).digest('hex'), mode, authOk: state.keys.some((k) => auth === `Bearer ${k}`) });
       const json = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-      if (req.method !== 'POST' || req.url !== '/api/souls') return json(404, { error: { code: 'not_found', message: 'Nothing is here.' } });
+      const fail = (code) => { const [status, message, findings, problems] = ERR[code]; json(status, { error: { code, message, charged_micro: 0, ...(findings ? { findings } : {}), ...(problems ? { problems } : {}) } }); };
       if (mode === 'drop') return req.socket.destroy();
+
+      const pub = /^\/api\/soul\/versions\/(\d+)\/publish$/.exec(req.url);
+      if (req.method === 'POST' && pub) {
+        if (!state.keys.some((k) => auth === `Bearer ${k}`)) return json(401, { error: { code: 'wrong_key', message: "That key doesn't open anything here. Nothing was changed. Check that you used the key file from your upload.", charged_micro: 0 } });
+        if (mode !== 'ok') return fail(mode);
+        state.published.push(Number(pub[1]));
+        return json(200, { state: 'live', version: Number(pub[1]) });
+      }
+
+      const isPost = req.method === 'POST' && req.url === '/api/souls', isPut = req.method === 'PUT' && req.url === '/api/soul';
+      if (!isPost && !isPut) return json(404, { error: { code: 'not_found', message: 'Nothing is here.', charged_micro: 0 } });
       if (!/^text\/markdown;\s*charset=utf-8$/i.test(req.headers['content-type'] || '')) { res.writeHead(415, { 'content-type': 'text/plain' }); return res.end('Unsupported Media Type'); }
-      if (size > 1024 * 1024 || mode === '413') { res.writeHead(413, { 'content-type': 'text/plain' }); return res.end('Payload Too Large'); }
-      if (mode === '429') { res.writeHead(429, { 'content-type': 'text/plain', 'retry-after': '60' }); return res.end('Too Many Requests'); }
-      if (mode === '503') return json(503, { error: { code: 'not_live', retry: true, message: 'Answers are not live yet. Nothing was charged or saved.' } });
-      if (mode === 'secret') return json(422, { error: { code: 'secret_found', retry: true, message: 'We found 2 things that look like API keys, on lines 212 and 488. Nothing was saved. Remove them and drop the file again. If they were real keys, replace them with new ones where you got them.', findings: [{ class: 'api_key', line: 212 }, { class: 'api_key', line: 488 }] } });
-      if (mode === 'thin') return json(422, { error: { code: 'too_thin', retry: true, message: 'This soul reads as general advice anyone could find. Nothing was saved. Add your own prices, mistakes and rules of thumb, then try again.' } });
-      // 202: the only reply that ever holds the key.
+      if (isPut && !state.keys.some((k) => auth === `Bearer ${k}`)) return json(401, { error: { code: 'wrong_key', message: "That key doesn't open anything here. Nothing was changed.", charged_micro: 0 } });
+      if (size > 750000 && mode === 'ok') return fail('file_too_big');
+      if (mode !== 'ok') return fail(mode);
+
+      // 202: a draft version. A first upload is the only reply that ever holds the key.
+      const text = body.toString('utf8');
+      const ids = [...text.matchAll(/^## ([a-z0-9.\-]+): /gm)].map((m) => m[1]);
+      const reply = { slug: 'the-night-window', version: isPut ? 2 : 1, state: 'draft', chunk_count: ids.length,
+        changed: { added: ids, removed: [], changed: [], same: 0 }, intake_fields: [...(text.match(/^## intake: [^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? '').matchAll(/^- ([a-z][a-z0-9_]*) \|/gm)].map((x) => x[1]),
+        check: { quality: 8, tags: ['rendering'], summary: 'A test soul.', suggestions: [{ chunk_id: ids[3] || 'about', load_when: 'a client wants it in 48 hours, rush fee, urgent quote', note: 'Add the words a buyer would use for a deadline.' }], findings: [] },
+        next: 'Confirm this version with your soul key to make it live.' };
+      if (isPut) return json(202, { soul_id: state.soulId, ...reply });
       const key = mintKey(); state.keys.push(key);
-      const soulId = 'soul_' + b32(randomBytes(6)).slice(0, 10);
-      const content = `# Sell Your Soul: soul key\n# This file is the only proof that this soul is yours. Anyone who holds it can replace or delete the soul.\n# We store only a hash of it. Lose it and we can't reset it.\nsoul_id: ${soulId}\nsoul_key: ${key}\nopen: http://127.0.0.1:${state.port}/key\ncreated: ${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}\n`;
+      state.soulId = 'soul_' + b32(randomBytes(6)).slice(0, 10);
+      const content = `# Sell Your Soul: soul key\n# This file is the only proof that this soul is yours. Anyone who holds it can replace or delete the soul.\n# We store only a hash of it. Lose it and we can't reset it.\nsoul_id: ${state.soulId}\nsoul_key: ${key}\nopen: http://127.0.0.1:${state.port}/key\ncreated: ${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}\n`;
       state.lastKeyFile = content;
-      json(202, { soul_id: soulId, soul_key: key, claim_url: `http://127.0.0.1:${state.port}/key#${key}`, key_file: { name: `${soulId}.soulkey`, content }, scan_url: `/api/souls/${soulId}/scan` });
+      json(202, { soul_id: state.soulId, ...reply, soul_key: key, claim_url: `http://127.0.0.1:${state.port}/key#${key}`, key_file: { name: `${state.soulId}.soulkey`, content }, scan_url: `/api/souls/${state.soulId}/scan` });
     });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
