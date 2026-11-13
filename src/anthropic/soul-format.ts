@@ -63,7 +63,7 @@ export interface Limits {
   maxBytes: number;
 }
 
-export const DEFAULT_LIMITS: Limits = { maxChunkWords: 1100, warnChunkWords: 1000, maxChunks: 400, maxBytes: 1_500_000 };
+export const DEFAULT_LIMITS: Limits = { maxChunkWords: 1100, warnChunkWords: 1000, maxChunks: 400, maxBytes: 750_000 };
 
 /** One thing the soul needs to know about the asker's setup, from the optional `## intake:` chunk. */
 export interface IntakeField {

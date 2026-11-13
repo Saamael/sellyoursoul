@@ -110,7 +110,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P16, P15.
   - _Requirements: R-S3, R-U3, R-U6, R-U12_
 
-- [ ] 1.11 Upload pipeline and publish (Group B)
+- [x] 1.11 Upload pipeline and publish (Group B)
   - `src/souls/upload.ts`: stages `read, size, format, secrets, injection, check, commit` (design 5.2) with NDJSON events; `check.ts` wraps `buildCheckRequest` and `parseCheck`; `store.ts` writes R2 then one D1 batch (soul, key, version as `draft`, chunks, FTS rows from `indexStatements` and `deleteIndexStatement` in `src/answer/fts.ts`, hashes; the soul key insert is `soulKeyInsert` from `src/keys/store.ts`); `publish.ts` implements design 5.5 including superseding. Intake fields are parsed and stored. A failing stage stores nothing. `soul-format.ts` `maxBytes` becomes 750,000 (its tests updated by this task).
   - Owns: `src/souls/upload.ts`, `src/souls/check.ts`, `src/souls/store.ts`, `src/souls/publish.ts`, `src/anthropic/soul-format.ts` (limit only), their tests.
   - Depends: 1.3, 1.5, 1.6, 1.7, 1.8, 1.10.
