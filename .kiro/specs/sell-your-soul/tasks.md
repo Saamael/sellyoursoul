@@ -157,7 +157,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: 1.14.
   - _Requirements: R-W1 to R-W4, R-J1, R-Y8, R-Y14, R-D7_
 
-- [ ] 1.18 Seller prompt and sample soul in the chunk format (Group A)
+- [x] 1.18 Seller prompt and sample soul in the chunk format (Group A)
   - Rewrite `prompts/sell-your-soul.md` for the chunk format (steps 8 to 11 of R-P3, caps, no frontmatter, the error list of design 7.3, upload then confirm). Rewrite `design/round-2/landing/assets/samples/test-soul.md` as a chunk-format soul that parses with 0 problems. Update the build warning in `scripts/build-site.mjs` only if the prompt path changes.
   - Owns: `prompts/sell-your-soul.md`, `design/round-2/landing/assets/samples/test-soul.md`.
   - Depends: 1.1.

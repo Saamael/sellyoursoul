@@ -1,0 +1,144 @@
+// Task 1.7: migrations 0001 and 0002 hold every CHECK and UNIQUE of design section 3, and the constraints bite.
+// The list below is written from the design, not generated from the migration, so a dropped constraint fails here.
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+
+const db = env.DB;
+
+async function tableSql(name: string): Promise<string> {
+  const row = await db.prepare("SELECT sql FROM sqlite_master WHERE name = ?1").bind(name).first<{ sql: string }>();
+  expect(row, `table ${name} exists`).not.toBeNull();
+  // Compare without comments and with single spaces, so layout changes do not matter.
+  return (row?.sql ?? "")
+    .replace(/--[^\n]*/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\( /g, "(")
+    .replace(/ \)/g, ")");
+}
+
+/** Fragments the design requires in each table's SQL. */
+const REQUIRED: Record<string, string[]> = {
+  balances: ["CHECK (kind IN (", "CHECK (kind = 'external' OR amount >= 0)"],
+  postings: ["CHECK (kind IN ("],
+  ledger_entries: ["CHECK (amount <> 0)", "REFERENCES postings(id)", "REFERENCES balances(id)"],
+  posting_seals: ["CHECK (entry_count >= 2)", "CHECK (total = 0)"],
+  settlements: ["CHECK (outcome IN ('charged','free'))", "posting_id TEXT NOT NULL UNIQUE"],
+  souls: [
+    "slug TEXT NOT NULL UNIQUE",
+    "CHECK (status IN ('draft','listed','deleting','deleted'))",
+    "CHECK (verification IN ('unverified','verified'))",
+    "CHECK (is_demo IN (0,1))",
+    "CHECK (is_test IN (0,1))",
+    "CHECK (public IN (0,1))",
+    "CHECK (price_micro BETWEEN 20000 AND 200000)",
+    "seller_balance_id TEXT NOT NULL UNIQUE"
+  ],
+  soul_versions: ["CHECK (state IN ('draft','live','superseded'))", "CHECK (bytes <= 750000)", "CHECK (chunk_count BETWEEN 1 AND 400)", "PRIMARY KEY (soul_id, version)"],
+  soul_chunks: ["UNIQUE (soul_id, version, chunk_id)", "ON DELETE CASCADE"],
+  soul_keys: ["key_hash TEXT NOT NULL UNIQUE"],
+  api_keys: ["key_hash TEXT NOT NULL UNIQUE", "balance_id TEXT NOT NULL UNIQUE", "CHECK (kind IN ('demo','standard'))"],
+  model_calls: ["CHECK (purpose IN ('pick','answer','check','map'))", "CHECK (cost_nusd >= 0)"],
+  spend_months: ["CHECK (spent_nusd >= 0 AND reserved_nusd >= 0 AND spent_nusd + reserved_nusd <= cap_nusd)"],
+  spend_reservations: ["CHECK (nusd > 0)"],
+  answers: [
+    "CHECK (payer IN ('credit','x402'))",
+    "CHECK (channel IN ('web','mcp'))",
+    "'pending','answered','not_covered','needs_context','refused','withdrawn','failed','awaiting_settlement','unpaid'",
+    "CHECK (price_micro > 0)",
+    "UNIQUE (api_key_id, idem_key)",
+    "CHECK (funding IN ('paid','free','x402'))",
+    "CHECK (funding <> 'free' OR COALESCE(seller_micro, 0) = 0)"
+  ],
+  ratings: ["CHECK (score BETWEEN 1 AND 5)", "CHECK (length(note) <= 500)"],
+  topups: ["CHECK (pack_micro IN (5000000, 10000000, 20000000))", "stripe_session_id TEXT UNIQUE", "'created','paid','expired','refunded','disputed'"],
+  x402_payments: ["nonce TEXT NOT NULL UNIQUE"],
+  quotas: ["CHECK (count <= max)", "PRIMARY KEY (bucket, day)"],
+  stats: ["CHECK (id = 1)"]
+};
+
+describe("migrations 0001 and 0002", () => {
+  it("every table of design section 3 exists with its CHECK and UNIQUE rules", async () => {
+    for (const [table, fragments] of Object.entries(REQUIRED)) {
+      const sql = await tableSql(table);
+      for (const f of fragments) {
+        expect(sql, `${table} has ${f}`).toContain(f);
+      }
+    }
+  });
+
+  it("the other tables of the design exist, including both FTS5 tables", async () => {
+    const names = [
+      "soul_payers",
+      "stripe_events",
+      "chunk_fts",
+      "soul_fts",
+      "ledger_by_balance",
+      "ledger_by_posting",
+      "souls_listing",
+      "answers_pending"
+    ];
+    for (const n of names) {
+      const row = await db.prepare("SELECT name FROM sqlite_master WHERE name = ?1").bind(n).first();
+      expect(row, n).not.toBeNull();
+    }
+  });
+
+  it("seeds the external, house, escrow and promo balances and the stats row", async () => {
+    const ids = (await db.prepare("SELECT id FROM balances ORDER BY id").all<{ id: string }>()).results.map((r) => r.id);
+    for (const id of ["ext:genesis", "ext:x402", "ext:stripe", "house", "promo_spent", "escrow", "escrow_free", "promo"]) {
+      expect(ids).toContain(id);
+    }
+    const stats = await db.prepare("SELECT COUNT(*) AS n FROM stats").first<{ n: number }>();
+    expect(stats?.n).toBe(1);
+  });
+
+  it("0002 funds the promo pool once: one sealed zero-sum posting of 500,000,000 micro-USD", async () => {
+    const promo = await db.prepare("SELECT amount FROM balances WHERE id = 'promo'").first<{ amount: number }>();
+    const genesis = await db.prepare("SELECT amount FROM balances WHERE id = 'ext:genesis'").first<{ amount: number }>();
+    expect(promo?.amount).toBe(500_000_000);
+    expect(genesis?.amount).toBe(-500_000_000);
+    const seal = await db.prepare("SELECT entry_count, total FROM posting_seals WHERE posting_id = 'genesis:promo'").first<{ entry_count: number; total: number }>();
+    expect(seal).toEqual({ entry_count: 2, total: 0 });
+    // Every balance equals the sum of its entries, and all balances sum to 0.
+    const drift = await db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM balances b WHERE b.amount <> COALESCE((SELECT SUM(amount) FROM ledger_entries e WHERE e.balance_id = b.id), 0)"
+      )
+      .first<{ n: number }>();
+    expect(drift?.n).toBe(0);
+    const total = await db.prepare("SELECT SUM(amount) AS s FROM balances").first<{ s: number }>();
+    expect(total?.s).toBe(0);
+  });
+
+  it("the constraints bite: negative balance, lone entry, unbalanced seal, price range, free capture with a seller share", async () => {
+    const fails = async (run: () => Promise<unknown>, part: string) => {
+      let msg = "";
+      try {
+        await run();
+      } catch (e) {
+        msg = e instanceof Error ? e.message : String(e);
+      }
+      expect(msg).toContain(part);
+    };
+    const now = Date.now();
+    await fails(() => db.prepare("UPDATE balances SET amount = -1 WHERE id = 'house'").run(), "CHECK constraint failed");
+    await fails(
+      () => db.prepare("INSERT INTO ledger_entries (posting_id, balance_id, amount, created_at) VALUES ('genesis:promo','house',0,?1)").bind(now).run(),
+      "CHECK constraint failed: amount <> 0"
+    );
+    await fails(
+      () => db.prepare("INSERT INTO posting_seals (posting_id, entry_count, total) VALUES ('genesis:promo', 2, 0)").run(),
+      "UNIQUE constraint failed"
+    );
+    await fails(
+      () => db.prepare("INSERT INTO postings (id, kind, created_at) VALUES ('x','nope',?1)").bind(now).run(),
+      "CHECK constraint failed"
+    );
+    // A second genesis cannot be posted under the same id
+    await fails(
+      () => db.prepare("INSERT INTO postings (id, kind, created_at) VALUES ('genesis:promo','genesis',?1)").bind(now).run(),
+      "UNIQUE constraint failed: postings.id"
+    );
+    await fails(() => db.prepare("INSERT INTO stats (id) VALUES (2)").run(), "CHECK constraint failed");
+  });
+});

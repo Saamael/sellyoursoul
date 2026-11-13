@@ -1,10 +1,14 @@
-// One Worker: static pages plus the backend paths. No resource bindings yet (see docs/deploy/DEPLOY.md).
+// One Worker: static pages plus the backend paths. D1, R2, rate limits and crons are bound below.
+// The ids marked REPLACE_ are placeholders. The lead fills them after creating the real resources
+// (docs/deploy/DEPLOY.md section 4). Local `wrangler dev --local` and the tests do not need real ids.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sell-your-soul",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-13",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Parsing 750,000 bytes and scrubbing it is CPU work. Model waits are not CPU time.
+  "limits": { "cpu_ms": 30000 },
 
   "assets": {
     "directory": "./dist/site",
@@ -35,6 +39,41 @@
   "preview_urls": false,
   "routes": [{ "pattern": "sellyoursoul.dev", "custom_domain": true }],
 
+  // Bindings, vars and triggers are not inherited by `env.preview`, so each is written twice.
+  // Names follow sys-<thing>-<env>. Preview and production never share a resource.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sys-prod",
+      "database_id": "REPLACE_WITH_PROD_D1_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-prod" }],
+  // Burst guards only. Credit, quotas and the promo pool are the real limits.
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_KEY", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_MINT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
+    { "name": "RL_UP", "namespace_id": "1004", "simple": { "limit": 2, "period": 60 } }
+  ],
+  // Every minute: sweep holds and reservations. Daily 03:17 UTC: drafts, old answer text, cleanup.
+  "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
+  // Secrets are not here. Set them with `wrangler secret put` (see .dev.vars.example for the names).
+  "vars": {
+    "SITE_URL": "https://sellyoursoul.dev",
+    "ANSWER_MODEL": "claude-opus-5-5",
+    "PICK_MODEL": "claude-haiku-5-5",
+    "CHECK_MODEL": "claude-opus-5-5",
+    "FALLBACK_MODEL": "claude-haiku-5-5",
+    "MONTHLY_SPEND_CAP_USD": "200",
+    "PRICE_MICRO": "50000",
+    "PAYOUTS_ENABLED": "false",
+    "MAP_MODE": "off",
+    "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
+    "STRIPE_API_VERSION": "2026-10-28.endive"
+  },
+
   "env": {
     "preview": {
       "name": "sell-your-soul-preview",
@@ -45,6 +84,35 @@
         "enabled": true,
         "logs": { "enabled": true, "invocation_logs": true },
         "traces": { "enabled": true }
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sys-preview",
+          "database_id": "REPLACE_WITH_PREVIEW_D1_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-preview" }],
+      "ratelimits": [
+        { "name": "RL_IP", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RL_KEY", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_MINT", "namespace_id": "2003", "simple": { "limit": 3, "period": 60 } },
+        { "name": "RL_UP", "namespace_id": "2004", "simple": { "limit": 2, "period": 60 } }
+      ],
+      "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
+      "vars": {
+        "SITE_URL": "REPLACE_WITH_PREVIEW_URL",
+        "ANSWER_MODEL": "claude-opus-5-5",
+        "PICK_MODEL": "claude-haiku-5-5",
+        "CHECK_MODEL": "claude-opus-5-5",
+        "FALLBACK_MODEL": "claude-haiku-5-5",
+        "MONTHLY_SPEND_CAP_USD": "200",
+        "PRICE_MICRO": "50000",
+        "PAYOUTS_ENABLED": "false",
+        "MAP_MODE": "off",
+        "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
+        "STRIPE_API_VERSION": "2026-10-28.endive"
       }
     }
   }

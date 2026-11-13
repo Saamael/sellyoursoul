@@ -1,0 +1,5 @@
+export { scan, findSecrets, containsSecret, linesOf, MAX_FINDINGS, INVISIBLE_PER_LINE } from './scan.ts';
+export type { Finding, FindingCode, ScanResult, Verdict, HiddenClass } from './scan.ts';
+export type { SecretClass } from './catalogue.ts';
+export type { InjectionClass } from './injection.ts';
+export { scanCopy, splitLines } from './normalise.ts';

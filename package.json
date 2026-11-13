@@ -10,10 +10,20 @@
     "deploy:check": "npm run site:build && wrangler deploy --dry-run --env= && wrangler deploy --dry-run --env preview",
     "deploy:preview": "npm run site:build && wrangler deploy --env preview",
     "deploy": "npm run site:build && wrangler deploy --env=",
-    "site:check": "node scripts/check-site.mjs"
+    "site:check": "node scripts/check-site.mjs",
+    "test": "npm run test:node && npm run test:worker",
+    "test:node": "node --test \"src/**/*.test.ts\"",
+    "test:worker": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.8.2",
+    "@cloudflare/workers-types": "5.20261113.1",
+    "@types/node": "24.10.1",
+    "fast-check": "4.10.2",
     "playwright": "^1.65.0",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
     "wrangler": "4.162.0"
   }
 }

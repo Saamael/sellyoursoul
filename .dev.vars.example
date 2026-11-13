@@ -1,5 +1,11 @@
 # Copy to .dev.vars (git-ignored) for local work. Production values go in with `npx wrangler secret put <NAME>`.
+# Names only. Never write a value into this file.
 ANTHROPIC_API_KEY=
 KEY_PEPPER=
 IP_SALT=
 TURNSTILE_SECRET_KEY=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+ADMIN_SECRET=
+# Local only: 1 makes the Worker use the scripted stub instead of calling Anthropic.
+MODEL_STUB=
