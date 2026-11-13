@@ -11,10 +11,10 @@ Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.
 - Every task ends green: `npm test` (node tests and workerd tests), `npx tsc --noEmit`, and for page tasks the quality bar in `design-principles.md` (screenshots 1440x900 and 390x844, no console errors, copy check against `voice.md`).
 - "Founder runs" marks steps that need his terminal, his Cloudflare, Anthropic or Stripe logins. Builders never run `wrangler login`, never read `.dev.vars`, and never put a secret in a file.
 - **Anti-farming (R-Y8, R-Y12 to R-Y16, design section 9b)** touches several tasks: 1.6 and 3.2 (free key mint, 1 per IP hash a day, Turnstile), 1.7 (tables), 1.9 (free balances and postings), 1.13 (funding choice), 1.14 and 1.15 (API and MCP shapes), 2.3 and 3.5 (ranking and ratings by paying buyers), 2.6 (free tastes count), 3.4 (x402 payers). Properties P43 to P47 are written by the task that owns the code.
-- **`BUYER-KEY-NAME` (R-D7).** The buyer's key will have a fun name and a felt prop, chosen in a design brainstorm. Any UI copy that names the key keeps "API key" as a placeholder and carries the marker `BUYER-KEY-NAME` (an HTML comment in pages, a `TODO BUYER-KEY-NAME` comment in scripts and copy tables). Technical text keeps "API key" and `sak_`. Task 5.7 lists every marker left.
+- **The summoning candle (R-D7, R-D8, R-Y20 to R-Y23, design section 9d).** The buyer's key is shown as a felt candle that burns down with credit (`design/round-2/BUYER-KEY.md`; art is committed as PNG cut-outs in `design/round-2/mascot/cutout/prop-buyer-candle-*.png`). Task 1.20 converts the art, 1.21 adds starter editions and the pool count, 1.22 builds the shared candle component, and the page tasks 1.17, 2.13, 3.2, 3.6, 4.3 and 5.3 use it. Technical text keeps "API key" and `sak_`. The old `BUYER-KEY-NAME` markers are gone; a leftover one in a page or script is a bug (task 5.7 greps for it).
 - **Steering changes.** The lead applies `design.md` section 17 to `security.md`, `product.md` and `voice.md` before task 1.6 starts, so builders work to the new wording. Builders do not edit the steering files.
 - **Built so far (13 Nov).** Tasks 1.1 to 1.5, 1.7, 1.9, 1.10, 1.12 and 1.18 are built and ticked; 1.6 and 1.8 are built and wait for the lead to tick them. Task text for built work was corrected to the code (files, names, the migration's two differences from the design sketch). Builders read `src/` for the real names, and a task never rebuilds what exists.
-- **Ratings and routing (R-Y13, R-Y17 to R-Y19, R-M8, R-W6, R-U14, design section 9c).** `src/rank/score.ts` and `src/rank/route.ts` are built and tested (`npm run test:node`). Tasks wire them: 2.10 (migration 0003, evidence loader, search order), 3.5 (ratings and weights), 3.8 (`ask_best_soul`, the web button, the routing admin view). No task rebuilds the formulas.
+- **Ratings and routing (R-Y13, R-Y17 to R-Y19, R-M8, R-W6, R-U14, design section 9c).** `src/rank/score.ts` and `src/rank/route.ts` are built and tested (`npm run test:node`). Tasks wire them: 2.10 (migration 0004, evidence loader, search order), 3.5 (ratings and weights), 3.8 (`ask_best_soul`, the web button, the routing admin view). No task rebuilds the formulas.
 - **Blog (R-N1 to R-N8, design section 18).** The pages and feed are built. 2.8 adds the sitemap and llms.txt blog lines; 2.11 adds the Blog nav link to every page and the four FLORA props. Every later page task keeps the Blog link and the feed link in its page.
 - Page files are in `design/round-2/landing/` (HTML, `assets/js/*.js`, `assets/css/*.css`). Backend files are under `src/`, `migrations/`, `test/worker/`.
 
@@ -22,15 +22,15 @@ Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.
 
 | After | Can run together |
 |---|---|
-| 1.1 | 1.2, 1.3, 1.4, 1.5, 1.6, 1.10, 1.18 |
+| 1.1 | 1.2, 1.3, 1.4, 1.5, 1.6, 1.10, 1.18, 1.20 |
 | 1.4 and 1.2 | 1.7 |
 | 1.7 | 1.8, 1.9, 1.11 (1.11 also needs 1.5, 1.6, 1.10) |
 | 1.8, 1.9, 1.11 | 1.12, 1.13 |
 | 1.13 | 1.14, 1.15 |
-| 1.14 | 1.16, 1.17 |
-| M2 | 2.11 first (one nav line in each page). Then 2.1, 2.3, 2.5, 2.8, 2.9 are mostly independent; 2.10 after 2.3; 2.2 and 2.6 after 2.11 (2.6 also after 2.10) |
+| 1.14 | 1.16 and 1.21; 1.17 after 1.21 and 1.22 (1.22 needs only 1.20 and the shape of `GET /api/balance` and `GET /api/pool` from the design) |
+| M2 | 2.11 first (one nav line in each page). Then 2.1, 2.3, 2.5, 2.8, 2.9 are mostly independent; 2.10 after 2.3; 2.2 and 2.6 after 2.11 (2.6 also after 2.10); 2.13 after 2.11 |
 | M3 | 3.2, 3.4 after 3.1; 3.5 after 2.10; 3.8 after 3.5; 3.7 any time |
-| M4 | 4.1 then 4.2 to 4.4; 4.5 and 4.6 are independent of Stripe |
+| M4 | 4.1 then 4.2 to 4.4 and 4.8 (4.3 after 4.8); 4.5 and 4.6 are independent of Stripe |
 | M5 | 5.2, 5.3 in parallel; 5.4 after 5.1 and 5.2; steering applied by the lead first |
 
 ---
@@ -83,7 +83,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-S1, R-S2, R-S4, R-W3, R-Y1, R-Y14, R-Y15_
 
 - [x] 1.7 Migrations 0001 and 0002
-  - Write `migrations/0001_init.sql` from design section 3 exactly, including the `free` balance kind, `escrow_free` and `promo_spent`, `free_taste`, `soul_payers`, `funding` on `answers` and the `free_tastes_count` and `paying_buyers` columns. `0002_fund_promo.sql` funds the $500 pool. Apply locally and to preview. Add a test that every CHECK and UNIQUE in the design is present, including the answers CHECK that a free answer has `seller_micro = 0`. Built differently from the design sketch in two ways, and the design now says so: that CHECK is a table constraint that sits after `UNIQUE (api_key_id, idem_key)` (a table CHECK cannot sit between two columns), and every TEXT PRIMARY KEY is written NOT NULL (SQLite lets a non-integer primary key hold NULL unless told otherwise). `test/worker/migrations.test.ts` covers both. Later migrations: 0003 ratings and routing (task 2.10), 0004 map jobs (4.5), 0005 buyer keys (5.2), 0006 pots (5.6).
+  - Write `migrations/0001_init.sql` from design section 3 exactly, including the `free` balance kind, `escrow_free` and `promo_spent`, `free_taste`, `soul_payers`, `funding` on `answers` and the `free_tastes_count` and `paying_buyers` columns. `0002_fund_promo.sql` funds the $500 pool. Apply locally and to preview. Add a test that every CHECK and UNIQUE in the design is present, including the answers CHECK that a free answer has `seller_micro = 0`. Built differently from the design sketch in two ways, and the design now says so: that CHECK is a table constraint that sits after `UNIQUE (api_key_id, idem_key)` (a table CHECK cannot sit between two columns), and every TEXT PRIMARY KEY is written NOT NULL (SQLite lets a non-integer primary key hold NULL unless told otherwise). `test/worker/migrations.test.ts` covers both. Later migrations: 0003 starter editions (1.21), 0004 ratings and routing (2.10), 0005 map jobs (4.5), 0006 buyer keys (5.2), 0007 pots (5.6).
   - Owns: `migrations/`.
   - Depends: 1.2, 1.4.
   - _Requirements: R-T1, R-Y6, R-Y10, R-Y12, R-Y13, R-Y14_
@@ -155,10 +155,11 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-U2, R-U9, R-Q3, R-D6_
 
 - [ ] 1.17 Summon page wired to the backend (Group E)
-  - `summon.js` and `summon.html`: soul list and card from the API, free key through Turnstile once on the one button (dummy keys locally; 1 free key per network a day), summoning, answer with "Drawn from" titles and the cost line (a free taste reads "Free taste: nothing goes to the soul."; a paid answer shows the 3.5¢ and 1.5¢ split), not-covered, refused, no-credit, `free_limit` and error states. Free and paid credit shown apart. "Demo soul" badge. Every line that names the key carries `BUYER-KEY-NAME` (R-D7).
+  - `summon.js` and `summon.html`: soul list and card from the API, free key through Turnstile once on the one button (dummy keys locally; 1 free key per network a day), summoning, answer with "Drawn from" titles and the cost line (a free taste reads "Free taste: nothing goes to the soul."; a paid answer shows the 3.5¢ and 1.5¢ split), not-covered, refused, no-credit, `free_limit` and error states. Free and paid credit shown apart. "Demo soul" badge.
+  - Candle (design 9d): the credit meter is the candle component from 1.22 (three renders cross-fading by the server's `candle.level`, "$ left" beside it, flame flicker, live region), the headline "Keep your candle *lit*." with "Your candle is your API key. Its height is your credit, 5¢ an answer.", the starter edition tag "Starter No. N" on starter keys, the live "N free keys left" line from `GET /api/pool` (with the under-50, one-left and pool-empty states; before M4 the pool-empty body says "Top-ups are coming soon." and has no "Add $5" button), the low-credit and empty lines, and "You hold free key No. N. It starts with $1." on first claim. The page keeps one coral button.
   - Owns: `design/round-2/landing/summon.html`, `assets/js/summon.js`, `assets/css/summon.css`.
-  - Depends: 1.14.
-  - _Requirements: R-W1 to R-W4, R-J1, R-Y8, R-Y14, R-D7_
+  - Depends: 1.14, 1.21, 1.22.
+  - _Requirements: R-W1 to R-W4, R-J1, R-Y8, R-Y14, R-Y20 to R-Y22, R-D7, R-D8_
 
 - [x] 1.18 Seller prompt and sample soul in the chunk format (Group A)
   - Rewrite `prompts/sell-your-soul.md` for the chunk format (steps 8 to 11 of R-P3, caps, no frontmatter, the error list of design 7.3, upload then confirm). Rewrite `design/round-2/landing/assets/samples/test-soul.md` as a chunk-format soul that parses with 0 problems. Update the build warning in `scripts/build-site.mjs` only if the prompt path changes.
@@ -169,11 +170,35 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 - [ ] 1.19 Deploy to preview and smoke test
   - Founder runs the secrets (`ANTHROPIC_API_KEY`, `KEY_PEPPER`, `IP_SALT`, `TURNSTILE_SECRET_KEY`, `ADMIN_SECRET`) and `npm run deploy:preview`. `scripts/smoke.mjs`: upload the sample, publish, ask over REST and over MCP with a minted demo key, check "No charge" on a not-covered question. Fix whatever it finds.
   - Owns: `scripts/smoke.mjs`.
-  - Depends: 1.15, 1.16, 1.17, 1.18.
+  - Depends: 1.15, 1.16, 1.17, 1.18, 1.21, 1.22.
   - _Requirements: R-H3, R-X2_
 
-- [ ] 1.20 Founder test (M1)
+- [ ] 1.20 Candle art as web assets (Group A)
+  - Convert the committed cut-outs in `design/round-2/mascot/cutout/` to `.webp` in `design/round-2/landing/assets/img/`: `prop-buyer-candle-full`, `-half`, `-empty`, their `-sm` versions (one shared box, so a swap never shifts the layout) and `prop-buyer-candle-ghost-hero`. Same frame size for the three states, so the edition-tag anchor (about 75% across, 67% down in the 2048 px frame) is the same on each; record the anchor per render in `design/round-2/mascot/ANIMATION-LOG.md`. Each file under the size limit of the asset check (`scripts/check-site.mjs`). No new FLORA spend.
+  - Owns: `design/round-2/landing/assets/img/prop-buyer-candle-*.webp`, `design/round-2/mascot/ANIMATION-LOG.md` (append).
+  - Depends: 1.1.
+  - _Requirements: R-D7, R-D8_
+
+- [ ] 1.21 Starter editions, candle reference and the pool count (Group D)
+  - `migrations/0003_starter_editions.sql` (design section 3 note; migration 0001 has no edition column): `api_keys.edition` (null, 1 to 500, unique where not null), `api_keys.candle_ref_micro`. Apply locally and to preview (the lead applies it to production). The migration test in `test/worker/migrations.test.ts` is extended by this task for the new column, CHECK and unique index.
+  - `src/keys/edition.ts`: `nextEditionExpr()` for the mint batch, `candleLevel(balance, ref)` (full above 60%, half 20% to 60%, stub below 20%, R-Y21) and `candleRefAfterTopup`. `src/keys/mint.ts` (built in 1.6, agreed with its owner) adds the edition and `candle_ref_micro` to the key insert and returns `edition` in `MintResult`; the grant and quota logic are unchanged. A mint with the pool empty returns `promo_empty` as today.
+  - `src/api/pool.ts`: `GET /api/pool` returns `{ free_keys_left, total: 500 }` from the promo balance (R-Y22), cached 5 s, rate limited by IP, no key data. `GET /api/balance` and the mint reply carry `candle { level, percent }` and `edition?` (the route lines live in `src/api/keys.ts`, owned by 1.14, as a request).
+  - Edition is never logged next to a key, a key hash or a key handle: the logger test of 1.5 gets one more case.
+  - Owns: `migrations/0003_starter_editions.sql`, `src/keys/edition.ts`, `src/keys/mint.ts` (edition lines only), `src/api/pool.ts`, `test/worker/editions.test.ts`, `test/worker/migrations.test.ts` (one new test block).
+  - Depends: 1.6, 1.7, 1.9, 1.14.
+  - Props: P61, P62, P63, P11, P45 (mint part).
+  - _Requirements: R-Y20, R-Y21, R-Y22, R-Y14_
+
+- [ ] 1.22 Candle component (Group E)
+  - `assets/js/candle.js` and `assets/css/candle.css`, as in design section 9d: the meter with the three renders cross-fading by `candle.level` (the server decides the level; the page never computes it), the "$ left" and answers-left text, the flame flicker (joins the page's one rAF loop; still under reduced motion, which shows the full candle), a polite live region ("3 answers left on this API key.", "Credit added. Your candle is full again.", "This API key has no credit left. Nothing was charged."), the edition tag on a thread (cream felt, coral stitched edge, text in code, damped pendulum, still hit area), the small top-bar version, the starter count line and the pool-empty state, all with the copy of `BUYER-KEY.md`. Exposes `Candle.mount(el, state)` and `Candle.update(state)`; pages pass the data from `GET /api/balance` and `GET /api/pool`.
+  - Check: 1440x900 and 390x844 screenshots of full, half, stub, a starter tag, pool empty and low credit; no console errors; contrast and a 44 px target for the top-bar button; a keyboard path; copy against `voice.md` (no "account", no puns on money buttons). Self-critique in `design/critiques/candle.md`.
+  - Owns: `design/round-2/landing/assets/js/candle.js`, `design/round-2/landing/assets/css/candle.css`, `design/round-2/landing/system.html` (the component entry in the design system page, with the state matrix), `design/critiques/candle.md`.
+  - Depends: 1.20.
+  - _Requirements: R-D7, R-D8, R-Q2, R-Q3, R-Y21, R-Y22_
+
+- [ ] 1.23 Founder test (M1)
   - **Web:** open the preview URL, go to Drop, drag the sample soul onto the page. Expect the checklist to run, a key file to download, a draft summary with changed chunks. Press "Confirm this version". Go to Summon, pick the soul, press the free credit button, ask a question from the sample's topic. Expect an answer in about 5 to 8 seconds, a "Drawn from" list of chunk titles, and "Free taste: nothing goes to the soul." (free credit pays the seller 0¢; the 3.5¢ and 1.5¢ split shows once there is paid credit, from milestone 4). Ask the same soul 5 times, then a sixth: expect `free_limit` and no charge. Try a second free key from the same network: expect "This network has had its free keys for today." Ask about sourdough. Expect "Not covered in this soul. Ask me directly." and "No charge".
+  - **Candle:** the Summon page shows a full candle, "Keep your candle lit.", "N free keys left" (it drops by one when you claim a key) and the tag "Starter No. N" on your key. Ask until the credit passes 60% and then 20%: expect the candle to cross-fade to half and then a stub, with "N answers left on this API key." read out by a screen reader. Download the key: the file is `summoning-candle.apikey`. With reduced motion on, the flame is still. Ask the pool count route: `curl <preview>/api/pool` shows `free_keys_left` and nothing else.
   - **Seller prompt:** paste the prompt into Claude Code in a folder of notes. Expect it to write a chunked soul and, after a yes, upload it and save a key file.
   - **MCP:** `claude mcp add --transport http sell-your-soul <preview>/mcp --header "Authorization: Bearer $SELL_YOUR_SOUL_API_KEY"` (or the same entry in Kiro's `mcp.json`) with a demo key from the web page. Ask "find a soul for X, then ask it". Expect `search_souls` then `ask_soul`, an answer and the cost line.
   - **Check:** `GET /api/admin/spend` is not live yet; look at the Anthropic console for the spend of the test. Open the soul's owner view when it exists (2.6); until then, `wrangler d1 execute` on preview shows `free_tastes_count` up and the seller balance still 0.
@@ -208,7 +233,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: 1.19.
   - _Requirements: R-A2, R-A4, R-X1_
 
-- [ ] 2.5 Scrubber completion and red-team (Group G)
+- [x] 2.5 Scrubber completion and red-team (Group G)
   - Contact-data replacement (`[email]`, `[phone]`, `[iban]`, `[card]`), the extraction pre-check patterns, 30 extraction prompts and 15 planted injections run by hand against the sample soul and the real model. Target: no copied run over 20 words, no agent-directed orders. Log in `docs/backend/spikes/S7-red-team.md`.
   - Owns: `src/scrub/contact.ts`, `src/scrub/contact.test.ts`, `docs/backend/spikes/S7-red-team.md`, `src/answer/guards.ts` (patterns only; agreed with 1.12's owner).
   - Depends: 1.19.
@@ -243,12 +268,12 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: M1.
   - _Requirements: R-J1, R-J3_
 
-- [ ] 2.10 Routed search order, evidence loader and migration 0003 (Group F)
-  - Wire `src/rank/` (built; do not rebuild `soulScore`, `order`, `pick`, `shares`). `migrations/0003_ratings_routing.sql` (design section 3 note): `ratings.soul_id`, `soul_version`, `payer_id`, `weight_class`; `souls.needs_context_followed_count`, `repeat_buyers`, `explore_restarted_at`, `score_cache`, `score_cache_at`; `answers.routed_by`; tables `payer_souls` and `soul_owner_seen`. Apply locally and to preview (the lead applies it to production).
+- [ ] 2.10 Routed search order, evidence loader and migration 0004 (Group F)
+  - Wire `src/rank/` (built; do not rebuild `soulScore`, `order`, `pick`, `shares`). `migrations/0004_ratings_routing.sql` (design section 3 note): `ratings.soul_id`, `soul_version`, `payer_id`, `weight_class`; `souls.needs_context_followed_count`, `repeat_buyers`, `explore_restarted_at`, `score_cache`, `score_cache_at`; `answers.routed_by`; tables `payer_souls` and `soul_owner_seen`. Apply locally and to preview (the lead applies it to production).
   - `src/rank/evidence.ts`: `loadEvidence(soulId)` reads the last 90 days of ratings, `soul_payers` and `payer_souls`, the three quality counters and the exploring state, and returns a `SoulEvidence` for `soulScore`. The score is cached 5 minutes in `souls.score_cache`. No nightly job.
   - `src/rank/payers.ts`: the `INSERT OR IGNORE` of `payer_souls` and the counter bumps (`repeat_buyers`, `needs_context_followed_count`), registered in `captureExtras` in `src/answer/capture-extras.ts` (this task takes the file over from 1.13) so they run in the same batch as the paid capture. `src/rank/owner-seen.ts`: `recordOwnerUse(db, soulId, ip)` writing `HMAC(KEY_PEPPER, ip)`.
   - `src/souls/ranking.ts`: the one place that turns the eligible set from 2.3 into the routed order (`order()` seeded from `HMAC(api_key_id or ip-hash, UTC day, normalised question)`), with `rating`, `rating_count`, `new` and the note "Order follows ratings, with room for new souls." `GET /api/souls?q=` and `search_souls` call it. The landing page strip stays fixed.
-  - Owns: `migrations/0003_ratings_routing.sql`, `src/rank/evidence.ts`, `src/rank/payers.ts`, `src/rank/owner-seen.ts`, `src/rank/index.ts`, `src/souls/ranking.ts`, `src/answer/capture-extras.ts`, `test/worker/routing.test.ts`, `src/rank/wire.test.ts`.
+  - Owns: `migrations/0004_ratings_routing.sql`, `src/rank/evidence.ts`, `src/rank/payers.ts`, `src/rank/owner-seen.ts`, `src/rank/index.ts`, `src/souls/ranking.ts`, `src/answer/capture-extras.ts`, `test/worker/routing.test.ts`, `src/rank/wire.test.ts`.
   - Depends: 1.9, 1.13, 2.3.
   - Props: P47, P48 to P56 stay green (built); P59 (owner weight, with 3.5), a workerd test that a seeded order is stable for one buyer and day and that free tastes and repeat answers leave the order unchanged.
   - _Requirements: R-Y13, R-Y17, R-Y19, R-M2, R-W1_
@@ -261,10 +286,20 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: M1.
   - _Requirements: R-N4, R-N6, R-N7, R-D2, R-D5_
 
-- [ ] 2.12 Founder test (M2)  - **Web:** on Summon, type a question in plain words. Expect 3 souls with a "Knows <title>" line and the "Demo soul" badge on synthetic ones. Ask the intake-enabled soul a question without saying your setup. Expect a small form with 1 to 3 questions, no charge, then an answer after you fill it in.
+- [ ] 2.13 Candle on the top bar, the connect page and the key door (Group F)
+  - Top bar of every page that can hold a key (summon, connect, key door, landing once a key exists in the browser): the small candle from 1.22 next to the credit amount, opening the candle panel (the top-up from M4). No edition tag in the top bar. Read the key from `localStorage` on the page itself; the server never sends it.
+  - Connect page: the ghost hero shot beside the five client tabs, the line "Your agent spends this candle, 5¢ an answer.", the candle level of the browser's key, "API key" once nearby. Markup and styles only; the tab wiring stays with 3.6.
+  - Key door (`authorize.html`): the ghost hero, the candle level and edition tag of the key the door would hand over, "Your agent spends this candle, 5¢ an answer.", and the starter count with the pool-empty state when the person would get a free key. Markup and styles only; the OAuth wiring stays with 3.2.
+  - Cross-fade states (full, half, stub) and the live region come from the component; this task checks them on each page at 1440x900 and 390x844, with reduced motion on and off, by keyboard, and records a self-critique in `design/critiques/candle-pages.md`.
+  - Owns: the top-bar markup lines of `index.html`, `summon.html`, `connect.html`, `authorize.html` (by agreement with 2.11, which runs first, and with the page owners 1.17, 3.2 and 3.6), the candle sections of `connect.html` and `authorize.html`, `assets/css/connect.css` and `assets/css/authorize.css` (candle rules only), `assets/js/topbar-candle.js`, `design/critiques/candle-pages.md`.
+  - Depends: 1.22, 2.11.
+  - _Requirements: R-D7, R-D8, R-Q3_
+- [ ] 2.12 Founder test (M2)
+  - **Web:** on Summon, type a question in plain words. Expect 3 souls with a "Knows <title>" line and the "Demo soul" badge on synthetic ones. Ask the intake-enabled soul a question without saying your setup. Expect a small form with 1 to 3 questions, no charge, then an answer after you fill it in.
   - **Owner page:** open `/key`, drop the key file. Expect counts, rating, balance, the version list. Upload an edited sample, expect a changed-chunk list, confirm it, ask again. Delete the soul and expect it to vanish from search at once.
   - **MCP:** from Claude Code, call `ask_soul` without `context` for the intake soul. Expect `needs_context` with questions, then ask again with context.
   - **Order:** ask the same question twice in one day. Expect the same soul order both times. Open a second browser and expect the order may differ; no soul is missing from the list. A soul marked "New" appears with a sticker.
+  - **Candle everywhere:** the top bar shows the small candle and the credit on Summon, Connect and the key door. Click it: the candle panel opens. The connect page and the key door show the ghost holding the candle and "Your agent spends this candle, 5¢ an answer." Use up credit and watch the candle drop on every page after a reload.
   - **Blog:** every page has a "Blog" link in its nav. `/blog` and the four posts load with the new props. `https://<preview>/robots.txt`, `/llms.txt`, `/sitemap.xml` and `/blog/feed.xml` load, and the feed reads as RSS.
   - **Check:** `https://<preview>/robots.txt` and `/llms.txt` load.
 
@@ -279,11 +314,11 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-M1, R-M5_
 
 - [ ] 3.2 Key door (Group H)
-  - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile (the person passes it once; the door calls `mintDemoKey` from 1.6, so 1 free key per IP hash a day and 5 answers per soul apply), client name and redirect host, loopback warning. One $1 per key. This is the only way an agent gets free credit; agents with a wallet use x402. Copy that names the key carries `BUYER-KEY-NAME`.
+  - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile (the person passes it once; the door calls `mintDemoKey` from 1.6, so 1 free key per IP hash a day and 5 answers per soul apply), client name and redirect host, loopback warning. One $1 per key. This is the only way an agent gets free credit; agents with a wallet use x402. The candle markup from 2.13 is wired to the key the door hands over (`Candle.update` with its balance, level and edition); a free key claimed here shows "You hold free key No. N. It starts with $1." and the pool count updates.
   - Owns: `src/mcp/door.ts`, `design/round-2/landing/authorize.html`, `assets/js/authorize.js`, `assets/css/authorize.css`, `wrangler.jsonc` (KV binding lines; coordinate with 1.2's owner).
-  - Depends: 3.1.
+  - Depends: 3.1, 2.13.
   - Props: P14.
-  - _Requirements: R-M1, R-G1_
+  - _Requirements: R-M1, R-G1, R-D8, R-Y20, R-Y22_
 
 - [ ] 3.3 Spike: MCP elicitation with the stateless handler (Group H)
   - Prove whether `createMcpHandler` lets the server send `elicitation/create` during a tool call in Claude Code and Kiro. If yes, pass `deps.elicit` to `ask()` and add tests; if no, leave it off and say so in the connect page. Half a day.
@@ -307,13 +342,13 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P35, P47 (rating part), P57, P59, P60.
   - _Requirements: R-M2, R-D3, R-Y13, R-Y18, R-Y19_
 - [ ] 3.6 Spend admin and the connect page (Group H)
-  - `GET /api/admin/spend` with `ADMIN_SECRET` (constant-time compare). `connect.html` and `connect.js`: five client tabs with the browser's key filled in on the page, the ChatGPT plan note, the x402 panel.
-  - Owns: `src/api/admin.ts`, `design/round-2/landing/connect.html`, `assets/js/connect.js`, `assets/css/connect.css`.
+  - `GET /api/admin/spend` with `ADMIN_SECRET` (constant-time compare). `connect.html` and `connect.js`: five client tabs with the browser's key filled in on the page, the ChatGPT plan note, the x402 panel, and the candle section of 2.13 wired to the browser's key (`Candle.update`). The MCP entry keeps the name `sell-your-soul` and the variable `SELL_YOUR_SOUL_API_KEY`.
+  - Owns: `src/api/admin.ts`, `design/round-2/landing/connect.html` (except the candle section and top bar of 2.13), `assets/js/connect.js`, `assets/css/connect.css` (except the candle rules).
   - Depends: M2.
   - _Requirements: R-L5, R-M1_
 
 - [ ] 3.7 Kiro hooks (Group H)
-  - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/rank`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes; list every `BUYER-KEY-NAME` marker still in the pages and scripts. Hooks hold no secret.
+  - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/rank`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes; fail if a `BUYER-KEY-NAME` marker is left in a page or script. Hooks hold no secret.
   - Owns: `.kiro/hooks/`.
   - Depends: 1.1.
   - _Requirements: R-K2, R-H5_
@@ -327,7 +362,8 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P58, P33 (hold before answer, through the shared pipeline), P5, P6, P13.
   - _Requirements: R-M8, R-W6, R-Y17, R-Y13_
 
-- [ ] 3.9 Founder test (M3)  - **MCP, no header:** in claude.ai add the connector with only the URL. Expect the key door page. Choose "Use this browser's key". Ask a question in Claude. Expect the answer and the cost.
+- [ ] 3.9 Founder test (M3)
+  - **MCP, no header:** in claude.ai add the connector with only the URL. Expect the key door page. Choose "Use this browser's key". Ask a question in Claude. Expect the answer and the cost.
   - **x402 from Kiro:** enable the bridge, ask "What should I charge for a 3-day dusk exterior?". Expect `search_souls`, `ask_soul`, an answer, "5¢ in test USDC" and a Base Sepolia transaction link. Ask something not covered. Expect no payment.
   - **Free credit at the door:** a second free key from the same network is refused. On the key door page, press "Get a free key" and pass Turnstile once. Ask one soul 6 times: the 6th says `free_limit`. The soul's `free_tastes_count` goes up and its seller balance stays 0. The x402 answer pays the soul 3.5¢.
   - **Routing:** with 3 demo souls on one topic and a few paid, rated answers, ask `ask_best_soul` ten times with different request ids from Claude Code. Expect the better-rated soul to answer most often, a "New" soul to get a turn, and every answer to name the soul. Repeat one call with the same request id: expect the same soul and no second charge. Rate a paid answer 5: expect the stars. Try to rate a free taste: expect "That answer was a free taste, so it can't be rated." `GET /api/admin/routing` shows target and actual shares.
@@ -345,6 +381,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 
 - [ ] 4.2 Checkout and webhook (Group I)
   - `src/stripe/checkout.ts`, `webhook.ts` (raw-body HMAC with Web Crypto, 5-minute tolerance, constant-time compare, `stripe_events` dedupe), `topups.ts`, `src/api/topups.ts`; the `topup` posting in `src/ledger/service.ts`. Credit comes from our stored pack. Refuse to start with a live key.
+  - The verified top-up also raises `api_keys.candle_ref_micro` to the larger of its value and the new balance (`candleRefAfterTopup` from 1.21), in the same batch.
   - Owns: `src/stripe/` (except `payouts.ts`), `src/api/topups.ts`, `src/ledger/service.ts` (the topup function only).
   - Depends: 4.1.
   - Top-ups credit the `buyer:` (paid) balance only, never the `free:` balance.
@@ -352,10 +389,10 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-B1 to R-B4, R-Y2, R-Y12_
 
 - [ ] 4.3 Summon: add credit (Group I)
-  - "Add credit" with packs 5, 10, 20, the test-mode line, return from Stripe with polling, the `no_credit` and `free_limit` copy of design 7.3. Paid credit and free credit shown apart. Copy that names the key carries `BUYER-KEY-NAME`.
+  - "Add credit" with packs 5, 10, 20, the test-mode line, return from Stripe with polling, the `no_credit` and `free_limit` copy of design 7.3. Paid credit and free credit shown apart. The top-up moment: the stub's flame passes to a fresh candle (a short clip played once when the credit returns; until a clip exists, a cross-fade to full), then "Credit added. Your candle is full again." in the live region. The pool-empty state now shows its "Add $5" button. The top-bar candle opens this dialog. `candle_ref_micro` is raised at the top-up (server side, in 4.2).
   - Owns: `assets/js/summon.js` (top-up part; same owner as 1.17), `summon.html`.
-  - Depends: 4.2.
-  - _Requirements: R-B1, R-Y2_
+  - Depends: 4.2, 4.8.
+  - _Requirements: R-B1, R-Y2, R-Y21, R-Y23, R-D8_
 
 - [ ] 4.4 Refunds, disputes, payouts stub (Group I)
   - `charge.refunded` and `charge.dispute.created` handlers, the `refund` posting, shortfall log. `src/stripe/payouts.ts` returns `501 payouts_not_live`; the owner page keeps "Payouts are not live yet."
@@ -365,8 +402,8 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-B5, R-B6, R-Y9_
 
 - [ ] 4.5 Map mode (Group J)
-  - Queue binding and consumer, `0004_map_jobs.sql`, the map job and approval routes, `checkMap`, the chunk file built from approved line ranges, polling. `MAP_MODE=on`. Limits of 120,000 tokens and 150 chunks. A job expires after an hour.
-  - Owns: `src/souls/map.ts`, `migrations/0004_map_jobs.sql`, `src/api/map.ts`, `wrangler.jsonc` (queue lines).
+  - Queue binding and consumer, `0005_map_jobs.sql`, the map job and approval routes, `checkMap`, the chunk file built from approved line ranges, polling. `MAP_MODE=on`. Limits of 120,000 tokens and 150 chunks. A job expires after an hour.
+  - Owns: `src/souls/map.ts`, `migrations/0005_map_jobs.sql`, `src/api/map.ts`, `wrangler.jsonc` (queue lines).
   - Depends: M3.
   - Props: P19, P17.
   - _Requirements: R-U5_
@@ -377,8 +414,18 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: 4.5.
   - _Requirements: R-U5_
 
-- [ ] 4.7 Founder test (M4)
+- [ ] 4.8 Start a key with card credit alone (Group I)
+  - `POST /api/keys/start` (R-Y23, design 7.1): makes a paid key (kind standard, no edition, no grant, no Turnstile needed because no free credit is given), then starts the Checkout Session of 4.2 for the chosen pack in one step, and returns the key once and the Checkout URL. Rate limited by IP hash, with a daily cap of 5 started keys per IP hash. A started key with no credit after 7 days is purged by the daily cron (a request to 2.7's owner for the purge line). The key file is `summoning-candle.apikey`, with no edition line.
+  - Summon page: "Start with $5" beside the free key while the pool lasts, and as the one coral button ("Add $5") in the pool-empty state. The key is stored in the browser before the redirect to Stripe, and the download dialog is offered when the person comes back.
+  - Owns: `src/api/keys-start.ts`, `test/worker/keys-start.test.ts`, `assets/js/summon.js` (start-with-card part; same owner as 1.17). The route line in `src/index.ts` is a request to 1.14's owner.
+  - Depends: 4.2, 1.21.
+  - Props: P2, P9, P13, P44 (a started key has no free credit), P61 (no edition).
+  - _Requirements: R-Y23, R-B1 to R-B4_
+
+- [ ] 4.9 Founder test (M4)
   - **Top-up:** spend the demo key's credit down (or use a fresh key). Press "Add credit", choose $5, pay with a Stripe test card. Expect to come back to Summon, see "Credit added" and a balance of $5. Reload the webhook event from the Stripe dashboard: expect no second credit.
+  - **Start with a card:** in a clean browser with the free pool still open, press "Start with $5", pay with a Stripe test card, come back. Expect a full candle with no edition tag, the key file `summoning-candle.apikey`, and the credit. On preview, empty the pool (founder runs a ledger move, or uses a fresh preview pool of 0) and reload: expect "All 500 free keys are taken." with "Add $5" as the only coral button.
+  - **Top-up moment:** spend the candle down to a stub, add $5: expect the flame to pass to a fresh candle and "Credit added. Your candle is full again."
   - **Map mode:** upload a plain markdown file with no chunk headings. Expect "Waiting", then a proposed map. Approve it. Expect a key and a working soul. Nothing is saved before you approve.
   - **Paid answers earn:** ask a soul with the paid credit (use up or skip free credit first; free credit is spent first). Expect "5¢: 3.5¢ to the soul, 1.5¢ to the house", and on the owner page one paid answer, one paying buyer and a balance of 3.5¢. Ask 5 more times: still one paying buyer. Free tastes stay a separate count and never touch the balance.
   - **Check:** the page says "Test mode: no real money moves." The owner page says "Payouts are not live yet."
@@ -387,7 +434,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 
 ## Milestone 5: Buyer key safety, demo content, judge path, submission (target 2 to 4 Dec)
 
-Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTITY.md`. The founder approved them on 13 Nov (Q-Z1: the key file download; Q-Z2: the peppered email hash). The new `security.md` wording is in `design.md` section 17 and is applied by the lead before 5.3 starts. Free keys get no email hash and no recovery (R-Z13). Every line that names the key carries `BUYER-KEY-NAME` (R-D7) until the brainstorm picks the name.
+Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTITY.md`. The founder approved them on 13 Nov (Q-Z1: the key file download; Q-Z2: the peppered email hash). The new `security.md` wording is in `design.md` section 17 and is applied by the lead before 5.3 starts. Free keys get no email hash and no recovery (R-Z13). Every place that shows the key to a person shows the summoning candle (R-D7, design 9d).
 
 - [ ] 5.1 Spike E1: email sender and Stripe email field
   - Send one real message from `sellyoursoul.dev` with Cloudflare email sending. Confirm that test-mode Checkout asks for an email and returns `customer_details.email`, and whether test mode sends receipts. Half a day. If not ready by 28 Nov, 5.4 and 5.5 ship the "coming soon" copy (R-Z11). Report in `docs/payments/STRIPE-PLAN.md` (append).
@@ -396,46 +443,46 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
   - _Requirements: R-Z3, R-Z11_
 
 - [ ] 5.2 Replace this key and the daily limit (Group K)
-  - `migrations/0005_buyer_keys.sql` (`daily_cap_micro`, `label`, `replaced_by`, `daily_spend`), `POST /api/keys/replace`, `GET` and `PATCH /api/keys/limits`, the rotation posting, the limit CHECK in the hold batch. Summon page: the limit line and the "Replace this key" dialog with the copy from `BUYER-IDENTITY.md` section 6.1, with `BUYER-KEY-NAME` where the key is named. The rotation moves both balances (paid and free) and keeps the `free_taste` counts.
-  - Owns: `migrations/0005_buyer_keys.sql`, `src/api/keys.ts` (replace and limits), `src/keys/rotate.ts`, `src/ledger/service.ts` (rotate function only), `assets/js/summon.js` (key safety part).
+  - `migrations/0006_buyer_keys.sql` (`daily_cap_micro`, `label`, `replaced_by`, `daily_spend`), `POST /api/keys/replace`, `GET` and `PATCH /api/keys/limits`, the rotation posting, the limit CHECK in the hold batch. Summon page: the limit line and the "Replace this key" dialog with the copy from `BUYER-IDENTITY.md` section 6.1, showing the candle: the new key's candle at the same level, with the starter tag kept. The rotation moves both balances (paid and free) and keeps the `free_taste` counts.
+  - Owns: `migrations/0006_buyer_keys.sql`, `src/api/keys.ts` (replace and limits), `src/keys/rotate.ts`, `src/ledger/service.ts` (rotate function only), `assets/js/summon.js` (key safety part).
   - Depends: 4.2.
   - Props: P37, P41, P42, P45 (a replace never resets the 5-per-soul limit).
   - _Requirements: R-Z7, R-Z8, R-D7_
 
 - [ ] 5.3 Key file and the top-up gate (Group K)
-  - `.apikey` made in the browser, the "Download your key" step before the pay buttons unlock, "I'll keep the key myself". Approved (Q-Z1). The file is named after the chosen buyer key name once it exists (`BUYER-KEY-NAME`); until then it is `.apikey`.
+  - `summoning-candle.apikey` made in the browser, the "Download your key" step before the pay buttons unlock, "I'll keep the key myself". Approved (Q-Z1). The download dialog shows the ghost hero shot and, for a starter key, "Starter No. N of 500. Your candle starts with $1." The file holds the key, the open URL and, for a starter key, the edition line; nothing personal.
   - Owns: `assets/js/summon.js` (gate part), `assets/js/keyfile.js`.
-  - Depends: 4.3, and the lead's update of `security.md` (design section 17).
+  - Depends: 4.3, 1.22, and the lead's update of `security.md` (design section 17).
   - _Requirements: R-Z1, R-Z2, R-D7_
 
 - [ ] 5.4 Email hash and recovery routes (Group L)
   - `EMAIL_PEPPER` secret, the hash written on the first paid top-up inside the webhook batch, `recovery` and `recovery_links`, `POST /api/recover` (always 202, constant time through `waitUntil`), `POST /api/recover/use`, the one plain-text email, the 15-minute and per-address limits, `get_topup_link` on MCP. Approved (Q-Z2). Only paid keys get a hash (R-Z13).
-  - Owns: `src/api/recover.ts`, `src/stripe/email-hash.ts`, `src/mcp/tools.ts` (`get_topup_link` only), `migrations/0005_buyer_keys.sql` (recovery tables; same owner as 5.2, agreed).
+  - Owns: `src/api/recover.ts`, `src/stripe/email-hash.ts`, `src/mcp/tools.ts` (`get_topup_link` only), `migrations/0006_buyer_keys.sql` (recovery tables; same owner as 5.2, agreed).
   - Depends: 5.1, 5.2, and the lead's update of `security.md` (design section 17).
   - Props: P37, P38, P39, P40, P42.
   - _Requirements: R-Z3 to R-Z6, R-Z9, R-Z10, R-Z11_
 
 - [ ] 5.5 Recovery pages (Group L)
-  - `/key/recover` (request page and link page) with the copy of `BUYER-IDENTITY.md` section 6.1 step 5, added to the build and the CSP. Copy check against `voice.md`: no "account", "sign in", "token", "password". `BUYER-KEY-NAME` markers where the key is named.
+  - `/key/recover` (request page and link page) with the copy of `BUYER-IDENTITY.md` section 6.1 step 5, added to the build and the CSP. Copy check against `voice.md`: no "account", "sign in", "token", "password". The link page shows the new candle at the same level and offers `summoning-candle.apikey`.
   - Owns: `design/round-2/landing/recover.html`, `assets/js/recover.js`, `assets/css/recover.css`, `scripts/build-site.mjs` (page list line only).
   - Depends: 5.4.
   - _Requirements: R-Z4, R-Z5, R-D6_
 
 - [ ] 5.6 Stretch: one pot, several named keys
   - Only if 5.2 to 5.5 are done by 27 Nov (founder Q-Z7). Drop `UNIQUE` on `api_keys.balance_id`, add a key label, make the key door create a named key, a per-key limit and revoke.
-  - Owns: `migrations/0006_pots.sql`, `src/keys/pots.ts`, `src/mcp/door.ts` (named key part; same owner as 3.2).
+  - Owns: `migrations/0007_pots.sql`, `src/keys/pots.ts`, `src/mcp/door.ts` (named key part; same owner as 3.2).
   - Depends: 5.2, 3.2.
   - _Requirements: R-Z12_
 
 - [ ] 5.7 Final demo content and the judge path end to end
   - Loads the founder's arch-viz soul and the demo souls into production (founder runs the seed script). A Playwright script runs the judge path of R-J2 on preview and on production: landing, summon a soul, drop the sample, copy the MCP URL. Screenshots at 1440x900 and 390x844 into `design/` and a self-critique in `design/critiques/`.
-  - A grep for `BUYER-KEY-NAME` lists every marker left; each is filled in with the chosen name and felt prop, or the lead decides to ship with "API key". Check that no page ranks or shows souls by an answer count.
+  - A grep for `BUYER-KEY-NAME` finds nothing (the name is chosen: the summoning candle). Check that every page that shows the candle also says "API key" once nearby. Check that no page ranks or shows souls by an answer count.
   - Owns: `scripts/judge-path.mjs`, `design/critiques/`.
   - Depends: M4.
   - _Requirements: R-J1 to R-J4, R-H3, R-D5_
 
 - [ ] 5.8 Tests green and security review
-  - All properties P1 to P60 pass. A grep finds no key-shaped literal and no `console.log` of request data. Check every response for the key-echo property. Check CSP lists, the zone settings (R-G5), and that no secret is in the repo or in `.kiro/`.
+  - All properties P1 to P63 pass. A grep finds no key-shaped literal and no `console.log` of request data. Check every response for the key-echo property. Check CSP lists, the zone settings (R-G5), and that no secret is in the repo or in `.kiro/`.
   - Owns: `test/worker/security-sweep.test.ts`.
   - Depends: 5.7.
   - _Requirements: R-X1, R-X4, R-S1 to R-S11_
@@ -459,8 +506,8 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
 
 | Milestone | Tasks | Founder test |
 |---|---|---|
-| M1 It answers | 20 | 1.20 |
-| M2 Whole souls, intake, search, routing, blog | 12 | 2.12 |
+| M1 It answers | 23 | 1.23 |
+| M2 Whole souls, intake, search, routing, blog, candle pages | 13 | 2.12 |
 | M3 Agents | 9 | 3.9 |
-| M4 Card top-ups and map mode | 7 | 4.7 |
+| M4 Card top-ups, start with a card, map mode | 8 | 4.9 |
 | M5 Buyer key safety, judge path, submission | 10 | 5.10 |

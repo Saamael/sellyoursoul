@@ -52,7 +52,9 @@ Example: "We found something that looks like an API key. Nothing was saved. Remo
 | answer | response, output |
 | Verified, Unverified, Demo soul | trusted, beta, sample |
 | free taste (an answer paid from free credit; sellers see these as their own count) | free sample, trial answer |
-| the buyer's key name, once chosen (until then UI copy carries the marker `BUYER-KEY-NAME`) | API key, in copy people read. Technical text, agent-facing errors, docs and code keep "API key" and `sak_` |
+| candle (what people see for the buyer's API key; the key file is `summoning-candle.apikey`) | key fob, token, wallet, balance bar |
+
+Copy that shows the candle says "API key" once nearby ("Your candle is your API key."). Technical text, agent-facing errors, docs and code keep "API key" and `sak_`. A free key from the pool is a "starter candle" with the tag "Starter No. N"; a key started with a card is just a candle.
 
 - Buyer copy says "key", "credit" and "recovery link".
 

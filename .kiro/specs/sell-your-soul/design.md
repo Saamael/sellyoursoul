@@ -1,6 +1,6 @@
 # Design: Sell Your Soul
 
-Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.md` (draft 2, approved). Changes since dff3eb7: ratings and fair routing (section 9c, `ask_best_soul`, properties P48 to P60), the blog (section 18), and notes on what the build changed (migration 0001 details, `mintDemoKey`, the `src/` layout). Changes since the first commit (e0f7eef): founder answers Q-S1, Q-Z1, Q-Z2, Q3, Q-L1, Q-A3b; the anti-farming rules (section 9b); the buyer key name marker; "Steering changes" (section 17). Merged from `docs/backend/01` to `04`, `MERGE-NOTES.md`, `CHUNKED-SOULS-FOUNDER.md`, the spikes S1 and S2, `docs/deploy/DEPLOY.md`, `docs/payments/CREEM-PLAN.md` (Creem part dropped), and the code in `src/anthropic/`.
+Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.md` (draft 2, approved). Changes on 14 Nov: the buyer key is the summoning candle (section 9d, migration 0003 starter editions, `GET /api/pool`, `POST /api/keys/start`, properties P61 to P63, steering text in 17.3c; later migrations renumbered 0004 to 0007). Changes since dff3eb7: ratings and fair routing (section 9c, `ask_best_soul`, properties P48 to P60), the blog (section 18), and notes on what the build changed (migration 0001 details, `mintDemoKey`, the `src/` layout). Changes since the first commit (e0f7eef): founder answers Q-S1, Q-Z1, Q-Z2, Q3, Q-L1, Q-A3b; the anti-farming rules (section 9b); the buyer key name marker; "Steering changes" (section 17). Merged from `docs/backend/01` to `04`, `MERGE-NOTES.md`, `CHUNKED-SOULS-FOUNDER.md`, the spikes S1 and S2, `docs/deploy/DEPLOY.md`, `docs/payments/CREEM-PLAN.md` (Creem part dropped), and the code in `src/anthropic/`.
 
 ## 0. Summary
 
@@ -243,7 +243,7 @@ CREATE TABLE answers (
 CREATE INDEX answers_pending ON answers(status, hold_expires_at);
 CREATE TABLE ratings (answer_id TEXT PRIMARY KEY REFERENCES answers(id),
   score INTEGER NOT NULL CHECK (score BETWEEN 1 AND 5), note TEXT CHECK (length(note) <= 500), created_at INTEGER NOT NULL);
--- Migration 0003_ratings_routing.sql (task 2.10) adds, with ALTER TABLE and new tables:
+-- Migration 0004_ratings_routing.sql (task 2.10) adds, with ALTER TABLE and new tables:
 --   ratings.soul_id, ratings.soul_version, ratings.payer_id, ratings.weight_class (0, 0.5 or 1 as an integer 0, 1, 2 halves; chosen at insert)
 --   souls.needs_context_followed_count, souls.repeat_buyers, souls.explore_restarted_at, souls.score_cache, souls.score_cache_at
 --   answers.routed_by TEXT NOT NULL DEFAULT 'buyer' CHECK (routed_by IN ('buyer','house'))
@@ -285,12 +285,14 @@ INSERT INTO balances (id, kind, amount, created_at) VALUES
   ('house','house',0,0), ('promo_spent','house',0,0), ('escrow','escrow',0,0), ('escrow_free','escrow',0,0), ('promo','promo',0,0);
 ```
 
-Later migrations (map mode, milestone 4): `0004_map_jobs.sql` with `map_jobs(id, key_hash, status, r2_key, map_json, expires_at, created_at)`. `0002_fund_promo.sql` posts `ext:genesis` to `promo` once, for the pool in Q-L1.
+Migration `0003_starter_editions.sql` (task 1.21; migration 0001 has no edition column): `ALTER TABLE api_keys ADD COLUMN edition INTEGER CHECK (edition IS NULL OR edition BETWEEN 1 AND 500)`, `ADD COLUMN candle_ref_micro INTEGER NOT NULL DEFAULT 1000000`, and `CREATE UNIQUE INDEX api_keys_edition ON api_keys(edition) WHERE edition IS NOT NULL`. The edition is assigned inside the free-key mint batch as `(SELECT COUNT(edition) FROM api_keys) + 1`; D1 runs batches one at a time, so two mints cannot get the same number, and the UNIQUE index and the 1 to 500 CHECK roll the batch back if they ever tried. It is not derived from the key and not secret. It never goes into a log line next to a key, a key hash or a key handle (P61). Migration numbers: 0003 starter editions, 0004 ratings and routing, 0005 map jobs, 0006 buyer keys, 0007 pots.
+
+Later migrations (map mode, milestone 4): `0005_map_jobs.sql` with `map_jobs(id, key_hash, status, r2_key, map_json, expires_at, created_at)`. `0002_fund_promo.sql` posts `ext:genesis` to `promo` once, for the pool in Q-L1.
 
 Notes:
 
 - **FTS5 on D1** is documented as supported (doc 04 section 7) but is untested here. Task 1.3 runs the 15 acceptance questions against local and remote D1 first. If FTS5 fails or ranks worse, `src/answer/fts.ts` has a second implementation behind the same interface (`ChunkSearch.search(soul_id, version, question, k)`): the in-process scorer in `src/anthropic/search.ts` over a per-version search document built at publish. The rest of the design does not change.
-- `chunk_fts` stores the body a second time. A 750,000-byte soul adds about 1.5 MB. Accepted. Superseded versions have their `chunk_fts` rows deleted at publish; their `soul_chunks` rows stay so that "changed chunks" can compare hashes. Only `hash` is needed for that, so `body` of superseded versions is set to `''` at publish.
+- `chunk_fts` stores the body a second time. A 750,000-byte soul adds about 1.5 MB. Accepted. Superseded versions have their `chunk_fts` rows deleted at publish; their `soul_chunks` rows stay so that "changed chunks" can compare hashes. Only `hash` is needed for that, so `body` of superseded versions is set to an empty string at publish.
 - A row never grows past D1's 2 MB cap: a chunk is at most 1,100 words.
 - Foreign keys are enforced by D1 by default. Ledger rows are never updated or deleted by code (a unit test greps the source).
 
@@ -542,7 +544,9 @@ Month budget for the hackathon (assumptions: 3,000 Opus answers, 4,000 free-cred
 | `DELETE /api/soul` | soul key | Delete (section 5.6). |
 | `GET /api/souls?q=&limit=` | none | Soul search (section 5.4). |
 | `GET /api/souls/:slug` | none | Soul card: name, domain, tags, badge, price, rating, `intake`, `context_schema`, three suggested questions (seeded for demo souls). |
-| `POST /api/keys/demo` | Turnstile token | Mint a free API key with $1 of free credit (`mintDemoKey`, section 9b). 1 per IP hash a day. Returns the key once. |
+| `GET /api/pool` | none | `{ free_keys_left, total: 500 }`; `free_keys_left = floor(promo balance / 1,000,000)`. No key or buyer data. Cached 5 s, rate limited by IP (R-Y22). |
+| `POST /api/keys/start` | none (IP limit, daily cap) | Milestone 4. Start a key with card credit alone: makes a paid key (kind standard, no edition, no grant, `candle_ref_micro` set at the first top-up), then starts the Checkout Session of section 10.1 for the chosen pack and returns `{api_key (once), url}`. A key with no credit after 7 days is purged by the daily cron (R-Y23). |
+| `POST /api/keys/demo` | Turnstile token | Mint a free API key with $1 of free credit (`mintDemoKey`, section 9b). 1 per IP hash a day. Returns the key once, with its `edition` (1 to 500) and `candle`. A pool that is empty returns `promo_empty` (and the page shows the pool-empty state of 9d). |
 | `GET /api/balance` | API key | `{balance_micro, questions_left}`. |
 | `POST /api/ask` | API key | Section 7.2. |
 | `POST /api/answers/:id/rating` | API key of the payer | Rate 1 to 5 once; a second rating replaces it. Paid and x402 answers only, within 30 days (section 9c). |
@@ -730,7 +734,7 @@ Kiro demo: `.kiro/settings/mcp.json` holds the header entry for the credit rail 
 
 ### 8.5 Key door (milestone 3)
 
-`OAuthAuthorizationServer` and `OAuthResourceServer` from `@cloudflare/workers-oauth-provider` (doc 02 D5: exact version pinned after task 3.1), with our own `validateToken`: a value that starts with `sak_` is looked up as an API key; anything else goes to the library. OAuth props hold only `{ api_key_id }`, never the raw key. Access 1 hour, refresh 30 days, rotated on use. `/authorize` is the static `authorize.html` page: "Use this browser's key", "Paste a key", or "Get a free key" (Turnstile, then the demo mint with its limits). The page names the client and the redirect host. One $1 per key: the door reuses the browser's key and mints only when there is none (MERGE-NOTES Q-B2). The door is the only way an agent gets free credit: the person passes Turnstile once, the door calls `mintDemoKey` and the rules of section 9b apply (1 per IP hash a day, 5 answers per soul). An agent with a wallet uses `/x402/mcp` and needs no key. Copy that names the key says `BUYER-KEY-NAME` (TODO) until the brainstorm picks the name.
+`OAuthAuthorizationServer` and `OAuthResourceServer` from `@cloudflare/workers-oauth-provider` (doc 02 D5: exact version pinned after task 3.1), with our own `validateToken`: a value that starts with `sak_` is looked up as an API key; anything else goes to the library. OAuth props hold only `{ api_key_id }`, never the raw key. Access 1 hour, refresh 30 days, rotated on use. `/authorize` is the static `authorize.html` page: "Use this browser's key", "Paste a key", or "Get a free key" (Turnstile, then the demo mint with its limits). The page names the client and the redirect host. One $1 per key: the door reuses the browser's key and mints only when there is none (MERGE-NOTES Q-B2). The door is the only way an agent gets free credit: the person passes Turnstile once, the door calls `mintDemoKey` and the rules of section 9b apply (1 per IP hash a day, 5 answers per soul). An agent with a wallet uses `/x402/mcp` and needs no key. The door shows the candle (section 9d): the ghost hero shot, the candle level of the key it hands over, and "Your agent spends this candle, 5
 
 ## 9. Ledger postings
 
@@ -806,6 +810,41 @@ Source: `docs/backend/05-routing-and-ratings.md` (formulas, share table, rule co
 
 **Copy** (checked against `voice.md`): "Ask the best soul", "Best rated for this topic", "New soul, given a turn", the "New" sticker, "Order follows ratings, with room for new souls." Owner page, in plain words: "Routing is a share, not a guarantee. A soul alone on its topic gets all of its asks." No emoji, no hype words.
 
+## 9d. The summoning candle (buyer key UI)
+
+Source: `design/round-2/BUYER-KEY.md`. Art (committed in c24dd9c, PNG cut-outs in `design/round-2/mascot/cutout/`): `prop-buyer-candle-full`, `-half`, `-empty`, their small `-sm` versions for the top bar (one shared box so the swap does not shift the layout), and `prop-buyer-candle-ghost-hero`. The page task converts them to `.webp` in `design/round-2/landing/assets/img/`. No new FLORA spend: the edition tag is built in code.
+
+**Component** (`assets/js/candle.js`, `assets/css/candle.css`, owned by task 1.22 and used by every page that shows a key):
+
+| Part | Behaviour |
+|---|---|
+| Meter | Cross-fades the three renders by `candle.level` from the server (`full` above 60%, `half` 20% to 60%, `stub` below 20%; R-Y21). The "$ left" text and answers left sit beside it, so the meter never depends on the picture. Paid and free credit stay shown apart. |
+| Flame | The only moving part: a small code flicker that settles. Still under `prefers-reduced-motion`, which shows the full candle as a still. 60 fps budget: it joins the page's one rAF loop. |
+| Live region | `aria-live="polite"` announces credit changes: "3 answers left on this API key.", "Credit added. Your candle is full again.", "This API key has no credit left. Nothing was charged." Never the key. |
+| Edition tag | A cream felt tag with a coral stitched edge, hung on a thread from the handle ring (about 75% across, 67% down in the 2048 px frame, the same for all three renders; check by eye per render). Text built in code: "Starter No. 88". A damped pendulum; still under reduced motion; the hit area stays still. Starter keys only; kept after a top-up. Not shown in the top bar or on the ghost hero. |
+| Top-bar version | The small candle next to the credit amount; opens the top-up (milestone 4) or, before then, the candle panel. |
+| Starter count | "412 free keys left." from `GET /api/pool`, with "Each one starts with $1, so 20 answers." Under 50: "Only 37 free keys left." One: "1 free key left." |
+| Pool empty | Headline "All 500 free keys are *taken*." Body: "The free keys are gone. Nothing was charged. Start a key with $5, or let your agent pay from its own wallet." Buttons: "Add $5" (the one coral button) and "Use a wallet". Before milestone 4 the body says "Top-ups are coming soon." and the "Add $5" button is not shown. |
+| Just claimed | "You hold free key No. 88. It starts with $1." The key download dialog: "Starter No. 88 of 500. Your candle starts with $1." |
+
+**Copy** (from `BUYER-KEY.md`, voice-checked there): headline "Keep your candle *lit*."; under it "Your candle is your API key. Its height is your credit, 5¢ an answer."; low "3 answers left on this API key. Add credit to keep asking."; empty "This API key has no credit left. Nothing was charged. Add credit to ask again."; buttons "Add $5", "Add $10", "Add $20", "Download your key"; top-up "Credit added. Your candle is full again."; agent line "Your agent spends this candle, 5¢ an answer."
+
+**Where it goes.**
+
+| Page | Candle use | Task |
+|---|---|---|
+| Summon | meter, tag, starter count, headline, low and empty lines, `free_limit` line | 1.17 (uses the component of 1.22) |
+| Top bar of pages that hold a key | small meter, opens the panel or top-up | 2.13 |
+| Connect | the ghost hero and "Your agent spends this candle, 5¢ an answer." beside the five client tabs, the key filled in on the page | 2.13 (markup), 3.6 (wiring) |
+| Key door (`authorize.html`) | the hero, the level of the key the door will hand over, the edition tag, "Your agent spends this candle, 5¢ an answer." | 2.13 (markup), 3.2 (wiring) |
+| Key download dialog | hero shot, tag line, the file name `summoning-candle.apikey` | 5.3 |
+| Top-up | the stub's flame is passed to a fresh candle (a short stop-motion clip, once; if there is no clip yet, a cross-fade to full); then "Credit added. Your candle is full again." | 4.3 |
+
+**Server data.** `GET /api/balance` returns `{ paid_micro_usd, free_micro_usd, answers_left, candle: { level, percent }, edition? }`, and the answer and key-mint replies carry the same `candle` and `edition`. The level uses `candle_ref_micro`: set to the grant at a free mint, and at each top-up to the larger of its current value and the balance after the top-up. The page never works out the level itself.
+
+**Pool.** `GET /api/pool` reads the promo balance. The mint spends the same balance, so the count and the edition number agree: edition N is handed out when the pool had at most 500 minus N plus 1 keys left. If the founder later enlarges the pool, the 500 and the CHECK change in a new migration.
+
+**Starting with a card** (milestone 4, R-Y23): `POST /api/keys/start` makes a key with no free credit and no edition; Checkout (section 10.1) credits it. The summon page offers it as the main action when the pool is empty, and as "Start with $5" beside the free key when it is not. A started key gets no tag.
 ## 10. Stripe test mode
 
 All of this is test mode. Stripe's current documentation calls the test environment a sandbox, and its test card numbers are in the testing guide. Nothing here moves real money before 4 Dec.
@@ -833,10 +872,10 @@ Seller payouts need Stripe Connect. The plan in `CREEM-PLAN.md` named Connect Ex
 
 ### 10.5 Buyer key safety (milestone 5; approved 13 Nov)
 
-Source: `docs/product/BUYER-IDENTITY.md`. Requirements: R-Z1 to R-Z13. The founder approved the key file (Q-Z1) and the peppered email hash (Q-Z2). The new `security.md` and `product.md` wording is in section 17; this spec does not edit the steering files. Free keys get no email hash and no recovery (R-Z13). Every place that shows the key to a person uses the name from the brainstorm: until it is chosen, copy carries `BUYER-KEY-NAME` (R-D7), and `API key` and `sak_` stay in technical text.
+Source: `docs/product/BUYER-IDENTITY.md`. Requirements: R-Z1 to R-Z13. The founder approved the key file (Q-Z1) and the peppered email hash (Q-Z2). The new `security.md` and `product.md` wording is in section 17; this spec does not edit the steering files. Free keys get no email hash and no recovery (R-Z13). Every place that shows the key to a person shows the summoning candle (section 9d, R-D7), with "API key" once nearby; `API key` and `sak_` stay in technical text.
 
-- **Key file.** `.apikey` is built in the browser from the reply that created the key (same shape as `.soulkey`, with `api_key:` in place of `soul_key:`). The top-up dialog shows "Download your key" first; the pay buttons unlock after the download or "I'll keep the key myself".
-- **Schema (migration `0005_buyer_keys.sql`).** `api_keys` gains `daily_cap_micro INTEGER NOT NULL`, `label TEXT`, `replaced_by TEXT`. `recovery(email_hmac TEXT PRIMARY KEY, balance_id TEXT NOT NULL, created_at INTEGER NOT NULL)` holds one row per paid pot. `recovery_links(link_hash TEXT PRIMARY KEY, balance_id TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER)`. `daily_spend(key_id TEXT, day TEXT, spent_micro INTEGER, cap_micro INTEGER, CHECK (spent_micro <= cap_micro), PRIMARY KEY (key_id, day))` is bumped in the hold batch, so the limit is a CHECK like every other rule. The stretch drops `UNIQUE` on `api_keys.balance_id`.
+- **Key file.** `summoning-candle.apikey` is built in the browser from the reply that created the key (same shape as `.soulkey`, with `api_key:` in place of `soul_key:`; it also carries the edition line "starter: 88 of 500" for a starter key, which is not a secret). The top-up dialog shows "Download your key" first; the pay buttons unlock after the download or "I'll keep the key myself".
+- **Schema (migration `0006_buyer_keys.sql`).** `api_keys` gains `daily_cap_micro INTEGER NOT NULL`, `label TEXT`, `replaced_by TEXT`. `recovery(email_hmac TEXT PRIMARY KEY, balance_id TEXT NOT NULL, created_at INTEGER NOT NULL)` holds one row per paid pot. `recovery_links(link_hash TEXT PRIMARY KEY, balance_id TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER)`. `daily_spend(key_id TEXT, day TEXT, spent_micro INTEGER, cap_micro INTEGER, CHECK (spent_micro <= cap_micro), PRIMARY KEY (key_id, day))` is bumped in the hold batch, so the limit is a CHECK like every other rule. The stretch drops `UNIQUE` on `api_keys.balance_id`.
 - **Email hash.** The `checkout.session.completed` handler reads `customer_details.email` once, normalises it (trim, lower-case), computes `HMAC(EMAIL_PEPPER, email)`, writes `recovery` on the first paid top-up and discards the value. `EMAIL_PEPPER` is a new Worker secret, different from `KEY_PEPPER`. The logger never prints an email or its hash.
 - **Routes.** `POST /api/keys/replace` (current key in `Authorization`): one batch revokes the old key, creates the new key on the same balance, writes a rotation posting, and returns the new key once. `POST /api/recover {email}` always answers `202` with the same body and takes a constant time (the work is done in `ctx.waitUntil`); if the hash matches, it sends one plain-text email "Your link to a new key" with `/key/recover#<link secret>`. `POST /api/recover/use` (link secret in the POST body): once, 15 minutes; revokes every key on the pot, makes a new key, moves the balance. `GET /api/keys/limits` returns the daily limit and today's spend. `PATCH /api/keys/limits` raises the limit up to the balance. MCP gains `get_topup_link` (a Checkout link, 3 open links per key a day). No MCP tool replaces a key or changes an email.
 - **Rotation posting.** `rotate:<old key>` moves the whole balance: `buyer:<old>` −b, `buyer:<new>` +b. The new key gets its own balance row (or, in the stretch, shares the pot). The posting is sealed like any other. It moves both balances of the key (paid and free), each to the same kind on the new key, and carries the new key's `free_taste` rows so a replace never resets the 5-per-soul limit.
@@ -927,6 +966,9 @@ Anti-farming (section 9b)
 - **P47 Ranking counts paying buyers.** For any generated history, a soul's `paying_buyers` equals the number of distinct payers with at least one paid or x402 capture. Adding free tastes, or more answers from an existing paying buyer, leaves `paying_buyers` and the search order unchanged. A self-asking seller counts as one paying buyer and ends with a net loss of 1.5¢ an answer.
 
 Buyer key safety (milestone 5)
+- **P61 Edition is not a secret and not a log field.** Editions are unique, from 1 to 500, in order of issue; N concurrent mints never share one and never exceed 500 (with the pool empty the mint returns `promo_empty`). No log line contains an edition together with a key, a key hash or a key handle. A key started with a card has no edition.
+- **P62 Pool count agrees with the ledger.** `GET /api/pool` equals `floor(promo balance / 1,000,000)` after any sequence of mints, and never goes below 0; the response contains no key data.
+- **P63 Candle level.** For any balance and reference, the level is full above 60%, half from 20% to 60% and stub below 20% (edges included as written), is monotone in the balance, and a top-up never lowers the reference.
 - **P37 Rotation.** After "Replace this key" or recovery, the old key fails and the new key holds exactly the old balance. The sum of all balances is unchanged, the rotation posting sums to 0, and no balance goes negative.
 - **P38 Recovery is blind.** The recovery reply and its timing are identical for matched and unmatched addresses.
 - **P39 Link once.** A recovery link works at most once and never after 15 minutes. Recovery revokes every key on the pot.
@@ -964,7 +1006,7 @@ All pages live in `design/round-2/landing/` and are copied to `dist/site` by `sc
 |---|---|
 | `index.html` (landing) | `GET /api/stats` (ledger plate, real or labelled). The prompt text comes from `/sell-your-soul.md`. |
 | `summon.html` search | `GET /api/souls?q=` (top 3 in routed order, each with `reason`, `rating`, `rating_count` and a "New" sticker while exploring). Beside "Summon a soul": "Ask the best soul" (`POST /api/ask-best`); the answer names the soul and `routing.why`. Stars on a paid answer only; hidden on free tastes. |
-| `summon` chosen | `GET /api/souls/:slug`, `GET /api/balance`, `POST /api/keys/demo` on the first ask if the browser has no key |
+| `summon` chosen | `GET /api/souls/:slug`, `GET /api/balance` (with `candle` and `edition`), `GET /api/pool` (the "N free keys left" line), `POST /api/keys/demo` on the first ask if the browser has no key; the candle component of section 9d is the meter |
 | `summon` summoning | `POST /api/ask`. The animation starts when the request is sent (the hold is placed inside the call). |
 | `summon` answer | `status: answered`: `answer`, `drawn_from` titles ("Drawn from"), `cost`, `credit_left`. The rating row posts to `/api/answers/:id/rating`. |
 | `summon` not-covered, refused | `status` with `cost.display = "No charge"`; `suggestion` links to the other soul |
@@ -973,8 +1015,8 @@ All pages live in `design/round-2/landing/` and are copied to `dist/site` by `sc
 | `summon?topup=…` | `GET /api/topups/:id` polling |
 | `drop.html` | `POST /api/souls` (NDJSON). Checklist stages `read, size, format, secrets, injection, check, commit`. After `done`: key download, the changed-chunk list, the Opus suggestions, and a "Confirm this version" step (`POST /api/soul/versions/:n/publish`). Milestone 4 adds the map-approval state. Errors from 7.3 with line numbers. |
 | `key.html` | `POST /api/soul/open`, `PUT /api/soul`, `POST /api/soul/versions/:n/publish`, `DELETE /api/soul`. Shows counts only (answers, not covered, needs context, refused), rating, balance and "Payouts are not live yet." The claim fragment is read and cleared. |
-| `summon` key safety, `/key/recover` (milestone 5, new) | Download-your-key gate, "Replace this key", daily limit line, recovery pages: section 10.5 and `docs/product/BUYER-IDENTITY.md` section 6. Every line that names the key carries `BUYER-KEY-NAME` (HTML comment) until the brainstorm picks the name and its felt prop (R-D7). |
-| `summon` free taste (new) | `funding: "free"` on the answer: the cost line reads "Free taste: nothing goes to the soul." Credit meter shows free and paid credit apart. 402 `free_limit` after 5 answers from one soul. `BUYER-KEY-NAME` marker where the key is named. |
+| `summon` key safety, `/key/recover` (milestone 5, new) | Download-your-key gate, "Replace this key", daily limit line, recovery pages: section 10.5 and `docs/product/BUYER-IDENTITY.md` section 6. The candle component (section 9d) carries the meter, the "Replace this key" link and the download dialog "Starter No. N of 500. Your candle starts with $1." for starter keys. |
+| `summon` free taste (new) | `funding: "free"` on the answer: the cost line reads "Free taste: nothing goes to the soul." Credit meter shows free and paid credit apart. 402 `free_limit` after 5 answers from one soul. The candle shows the starter tag where the key has one. |
 | `connect.html` | The five client tabs, the browser's key filled in on the page, the x402 panel |
 | `authorize.html` | The key door (section 8.5) |
 | `robots.txt`, `llms.txt`, `/sell-your-soul.md` | static |
@@ -1055,7 +1097,7 @@ The founder approved these on 13 Nov. This spec does not edit the steering files
 ### 17.3 `voice.md`
 
 1. Fixed words table: add the row "free taste | free sample, trial answer" (an answer paid from free credit, seen by sellers as its own count).
-2. Fixed words table: add the row "(the buyer's key name, once chosen) | API key, in copy people read". Technical text, agent-facing errors, docs and code keep "API key" and `sak_`. Until the name is chosen, UI copy carries the marker `BUYER-KEY-NAME`.
+2. Fixed words table: replace the row "the buyer's key name, once chosen ..." with the row in section 17.3c (the candle).
 3. The sentence "There are no accounts" stays. Buyer copy says "key", "credit" and "recovery link", never "account", "sign in" or "log in".
 
 ### 17.3b Routing and ratings (for `security.md` and `product.md`)
@@ -1064,10 +1106,19 @@ The founder approved these on 13 Nov. This spec does not edit the steering files
 - `product.md`, "Rules that never bend": add "The house routes asks by rating, with a share for new souls. Ratings count distinct paying buyers; free answers cannot rate."
 - `voice.md`: no new fixed word. "Ask the best soul" and "New" follow the button and sticker rules.
 
+### 17.3c Buyer key name, the candle (for `voice.md` and `security.md`)
+
+1. `voice.md`, fixed words table. Replace the row
+   `| the buyer's key name, once chosen (until then UI copy carries the marker `BUYER-KEY-NAME`) | API key, in copy people read. Technical text, agent-facing errors, docs and code keep "API key" and `sak_` |`
+   with
+   `| candle (what people see for the buyer's API key; the key file is `summoning-candle.apikey`) | key fob, token, wallet, balance bar |`
+   and add under the table: "Copy that shows the candle says \"API key\" once nearby (\"Your candle is your API key.\"). Technical text, agent-facing errors, docs and code keep \"API key\" and `sak_`. A free key from the pool is a \"starter candle\" with the tag \"Starter No. N\"; a key started with a card is just a candle."
+2. `security.md`, "Privacy and logging": add "A starter edition number (1 to 500) is not secret. It is never logged next to a key, a key hash or a key handle."
+
 ### 17.4 Other files the lead may touch
 
 - `docs/product/BUYER-IDENTITY.md` stays as the source for buyer copy. Its section 6 copy uses "API key"; replace it with the chosen name when the brainstorm ends.
-- `.kiro/hooks/` (task 3.7) gets one more check: a search for `BUYER-KEY-NAME` that lists the places still to fill in.
+- `.kiro/hooks/` (task 3.7) gets one more check: it no longer needs a `BUYER-KEY-NAME` search (the name is chosen); a leftover marker in a page or script fails the check.
 
 ## 18. Blog, feed, sitemap and discovery
 

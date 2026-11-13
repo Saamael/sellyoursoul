@@ -29,7 +29,7 @@ One line: Web search reads websites. Soul search consults people.
 | Ratings and routing (13 Nov) | New R-Y17 (routing: softmax by Bayesian score, 10% for new souls, 1% floor), R-Y18 (rating integrity), R-Y19 (self-rating limit), R-M8 (`ask_best_soul`), R-W6 (web button), R-U14 (owner-page counts); R-Y13 amended. The routing doc calls them R-Y16 to R-Y18; they are numbered R-Y17 to R-Y19 here because R-Y16 (self-asking limit) already exists. | `docs/backend/05-routing-and-ratings.md`, code in `src/rank/`. |
 | Blog (13 Nov) | New section 13b (R-N1 to R-N8), R-G3 and R-G4 amended, R-G7 sitemap. A Blog link on every page. | `design/round-2/BLOG.md`, pages in `design/round-2/landing/blog/`. |
 | Built so far | Tooling, bindings, spikes, HTTP helpers and logger, keys, migrations 0001 and 0002, ledger, scrubber, guards and the seller prompt are built. Task text was corrected to match (tasks.md). | Build log. |
-| Buyer key name | The buyer's key is shown to people with a fun name and its own felt prop, being chosen in a design brainstorm. Technical text keeps "API key" and `sak_`. UI copy places carry the marker `BUYER-KEY-NAME` (R-D7). | Founder. |
+| Buyer key name (14 Nov) | CHOSEN: the summoning candle. Credit shows as a candle that burns down; headline "Keep your candle *lit*."; key file `summoning-candle.apikey`; limited starter candles from the $500 pool with an edition tag "Starter No. N of 500" and a live "N free keys left" count. Every `BUYER-KEY-NAME` marker is replaced. New: R-D7 (decided), R-D8 (candle component), R-Y20 (edition number), R-Y21 (candle reference), R-Y22 (public pool count), R-Y23 (start a key with card credit alone, milestone 4). Technical text keeps "API key" and `sak_`. | Founder, `design/round-2/BUYER-KEY.md`. |
 
 ## 1. Glossary
 
@@ -54,6 +54,8 @@ One line: Web search reads websites. Soul search consults people.
 - Paid credit: credit from a top-up or an x402 payment. Only paid credit earns the seller 3.5¢ an answer.
 - Free credit (promo credit): the $1 the house gives a free key. It is its own balance kind in the ledger and pays the seller 0¢.
 - Free taste: an answer paid from free credit. Sellers see these as a separate count.
+- Candle: what people see for the API key: a felt candle that burns down as credit falls (R-D7). The key file is `summoning-candle.apikey`.
+- Starter candle (starter key): a free key from the $500 pool, numbered 1 to 500, with the tag "Starter No. N" (R-Y20).
 - Score: a soul's Bayesian rating from 1 to 5, built from distinct paying buyers' ratings on paid answers (R-Y18).
 - Routing: the house sharing asks between souls that cover the same topic, by score (R-Y17).
 - Exploring: a first or substantially new soul version with fewer than 10 paying buyers, live under 30 days. It gets a reserved share of asks and a "New" sticker.
@@ -163,6 +165,10 @@ R-Y12. Free credit SHALL be its own balance kind (`free`) in the ledger, funded 
 R-Y13. Ranking and "popular" signals (search order, tie-breaks, `paying_buyers` on cards and in search results, the public stats plate's "popular" figures) SHALL count distinct paying buyers. They SHALL NOT count answer counts or free answers. Only ratings on paid answers count toward a soul's rating. AMENDED (13 Nov, routing): ranking and routing use the Bayesian score of R-Y17 and R-Y18, built from distinct paying buyers' ratings on paid answers. The no-rating signals (not-covered rate, `needs_context` follow-through, repeat buyers) are allowed, counted from paid traffic only. Answer counts and free answers never rank a soul.
 R-Y14. Free keys: Turnstile passes once, in the browser. At most 1 free key per IP hash per day. One free key gets at most 5 answers from any one soul (the 6th from that soul asks for paid credit and costs nothing until then).
 R-Y15. Agents SHALL get free credit only through the key door, where their person passes Turnstile once, under R-Y14. No MCP or REST route mints a free key without a passed Turnstile. Agents with a wallet pay with x402 and need no key.
+R-Y20. Starter editions. A key minted from the free pool SHALL get an edition number from 1 to 500, in the order handed out (`api_keys.edition`, unique, null on keys started with card credit). The number is not secret and not derived from the key. It is shown to its holder (the tag "Starter No. N", "Starter No. N of 500" in the download dialog, "You hold free key No. N. It starts with $1.") and never put in a log line next to a key, a key hash or a key handle. A starter key keeps its tag after a top-up. Paid keys have no tag.
+R-Y21. Candle level. Each key SHALL carry a reference amount (`candle_ref_micro`): what it started with, or its balance after its last top-up if larger. The level the page shows is balance over reference: full above 60%, half from 20% to 60%, stub below 20%. The server returns the level and percent with the balance; the page does not decide it.
+R-Y22. Pool count. A public route `GET /api/pool` SHALL return `{ free_keys_left, total: 500 }`, with `free_keys_left = floor(promo balance / 1,000,000)`, read from the same promo balance the mint spends. It exposes no key, edition list or buyer data, is cached 5 seconds, and is rate limited by IP. The page shows it as "N free keys left" (under 50: "Only N free keys left."; 1: "1 free key left."; 0: the pool-empty state of design 9d).
+R-Y23. Start with a card. A person or agent SHALL be able to start a key with card credit alone, without a free key (milestone 4): `POST /api/keys/start` makes a paid key (no edition, no grant) and starts the Checkout Session in one step; the key is shown once and the candle fills when the verified payment arrives. It is limited by IP hash and a daily cap, and a key that never received credit is purged after 7 days. When the pool is empty this is the main action ("Add $5").
 R-Y16. Known limit: asking your own soul with paid credit costs 5¢ in and returns 3.5¢, a net loss of 1.5¢ an answer, so it earns nothing and needs no extra rule. It is stated in the README. Such answers count as one paying buyer.
 R-Y17. Routing. When several souls cover a question, the house SHALL share asks by Bayesian score: softmax with steepness 2.2 per point, 10% of asks reserved for new or updated souls, and at least 1% for every eligible soul. A soul is eligible when it is listed, public, not a test soul, priced within the buyer's cap, and its search match is at least 60% of the best match. The pick SHALL be seeded from the request id, so a retry gets the same soul. The rule is `src/rank/` (design.md section 9c). Routing is a share, not a guarantee, and the owner page says so.
 R-Y18. Rating integrity. Only the key that was charged, only for an answered answer, only when the answer was paid or x402, and only within 30 days, SHALL be able to rate. A free taste SHALL NOT rate. One rating per answer; a second replaces the first. The score SHALL use one contribution per distinct paying buyer (weight at most 1), a Bayesian prior (mean 4.0, weight 5 buyers), a 60-day half-life, and ratings of earlier versions at half weight. A buyer who has paid only one soul counts half. The no-rating signals (not-covered rate, `needs_context` follow-through, repeat buyers) count at most 3 buyers' weight.
@@ -208,7 +214,7 @@ R-B7. Stripe pages and API versions SHALL be re-checked against the live docs be
 Source: `docs/product/BUYER-IDENTITY.md`. The API key stays the only buyer identity. Nobody makes an account, and a buyer who never pays never gives an email. This section ships after Stripe test mode. The founder approved the key file download (Q-Z1) and the peppered email hash (Q-Z2). The matching `security.md` wording is in design.md "Steering changes".
 
 R-Z1. A paid top-up SHALL NOT start until the buyer has downloaded the key file or ticked "I'll keep the key myself" (a soft gate).
-R-Z2. The key file `.apikey` SHALL be made in the browser from the reply that created the key. It holds the key and nothing personal. The server never sees the file.
+R-Z2. The key file `summoning-candle.apikey` SHALL be made in the browser from the reply that created the key. It holds the key and nothing personal. The server never sees the file.
 R-Z3. On the first paid top-up, the webhook SHALL read `customer_details.email` once, store only `HMAC(EMAIL_PEPPER, normalised email)` against the paid key, and drop the email. It SHALL NOT store the email, name, address or Stripe customer id. Free keys never have an email hash.
 R-Z4. A recovery request (`POST /api/recover`) SHALL return the same reply and take the same time for every address, matched or not.
 R-Z5. A recovery link SHALL work once, for 15 minutes, and travel as a URL fragment (`/key/recover#<link secret>`). The link secret is stored as a hash. Requests are limited to one per 15 minutes per address hash and per IP-hash.
@@ -274,7 +280,8 @@ R-D3. The signature moments (the soul, the drop, the summoning, the ledger plate
 R-D4. The landing page SHALL have two doors, "Sell your soul" and "Summon a soul", and SHALL be understood in 10 seconds.
 R-D5. REPLACED: the quality bar in `design-principles.md` (screenshots at 1440x900 and 390x844, no console errors, a self-critique in `design/critiques/`, a copy check against `voice.md`) applies to every page change.
 R-D6. All copy SHALL follow `voice.md`. Error text says what happened, what was kept safe, and what to do next.
-R-D7. People see the buyer's key under a fun name, with its own felt prop. A design brainstorm is choosing the name. Until it does, every UI copy place that would name the key carries the marker `BUYER-KEY-NAME` (an HTML comment in pages, a `TODO BUYER-KEY-NAME` comment in scripts and copy tables) and uses "API key" as the placeholder. Technical text (docs, MCP descriptions, errors read by agents, the `.apikey` file, code) keeps "API key" and `sak_`. A search for `BUYER-KEY-NAME` before submission lists every place to fill in.
+R-D7. DECIDED (14 Nov): people see the buyer's key as the summoning candle (`design/round-2/BUYER-KEY.md`, art in `design/round-2/mascot/cutout/prop-buyer-candle-*.png`). Every page that shows the candle says "API key" once nearby ("Your candle is your API key."), so nobody has to guess. The candle is the credit meter: the three renders cross-fade by balance (full above 60%, half from 20% to 60%, stub below 20%), with the "$ left" text beside it so the meter never depends on the picture. Only the flame moves (a code flicker; still under reduced motion, which shows the full candle). The headline is "Keep your candle *lit*." and the key file is `summoning-candle.apikey`. Credit changes are announced in a live region ("3 answers left on this API key."). The percentage is the balance over a reference: the amount the key started with or was last topped up to (`api_keys.candle_ref_micro`, R-Y21). Technical text (docs, MCP descriptions, errors read by agents, the contents of the key file, code) keeps "API key" and `sak_`.
+R-D8. The candle UI SHALL be one shared component (`assets/js/candle.js`, `assets/css/candle.css`): the three renders cross-fading with the level, the "$ left" text, the flame flicker, the live region, the edition tag on a thread (cream felt, coral stitched edge, text built in code, swinging as a damped pendulum, still under reduced motion), and a small top-bar version that opens the top-up. It appears on the summon page, the top bar of pages that hold a key, the connect page, the key door and the key-download dialog. The tag does not show in the top bar or on the ghost hero shot. The candle is never shown in a violet tile or as a flat white silhouette.
 
 ## 17. Performance and accessibility
 
@@ -313,10 +320,10 @@ Real-money top-ups and payouts. Seller price-setting UI. Large-scale verificatio
 
 ## 22. Milestones
 
-- M1 (by 19 Nov): the Worker deployed with D1 and R2; upload through `/drop` and the prompt; ask through MCP and the web chat with free demo credit.
-- M2 (by 24 Nov): version confirm, intake and `needs_context`, soul search in routed order, owner page (replace, delete), the full secret scrubber, the blog in the nav, sitemap and `llms.txt`, four blog props.
+- M1 (by 19 Nov): the Worker deployed with D1 and R2; upload through `/drop` and the prompt; ask through MCP and the web chat with free demo credit; the summoning candle as the credit meter, starter editions and the live pool count.
+- M2 (by 24 Nov): version confirm, intake and `needs_context`, soul search in routed order, owner page (replace, delete), the full secret scrubber, the blog in the nav, sitemap and `llms.txt`, four blog props, the candle in the top bar, on the connect page and on the key door.
 - M3 (by 28 Nov): key door (OAuth), x402 rail and the Kiro bridge, spend-cap admin view, ratings with weights, `ask_best_soul` and the web button.
-- M4 (by 28 Nov): Stripe test-mode top-ups, map mode.
+- M4 (by 28 Nov): Stripe test-mode top-ups, starting a key with card credit alone (R-Y23), the candle top-up moment, map mode.
 - M5 (by 2 Dec): buyer key safety (section 12b), demo souls, judge path end to end, tests green.
 - 3 to 4 Dec: polish, video, write-up, README, submission (no new features).
 
@@ -339,7 +346,6 @@ Still open (defaults kept; founder to change):
 - Q-Z4. Daily limit on a paid key. Default: $5, raisable up to the balance. Free keys $1.
 - Q-Z5. Refunds: unspent credit for 30 days, by email with the Stripe receipt. Default: yes.
 - Q-Z6. If the sender is not ready by 28 Nov, ship without email recovery (R-Z11). Default: yes.
-- Q-N1. The buyer's key name and felt prop, from the design brainstorm. Placeholder: `BUYER-KEY-NAME` (R-D7).
 - Q-Z7. Build the stretch (R-Z12) only if the rest is done by 27 Nov. Default: yes.
 - Q-Z8. Sellers have the same lost-key problem and no email. Default: out of scope; state the limit on the owner page.
 - Q-S2. Soul-key lookups and the first answers on a brand-new soul have no cache. Accept the cold-start cost.
