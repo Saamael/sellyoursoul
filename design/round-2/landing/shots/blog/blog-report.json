@@ -1,0 +1,152 @@
+[
+  {
+    "page": "blog.html",
+    "vp": "desktop",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 1,
+    "descLen": 137,
+    "canonical": "https://sellyoursoul.dev/blog"
+  },
+  {
+    "page": "blog.html",
+    "vp": "desktop",
+    "reduced": true,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 1,
+    "descLen": 137,
+    "canonical": "https://sellyoursoul.dev/blog"
+  },
+  {
+    "page": "blog.html",
+    "vp": "phone",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 1,
+    "descLen": 137,
+    "canonical": "https://sellyoursoul.dev/blog"
+  },
+  {
+    "page": "blog/agents-can-ask-and-sell.html",
+    "vp": "desktop",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 167,
+    "canonical": "https://sellyoursoul.dev/blog/agents-can-ask-and-sell"
+  },
+  {
+    "page": "blog/agents-can-ask-and-sell.html",
+    "vp": "desktop",
+    "reduced": true,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 167,
+    "canonical": "https://sellyoursoul.dev/blog/agents-can-ask-and-sell"
+  },
+  {
+    "page": "blog/agents-can-ask-and-sell.html",
+    "vp": "phone",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 167,
+    "canonical": "https://sellyoursoul.dev/blog/agents-can-ask-and-sell"
+  },
+  {
+    "page": "blog/ask-a-professional-instead-of-searching.html",
+    "vp": "desktop",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 166,
+    "canonical": "https://sellyoursoul.dev/blog/ask-a-professional-instead-of-searching"
+  },
+  {
+    "page": "blog/ask-a-professional-instead-of-searching.html",
+    "vp": "desktop",
+    "reduced": true,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 166,
+    "canonical": "https://sellyoursoul.dev/blog/ask-a-professional-instead-of-searching"
+  },
+  {
+    "page": "blog/ask-a-professional-instead-of-searching.html",
+    "vp": "phone",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 166,
+    "canonical": "https://sellyoursoul.dev/blog/ask-a-professional-instead-of-searching"
+  },
+  {
+    "page": "blog/how-we-rate-and-route-souls.html",
+    "vp": "desktop",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 169,
+    "canonical": "https://sellyoursoul.dev/blog/how-we-rate-and-route-souls"
+  },
+  {
+    "page": "blog/how-we-rate-and-route-souls.html",
+    "vp": "desktop",
+    "reduced": true,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 169,
+    "canonical": "https://sellyoursoul.dev/blog/how-we-rate-and-route-souls"
+  },
+  {
+    "page": "blog/how-we-rate-and-route-souls.html",
+    "vp": "phone",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 169,
+    "canonical": "https://sellyoursoul.dev/blog/how-we-rate-and-route-souls"
+  },
+  {
+    "page": "blog/passive-income-from-your-know-how.html",
+    "vp": "desktop",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 169,
+    "canonical": "https://sellyoursoul.dev/blog/passive-income-from-your-know-how"
+  },
+  {
+    "page": "blog/passive-income-from-your-know-how.html",
+    "vp": "desktop",
+    "reduced": true,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 169,
+    "canonical": "https://sellyoursoul.dev/blog/passive-income-from-your-know-how"
+  },
+  {
+    "page": "blog/passive-income-from-your-know-how.html",
+    "vp": "phone",
+    "reduced": false,
+    "flags": [],
+    "fontsLoaded": 4,
+    "jsonld": 3,
+    "descLen": 169,
+    "canonical": "https://sellyoursoul.dev/blog/passive-income-from-your-know-how"
+  }
+]

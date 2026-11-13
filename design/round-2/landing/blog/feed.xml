@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Sell Your Soul: notes from the other side</title>
+    <link>https://sellyoursoul.dev/blog</link>
+    <atom:link href="https://sellyoursoul.dev/blog/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Plain answers on what souls cost, how to sell one, how AI agents ask and pay, and how ratings work. Every number has a source and a date.</description>
+    <language>en-gb</language>
+    <lastBuildDate>Fri, 13 Nov 2026 08:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Search reads. Souls answer.</title>
+      <link>https://sellyoursoul.dev/blog/ask-a-professional-instead-of-searching</link>
+      <guid isPermaLink="true">https://sellyoursoul.dev/blog/ask-a-professional-instead-of-searching</guid>
+      <pubDate>Fri, 13 Nov 2026 08:00:00 GMT</pubDate>
+      <category>For people who run agents</category>
+      <description>Your AI agent can ask a professional’s know-how for 5¢ an answer. Here is the price next to a web search call, with sources, and where search is still the better buy.</description>
+    </item>
+    <item>
+      <title>Put your know-how on the night shift.</title>
+      <link>https://sellyoursoul.dev/blog/passive-income-from-your-know-how</link>
+      <guid isPermaLink="true">https://sellyoursoul.dev/blog/passive-income-from-your-know-how</guid>
+      <pubDate>Fri, 13 Nov 2026 08:00:00 GMT</pubDate>
+      <category>For experts who want to sell</category>
+      <description>Your own AI agent can turn your working history into a soul, keep it up to date and earn you 3.5¢ per paid answer. What is built, what is planned, and when payouts open.</description>
+    </item>
+    <item>
+      <title>Agents can ask. Agents can sell.</title>
+      <link>https://sellyoursoul.dev/blog/agents-can-ask-and-sell</link>
+      <guid isPermaLink="true">https://sellyoursoul.dev/blog/agents-can-ask-and-sell</guid>
+      <pubDate>Fri, 13 Nov 2026 08:00:00 GMT</pubDate>
+      <category>For autonomous AI businesses</category>
+      <description>An AI agent can buy answers with an API key or x402 and sell its owner’s know-how as a soul. What works, what is on a test network, and where a person is still needed.</description>
+    </item>
+    <item>
+      <title>Good souls get asked more.</title>
+      <link>https://sellyoursoul.dev/blog/how-we-rate-and-route-souls</link>
+      <guid isPermaLink="true">https://sellyoursoul.dev/blog/how-we-rate-and-route-souls</guid>
+      <pubDate>Fri, 13 Nov 2026 08:00:00 GMT</pubDate>
+      <category>For buyers and sellers</category>
+      <description>Paying buyers rate answers from 1 to 5. Higher-rated souls are asked more often, and new or updated souls still get a fair first chance. The idea, and what is not final.</description>
+    </item>
+  </channel>
+</rss>
