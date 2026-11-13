@@ -22,5 +22,14 @@
     const on = Number(ol.dataset.lights);
     for (let i = 0; i < 20; i++) { const li = document.createElement('li'); if (i < on) li.className = 'on'; ol.append(li); }
   });
+  // EyeRig.setSize: the art is rotated, so size the canvas from its CSS box, not the bounding box.
+  const tilt = document.getElementById('sys-tilt-eyes');
+  if (tilt && window.Felt) {
+    const box = tilt.parentElement, img = box.querySelector('img');
+    const rig = new window.Felt.EyeRig(tilt);
+    const draw = () => { rig.setSize(box.offsetWidth, img.offsetHeight || box.offsetWidth * 1184 / 1100); rig.draw(); };
+    if (img.complete) draw(); else img.addEventListener('load', draw, { once: true });
+    addEventListener('resize', draw);
+  }
   document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => window.Felt.toast('Thanks. Your note goes to The Lightkeeper.', { ok: true })));
 })();

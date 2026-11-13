@@ -90,12 +90,15 @@ Added in phase B:
 - `keys`: the one key check, used on every page. `keys.normalise(s)` drops spaces and hyphens and ignores case. `keys.kind(s)` returns `'soul'`, `'api'` or `null`, after the format from 01 §3.2 (`ssk_` or `sak_`, 32 random and 6 checksum characters in Crockford base32, no I, L, O or U, 42 in all) and the checksum (top 30 bits of CRC-32 over prefix and body). `keys.isSoulKey`, `keys.isApiKey`. `keys.mint('soul' | 'api')` makes a demo key in the browser. Keys are never written into a file.
 - `browserKey`: the free API key kept in this browser (`localStorage` `sys-demo-api-key-v1`, credit in `sys-demo-credit-v1`, in micro-dollars). `get()`, `set(k)`, `credit()`, `ensure()` (mints one on the first live ask).
 - `usd(micro)`: formats integer micro-dollars as `$0.85`.
+- `EyeRig.prototype.setSize(cssW, cssH)`: sizes the eye canvas from known CSS pixels, with no layout read. Use it for rotated or transformed art, whose bounding box is the wrong size (the rail's art). `resize()` is unchanged and still reads the bounding box. It replaces the `RailRig` subclass in `rail.js`.
 
 ## Phase B components
 
 | Component | Classes | Use | States |
 |---|---|---|---|
 | Key shown once | `.codeblock.once`, `.once-key`, `.once-mask` | A new soul key (claim link) or API key. | Masked until Show (`aria-pressed`), copied. The key exists only in the DOM after Show, and never in markup. |
+| Copy line | `.copy-line`, `.copy-line.is-wide`, with a `code` and a `[data-copy]` patch | A one-line URL or key with Copy beside it: the MCP address on the landing and connect.html. From landing.css `.mcp`. | A night strip on cream, a deeper strip on night. `.is-wide` fills the row. Copied (live region). |
+| Small badge | `.badge.badge-sm` with `.verified`, `.unverified` or `.demo` | Beside "5¢ an answer" in a tag about 190 px wide. 11.5 px, no dot. | Fits one line in a 190 px tag with 10 px padding (checked: widest row 166 of 170 px). On a cream tag that hangs on night, `.hangtag` or `.on-cream` on the tag makes Unverified ink. |
 | Stand-in | `.felt-standin`, `.is-ok`, `.is-busy` | Where a third-party widget (Turnstile) will go. | Waiting, checking (spool turns), passed. Not `.standin`: the landing uses that name for missing soul art. |
 | Pick one | `fieldset.choices`, `label.choice` | Which key an agent should use (authorize.html). | Checked (amber dot), focus ring on the radio. |
 | Stat garland | `.garland`, `.garland-thread`, `.stat-tag`, `.stat-tag.mint` | Owner numbers hung across the door frame (key.html). | Swings via `Felt.swing`; still under reduced motion. |

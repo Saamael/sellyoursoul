@@ -361,6 +361,26 @@ async function checks(browser, base) {
   const dn = await page.evaluate(() => document.getElementById('felt-live').textContent);
   note('authorize: Turn it away is announced', /didn’t get a key/.test(dn), dn);
 
+  // Shared additions for the landing: .badge-sm fits a 190 px tag, EyeRig.setSize, .copy-line.
+  await page.goto(`${base}/system.html`, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  const fit = await page.evaluate(() => [...document.querySelectorAll('.sys-tag190 .sys-tag-row')].map((r) => {
+    const b = r.querySelector('.badge');
+    const t = r.parentElement, cs = getComputedStyle(t);
+    return { tag: Math.round(t.offsetWidth), w: Math.round(r.scrollWidth), room: Math.round(t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), oneLine: b.getBoundingClientRect().height < 24 && r.getBoundingClientRect().height < 30 };
+  }));
+  note('badge-sm: price and badge fit one line in a 190 px tag', fit.length >= 4 && fit.every((f) => f.tag === 190 && f.w <= f.room && f.oneLine), JSON.stringify(fit));
+  const rig = await page.evaluate(() => {
+    const c = document.getElementById('sys-tilt-eyes'), dpr = Math.min(2, devicePixelRatio || 1);
+    const r = c.getBoundingClientRect();
+    return { canvas: c.width, want: Math.round(c.parentElement.offsetWidth * dpr), bbox: Math.round(r.width * dpr), fn: typeof window.Felt.EyeRig.prototype.setSize };
+  });
+  note('EyeRig.setSize sizes rotated art from its CSS box', rig.fn === 'function' && rig.canvas === rig.want && rig.bbox !== rig.want, JSON.stringify(rig));
+  await page.waitForLoadState('networkidle');
+  await page.goto(`${base}/connect.html`, { waitUntil: 'networkidle' });
+  const line = await page.evaluate(() => { const l = document.querySelector('.url-block .copy-line'); return { url: l.querySelector('code').textContent, btn: !!l.querySelector('[data-copy="mcp-url"]') }; });
+  note('connect: the address uses .copy-line with its Copy patch', /\/mcp$/.test(line.url) && line.btn, line.url);
+
   // 404: one main action and keyboard reach.
   await page.goto(`${base}/404.html`, { waitUntil: 'load' });
   const nf = await page.evaluate(() => ({ coral: document.querySelectorAll('main .patch-coral').length, links: [...document.querySelectorAll('main a')].map((a) => a.textContent.trim()) }));

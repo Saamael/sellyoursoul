@@ -50,3 +50,12 @@
 .toast-demo .toast::after { height: 30px; }
 .keyplates { display: flex; flex-wrap: wrap; gap: 30px; align-items: end; }
 .keyplates .keydrop { width: 150px; }
+
+/* the 190 px tag test for .badge-sm, with the landing tag's padding and row type */
+.sys-tag190 { width: 190px; box-sizing: border-box; padding: 12px 10px; margin-top: 0; }
+.sys-tag190.hangtag, .sys-tag190 { display: grid; gap: 8px; justify-items: center; }
+.sys-tag-row { display: flex; align-items: center; justify-content: center; gap: 5px 8px; flex-wrap: nowrap; font-size: 14px; font-weight: 800; white-space: nowrap; max-width: 100%; }
+/* rotated art with code eyes, sized by setSize */
+.sys-tilt { position: relative; width: 150px; rotate: -14deg; }
+.sys-tilt img { display: block; width: 100%; height: auto; }
+.sys-tilt canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -138,7 +138,14 @@
           <figure class="cell"><span class="badge unverified">Unverified</span><figcaption>Unverified<code>.badge.unverified</code></figcaption></figure>
           <figure class="cell"><span class="badge demo">Demo soul</span><figcaption>Demo soul<code>.badge.demo</code></figcaption></figure>
           <figure class="cell"><span class="badge demo badge-lg">Demo soul</span><figcaption>Large<code>.badge-lg</code></figcaption></figure>
+          <figure class="cell"><span style="display:flex;gap:8px;align-items:center"><span class="badge verified badge-sm">Verified</span><span class="badge unverified badge-sm">Unverified</span><span class="badge demo badge-sm">Demo soul</span></span><figcaption>Small, for tight tags<code>.badge-sm</code></figcaption></figure>
         </div>
+        <figure class="cell"><div class="hangtag sys-tag190 on-cream" data-fit>
+          <span class="hangtag-name">The Lightkeeper</span>
+          <span class="sys-tag-row"><span>5¢ an answer</span><span class="badge unverified badge-sm">Unverified</span></span>
+          <span class="sys-tag-row"><span>5¢ an answer</span><span class="badge demo badge-sm">Demo soul</span></span>
+        </div><figcaption>A 190 px tag: price and badge on one line<code>.badge-sm</code></figcaption></figure>
+        <figure class="cell wide"><div class="copy-line"><code id="sys-line">https://sell-your-soul.workers.dev/mcp</code><button class="patch patch-cream patch-xs" type="button" data-copy="sys-line" data-copied="Copied the address." aria-describedby="sys-line-status"><span>Copy</span></button></div><p class="copy-status" id="sys-line-status" role="status" aria-live="polite"></p><figcaption>One-line copy field; .is-wide fills the row<code>.copy-line(.is-wide)</code></figcaption></figure>
         <figure class="cell wide"><ul class="chips"><li class="chip"><span class="sec" aria-hidden="true">§</span>Pricing › Rush jobs</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Lighting › Dusk exteriors</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Mistakes › Over-lit interiors</li></ul><figcaption>“Drawn from” chips<code>ul.chips &gt; li.chip</code></figcaption></figure>
         <figure class="cell wide"><ul class="slips" style="width:100%"><li><button class="slip" type="button">How many revision rounds should I include in a quote?</button></li><li><button class="slip" type="button">Corona or V-Ray for interiors on a deadline?</button></li></ul><figcaption>Suggested questions<code>ul.slips button.slip</code></figcaption></figure>
         <figure class="cell"><span class="hangtag"><span class="hangtag-name">Bevel</span><span class="hangtag-sub">Hard-surface 3D modelling</span></span><figcaption>Tag on a thread<code>.hangtag</code></figcaption></figure>
@@ -415,7 +422,7 @@
             <ul>
               <li style="--x:20%;--y:16%;--len:16px;--r:-3deg"><span class="stat-tag"><b>412</b><span>answers given</span></span></li>
               <li style="--x:50%;--y:24%;--len:20px;--r:1.5deg"><span class="stat-tag"><b>4.9</b><span>average rating</span></span></li>
-              <li style="--x:80%;--y:16%;--len:16px;--r:2.5deg"><span class="stat-tag mint"><b>$14.42</b><span>your 70%, earned</span></span></li>
+              <li style="--x:80%;--y:16%;--len:16px;--r:2.5deg"><span class="stat-tag mint"><b>$14.42</b><span>earned so&nbsp;far</span></span></li>
             </ul>
           </div>
         </div>
@@ -430,6 +437,10 @@
         <figcaption>Pick one<code>fieldset.choices label.choice</code></figcaption>
       </figure>
     </div>
+    <figure class="cell" style="margin-top:28px">
+      <div class="sys-tilt" aria-hidden="true"><img src="assets/img/ghost.webp" width="1100" height="1184" alt="" decoding="async"><canvas id="sys-tilt-eyes"></canvas></div>
+      <figcaption>Eyes on rotated art: size the canvas from known CSS pixels, not its bounding box<code>rig.setSize(cssW, cssH)</code></figcaption>
+    </figure>
     <p class="muted" style="margin-top:24px;font-size:15px">The thick door: add <code>.has-slab</code> to <code>.keydrop</code> and 5 <code>.kd-slab</code> copies of the leaf behind it (see <a href="key.html">key.html</a>).</p>
   </div>
 </section>

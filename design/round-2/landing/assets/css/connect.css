@@ -17,7 +17,8 @@
 @keyframes hover { 50% { translate: 0 -10px; } }
 
 .url-block { margin: 8px 0 26px; }
-.url-block pre { font-size: 17px; color: #fff3d6; }
+.url-block .field-label { display: block; margin: 0 0 10px; font-weight: 800; }
+.url-block .copy-line code { font-size: 17px; }
 .keypanel { padding: 26px 28px 24px; }
 .keypanel-title { margin: 0 0 8px; font: 400 40px/1 var(--display); }
 .key-meta { margin: 0 0 14px; }

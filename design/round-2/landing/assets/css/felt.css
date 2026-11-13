@@ -684,6 +684,8 @@ code { font-size: .92em; }
 .copy-line.is-wide code { flex: 1 1 14em; }
 
 /* A small badge that fits on one line beside "5¢ an answer" in a tag about 190 px wide. */
-.badge.badge-sm { gap: 4px; padding: 2px 7px 3px; font-size: 12px; line-height: 1.2; letter-spacing: 0; rotate: -1.5deg; }
-.badge.badge-sm::before { width: 5px; height: 5px; }
-.badge.badge-sm.unverified { padding: 0 5px 1px; border-width: 1.5px; }
+.badge.badge-sm { gap: 0; padding: 1px 5px 2px; font-size: 11.5px; line-height: 1.2; letter-spacing: 0; rotate: -1.5deg; }
+.badge.badge-sm::before { display: none; }   /* no dot: the colour still names the badge, and the text says it */
+.badge.badge-sm.unverified { padding: 0 4px 1px; border-width: 1.5px; }
+/* An Unverified badge on a cream tag that hangs on night: ink, not cream. Put .on-cream on the tag. */
+.night .on-cream .badge.unverified, .on-night .on-cream .badge.unverified, .hangtag .badge.unverified { color: var(--ink); border-color: rgba(42, 27, 61, .6); }
