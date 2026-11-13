@@ -104,3 +104,100 @@ Alpha check (frames 1, 16, 30 and 48 over cream #fbf1e1 and night #2a1b3d, plus 
 Nothing.
 
 ANIMATION 1 DONE
+
+# Animation 2: the skeleton's exit, and the ghost rising in the crystal ball
+
+- Date: 2026-11-13 (generated 14:22 to 14:45 UTC)
+- Brief: `C:\Users\turch\workspace\sell-your-soul\design\round-2\ANIM-2-CLIPS.md`
+- FLORA project: https://app.flora.ai/projects/ns735tc4g2rj4ca56gtde889b18j35xc (canvas nodes labelled "anim2a ..." n107, n109, n108, n114 and "anim2b ..." n113, n111, n112)
+- Every FLORA input was an existing FLORA output URL (batch 4, batch 6 and Animation 1 runs). Nothing was uploaded from this machine.
+- Every generation was quoted first. All quotes matched the charged cost.
+
+## Files
+
+| Path | What |
+|---|---|
+| `anim/skeleton-closet-exit/alpha.webm` | exit take with alpha: VP9, 1440x1440, 24 fps, 4.0 s, alpha_mode 1, no audio |
+| `anim/skeleton-closet-exit/frames/frame-001.png` to `frame-048.png` | RGBA, 12 fps, 799x1044, same box as Animation 1 (git-ignored) |
+| `anim/skeleton-closet-exit/preview.webp` | opening (48 frames) then exit (48 frames) on cream, 480x627, 12 fps, 0.5 s hold on the last opening frame, 1 s hold at the end, loops |
+| `anim/skeleton-closet-exit/sheet.jpg` | the 48 exit frames, numbered, on cream |
+| `anim/crystal-ball/keyframe-hidden.jpg` | first frame, no ghost (2048x2048 JPEG) |
+| `anim/crystal-ball/alpha.webm` | RGBA frames encoded with ffmpeg: libvpx-vp9, yuva420p, CRF 24, 1440x1440, 12 fps, 49 frames, alpha_mode 1 |
+| `anim/crystal-ball/frames/frame-001.png` to `frame-049.png` | RGBA, 12 fps, 783x990 (git-ignored) |
+| `anim/crystal-ball/preview.webp` | on cream, 480x607, 12 fps, plays once, holds the last frame 1 s, loops |
+| `anim/crystal-ball/sheet.jpg` | the 49 frames, numbered, on cream |
+| `anim/raw/take-exit-klingv4-1080p.mp4` | first exit take, discarded (git-ignored) |
+| `anim/raw/take-exit-klingv4-1080p-retry.mp4` | exit take kept (git-ignored) |
+| `anim/raw/veed-alpha-exit-with-audio.webm` | VEED output as downloaded (git-ignored) |
+| `anim/raw/take-ball-klingv4-1080p.mp4` | ball take (git-ignored) |
+
+## Clip 2a: the skeleton's exit
+
+- Model: Kling v4 (`f2v-kling-v4-gateway`), first-and-last-frame, 4 s, 1080p. Output 1440x1440, 24 fps, 97 frames, with an AAC track.
+- First frame: `prop-skeleton-closet.jpg` (run_m17dfz8d91wbycan3q7ac7y9d58j4afq, canvas n107). Last frame: `anim/skeleton-closet/keyframe-closed.jpg` (run_m17f8s3vshh8rh70s0s8xse8nh8j5wrq, canvas n109).
+- Prompt: Stop-motion animation of a handmade felt puppet prop. Locked-off camera: no camera movement, no zoom, no pan. The felt wardrobe stays still. The cute felt skeleton peeks out of the right door with one bony finger at its mouth. It lowers its hand, gives a tiny wave, ducks back into the dark inside, and pulls the door shut behind it. The felt texture, stitching, colours and soft studio light stay the same in every frame. Plain background. No new objects, no text.
+
+| Try | Run | Cost | Result |
+|---|---|---|---|
+| 1 | run_m17974p78s86sxr67qx98jzqxh8j4hfd | US$1.043 | discarded: at 12 fps, frames 35 to 37 cross-fade the skull through the closing door instead of ducking it back, so it morphs |
+| 2 (retry) | run_m176gp5bcg9yv929tn5rjccjrs8j4kye | US$1.043 | kept |
+
+Checks on the kept take:
+- Camera locked: wardrobe box x 326 to 1078, y 203 to 1104 on every 4th frame, 0 px drift.
+- Flicker in the still left side and left door: mean 0.17, max 0.56 of 255 (Animation 1 opening: 0.23 and 0.78).
+- Felt throughout, no plastic or CGI look, no melting, no extra fingers, no text, watermark or logo.
+- Story: finger down (frames 1 to 9), small wave (10 to 26), the skeleton steps back into the dark (27 to 32), its hand grabs the door edge and pulls it shut (33 to 37), closed and still from frame 38 to 48. The door swings on its right-hand hinges.
+- Last frame vs `keyframe-closed.jpg` (scaled to 1440): best alignment shift 0 px in x and y, mean difference 3.96 of 255 (felt-fibre noise).
+
+Background removal:
+- VEED Background Removal (`v2v-veed-bg-removal-gateway`), subject "Other", vp9, input the kept take (canvas n108 to n114). Run run_m17acyqf22b7vzvwtek6n7k7rx8j5ffr, US$0.135.
+- Video stream remuxed without the Opus audio (`-map 0:v -c:v copy -an`), no re-encode.
+- 48 frames at 12 fps. Alpha 0 to 2 set to 0 (VP9 stray pixels), as in Animation 1.
+- Alpha check: the opaque area is 31.7% in every frame, the doorway has 0.00% of pixels below alpha 200, and the mean alpha change between frames is at most 0.01. Edges match Animation 1.
+
+Crop: the exit union is x 320 to 1088, y 196 to 1193. That fits inside Animation 1's box (x 304 to 1103, y 173 to 1217), so both clips use that box: 799x1044. The opening frames were not re-cropped.
+
+## Clip 2b: the ghost rises in the crystal ball
+
+### Keyframe "hidden"
+- Nano Banana Pro image-to-image (`i2i-gemini-3-pro`), 2K, 1:1, no seed. Input `prop-crystal-ball-felt-b.jpg` (run_m17c18fyns2xrj9bd8tat6th1n8j5hs4).
+- Run run_m17cmap94frgvhrsfqb9x7zv418j5jkc, US$0.18, no retry.
+- Prompt: Remove the tiny ghost. The soft felt clouds fill the space where it was, so no ghost can be seen. Keep everything else exactly the same: the globe and its frosted dome, the clouds, their colours and felt texture, the cushion, the gold cord and tassel, the lighting, the framing and the background.
+- Overlay check with the inside of the dome masked out: best shift 0 px in x and y, mean difference 2.53 of 255, 0.27% of pixels differ by more than 40. Outer box x 492 to 1552 vs 493 to 1552, y 342 to 1599 for both (0 to 1 px). Pass.
+
+### Video
+- Kling v4 first-and-last-frame, 4 s, 1080p. First frame the hidden keyframe (canvas n113), last frame ball b (canvas n111). Run run_m171e633r8fm6j361yba6yrbd98j5z9y, US$1.043, no retry. Output 1440x1440, 24 fps, 97 frames.
+- Prompt: Stop-motion animation of a handmade felt toy snow globe. Locked-off camera: no camera movement, no zoom. The globe, its cushion and its tassel stay still. Inside the globe, the soft felt clouds part, and a tiny cute felt ghost rises slowly up out of them, looks around, blinks once, and settles, peeking out over the clouds. The felt texture, stitching, colours and soft light stay the same in every frame. No new objects, no text.
+- Kling returned the clip end-first: it starts on ball b and ends on the hidden keyframe. I reversed it at extraction (`fps=12,reverse`), so the ghost rises out of the clouds and the last frame is ball b. The story still reads forward in the reversed order (rise, look around, settle).
+
+Checks (on the reversed frames):
+- Exactly one ghost, the same character as in ball b: cream bean shape, stitched head seam, bead eyes, pink cheeks. At the top of its rise its two arms show at full length.
+- Nothing outside the dome moves: mean change from the first frame is at most 1.07 on the cushion, 1.46 on the tassel, 0.61 everywhere outside the dome (of 255). Globe box x 350 to 1089 on every 4th frame. The bottom edge reads 1147 to 1153, but only because the tassel threshold flickers; the cushion and tassel stay still.
+- Felt throughout, no morphing, no text, watermark or logo.
+- Deviation: the ghost blinks twice (frames 23 to 24 and 34 to 35), not once.
+- The last frame matches ball b: best alignment shift 0 px, mean difference 2.23.
+
+### Alpha: static alpha method
+- The alpha of `cutout/prop-crystal-ball-felt-b.png` (BiRefNet, run_m174v1scw98n4eh19sqsyqpwx18j5fxx), scaled 2048 to 1440 with Lanczos. Offset to the video: 0 px in x and y. Cut-out box x 348 to 1090, y 242 to 1182; video box x 347 to 1092. The outline drifts by less than 2 px, so VEED was not used.
+- One fix was needed: the still's alpha is see-through haze where the ghost is not, so a ghost rising through haze came out ghostly. Inside the dome only, and only where the frames change (a blurred mask of the ghost's path), the alpha is rebuilt per frame: warm felt and dark bead eyes are opaque, and frosted haze keeps the still's haze alpha. Outside that area the alpha is the static cut-out, unchanged in every frame (0.000 change between frames). The last frame's alpha differs from the cut-out by 0.73 of 255 on average.
+- Checked on frames 1, 14, 30 and 49 over cream #fbf1e1 and night #2a1b3d: the ghost and its eyes are solid, the dome stays as see-through as the still, there are no holes in the clouds, and the outline is clean.
+- Encoded the 49 full-size RGBA frames to `alpha.webm` (libvpx-vp9, yuva420p, CRF 24). Decoded alpha matches the master frames to 0.10 of 255 on average.
+
+### Crop
+- Union of all alpha bounds (alpha above 2): x 343 to 1096, y 237 to 1189. Margin 2%: 15 px sideways, 19 px top and bottom.
+- Shared box: x 328 to 1111, y 218 to 1208. 49 frames at 783x990.
+
+## Cost
+
+- Exit take, first try (discarded): US$1.043
+- Exit take, retry (kept): US$1.043
+- VEED on the exit: US$0.135
+- Hidden keyframe: US$0.18
+- Ball take: US$1.043
+- Total: US$3.444 (budget US$4.00). One retry (the exit).
+
+## Failed twice
+
+Nothing.
+
+ANIMATION 2 DONE
