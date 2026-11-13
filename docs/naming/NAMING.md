@@ -1,6 +1,6 @@
 # Naming and domain
 
-Status: research for the founder. Nothing has been bought, registered or reserved.
+Status: decided on 13 Nov. The founder chose `sellyoursoul.dev` ($1.00 the first year, then $12.20). The research below is unchanged.
 
 ## The 10-second version
 

@@ -145,7 +145,7 @@
           <span class="sys-tag-row"><span>5¢ an answer</span><span class="badge unverified badge-sm">Unverified</span></span>
           <span class="sys-tag-row"><span>5¢ an answer</span><span class="badge demo badge-sm">Demo soul</span></span>
         </div><figcaption>A 190 px tag: price and badge on one line<code>.badge-sm</code></figcaption></figure>
-        <figure class="cell wide"><div class="copy-line"><code id="sys-line">https://sell-your-soul.workers.dev/mcp</code><button class="patch patch-cream patch-xs" type="button" data-copy="sys-line" data-copied="Copied the address." aria-describedby="sys-line-status"><span>Copy</span></button></div><p class="copy-status" id="sys-line-status" role="status" aria-live="polite"></p><figcaption>One-line copy field; .is-wide fills the row<code>.copy-line(.is-wide)</code></figcaption></figure>
+        <figure class="cell wide"><div class="copy-line"><code id="sys-line">https://sellyoursoul.dev/mcp</code><button class="patch patch-cream patch-xs" type="button" data-copy="sys-line" data-copied="Copied the address." aria-describedby="sys-line-status"><span>Copy</span></button></div><p class="copy-status" id="sys-line-status" role="status" aria-live="polite"></p><figcaption>One-line copy field; .is-wide fills the row<code>.copy-line(.is-wide)</code></figcaption></figure>
         <figure class="cell wide"><ul class="chips"><li class="chip"><span class="sec" aria-hidden="true">§</span>Pricing › Rush jobs</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Lighting › Dusk exteriors</li><li class="chip"><span class="sec" aria-hidden="true">§</span>Mistakes › Over-lit interiors</li></ul><figcaption>“Drawn from” chips<code>ul.chips &gt; li.chip</code></figcaption></figure>
         <figure class="cell wide"><ul class="slips" style="width:100%"><li><button class="slip" type="button">How many revision rounds should I include in a quote?</button></li><li><button class="slip" type="button">Corona or V-Ray for interiors on a deadline?</button></li></ul><figcaption>Suggested questions<code>ul.slips button.slip</code></figcaption></figure>
         <figure class="cell"><span class="hangtag"><span class="hangtag-name">Bevel</span><span class="hangtag-sub">Hard-surface 3D modelling</span></span><figcaption>Tag on a thread<code>.hangtag</code></figcaption></figure>
@@ -310,7 +310,7 @@
           <p style="margin:0 0 12px">Run this once in a terminal. Claude Code asks for your API key the first time.</p>
           <div class="codeblock" style="background:var(--night-deep)">
             <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="code-claude" data-copied="Command copied. Paste it into a terminal." aria-describedby="copy-claude"><span>Copy</span></button></div>
-            <pre id="code-claude">claude mcp add --transport http sell-your-soul https://sellyoursoul.example/mcp</pre>
+            <pre id="code-claude">claude mcp add --transport http sell-your-soul https://sellyoursoul.dev/mcp</pre>
             <p class="copy-status" id="copy-claude" role="status"></p>
           </div>
         </div>
@@ -325,7 +325,7 @@
           <pre id="code-json">{
   "mcpServers": {
     "sell-your-soul": {
-      "url": "https://sellyoursoul.example/mcp",
+      "url": "https://sellyoursoul.dev/mcp",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }

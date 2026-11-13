@@ -102,9 +102,11 @@ The round-1 bans on cartoon ghosts, bats, pumpkins, purple-and-orange palettes a
 
 - The founder wants big props to move when you scroll to them or hover over them, made with a video model and played as WebP frames.
 - First clip: the peeking skeleton. Two first-and-last-frame takes (Kling v4, WAN 3.0 Prime); Kling picked. Background removed with VEED (VP9 alpha). 48 frames at 12 fps, like real stop-motion. US$2.03. Log: `mascot/ANIMATION-LOG.md`.
-- Scroll opens it; scrolling back closes it; hover plays peekaboo; reduced motion shows a still frame.
+- Each trigger plays one performance: the door opens, the skeleton says "shh", and the door closes. It never follows the scroll. Reduced motion shows the "shh" still.
+- Ball b gets a clip too: the ghost rises out of the clouds.
 
-## Name and domain (2026-11-13, waiting for the founder)
+## Name and domain (2026-11-13)
 
-- Study: `docs/naming/NAMING.md`. Recommendation: keep "Sell Your Soul" on `sellyoursoul.boo` ($10.20 a year), with `sellyoursoul.dev` as the fallback. Buy by 17 Nov.
+- The founder chose `sellyoursoul.dev` ($1.00 the first year, then $12.20). The study (`docs/naming/NAMING.md`) recommended `sellyoursoul.boo`, with `.dev` as the fallback.
+- Pages show `https://sellyoursoul.dev/mcp`. The Worker gets the domain as a custom domain when the backend is built.
 - Risks: Soul.Markets already sells agent "souls"; `SOUL.md` is an agent persona file in OpenClaw and other tools.

@@ -49,7 +49,7 @@ The founder said the first brief already says how it should work. These question
 | 2 | Free-credit cap: how much real Anthropic spend free answers may use | A $500 credit pool, about $42 of spend at most, plus a monthly spend limit in the Claude Console |
 | 3 | Buyers' question text | Kept 30 days, then deleted; sellers see counts and ratings only |
 | 4 | Licence | MIT |
-| 5 | Domain | `*.workers.dev` for now; the naming study proposes a domain (`docs/naming/NAMING.md`) |
+| 5 | Domain | Answered on 13 Nov: `sellyoursoul.dev`. Spikes still deploy to `*.workers.dev` first |
 | 6 | The founder's own arch-viz soul | Ready by 26 Nov. Until then The Lightkeeper is a stand-in, and if it is still one at launch it wears "Demo soul" |
 
 ## 4. Notes for requirements draft 2

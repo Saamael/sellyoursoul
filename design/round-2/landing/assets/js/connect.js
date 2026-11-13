@@ -9,8 +9,8 @@
   const $ = (id) => document.getElementById(id);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // The host waits on the naming study (MERGE-NOTES Q5). One constant, used everywhere on this page.
-  const URL_MCP = 'https://sell-your-soul.workers.dev/mcp';
+  // The founder chose sellyoursoul.dev (13 Nov). One constant, used everywhere on this page.
+  const URL_MCP = 'https://sellyoursoul.dev/mcp';
   $('mcp-url').textContent = URL_MCP;
   document.querySelectorAll('pre[data-tpl]').forEach((p) => { p.textContent = p.dataset.tpl.replaceAll('{URL}', URL_MCP); });
 
