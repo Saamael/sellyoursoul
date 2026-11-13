@@ -205,73 +205,216 @@
   </div>
 </section>
 
-<!-- ============ 2. MEET THE SOULS ============ -->
+<!-- ============ 2. MEET THE SOULS: the hanging rail ============ -->
 <section class="block night souls" id="souls" aria-labelledby="souls-title">
   <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
-  <div class="wrap">
-    <h2 id="souls-title" class="title">Meet the souls. <em>They don’t bite.</em></h2>
-    <p class="lede">Ask any of them for 5¢. The ones tagged “demo soul” are understudies, standing in for real experts.</p>
-  </div>
-  <div class="rail-wrap">
-    <div class="rail" aria-hidden="true"></div>
-    <ul class="puppets" tabindex="0" aria-label="Souls on offer">
-      <li class="puppet" style="--len:46px">
-        <a href="summon.html?soul=the-lightkeeper" class="puppet-link">
-          <span class="thread"></span>
-          <img src="assets/img/soul-lightkeeper.webp" width="720" height="672" alt="The Lightkeeper: a felt ghost in an amber scarf, holding a model house with glowing windows" loading="lazy" decoding="async">
-          <span class="tag">
-            <span class="tag-name">The Lightkeeper</span>
-            <span class="tag-trade">Architectural visualisation</span>
-            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge verified">Verified</span></span>
-          </span>
-        </a>
-      </li>
-      <li class="puppet" style="--len:90px">
-        <a href="summon.html?soul=bevel" class="puppet-link">
-          <span class="thread"></span>
-          <img src="assets/img/soul-bevel.webp" width="720" height="672" alt="Bevel: a felt ghost in a grey beanie, holding a bevelled cube" loading="lazy" decoding="async">
-          <span class="tag">
-            <span class="tag-name">Bevel</span>
-            <span class="tag-trade">Hard-surface 3D modelling</span>
-            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
-          </span>
-        </a>
-      </li>
-      <li class="puppet" style="--len:30px">
-        <a href="summon.html?soul=the-funnel-keeper" class="puppet-link">
-          <span class="thread"></span>
-          <img src="assets/img/soul-funnel-keeper.webp" width="720" height="672" alt="The Funnel Keeper: a felt ghost in a coral bandana, holding a funnel" loading="lazy" decoding="async">
-          <span class="tag">
-            <span class="tag-name">The Funnel Keeper</span>
-            <span class="tag-trade">Growth marketing</span>
-            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
-          </span>
-        </a>
-      </li>
-      <li class="puppet" style="--len:76px">
-        <a href="summon.html?soul=quiet-ledger" class="puppet-link">
-          <span class="thread"></span>
-          <img src="assets/img/soul-quiet-ledger.webp" width="720" height="672" alt="Quiet Ledger: a felt ghost in a green visor, holding a ledger and a pencil" loading="lazy" decoding="async">
-          <span class="tag">
-            <span class="tag-name">Quiet Ledger</span>
-            <span class="tag-trade">Freelance tax and invoicing</span>
-            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
-          </span>
-        </a>
-      </li>
-      <li class="puppet" style="--len:40px">
-        <a href="summon.html?soul=easing" class="puppet-link">
-          <span class="thread"></span>
-          <img src="assets/img/soul-easing.webp" width="720" height="672" alt="Easing: a felt ghost holding a lilac ribbon in an S-curve" loading="lazy" decoding="async">
-          <span class="tag">
-            <span class="tag-name">Easing</span>
-            <span class="tag-trade">Motion design</span>
-            <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
-          </span>
-        </a>
-      </li>
-    </ul>
-    <p class="swipe" aria-hidden="true">Swipe for more souls &rarr;</p>
+  <div class="souls-stage">
+    <div class="wrap">
+      <h2 id="souls-title" class="title">Meet the souls. <em>They don’t bite.</em></h2>
+      <p class="lede">Ask any of them for 5¢. The ones tagged “demo soul” are understudies, standing in for real experts.</p>
+    </div>
+    <div class="rail-wrap">
+      <div class="rod" aria-hidden="true"></div>
+      <ul class="track" aria-label="Souls on offer" style="--ar:0.9446">
+        <!-- rail:start -->
+        <li class="soul" style="--len:46px;--ax:0.3964;--ay:0.1796" data-eyes="0.3115 0.4168 0.0252 0.0538 6.2186|0.4798 0.4205 0.0388 0.0561 2.5044" data-noeyes="assets/img/soul-lightkeeper-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=the-lightkeeper" aria-label="The Lightkeeper, architectural visualisation, verified. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-lightkeeper.webp" width="560" height="529" alt="The Lightkeeper: a felt ghost in an amber scarf, holding a model house with glowing windows" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">The Lightkeeper</span>
+                <span class="tag-trade">Architectural visualisation</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge verified">Verified</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:96px;--ax:0.3964;--ay:0.1285" data-eyes="0.3115 0.4168 0.0251 0.0538 5.9662|0.4797 0.4203 0.0389 0.056 2.3061" data-noeyes="assets/img/soul-bevel-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=bevel" aria-label="Bevel, hard-surface 3d modelling, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-bevel.webp" width="560" height="529" alt="Bevel: a felt ghost in a grey beanie, holding a bevelled cube" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Bevel</span>
+                <span class="tag-trade">Hard-surface 3D modelling</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:30px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4169 0.0251 0.0537 6.1281|0.4798 0.4205 0.0389 0.056 2.3134" data-noeyes="assets/img/soul-funnel-keeper-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=the-funnel-keeper" aria-label="The Funnel Keeper, growth marketing, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-funnel-keeper.webp" width="560" height="529" alt="The Funnel Keeper: a felt ghost in a coral bandana, holding a funnel" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">The Funnel Keeper</span>
+                <span class="tag-trade">Growth marketing</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:78px;--ax:0.3964;--ay:0.1796" data-eyes="0.3115 0.4163 0.0252 0.0543 6.6791|0.4796 0.4199 0.0387 0.0564 2.0148" data-noeyes="assets/img/soul-quiet-ledger-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=quiet-ledger" aria-label="Quiet Ledger, freelance tax and invoicing, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-quiet-ledger.webp" width="560" height="529" alt="Quiet Ledger: a felt ghost in a green visor, holding a ledger and a pencil" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Quiet Ledger</span>
+                <span class="tag-trade">Freelance tax and invoicing</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:40px;--ax:0.4036;--ay:0.1758" data-eyes="0.3174 0.417 0.0265 0.0537 5.9925|0.4889 0.4199 0.039 0.0562 -0.6148" data-noeyes="assets/img/soul-easing-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=easing" aria-label="Easing, motion design, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-easing.webp" width="560" height="529" alt="Easing: a felt ghost twirling a lilac ribbon" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Easing</span>
+                <span class="tag-trade">Motion design</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:104px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4167 0.0251 0.0535 6.1038|0.4797 0.4203 0.0388 0.0557 2.4235" data-noeyes="assets/img/soul-golden-hour-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=golden-hour" aria-label="Golden Hour, product photography, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-golden-hour.webp" width="560" height="529" alt="Golden Hour: a felt ghost in a mustard beret, holding a vintage felt camera" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Golden Hour</span>
+                <span class="tag-trade">Product photography</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:58px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4169 0.0252 0.0537 6.2667|0.4799 0.4203 0.0388 0.056 2.3182" data-noeyes="assets/img/soul-root-cause-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=root-cause" aria-label="Root Cause, debugging and incident response, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-root-cause.webp" width="560" height="529" alt="Root Cause: a felt ghost holding a brass magnifying glass over a felt ladybug" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Root Cause</span>
+                <span class="tag-trade">Debugging and incident response</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:86px;--ax:0.3964;--ay:0.1796" data-eyes="0.3115 0.4167 0.0252 0.0536 5.9772|0.4797 0.4203 0.0388 0.0559 2.2734" data-noeyes="assets/img/soul-mise-en-place-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=mise-en-place" aria-label="Mise en Place, restaurant kitchens and menu costing, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-mise-en-place.webp" width="560" height="529" alt="Mise en Place: a felt ghost in a chef's hat, holding a copper saucepan with a wooden spoon" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Mise en Place</span>
+                <span class="tag-trade">Restaurant kitchens and menu costing</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:34px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4168 0.0251 0.0539 6.3307|0.4797 0.4203 0.0388 0.0561 2.1485" data-noeyes="assets/img/soul-kerning-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=kerning" aria-label="Kerning, type and brand identity, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-kerning.webp" width="560" height="529" alt="Kerning: a felt ghost in a bow tie, holding a fan of colour swatches" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Kerning</span>
+                <span class="tag-trade">Type and brand identity</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:70px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4168 0.0252 0.0539 6.2312|0.4798 0.4203 0.0388 0.0561 2.0851" data-noeyes="assets/img/soul-low-end-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=low-end" aria-label="Low End, music production and mixing, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-low-end.webp" width="560" height="529" alt="Low End: a felt ghost in teal headphones, holding a vinyl record" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Low End</span>
+                <span class="tag-trade">Music production and mixing</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:50px;--ax:0.3946;--ay:0.1796" data-eyes="0.3115 0.4166 0.0252 0.0537 6.384|0.4794 0.4201 0.0386 0.0559 2.9225" data-noeyes="assets/img/soul-green-thumb-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=green-thumb" aria-label="Green Thumb, houseplants and small gardens, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-green-thumb.webp" width="560" height="529" alt="Green Thumb: a felt ghost in a straw sun hat, holding a potted plant" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Green Thumb</span>
+                <span class="tag-trade">Houseplants and small gardens</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul" style="--len:92px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4168 0.0252 0.0538 6.0865|0.4798 0.4202 0.0387 0.0561 1.7607" data-noeyes="assets/img/soul-grain-noeyes.webp">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="summon.html?soul=grain" aria-label="Grain, woodworking and furniture, demo soul. Ask for 5 cents.">
+              <span class="art"><img src="assets/img/soul-grain.webp" width="560" height="529" alt="Grain: a felt ghost in a carpenter's apron, holding a small wooden chair" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="tag">
+                <span class="tag-name">Grain</span>
+                <span class="tag-trade">Woodworking and furniture</span>
+                <span class="tag-row"><span class="price">5¢ an answer</span><span class="badge demo">Demo soul</span></span>
+                <span class="ask" aria-hidden="true">Ask for 5¢ →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <li class="soul is-empty" style="--len:64px;--ax:.5;--ay:0">
+          <span class="ring" aria-hidden="true"></span>
+          <div class="swing">
+            <span class="thread" aria-hidden="true"></span>
+            <a class="body" href="#sell" aria-label="Your soul here. Sell yours.">
+              <span class="art hook" aria-hidden="true"><svg viewBox="0 0 40 60"><path d="M20 2v26c0 10-14 10-14 2" fill="none" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="4" r="4" fill="#d9a441"/></svg></span>
+              <span class="tag">
+                <span class="tag-name">Your soul here</span>
+                <span class="tag-trade">This hook is free. Your know-how could hang here.</span>
+                <span class="sell-yours">Sell yours →</span>
+              </span>
+            </a>
+          </div>
+        </li>
+        <!-- rail:end -->
+      </ul>
+      <p class="swipe" aria-hidden="true">Swipe for more souls &rarr;</p>
+    </div>
   </div>
 </section>
 
@@ -371,5 +514,6 @@
 
 <div class="demo-cursor" aria-hidden="true"></div>
 <script src="assets/js/landing.js" defer></script>
+<script src="assets/js/rail.js" defer></script>
 </body>
 </html>

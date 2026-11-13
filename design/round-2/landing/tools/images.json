@@ -1,115 +1,542 @@
-[
-  {
-    "name": "ghost-eyes",
-    "from": "cutout\\house-ghost-b-felt.png",
-    "cutout": true,
-    "size": "1100x1184",
-    "kb": 121,
-    "box": {
-      "x0": 0.1888,
-      "y0": 0.1675,
-      "x1": 0.7937,
-      "y1": 0.8187
-    },
-    "eyes": [
-      {
-        "n": 6244,
-        "cx": 0.2916,
-        "cy": 0.3277,
-        "w": 0.0664,
-        "h": 0.1191
+{
+  "soulBox": {
+    "x0": 0.111,
+    "y0": 0.0564,
+    "x1": 0.9241,
+    "y1": 0.8245
+  },
+  "souls": [
+    {
+      "id": "lightkeeper",
+      "size": "560x529",
+      "kb": 23,
+      "kbNoeyes": 22,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3115,
+          "cy": 0.4168,
+          "rx": 0.0252,
+          "ry": 0.0538,
+          "rot": 6.2186
+        },
+        {
+          "cx": 0.4798,
+          "cy": 0.4205,
+          "rx": 0.0388,
+          "ry": 0.0561,
+          "rot": 2.5044
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
       },
-      {
-        "n": 12008,
-        "cx": 0.519,
-        "cy": 0.3292,
-        "w": 0.1,
-        "h": 0.1258
+      "patched": [
+        {
+          "felt": "#f6d2bc",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e5b8a1",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "bevel",
+      "size": "560x529",
+      "kb": 24,
+      "kbNoeyes": 23,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3115,
+          "cy": 0.4168,
+          "rx": 0.0251,
+          "ry": 0.0538,
+          "rot": 5.9662
+        },
+        {
+          "cx": 0.4797,
+          "cy": 0.4203,
+          "rx": 0.0389,
+          "ry": 0.056,
+          "rot": 2.3061
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1285
+      },
+      "patched": [
+        {
+          "felt": "#f3d2bd",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e2baa3",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "funnel-keeper",
+      "size": "560x529",
+      "kb": 28,
+      "kbNoeyes": 27,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3114,
+          "cy": 0.4169,
+          "rx": 0.0251,
+          "ry": 0.0537,
+          "rot": 6.1281
+        },
+        {
+          "cx": 0.4798,
+          "cy": 0.4205,
+          "rx": 0.0389,
+          "ry": 0.056,
+          "rot": 2.3134
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f6d3bc",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e4b9a3",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "quiet-ledger",
+      "size": "560x529",
+      "kb": 25,
+      "kbNoeyes": 24,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3115,
+          "cy": 0.4163,
+          "rx": 0.0252,
+          "ry": 0.0543,
+          "rot": 6.6791
+        },
+        {
+          "cx": 0.4796,
+          "cy": 0.4199,
+          "rx": 0.0387,
+          "ry": 0.0564,
+          "rot": 2.0148
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f1cfb6",
+          "donor": [
+            41,
+            0
+          ]
+        },
+        {
+          "felt": "#cea089",
+          "donor": [
+            48,
+            66
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "easing",
+      "size": "560x529",
+      "kb": 45,
+      "kbNoeyes": 44,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3174,
+          "cy": 0.417,
+          "rx": 0.0265,
+          "ry": 0.0537,
+          "rot": 5.9925
+        },
+        {
+          "cx": 0.4889,
+          "cy": 0.4199,
+          "rx": 0.039,
+          "ry": 0.0562,
+          "rot": -0.6148
+        }
+      ],
+      "anchor": {
+        "x": 0.4036,
+        "y": 0.1758
+      },
+      "patched": [
+        {
+          "felt": "#f3d3bd",
+          "donor": [
+            33,
+            -62
+          ]
+        },
+        {
+          "felt": "#dfb8a2",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "golden-hour",
+      "size": "560x529",
+      "kb": 25,
+      "kbNoeyes": 24,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3114,
+          "cy": 0.4167,
+          "rx": 0.0251,
+          "ry": 0.0535,
+          "rot": 6.1038
+        },
+        {
+          "cx": 0.4797,
+          "cy": 0.4203,
+          "rx": 0.0388,
+          "ry": 0.0557,
+          "rot": 2.4235
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f6d3bd",
+          "donor": [
+            31,
+            -62
+          ]
+        },
+        {
+          "felt": "#e6baa4",
+          "donor": [
+            0,
+            -85
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "root-cause",
+      "size": "560x529",
+      "kb": 24,
+      "kbNoeyes": 23,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3114,
+          "cy": 0.4169,
+          "rx": 0.0252,
+          "ry": 0.0537,
+          "rot": 6.2667
+        },
+        {
+          "cx": 0.4799,
+          "cy": 0.4203,
+          "rx": 0.0388,
+          "ry": 0.056,
+          "rot": 2.3182
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f6d3bd",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e6baa3",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "mise-en-place",
+      "size": "560x529",
+      "kb": 25,
+      "kbNoeyes": 24,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3115,
+          "cy": 0.4167,
+          "rx": 0.0252,
+          "ry": 0.0536,
+          "rot": 5.9772
+        },
+        {
+          "cx": 0.4797,
+          "cy": 0.4203,
+          "rx": 0.0388,
+          "ry": 0.0559,
+          "rot": 2.2734
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f6d3bd",
+          "donor": [
+            31,
+            -62
+          ]
+        },
+        {
+          "felt": "#e5b8a1",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    },
+    {
+      "id": "kerning",
+      "size": "560x529",
+      "kb": 27,
+      "kbNoeyes": 27,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3114,
+          "cy": 0.4168,
+          "rx": 0.0251,
+          "ry": 0.0539,
+          "rot": 6.3307
+        },
+        {
+          "cx": 0.4797,
+          "cy": 0.4203,
+          "rx": 0.0388,
+          "ry": 0.0561,
+          "rot": 2.1485
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f4d4be",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e4bba4",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": {
+        "pixels": 3451,
+        "medianL": 0.418,
+        "medianS": 0.336
       }
-    ]
-  },
-  {
-    "name": "ghost",
-    "from": "cutout\\house-ghost-felt-noeyes.png",
-    "cutout": true,
-    "size": "1100x1184",
-    "kb": 122,
-    "box": {
-      "x0": 0.1888,
-      "y0": 0.1675,
-      "x1": 0.7937,
-      "y1": 0.8187
     },
-    "eyes": null
-  },
-  {
-    "name": "soul-lightkeeper",
-    "from": "cutout\\soul-lightkeeper.png",
-    "cutout": true,
-    "size": "720x672",
-    "kb": 31,
-    "box": {
-      "x0": 0.105,
-      "y0": 0.055,
-      "x1": 0.93,
-      "y1": 0.825
+    {
+      "id": "low-end",
+      "size": "560x529",
+      "kb": 27,
+      "kbNoeyes": 26,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3114,
+          "cy": 0.4168,
+          "rx": 0.0252,
+          "ry": 0.0539,
+          "rot": 6.2312
+        },
+        {
+          "cx": 0.4798,
+          "cy": 0.4203,
+          "rx": 0.0388,
+          "ry": 0.0561,
+          "rot": 2.0851
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f5d3bd",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e4baa4",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
     },
-    "eyes": null
-  },
-  {
-    "name": "soul-bevel",
-    "from": "cutout\\soul-bevel.png",
-    "cutout": true,
-    "size": "720x672",
-    "kb": 32,
-    "box": {
-      "x0": 0.105,
-      "y0": 0.055,
-      "x1": 0.93,
-      "y1": 0.825
+    {
+      "id": "green-thumb",
+      "size": "560x529",
+      "kb": 26,
+      "kbNoeyes": 25,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3115,
+          "cy": 0.4166,
+          "rx": 0.0252,
+          "ry": 0.0537,
+          "rot": 6.384
+        },
+        {
+          "cx": 0.4794,
+          "cy": 0.4201,
+          "rx": 0.0386,
+          "ry": 0.0559,
+          "rot": 2.9225
+        }
+      ],
+      "anchor": {
+        "x": 0.3946,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f6d2bc",
+          "donor": [
+            31,
+            -62
+          ]
+        },
+        {
+          "felt": "#e5b9a2",
+          "donor": [
+            0,
+            -86
+          ]
+        }
+      ],
+      "recolor": null
     },
-    "eyes": null
-  },
-  {
-    "name": "soul-funnel-keeper",
-    "from": "cutout\\soul-funnel-keeper.png",
-    "cutout": true,
-    "size": "720x672",
-    "kb": 38,
-    "box": {
-      "x0": 0.105,
-      "y0": 0.055,
-      "x1": 0.93,
-      "y1": 0.825
-    },
-    "eyes": null
-  },
-  {
-    "name": "soul-quiet-ledger",
-    "from": "cutout\\soul-quiet-ledger.png",
-    "cutout": true,
-    "size": "720x672",
-    "kb": 33,
-    "box": {
-      "x0": 0.105,
-      "y0": 0.055,
-      "x1": 0.93,
-      "y1": 0.825
-    },
-    "eyes": null
-  },
-  {
-    "name": "soul-easing",
-    "from": "cutout\\soul-easing.png",
-    "cutout": true,
-    "size": "720x672",
-    "kb": 59,
-    "box": {
-      "x0": 0.105,
-      "y0": 0.055,
-      "x1": 0.93,
-      "y1": 0.825
-    },
-    "eyes": null
-  }
-]
+    {
+      "id": "grain",
+      "size": "560x529",
+      "kb": 25,
+      "kbNoeyes": 24,
+      "method": "diff",
+      "eyes": [
+        {
+          "cx": 0.3114,
+          "cy": 0.4168,
+          "rx": 0.0252,
+          "ry": 0.0538,
+          "rot": 6.0865
+        },
+        {
+          "cx": 0.4798,
+          "cy": 0.4202,
+          "rx": 0.0387,
+          "ry": 0.0561,
+          "rot": 1.7607
+        }
+      ],
+      "anchor": {
+        "x": 0.3964,
+        "y": 0.1796
+      },
+      "patched": [
+        {
+          "felt": "#f5d2bc",
+          "donor": [
+            31,
+            -63
+          ]
+        },
+        {
+          "felt": "#e5b9a3",
+          "donor": [
+            48,
+            -65
+          ]
+        }
+      ],
+      "recolor": null
+    }
+  ]
+}

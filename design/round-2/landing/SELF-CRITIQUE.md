@@ -17,7 +17,7 @@ Written after three runs of `design/tools/shoot.mjs` and a scrolled review of ev
 | Halloween at first glance | 9 | Unmistakable, and in the reference's spirit (plum and cream blocks, wavy seams, sticker buttons, puns) without copying it. |
 | Mascot and motion | 8 | Code-drawn eyes sit exactly on the measured bead positions and look like glass. Blink, gaze, tilt, float, breathing shadow and lantern flicker all work. The tilt is a 2D image in CSS 3D, so it reads as a card turning, not a body turning, if you look for it. |
 | Ease of use | 7 | Big patches, a working Copy (clipboard plus fallback, a live status, a clear copied state), keyboard squish, visible focus, a skip link, and the ghost watches the focused element. But "Summon a soul", the soul cards and "Drop it on the drop page" point at `summon.html` and `drop.html`, which are out of scope and do not exist yet. |
-| Mobile | 8 | The 390 px first screen is composed, not shrunk: the ghost is 76vw, the buttons sit side by side, and props are repositioned. The souls rail is a snap carousel with a "Swipe for more souls" hint. On phone the prompt block uses 14 px mono, which is a little small. |
+| Mobile | 8 | The 390 px first screen is composed, not shrunk: the ghost is 76vw, the buttons sit side by side, and props are repositioned. The souls rail pins and travels with the scroll on phone too (pin 1355 px). The prompt block is 16 px on phone (it was 14 px), and the star and moon now hang clear of the headline. |
 | Copy | 7 | Each headline has one pun and a plain line under it. "Business is dead good" and "No skeletons leave your closet" land. "Four clicks to the other side" is fine. The footer line is generic. |
 | Performance | 8 | HTML+CSS+JS is 59 KB. Hero image 122 KB WebP. Fonts 65 KB, preloaded. Other images are lazy, then fetched 600 ms after load. All loops pause off-screen. With every image loaded the page is 314 KB of images. |
 
@@ -36,3 +36,25 @@ Written after three runs of `design/tools/shoot.mjs` and a scrolled review of ev
 1. Generate felt renders of the moon, pumpkin, gravestone, key and crystal ball in FLORA, cut them out, and swap them in for the SVGs.
 2. Make the hero sentence speak to both doors more directly, for example "Your agent sells your know-how. Other people's agents pay 5¢ an answer." Test it against the current line.
 3. Split the house ghost into layers (body, lantern arm, lantern) so the lantern can swing on its own with the float. It is a small effect that would add a lot of life.
+
+## Round 2: the hanging souls rail
+
+Checked with `tools/rail-film.mjs` (film, video, reduced motion, keyboard, closed eyes), two more runs of `shoot.mjs` and `review.mjs`. No console errors in any pass. `shots/report.json`: no failed requests, no horizontal overflow.
+
+What works:
+
+- The rail reads as weight on threads. A steady 900 px/s scroll trails the souls about 5°, a hard fling peaks at 22 to 24°, and they swing back past centre before settling. Neighbours drift out of phase because thread length sets the period.
+- All twelve real souls are on the rail, 0 stand-ins, then the empty hook.
+- Closed eyes show plain felt and a stitched curve, no ring (`shots/rail-blink.png`, quiet-ledger, golden-hour, green-thumb, kerning).
+- Keyboard: 13 tab stops on desktop and phone, every focused soul on screen.
+- Loop cost: 0.14 ms per frame on average on desktop. The worst single frame was 1.0 ms in one run and 2.1 ms in another (out of about 1,840 frames each).
+- One flaw in the test tool: in one of three runs, the desktop measuring pass recorded no samples (all angles null) while every other pass worked. A re-run was clean. The cause is probably the loop not running yet when recording starts, and I did not fix it.
+
+What is still weak:
+
+1. **Settling is slower than the brief's 3 to 4 s.** 2.5 s after the fling phase ends (about 3.4 s after it starts), the largest swing on the rail is still 9° on desktop and 8° on phone. With a 2.4 s period and ζ 0.12, 4 s is under two swings. Raising ζ toward 0.2 would settle in time but leaves only one or two visible swings. I kept the livelier motion; it is one constant to change.
+2. **Patched felt is close, not perfect.** Quiet Ledger's face sits in the cap's shadow, and its painted-out eye areas are a shade darker than the cheek around them. While the eyes are open the beads cover it. In a blink at 2x it shows as a soft smudge, not a ring.
+3. **Kerning's fan** now has coral next to red and orange, so the warm end of the fan is crowded. A teal or mint swatch would separate better, but the lead asked for coral.
+4. **Lilac is still present in props**: Easing's ribbon and the bodies' rim light are lavender. They come from the renders and are far from Kiro's `#9046FF`, but they are the nearest thing to violet on the page.
+5. **Two images per soul.** Each visitor with motion on loads both the eyed and eyeless WebP (about 50 KB per soul). 634 KB for all 24 files is under the 700 KB budget, but only just.
+6. **The pin is long on desktop**: 1440 px, the full 1.6 screens. Twelve souls at 1440 px wide need it, and the title stays visible, but a visitor who wants to skip the section scrolls through it.

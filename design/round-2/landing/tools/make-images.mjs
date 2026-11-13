@@ -22,17 +22,11 @@ const out = path.resolve(here, '../assets/img');
 fs.mkdirSync(out, { recursive: true });
 
 const only = process.argv.slice(2);
-const SOUL_BOX = { x0: 0.105, y0: 0.055, x1: 0.93, y1: 0.825 };
 const JOBS = [
   // name, source file (without extension), target width, quality, measure eyes?, crop box from (another job's crop)
   { name: 'ghost-eyes', src: 'house-ghost-b-felt', width: 1100, q: 0.84, eyes: true },
   { name: 'ghost', src: 'house-ghost-felt-noeyes', width: 1100, q: 0.84, cropFrom: 'ghost-eyes' },
-  // Souls share one crop box (the union of their bounds), so every ghost body is the same size on the cards.
-  { name: 'soul-lightkeeper', src: 'soul-lightkeeper', width: 720, q: 0.8, box: SOUL_BOX },
-  { name: 'soul-bevel', src: 'soul-bevel', width: 720, q: 0.8, box: SOUL_BOX },
-  { name: 'soul-funnel-keeper', src: 'soul-funnel-keeper', width: 720, q: 0.8, box: SOUL_BOX },
-  { name: 'soul-quiet-ledger', src: 'soul-quiet-ledger', width: 720, q: 0.8, box: SOUL_BOX },
-  { name: 'soul-easing', src: 'soul-easing', width: 720, q: 0.8, box: SOUL_BOX },
+  // The souls are made by make-souls.mjs (shared crop box, eyeless twins, eye and anchor measurement).
 ];
 
 function findSource(base) {
@@ -182,4 +176,9 @@ for (const job of JOBS) {
 await browser.close();
 const fmt = (v) => (typeof v === 'number' ? +v.toFixed(4) : v);
 console.log(JSON.stringify(results, (k, v) => fmt(v), 2));
-fs.writeFileSync(path.join(here, 'images.json'), JSON.stringify(results, (k, v) => fmt(v), 2));
+// images.json also holds the souls (written by make-souls.mjs); keep them.
+let store = {};
+try { store = JSON.parse(fs.readFileSync(path.join(here, 'images.json'), 'utf8')); } catch { /* new */ }
+if (Array.isArray(store)) store = {};
+store.hero = results;
+fs.writeFileSync(path.join(here, 'images.json'), JSON.stringify(store, (k, v) => fmt(v), 2));

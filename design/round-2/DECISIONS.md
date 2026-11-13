@@ -81,3 +81,12 @@ The round-1 bans on cartoon ghosts, bats, pumpkins, purple-and-orange palettes a
 | The Funnel Keeper (growth) | coral felt funnel dropping felt dots | coral felt bandana |
 | Quiet Ledger (tax) | green felt ledger and a pencil | green felt visor |
 | Easing (motion) | lilac felt ribbon in an S-curve | none |
+
+## The hanging souls rail (2026-11-13)
+
+- The founder loves the hanging souls and wants them alive: moving on their own, hanging from the rod, sliding along it as the page scrolls so more souls appear, and swinging more the faster you scroll.
+- Decision: 2.5D. The flat felt renders swing as damped pendulums around the top of their threads, with breathing, code-drawn blinking eyes and a scroll-driven pinned rail. No 3D models for this; the swing is a rotation in the screen plane.
+- 3D (for example Meshy image-to-3D) stays an optional test for the hero ghost only. Meshy's auto-rigging is made for humanoid (two-legged) bodies, so a ghost would be animated in code, not with a rig.
+- Seven new demo souls join the rail: Golden Hour (product photography), Mise en Place (restaurant kitchens and menu costing), Low End (music production and mixing), Kerning (type and brand identity), Root Cause (debugging and incident response), Green Thumb (houseplants and small gardens), Grain (woodworking and furniture).
+- An empty hook at the end of the rail: "Your soul here", linking to the sell section.
+- Briefs: `design/round-2/RAIL-BRIEF.md` (motion) and `design/round-2/CAST-BATCH-3.md` (art).

@@ -1,4 +1,4 @@
-# Dependencies and build output
+﻿# Dependencies and build output
 node_modules/
 dist/
 .wrangler/
@@ -11,8 +11,10 @@ dist/
 *.soulkey
 
 # Design capture by-products (contact sheets and stills stay; raw frames and videos do not)
-design/**/shots/film/
-design/**/shots/video/
+design/**/shots/**/film/
+design/**/shots/**/video/
+design/**/shots/rail-film/
+design/**/shots/review/
 
 # OS and editor noise
 .DS_Store
@@ -20,3 +22,6 @@ Thumbs.db
 *.log
 
 # Note: /.kiro is part of the submission and must never be ignored.
+
+# Founder's private notes and chat extracts (local only)
+.private/

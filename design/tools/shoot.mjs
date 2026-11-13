@@ -3,11 +3,11 @@
 //
 // Usage (from the repo root):
 //   node design/tools/shoot.mjs <prototype-folder> [--pages index,drop,summon]
-//        [--frames 10] [--interval 450] [--settle 2500] [--video]
+//        [--frames 10] [--interval 450] [--settle 2500] [--video] [--out shots]
 //
 // Serves <prototype-folder> on 127.0.0.1 (random port), opens each page in
 // headless Chrome at desktop and phone sizes, and writes PNGs plus report.json
-// to <prototype-folder>/shots/. Nothing outside that folder is written.
+// to <prototype-folder>/<out>/ (default shots/). Nothing outside that folder is written.
 
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -32,7 +32,15 @@ const interval = Math.max(100, Number(opt('interval', '450')));
 const settle = Math.max(0, Number(opt('settle', '2500')));
 const wantVideo = argv.includes('--video');
 
-const outDir = path.join(root, 'shots');
+// --out <dir>: output folder relative to the prototype folder (default "shots").
+// Use a separate one (for example "shots/pages") when another designer is
+// shooting the same folder: every run deletes and rewrites <out>/film.
+const outRel = opt('out', 'shots').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+const outDir = path.resolve(root, outRel);
+if (!outRel || !outDir.startsWith(root + path.sep)) {
+  console.error('--out must be a folder inside the prototype folder, for example shots/pages');
+  process.exit(2);
+}
 const filmDir = path.join(outDir, 'film');
 const videoDir = path.join(outDir, 'video');
 
@@ -204,7 +212,7 @@ async function film(browser, base, name) {
   await fs.writeFile(sheetFile, sheetHtml);
   const sheetCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const sheetPage = await sheetCtx.newPage();
-  await sheetPage.goto(`${base}/shots/film/_sheet-${name}.html`, { waitUntil: 'load' });
+  await sheetPage.goto(`${base}/${outRel}/film/_sheet-${name}.html`, { waitUntil: 'load' });
   const sheetPng = path.join(outDir, `film-${name}.png`);
   await sheetPage.screenshot({ path: sheetPng, fullPage: true });
   await sheetCtx.close();

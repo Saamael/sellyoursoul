@@ -33,12 +33,19 @@
   ];
 
   class EyeRig {
-    constructor(canvas) {
+    constructor(canvas, eyes = EYES, size = null) {
       this.c = canvas;
+      this.eyes = eyes;
       this.x = canvas.getContext('2d');
       this.gx = 0; this.gy = 0; // smoothed gaze, -1..1
       this.blink = 0;
-      this.resize();
+      if (size) this.setSize(size[0], size[1]); else this.resize();
+    }
+    setSize(cssW, cssH) { // no layout read: the caller knows the size
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      this.w = Math.max(1, Math.round(cssW * dpr));
+      this.h = Math.max(1, Math.round(cssH * dpr));
+      this.c.width = this.w; this.c.height = this.h;
     }
     resize() {
       const r = this.c.getBoundingClientRect();
@@ -60,16 +67,19 @@
     draw() {
       const { x, w, h } = this;
       x.clearRect(0, 0, w, h);
-      for (const e of EYES) {
+      for (const e of this.eyes) {
         const rx = e.rx * w, ry = e.ry * h;
         const ox = this.gx * rx * 0.24, oy = this.gy * ry * 0.18;
         const b = this.blink;
+        const lid = clamp((b - 0.55) / 0.45, 0, 1); // how much the closed-eye curve shows
         x.save();
         x.translate(e.cx * w, e.cy * h);
         x.rotate((e.rot * Math.PI) / 180);
 
-        // Soft sunk-in shadow where the bead is stitched on.
+        // Soft sunk-in shadow where the bead is stitched on; mostly gone while the eye is shut.
+        // (The felt under it is plain: the eyeless images have the old stitch ring painted out.)
         x.save();
+        x.globalAlpha = 1 - 0.85 * lid;
         x.translate(ox * 0.5 + rx * 0.06, oy * 0.5 + ry * 0.08);
         const sh = x.createRadialGradient(0, 0, rx * 0.5, 0, 0, rx * 1.35);
         sh.addColorStop(0, 'rgba(70,40,25,.42)'); sh.addColorStop(1, 'rgba(70,40,25,0)');
@@ -78,7 +88,6 @@
         x.beginPath(); x.arc(0, 0, rx * 1.35, 0, Math.PI * 2); x.fill();
         x.restore();
 
-        const lid = clamp((b - 0.55) / 0.45, 0, 1); // how much the closed-eye curve shows
         if (lid < 1) {
           x.save();
           x.globalAlpha = 1 - lid;
@@ -117,7 +126,7 @@
 
   /* ---------- blink timing ---------- */
   class Blinker {
-    constructor(firstIn, firstHold = 40) { this.next = performance.now() + firstIn; this.start = -1; this.double = false; this.hold = firstHold; }
+    constructor(firstIn, firstHold = 40, min = 3000, span = 3000) { this.next = performance.now() + firstIn; this.start = -1; this.double = false; this.hold = firstHold; this.min = min; this.span = span; }
     value(now) {
       if (this.start < 0 && now >= this.next) { this.start = now; }
       if (this.start < 0) return 0;
@@ -126,7 +135,7 @@
       if (t >= D) {
         this.start = -1; this.hold = 40;
         if (!this.double && Math.random() < 0.18) { this.double = true; this.next = now + 120; }
-        else { this.double = false; this.next = now + 3000 + Math.random() * 3000; }
+        else { this.double = false; this.next = now + this.min + Math.random() * this.span; }
         return 0;
       }
       if (t < 70) return t / 70;
@@ -157,7 +166,7 @@
   });
 
   /* ---------- hanging props: idle sway + scroll push (a damped spring per prop) ---------- */
-  const props = [...document.querySelectorAll('.prop[data-sway], .puppet')].map((el, i) => ({
+  const props = [...document.querySelectorAll('.prop[data-sway]')].map((el, i) => ({
     el, k: parseFloat(el.dataset.sway || '1.1'), a: 0, v: 0, phase: i * 1.7, on: true,
   }));
   const pio = new IntersectionObserver((list) => list.forEach((en) => { const p = props.find((q) => q.el === en.target); if (p) p.on = en.isIntersecting; }));
@@ -176,6 +185,10 @@
     aim(x, y);
     if (dc) dc.style.transform = `translate(${x}px, ${y}px)`;
   }
+
+  /* ---------- shared with rail.js ---------- */
+  const hooks = [];
+  window.FeltTheatre = { EyeRig, Blinker, hooks, pointer: target, demo };
 
   /* ---------- the loop ---------- */
   let last = performance.now();
@@ -233,6 +246,8 @@
       p.a = clamp(p.a, -14, 14);
       p.el.style.transform = `rotate(${p.a.toFixed(2)}deg)`;
     }
+    // Other parts of the page (the souls rail) run in this same loop, after the reads above.
+    for (const h of hooks) h(now, dt, calm);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

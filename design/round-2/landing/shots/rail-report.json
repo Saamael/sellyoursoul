@@ -1,0 +1,71 @@
+{
+  "when": "2026-11-13T11:51:23.325Z",
+  "sizes": {
+    "desktop": {
+      "measure": {
+        "pin": "1440px",
+        "idleMaxDeg": 1.9132571455936005,
+        "steadyMeanDeg": 5.00206348264711,
+        "steadyRailSpeed": 1023.7736169957419,
+        "flingPeakDeg": 23.869734777014205,
+        "flingPeakRailSpeed": 2720.265190412614,
+        "settleEndMaxDeg": 9.165880031937382,
+        "costAvgMs": 0.14431137622019227,
+        "costMaxMs": 2.100000023841858,
+        "frames": 1837,
+        "errors": []
+      },
+      "film": {
+        "frames": 34,
+        "errors": []
+      },
+      "reduced": {
+        "live": false,
+        "eyedImages": true
+      },
+      "keyboard": {
+        "tabbed": 13,
+        "allOnScreen": true,
+        "offScreen": []
+      },
+      "blink": {
+        "souls": [
+          "quiet-ledger",
+          "golden-hour",
+          "green-thumb",
+          "kerning"
+        ],
+        "errors": []
+      }
+    },
+    "phone": {
+      "measure": {
+        "pin": "1355px",
+        "idleMaxDeg": 2.2942687624915195,
+        "steadyMeanDeg": 4.9996128477553246,
+        "steadyRailSpeed": 1231.0551289968903,
+        "flingPeakDeg": 22.101326839007104,
+        "flingPeakRailSpeed": 3232.569790233821,
+        "settleEndMaxDeg": 7.945521272878899,
+        "costAvgMs": 0.11013143334174601,
+        "costMaxMs": 1.100000023841858,
+        "frames": 1826,
+        "errors": []
+      },
+      "film": {
+        "frames": 18,
+        "errors": []
+      },
+      "reduced": {
+        "live": false,
+        "eyedImages": true
+      },
+      "keyboard": {
+        "tabbed": 13,
+        "allOnScreen": true,
+        "offScreen": []
+      }
+    }
+  },
+  "video": "shots\\video\\rail-desktop.webm"
+}

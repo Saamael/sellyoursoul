@@ -77,6 +77,36 @@ All pairs pass AA for body text (4.5:1).
 
 Short and pun-led, one joke per headline, and the line under each headline says plainly what happens. "Four clicks to the other side." "Meet the souls. They don't bite." "Let your agent do the summoning." "Business is dead good." "No skeletons leave your closet." "Ready to haunt the internet?"
 
+## The hanging souls rail
+
+Twelve demo-and-verified souls hang by threads from brass rings on the felt rod, then an empty hook, "Your soul here", that links to `#sell`. The rod stays put; the rings slide along it.
+
+- **Pin:** the section is `100svh + --pin` tall with a sticky stage inside. `--pin` = min(1.6 screen heights, rail travel). Scroll progress maps linearly to the rail offset; souls enter from the right. Title and lede stay on screen for the whole pin.
+- **Rail spring:** the drawn rail follows the scroll target through a critically damped spring, natural period 0.25 s. Its velocity and acceleration are low-pass filtered (0.04 s) and drive the souls. When the section comes back on screen the rail jumps to the target with zero speed, so there is no jolt.
+- **Pendulum per soul:** θ'' = −ωn²·sin θ − 2ζωn·θ' − (κa·a + κv·v)·cos θ / L + wind + kicks, integrated at a fixed 1/120 s step. CSS `rotate(−θ)`, so the bottoms lag behind the travel direction.
+
+| Constant | Value | Note |
+|---|---|---|
+| Period T | 1.6 to 2.4 s | longer thread, longer period; neighbours drift out of phase |
+| ζ | 0.12 | |
+| κa | 0.06 | start and stop swing |
+| κv | 0.115 | air drag while moving |
+| drive scale | (range / travel) · (slot / 230 px) | same swing for the same scroll at every screen size |
+| clamp | ±28° | |
+| wind | 0.11 | three sines per soul, about ±2° |
+| pointer kick | 0.0009 · pointer px/s, max ±1.2 rad/s | |
+| plush flop δ | period 0.45 s, ζ 0.3, driven by −0.25·θ'' | the body turns a little more than the thread |
+| squash | 5% at |ω| ≥ 3 rad/s | scaleX = 1 / scaleY |
+| breath | ±1.2%, 3 to 4 s | |
+| tag | 30% of the body angle, max ±6° | |
+
+- **Measured on film** (`tools/rail-film.mjs`, desktop / phone): idle sway 1.9° / 2.3°; steady 900 px/s scroll trails 5.0° / 5.0°; hard fling peaks 23.9° / 22.1°; loop cost 0.14 ms average, 2.1 ms worst single frame / 0.11 ms, 1.1 ms.
+- **Eyes:** each soul shows its eyed WebP until the script starts, then swaps to the eyeless WebP and `EyeRig` draws the beads at positions measured on the eyed/eyeless pair (`tools/make-souls.mjs`, a difference mask, so dark props are ignored). Blinks every 3 to 7 s, sometimes twice. Gaze: the pointer while it is in the stage, the travel direction while the rail moves, otherwise a glance every 4 to 9 s. The sunken bead shadow fades to 15% while an eye is shut.
+- **Felt under the eyes:** the eyeless renders kept a faint stitched ring where each bead was. `make-souls.mjs` paints it out in the eyeless WebP, out to 1.15x the eye at full strength and fading by 1.45x: the colour is a plane fitted to the cream ring just outside the eye (so it keeps the face's shading), and the felt grain is borrowed from the cleanest nearby patch of the same body, high-passed so no edge comes with it. It is baked in, so it costs nothing per frame and cannot drift with the gaze.
+- **Hover or focus:** a wiggle (a kick on δ); the tag lifts 4 px and shows "Ask for 5¢ →". **Keyboard:** a focused soul scrolls the page so it is on screen.
+- **Off screen:** souls outside the viewport are not animated, and the shared loop stops when the section is off screen or the tab is hidden.
+- **Reduced motion and no JS:** no pin and no physics; a horizontal scroll-snap row of still souls with the eyed images.
+
 ## Images
 
-`tools/make-images.mjs` turns the FLORA cut-outs (`mascot/cutout/*.png`) into WebP with alpha. The hero is 1100 px wide (122 KB). The souls share one crop box, so all the ghost bodies are the same size: 720 px, 31 to 59 KB each. No halo showed on plum, so no erode was needed.
+`tools/make-images.mjs` makes the hero: 1100 px wide (122 KB). `tools/make-souls.mjs` makes the souls from `mascot/cutout/soul-<name>.png` and `-noeyes.png`: one shared crop box, so every ghost body is the same size, 560x529 WebP at quality 0.8, 22 to 46 KB each, 634 KB for all 24 files. Kerning's front swatch was violet; it is recoloured to coral (`#ef6a4c`, shading kept) in both of Kerning's files. No halo showed on plum, so no erode was needed.

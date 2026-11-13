@@ -1,6 +1,6 @@
 {
   "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
-  "when": "2026-11-12T22:30:23.921Z",
+  "when": "2026-11-13T11:46:39.834Z",
   "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
   "webgl": {
     "version": 2,
@@ -18,7 +18,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 1440,
-      "pageHeight": 5476,
+      "pageHeight": 6842,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -26,21 +26,21 @@
         "Nunito 800 normal"
       ],
       "fontsFailed": [],
-      "canvases": 2,
+      "canvases": 14,
       "reducedMotion": false,
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 22379,
-        "image": 321956,
-        "stylesheet": 22695,
+        "document": 34581,
+        "image": 443468,
+        "stylesheet": 26054,
         "font": 66936,
-        "script": 15637,
+        "script": 31195,
         "other": 659
       },
-      "requests": 14
+      "requests": 22
     },
     {
       "page": "index",
@@ -52,7 +52,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 1440,
-      "pageHeight": 5476,
+      "pageHeight": 5448,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -60,21 +60,21 @@
         "Nunito 800 normal"
       ],
       "fontsFailed": [],
-      "canvases": 2,
+      "canvases": 14,
       "reducedMotion": true,
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
+        "document": 34581,
+        "image": 454894,
+        "stylesheet": 26054,
         "font": 66936,
-        "stylesheet": 22695,
-        "document": 22379,
-        "image": 321956,
-        "script": 15637,
+        "script": 31195,
         "other": 659
       },
-      "requests": 14
+      "requests": 22
     },
     {
       "page": "index",
@@ -87,7 +87,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 391,
-      "pageHeight": 5512,
+      "pageHeight": 6835,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -95,21 +95,21 @@
         "Nunito 800 normal"
       ],
       "fontsFailed": [],
-      "canvases": 2,
+      "canvases": 14,
       "reducedMotion": false,
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 22379,
+        "image": 443468,
+        "document": 34581,
+        "stylesheet": 26054,
         "font": 66936,
-        "stylesheet": 22695,
-        "image": 321956,
-        "script": 15637,
+        "script": 31195,
         "other": 659
       },
-      "requests": 14
+      "requests": 22
     },
     {
       "page": "index",
@@ -121,7 +121,7 @@
       "title": "Sell Your Soul: keep your secrets",
       "overflowX": false,
       "scrollWidth": 391,
-      "pageHeight": 5512,
+      "pageHeight": 5448,
       "fontsLoaded": [
         "Jolly Lodger 400 normal",
         "Nunito 400 normal",
@@ -129,21 +129,21 @@
         "Nunito 800 normal"
       ],
       "fontsFailed": [],
-      "canvases": 2,
+      "canvases": 14,
       "reducedMotion": true,
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "image": 321956,
-        "stylesheet": 22695,
-        "document": 22379,
+        "image": 454894,
+        "document": 34581,
         "font": 66936,
-        "script": 15637,
+        "stylesheet": 26054,
+        "script": 31195,
         "other": 659
       },
-      "requests": 14
+      "requests": 22
     }
   ],
   "films": [
@@ -152,30 +152,30 @@
       "demo": true,
       "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-index.png",
       "frames": [
-        355,
-        1146,
-        1950,
-        2742,
-        3545,
-        4340,
-        5137,
-        5953,
-        6744,
-        7527
+        360,
+        1127,
+        1896,
+        2658,
+        3409,
+        4201,
+        4966,
+        5737,
+        6532,
+        7291
       ],
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "stylesheet": 22695,
+        "document": 34581,
+        "image": 443468,
+        "stylesheet": 26054,
         "font": 66936,
-        "document": 22379,
-        "image": 321956,
-        "script": 15637,
+        "script": 31195,
         "other": 659
       },
-      "requests": 14
+      "requests": 22
     }
   ],
   "videos": [],
