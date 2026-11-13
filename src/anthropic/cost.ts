@@ -1,0 +1,128 @@
+// usage -> integer nano-USD (1e-9 USD), from a named rate card. Integers only.
+// Source: Anthropic pricing page, checked 2026-11-13 (see docs/backend/spikes/S1-anthropic.md).
+
+export interface Rates {
+  /** nano-USD per token */
+  input: number;
+  output: number;
+  write5m: number;
+  write1h: number;
+  read: number;
+}
+
+export interface RateCard {
+  name: string;
+  model: string;
+  /** A prompt over this many tokens (input + cache writes + cache reads) pays the long rates. */
+  longThreshold: number;
+  standard: Rates;
+  long: Rates;
+}
+
+export const HAIKU_5_5: RateCard = {
+  name: "haiku-5-5@2026-11-13",
+  model: "claude-haiku-5-5",
+  longThreshold: 100_000,
+  // $0.10, $0.50, $0.125, $0.20, $0.01 per million tokens = these nano-USD per token
+  standard: { input: 100, output: 500, write5m: 125, write1h: 200, read: 10 },
+  // $0.50, $2.50, $0.625, $1.00, $0.05 per million tokens
+  long: { input: 500, output: 2500, write5m: 625, write1h: 1000, read: 50 }
+};
+
+export interface Usage {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_creation_input_tokens?: number;
+  cache_read_input_tokens?: number;
+  cache_creation?: {
+    ephemeral_5m_input_tokens?: number;
+    ephemeral_1h_input_tokens?: number;
+  } | null;
+}
+
+export interface CostBreakdown {
+  tier: "standard" | "long";
+  input_tokens: number;
+  output_tokens: number;
+  cache_write_5m_tokens: number;
+  cache_write_1h_tokens: number;
+  cache_read_tokens: number;
+  input_nano: number;
+  output_nano: number;
+  write_nano: number;
+  read_nano: number;
+  total_nano: number;
+}
+
+function count(value: unknown, field: string): number {
+  if (value === undefined || value === null) return 0;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`usage.${field} must be a non-negative integer`);
+  }
+  return value;
+}
+
+/**
+ * Cost of one call. If the response has no per-TTL split, writes are charged at `assumedWriteTtl`
+ * (we ask for 1 hour, so that is the default).
+ */
+export function costOf(usage: Usage, card: RateCard = HAIKU_5_5, assumedWriteTtl: "5m" | "1h" = "1h"): CostBreakdown {
+  const input = count(usage.input_tokens, "input_tokens");
+  const output = count(usage.output_tokens, "output_tokens");
+  const read = count(usage.cache_read_input_tokens, "cache_read_input_tokens");
+  const writeTotal = count(usage.cache_creation_input_tokens, "cache_creation_input_tokens");
+
+  let w5 = 0;
+  let w1 = 0;
+  const split = usage.cache_creation;
+  if (split) {
+    w5 = count(split.ephemeral_5m_input_tokens, "cache_creation.ephemeral_5m_input_tokens");
+    w1 = count(split.ephemeral_1h_input_tokens, "cache_creation.ephemeral_1h_input_tokens");
+  }
+  if (w5 + w1 !== writeTotal) {
+    // No split, or one that does not add up: charge the whole write at the TTL we asked for.
+    w5 = assumedWriteTtl === "5m" ? writeTotal : 0;
+    w1 = assumedWriteTtl === "1h" ? writeTotal : 0;
+  }
+
+  const promptTokens = input + writeTotal + read;
+  const tier = promptTokens > card.longThreshold ? "long" : "standard";
+  const r = tier === "long" ? card.long : card.standard;
+
+  const input_nano = input * r.input;
+  const output_nano = output * r.output;
+  const write_nano = w5 * r.write5m + w1 * r.write1h;
+  const read_nano = read * r.read;
+  const total_nano = input_nano + output_nano + write_nano + read_nano;
+  if (!Number.isSafeInteger(total_nano)) throw new RangeError("cost is not a safe integer");
+
+  return {
+    tier,
+    input_tokens: input,
+    output_tokens: output,
+    cache_write_5m_tokens: w5,
+    cache_write_1h_tokens: w1,
+    cache_read_tokens: read,
+    input_nano,
+    output_nano,
+    write_nano,
+    read_nano,
+    total_nano
+  };
+}
+
+/** Exact decimal string for a nano-USD integer, with no floats. 1_500_000 -> "0.001500000". */
+export function nanoToUsd(nano: number): string {
+  if (!Number.isSafeInteger(nano) || nano < 0) throw new RangeError("nano must be a non-negative integer");
+  const whole = Math.floor(nano / 1_000_000_000);
+  const frac = nano % 1_000_000_000;
+  return `${whole}.${String(frac).padStart(9, "0")}`;
+}
+
+/** Sum of several calls. Integers in, integer out. */
+export function sumNano(costs: Array<{ total_nano: number }>): number {
+  let total = 0;
+  for (const c of costs) total += c.total_nano;
+  if (!Number.isSafeInteger(total)) throw new RangeError("sum is not a safe integer");
+  return total;
+}
