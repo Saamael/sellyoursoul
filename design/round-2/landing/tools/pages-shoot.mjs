@@ -226,12 +226,18 @@ async function checks(browser, base) {
   const fake = await page.evaluate(() => window.Felt.keys.mint('soul'));
   await page.fill('#paste', 'not-a-key');
   await page.click('#paste-go');
-  await page.waitForTimeout(1400);
+  await page.waitForTimeout(500);
+  const inLock = await page.evaluate(() => ({ flying: document.getElementById('hung-key').classList.contains('is-flying'), moved: getComputedStyle(document.querySelector('#hung-key img')).transform !== 'none' }));
+  await page.waitForFunction(() => document.body.dataset.state === 'wrong-key', null, { timeout: 5000 });
+  await page.waitForTimeout(200);
+  const home = await page.evaluate(() => !document.getElementById('hung-key').classList.contains('is-flying') && getComputedStyle(document.querySelector('#hung-key img')).transform === 'none');
+  note('key: the key flies into the lock, and a wrong key springs back to its thread', inLock.flying && inLock.moved && home, JSON.stringify({ ...inLock, home }));
   const wrong = await page.evaluate(() => ({ state: document.body.dataset.state, live: document.getElementById('felt-live').textContent }));
   note('key: wrong key is announced', wrong.state === 'wrong-key' && wrong.live.length > 0, wrong.live);
   await page.fill('#paste', fake);
   await page.click('#paste-go');
-  await page.waitForTimeout(2600);
+  await page.waitForFunction(() => document.body.dataset.state === 'open', null, { timeout: 6000 });
+  await page.waitForTimeout(1500);
   const open = await page.evaluate((k) => ({ state: document.body.dataset.state, echoed: document.body.innerHTML.includes(k.slice(4, 12)) || document.body.innerHTML.includes(k), live: document.getElementById('felt-live').textContent, field: document.getElementById('paste').value }), fake);
   note('key: right key opens the door', open.state === 'open', open.live);
   note('key: the key is never shown back', !open.echoed && open.field === '', `field="${open.field ? '(not empty)' : ''}"`);
@@ -266,7 +272,7 @@ async function checks(browser, base) {
   const claimKey = await page.evaluate(() => window.Felt.keys.mint('soul'));
   await page.goto('about:blank');
   await page.goto(`${base}/key.html#${claimKey}`, { waitUntil: 'load' });
-  await page.waitForTimeout(1800);
+  await page.waitForFunction(() => document.body.dataset.state === 'open', null, { timeout: 6000 }).catch(() => {});
   const cl = await page.evaluate((k) => ({ state: document.body.dataset.state, hash: location.hash, echoed: document.body.innerHTML.includes(k.slice(4, 12)) }), claimKey);
   note('key: claim link opens the door and clears the #key', cl.state === 'open' && cl.hash === '' && !cl.echoed, JSON.stringify(cl));
 
@@ -292,7 +298,9 @@ async function checks(browser, base) {
     masked: !/ssk_[0-9A-Z]{10}/.test(document.getElementById('claim').textContent),
     test: !document.getElementById('test-note').hidden,
     steps: [...document.querySelectorAll('#scan li')].map((l) => l.dataset.step).join(','),
+    tag: document.getElementById('jar').classList.contains('has-tag') ? document.getElementById('jar-tag-name').textContent : '',
   }));
+  note('drop: the jar gets a name tag with the soul’s name', dk.tag === 'The Night Window', dk.tag);
   note('drop: test soul passes every stage', dk.steps === 'passed,passed,passed,passed,passed,passed', dk.steps);
   note('drop: the scan and the key are announced', /scan has started/.test(scanLive) && /shown once/.test(dk.live), `${scanLive} / ${dk.live.slice(0, 80)}`);
   note('drop: test soul says it stays private', dk.test);
@@ -306,7 +314,7 @@ async function checks(browser, base) {
   // A soul file with a secret fails at Secrets, by class and line, without the secret.
   await page.goto(`${base}/drop.html`, { waitUntil: 'load' });
   const secret = await page.evaluate(() => window.Felt.keys.mint('api'));
-  const sample = (await (await fetch(`${base}/assets/samples/test-soul.md`)).text()).replace('## Rules of thumb', `## Rules of thumb\n\nMy setup uses ${secret} for renders.`);
+  const sample = (await (await fetch(`${base}/assets/samples/test-soul.md`)).text()).replace(/^(## about:.*)$/m, `$1\n\nMy setup uses ${secret} for renders.`);   // the test soul is chunked (docs/backend/04)
   const lineNo = sample.split('\n').findIndex((l) => l.includes(secret)) + 1;
   await page.setInputFiles('#soul-file', { name: 'soul.md', mimeType: 'text/markdown', buffer: Buffer.from(sample) });
   await page.waitForFunction(() => document.body.dataset.state === 'secrets' && /Nothing was saved/.test(document.getElementById('felt-live').textContent), null, { timeout: 15000 });

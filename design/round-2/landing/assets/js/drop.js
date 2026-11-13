@@ -53,12 +53,14 @@
     r.detail.textContent = text;
     r.time.textContent = ms != null && status !== 'running' ? `${(ms / 1000).toFixed(1)} s` : '';
     r.li.setAttribute('aria-label', `${STAGES.find((s) => s.id === id).title}: ${status}. ${text}`);
+    // The paper gives one small hop per passed stage, as if stamped.
+    if (status === 'passed' && !F.still()) paper.animate([{ transform: 'none' }, { transform: 'translateY(-14px) rotate(-4deg) scale(1.04, .97)', offset: 0.4 }, { transform: 'scale(1.06, .9)', offset: 0.75 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
   }
 
   /* ---------- failures: what happened, nothing was saved, what to do (voice.md, 03 §3.2) ---------- */
   const FAIL = {
     'too-large': { at: 'format', detail: (f) => `${f.tokens.toLocaleString('en-GB')} tokens of 80,000`, title: 'This soul is too long.', body: (f) => `It is ${f.tokens.toLocaleString('en-GB')} tokens. The limit is 80,000. Nothing was saved. Trim it and drop it again.` },
-    'not-a-soul': { at: 'format', detail: () => 'No soul frontmatter or sections', title: 'That isn’t a soul.md file.', body: () => 'It needs frontmatter and the sections the prompt writes. Nothing was saved. Ask your agent to run the prompt again, then drop the new file.' },
+    'not-a-soul': { at: 'format', detail: () => 'Not in the soul format', title: 'That isn’t a soul.md file.', body: () => 'It needs an about section and parts headed “## id: Title”, the shape the prompt writes. Nothing was saved. Ask your agent to run the prompt again, then drop the new file.' },
     secrets: { at: 'secrets', detail: (f) => f.secretLine, title: (f) => f.secretTitle, body: (f) => f.secretOne ? `${f.secretWhere} Nothing was saved. Remove it and drop the file again. If it was real, replace it with a new one where you got it.` : `${f.secretWhere} Nothing was saved. Remove them and drop the file again. If they were real, replace them with new ones where you got them.` },
     names: { at: 'personal', detail: () => 'Names on lines 40, 41 and 97', title: 'We found what look like 3 names of people or clients.', body: () => 'They are on lines 40, 41 and 97. Nothing was saved. Replace them with placeholders such as [client] and drop the file again.' },
     thin: { at: 'quality', detail: (f) => f.small ? `${f.tokens.toLocaleString('en-GB')} tokens of at least 2,000` : '3 of 10: mostly general advice', title: 'Not enough of you in here yet.', body: (f) => f.small ? `This soul is ${f.tokens.toLocaleString('en-GB')} tokens, and a soul needs at least 2,000. Nothing was saved. Add more of your own judgement and try again.` : 'This soul reads as advice anyone could find. Nothing was saved. Add your own prices, mistakes and rules of thumb, then try again.' },
@@ -101,6 +103,7 @@
     zone.dataset.state = { dragging: 'dragging', reading: 'checking' }[s] || 'idle';
     zoneStatus.textContent = { dragging: 'Let go to drop your soul.', reading: '' }[s] ?? '';
     if (s !== 'key') { dropKey.classList.remove('is-in'); }
+    if (s !== 'key') jar.classList.remove('has-tag', 'is-sewing');
     if (['idle', 'dragging', 'reading'].includes(s)) { jar.classList.remove('is-sealed'); paper.classList.remove('is-empty'); soulFig.style.visibility = ''; soulFig.getAnimations().forEach((a) => a.cancel()); lid.getAnimations().forEach((a) => a.cancel()); }
     if (fail || s === 'idle') { soul.eyesClosed = false; }
   }
@@ -153,11 +156,23 @@
     if (bytes > 512 * 1024 || tokens > 80000) return { ...f, fail: 'too-large' };
     const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
     const heads = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
-    if (!fm || !/soul_format:\s*1/.test(fm[1]) || heads.filter((h) => SECTIONS.includes(h)).length < 4) return { ...f, fail: 'not-a-soul' };
-    const field = (k) => { const m = new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(fm[1]); return m ? m[1].replace(/^["']|["']$/g, '').trim() : ''; };
-    f.name = field('name').slice(0, 40) || 'Your soul';
-    f.tags = field('sub_domains').replace(/^\[|\]$/g, '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 2);
-    f.test = f.name === 'The Night Window' && /A test soul for trying the drop page/.test(fm[1]);
+    // Chunked souls (docs/backend/04 §3): every "## " heading is "id: Title", and there is an about chunk.
+    const CHUNK = /^([a-z0-9][a-z0-9.-]*):\s+(.+)$/;
+    const chunks = heads.map((h) => CHUNK.exec(h)).filter(Boolean);
+    const chunked = heads.length > 0 && chunks.length === heads.length && chunks.some((m) => m[1] === 'about');
+    const legacy = fm && /soul_format:\s*1/.test(fm[1]) && heads.filter((h) => SECTIONS.includes(h)).length >= 4;
+    if (!chunked && !legacy) return { ...f, fail: 'not-a-soul' };
+    if (chunked) {
+      const title = /^# (.+?)\s*$/m.exec(text);
+      f.name = (title ? title[1] : 'Your soul').slice(0, 40);
+      f.tags = chunks.filter((m) => !['about', 'index', 'intake'].includes(m[1])).slice(0, 2).map((m) => m[2].replace(/[.:]$/, '').toLowerCase());
+      f.test = f.name === 'The Night Window' && /A test soul for trying the drop page/.test(text.slice(0, 600));
+    } else {
+      const field = (k) => { const m = new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(fm[1]); return m ? m[1].replace(/^["']|["']$/g, '').trim() : ''; };
+      f.name = field('name').slice(0, 40) || 'Your soul';
+      f.tags = field('sub_domains').replace(/^\[|\]$/g, '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 2);
+      f.test = f.name === 'The Night Window' && /A test soul for trying the drop page/.test(fm[1]);
+    }
     const lines = text.split(/\r?\n/);
     const found = [];
     lines.forEach((ln, i) => { for (const [cls, re] of SECRET_RULES) if (re.test(ln)) { found.push({ cls, line: i + 1 }); break; } });
@@ -237,7 +252,8 @@
     if (F.still()) { jar.classList.add('is-sealed'); await wait(300); return showKey(r); }
     if (jar.dataset.frames) await playFrames(jar); else await sealMotion();
     jar.classList.add('is-sealed');
-    await wait(500);
+    sewTag((r && r.name) || 'The Night Window', true);
+    await wait(1200);
     showKey(r);
   }
 
@@ -268,7 +284,21 @@
     ], { duration: 900, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
     await rise.finished;
     await fall.finished;
+    // Two small twists as the cover is tied down, then the jar settles.
+    await lid.animate([
+      { transform: 'translateY(0) rotate(0deg)' }, { transform: 'translateY(-1%) rotate(-4deg)', offset: 0.25 },
+      { transform: 'translateY(0) rotate(1deg)', offset: 0.5 }, { transform: 'translateY(-1%) rotate(-3deg)', offset: 0.75 },
+      { transform: 'translateY(0) rotate(0deg)' },
+    ], { duration: 600, easing: 'ease-in-out', fill: 'forwards' }).finished;
     jar.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03, .97)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' });
+  }
+
+  // The name tag: sewn on after the seal; already there under reduced motion and in fixed states.
+  function sewTag(name, animate) {
+    $('jar-tag-name').textContent = name;
+    jar.classList.remove('is-sewing');
+    jar.classList.add('has-tag');
+    if (animate && !F.still()) { void jar.offsetWidth; jar.classList.add('is-sewing'); }
   }
 
   async function playFrames(host) {               // the frame player that can take the motion's place
@@ -290,6 +320,7 @@
     soulName = (r && r.name) || 'The Night Window';
     const test = r ? r.test !== false : true;
     setState('key');
+    if (!jar.classList.contains('has-tag')) sewTag(soulName, false);
     $('key-lede').textContent = test
       ? `${soulName} passed the scan. Here is its soul key.`
       : `${soulName} passed the scan and is live as an Unverified soul. Here is its soul key.`;

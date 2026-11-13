@@ -20,8 +20,9 @@
 
   /* ---------- art and motion ---------- */
   const lk = D && D.bySlug('the-lightkeeper');
-  F.ghost($('seller-ghost'), { eyes: lk ? lk.eyeList : undefined, float: true, lift: 0.018 });
-  F.swing($('hung-key'), { k: 1.1, period: 2.3, hit: door });
+  const sellerGhost = F.ghost($('seller-ghost'), { eyes: lk ? lk.eyeList : undefined, float: true, lift: 0.018 });
+  const hungKey = $('hung-key'), keyImg = hungKey.querySelector('img');
+  const keySwing = F.swing(hungKey, { k: 1.1, period: 2.3, hit: door });
   document.querySelectorAll('.hang-star').forEach((s, i) => F.swing(s, { k: 1.4 + i * 0.5, period: 1.8 + i * 0.4 }));
   const garland = $('garland');
   garland.querySelectorAll('li').forEach((li, i) => F.swing(li, { k: 0.7 + i * 0.15, period: 1.5 + i * 0.2 }));
@@ -34,6 +35,7 @@
     state = s;
     document.body.dataset.state = s;
     door.dataset.state = DOOR[s];
+    if (['idle', 'dragging', 'wrong-key'].includes(s) && hungKey.classList.contains('is-flying')) homeKey();
     swingDoor(['open', 'delete', 'deleted'].includes(s));
     closed.hidden = !['idle', 'dragging', 'checking', 'wrong-key'].includes(s);
     opened.hidden = !['open', 'delete'].includes(s);
@@ -77,9 +79,67 @@
   async function tryKey(read) {
     if (state === 'checking') return;
     setState('checking');
-    const [text] = await Promise.all([read().catch(() => ''), wait(900)]);
+    const fly = flyToLock();
+    const [text] = await Promise.all([read().catch(() => ''), wait(900), fly]);
     const ok = F.keys.isSoulKey(text);
-    if (ok) openDoor(); else setState('wrong-key', F.keys.isApiKey(text) ? 'api' : 'key');
+    if (ok) { await turnKey(); openDoor(); }
+    else { await refuseKey(); setState('wrong-key', F.keys.isApiKey(text) ? 'api' : 'key'); }
+  }
+
+  /* ---------- the felt key flies into the keyhole (JAR-AND-DOOR.md, D1) ----------
+     The key leaves its thread, flies to the lock and jiggles while the key is checked. A good key
+     turns a quarter turn and the lock clunks; a wrong one rattles and springs back to its thread.
+     Reduced motion: none of this; the door simply opens, or the error shows. */
+  const HOLE = { x: 0.462, y: 0.478 };          // the keyhole in prop-soul-door, as a share of the door box
+  const TIP = { x: 0.9, y: 0.83 };               // the blade's tip in prop-soul-key
+  let jiggle = null;
+  function lockPose() {
+    keyImg.getAnimations().forEach((a) => a.cancel());
+    keyImg.style.transformOrigin = `${TIP.x * 100}% ${TIP.y * 100}%`;
+    const k = keyImg.getBoundingClientRect(), d = door.getBoundingClientRect();
+    const dx = d.left + d.width * HOLE.x - (k.left + k.width * TIP.x), dy = d.top + d.height * HOLE.y - (k.top + k.height * TIP.y);
+    const s = Math.min(0.62, (d.width * 0.2) / k.width);
+    return { dx, dy, s, at: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s.toFixed(3)})` };
+  }
+  async function flyToLock(instant) {
+    if (F.still()) return;
+    keySwing.calmed = true;
+    hungKey.classList.add('is-flying');
+    const p = lockPose();
+    if (instant) { keyImg.animate([{ transform: p.at }], { duration: 1, fill: 'forwards' }); return; }
+    await keyImg.animate([
+      { transform: 'none' },
+      { transform: `translate(${(p.dx * 0.5).toFixed(1)}px, ${(p.dy * 0.5 - 70).toFixed(1)}px) scale(${((1 + p.s) / 2).toFixed(3)}) rotate(-14deg)`, offset: 0.55 },
+      { transform: `${p.at} scale(1.12)`, offset: 0.85 },
+      { transform: p.at },
+    ], { duration: 620, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished.catch(() => {});
+    jiggle = keyImg.animate([{ transform: p.at }, { transform: `${p.at} rotate(-5deg)` }, { transform: `${p.at} rotate(4deg)` }, { transform: p.at }],
+      { duration: 420, iterations: Infinity, composite: 'replace' });
+  }
+  async function turnKey() {
+    if (F.still()) return;
+    const p = lockPose();
+    jiggle = null;
+    await keyImg.animate([{ transform: p.at }, { transform: `${p.at} scale(.94) rotate(90deg)` }], { duration: 340, easing: 'cubic-bezier(.5,0,.4,1.4)', fill: 'forwards' }).finished.catch(() => {});
+    door.classList.remove('is-clunk'); void door.offsetWidth; door.classList.add('is-clunk');
+    setTimeout(() => door.classList.remove('is-clunk'), 340);
+    await wait(260);
+  }
+  async function refuseKey() {
+    if (F.still()) return;
+    const p = lockPose();
+    jiggle = null;
+    await keyImg.animate([{ transform: p.at }, { transform: `${p.at} rotate(-24deg)`, offset: 0.25 }, { transform: `${p.at} rotate(8deg)`, offset: 0.5 }, { transform: `${p.at} rotate(-14deg)`, offset: 0.75 }, { transform: p.at }],
+      { duration: 480, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {});
+    await keyImg.animate([{ transform: p.at }, { transform: 'translate(0, -16px) scale(1.04) rotate(8deg)', offset: 0.7 }, { transform: 'none' }],
+      { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' }).finished.catch(() => {});
+    homeKey();
+    keySwing.kick && keySwing.kick(60);
+  }
+  function homeKey() {
+    keyImg.getAnimations().forEach((a) => a.cancel());
+    hungKey.classList.remove('is-flying');
+    keySwing.calmed = false;
   }
   // A .soulkey file: only its `soul_key:` line is read (01 §3.2). Comments and other lines are ignored.
   const fromFile = (txt) => { const m = /^\s*soul_key:\s*(\S+)\s*$/m.exec(txt); return m ? m[1] : ''; };
@@ -100,6 +160,8 @@
 
   function openDoor() {
     setState('open');
+    // The soul's ghost leans out to say hello as the light reaches it, then settles.
+    if (!F.still()) { setTimeout(() => { sellerGhost.leanTo = -12; }, 900); setTimeout(() => { sellerGhost.leanTo = 0; }, 1900); }
     $('open-title').focus({ preventScroll: true });
     F.announce('The door is open. The Lightkeeper, verified. 412 answers given, rated 4.9, $14.42 earned. Payouts are not live yet.');
   }
@@ -183,5 +245,10 @@
   else if (fixed) {
     setState(STATE === 'delete' ? 'open' : STATE, 'key');
     if (STATE === 'delete') { setState('delete'); dialog.showModal(); }
-  } else setState('idle');
+    if (STATE === 'checking') flyToLock(true);       // the frozen frame: the key in the lock
+  } else {
+    setState('idle');
+    // ?demo=1: open the door by itself with a key minted here at runtime (the film for the demo video).
+    if (F.params.get('demo') === '1') setTimeout(() => tryKey(async () => F.keys.mint('soul')), 1200);
+  }
 })();

@@ -69,8 +69,26 @@
 .jar.pose-mid .jar-soul { visibility: visible; transform: translate(-8%, -128%) scale(.66); }
 .jar.pose-mid > .jar-lid { opacity: 1; transform: translateY(-42%) rotate(3deg); }
 
-/* the key arrives on a thread beside the sealed jar */
-.drop-key { position: absolute; top: 0; left: calc(50% + var(--jw-half, 150px)); width: clamp(96px, 10vw, 150px); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; z-index: 6; opacity: 0; pointer-events: none; }
+/* the name tag: hung from the jar's bow, its stitches and the soul's name sewn on left to right */
+.jar-tag { position: absolute; left: 77.6%; top: 18.5%; z-index: 5; display: flex; flex-direction: column; align-items: center; translate: -50% 0; transform-origin: 50% 0; opacity: 0; pointer-events: none; width: max-content; }
+.jar-tag .thread-line { width: 1.5px; height: clamp(18px, 3vw, 36px); background: rgba(120, 82, 48, .9); }
+.jar-tag-card {
+  position: relative; display: block; width: clamp(104px, 11vw, 150px); padding: 9px 10px 10px; margin-top: -2px;
+  background: var(--cream); color: var(--ink); text-align: center; border-radius: 12px 15px 11px 14px; rotate: 4deg;
+  box-shadow: 0 4px 0 #c7ad86, 0 10px 14px rgba(8, 3, 16, .4);
+}
+.jar-tag-card::before { content: ""; position: absolute; inset: 4px; border: 2px dashed rgba(42, 27, 61, .4); border-radius: 9px 12px 8px 11px; pointer-events: none; }
+.jar-tag-card::after { content: ""; position: absolute; left: 50%; top: 5px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; border: 2px solid var(--brass); background: var(--night-deep); }
+.jar-tag-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; font: 400 clamp(21px, 1.9vw, 27px)/1 var(--display); text-wrap: balance; }
+.jar.has-tag .jar-tag { opacity: 1; }
+.jar.is-sewing .jar-tag { animation: tag-drop .7s var(--squish) both; }
+.jar.is-sewing .jar-tag-card::before { animation: sew 1s .45s steps(14, end) both; }
+.jar.is-sewing .jar-tag-name { animation: sew 1s .6s steps(16, end) both; }
+@keyframes tag-drop { from { opacity: 0; translate: -50% -30px; } }
+@keyframes sew { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* the key arrives on a thread beside the sealed jar, on the side away from the name tag */
+.drop-key { position: absolute; top: 0; left: calc(50% - var(--jw-half, 150px) - clamp(96px, 10vw, 150px)); width: clamp(96px, 10vw, 150px); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; z-index: 6; opacity: 0; pointer-events: none; }
 .drop-key .thread-line { height: 150px; background: rgba(251, 241, 225, .5); }
 .drop-key img { width: 100%; height: auto; margin-top: -6%; filter: drop-shadow(0 12px 14px rgba(8, 3, 16, .5)); }
 .drop-key.is-in { opacity: 1; }
@@ -105,7 +123,8 @@ h1[tabindex="-1"]:focus { outline: none; }
   .drop-grid { grid-template-columns: 1fr; gap: 0; min-height: 0; }
   .jar-stage { padding: 70px 0 10px; }
   .jar { --jw: 168px; }
-  .drop-key { --jw-half: 70px; width: 76px; }
+  .drop-key { --jw-half: 70px; width: 76px; left: calc(50% - 84px - 76px); }
+  .jar-tag-card { width: 92px; padding: 7px 6px 8px; }
   .drop-key .thread-line { height: 80px; }
   .paper { width: 40%; right: -34%; }
   .paper-name { font-size: 11px; }
@@ -117,4 +136,5 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .jar, .paper, .jar-halo, .jar-sealed, .jar-body { transition: none; }
+  .jar.is-sewing .jar-tag, .jar.is-sewing .jar-tag-card::before, .jar.is-sewing .jar-tag-name { animation: none; }
 }
