@@ -95,6 +95,36 @@ export const ERRORS = {
     message: "We couldn’t start the top-up. Nothing was charged. Try again in a moment.",
   },
 
+  // Added by task 1.14: codes of the answer service (src/answer/service.ts) and the publish route.
+  not_text: {
+    status: 422,
+    message: 'This file isn’t plain text. Nothing was saved. Save it as UTF-8 text and drop it again.',
+  },
+  free_limit: {
+    status: 402,
+    message: "You’ve had 5 free answers from this soul. Nothing was charged. Ask another soul, or add credit.",
+  },
+  idem_conflict: {
+    status: 409,
+    message: 'That request id was already used for another soul. Nothing was charged. Use a new request id.',
+  },
+  in_progress: {
+    status: 409,
+    message: 'Your first try of this question is still running. Nothing was charged twice. Ask again in a moment.',
+  },
+  replay_expired: {
+    status: 409,
+    message: 'That answer is no longer stored. Nothing was charged again. Ask the question again with a new request id.',
+  },
+  version_superseded: {
+    status: 409,
+    message: 'A newer version replaced this one. Nothing was changed. Confirm the newest draft instead.',
+  },
+  soul_not_open: {
+    status: 409,
+    message: 'This soul is closed or being deleted. Nothing was changed. Check the soul key and try again.',
+  },
+
   // Added (design 8.2 names soul_not_found, invalid_input and answer_not_found for tools).
   invalid_input: {
     status: 400,

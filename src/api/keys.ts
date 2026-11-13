@@ -1,0 +1,176 @@
+// Key routes (task 1.14) and the helpers every REST handler shares: the request context, the
+// Authorization header, per-IP and per-key rate limits.
+//
+//   POST /api/keys/demo   Turnstile token in the body -> one free API key ($1, starter edition, candle).
+//   GET  /api/balance     API key -> paid and free credit apart, candle, edition when there is one.
+//   GET  /api/pool        free keys left (src/api/pool.ts), per-IP rate limit.
+//
+// A key is read from `Authorization: Bearer <key>` or from a POST body, never from a path or query.
+// A key leaves this Worker once: in the reply that mints it. No error, log line or header holds one.
+
+import type { AnthropicClient } from '../anthropic/client.ts';
+import { parseConfig } from '../config.ts';
+import type { Env } from '../env.ts';
+import { errorResponse, json } from '../http/respond.ts';
+import { v } from '../http/index.ts';
+import { parseBody } from '../http/validate.ts';
+import type { Db } from '../keys/db.ts';
+import { candleLevel } from '../keys/edition.ts';
+import { hasherFromEnv, hashIp, type KeyHasher } from '../keys/hash.ts';
+import { mintDemoKey } from '../keys/mint.ts';
+import { lookupApiKey } from '../keys/store.ts';
+import { verifyTurnstile } from '../keys/turnstile.ts';
+import { buyerBalanceId, freeBalanceId, grantLedger } from '../ledger/service.ts';
+import { log } from '../log/redact.ts';
+import { poolHandler } from './pool.ts';
+
+/** Seams for tests and local runs. In production none is set. */
+export interface ApiDeps {
+  /** Model client used instead of the real one. */
+  client?: AnthropicClient;
+  /** Used when `MODEL_STUB=1`. The stub lives under test/, so src/ never imports it. */
+  stub?: AnthropicClient;
+  /** Fetch used for the Turnstile siteverify call. */
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+
+export interface Req {
+  request: Request;
+  env: Env;
+  ctx: Pick<ExecutionContext, 'waitUntil'>;
+  deps: ApiDeps;
+  url: URL;
+  params: Record<string, string>;
+}
+
+export type Handler = (r: Req) => Promise<Response>;
+
+/** The free key: US$1 of free credit (R-Y1). */
+export const DEMO_GRANT_MICRO = 1_000_000;
+
+export const nowOf = (r: Req): number => (r.deps.now ?? Date.now)();
+
+export function clientIp(request: Request): string {
+  return request.headers.get('CF-Connecting-IP') ?? request.headers.get('X-Real-IP') ?? 'local';
+}
+
+export function hasherOf(env: Env): KeyHasher {
+  return hasherFromEnv(env);
+}
+
+export function dbOf(env: Env): Db {
+  return env.DB as unknown as Db;
+}
+
+/** The key in `Authorization: Bearer <key>`, or null. Nothing else carries a key. */
+export function bearerKey(request: Request): string | null {
+  const m = /^Bearer ([^\s]{1,200})$/i.exec(request.headers.get('Authorization') ?? '');
+  return m ? m[1]! : null;
+}
+
+/** Daily IP hash, the same one the quotas use. The raw IP goes nowhere else. */
+export function ipKeyOf(r: Req): Promise<string> {
+  return hashIp(r.env.IP_SALT ?? '', clientIp(r.request), new Date(nowOf(r)));
+}
+
+/** True when the limiter says stop. A missing binding or a limiter error never blocks (credit and quotas are the real limits). */
+export async function overLimit(rl: RateLimit | undefined, key: string): Promise<boolean> {
+  if (!rl) return false;
+  try {
+    return !(await rl.limit({ key })).success;
+  } catch {
+    return false;
+  }
+}
+
+export type Auth = { ok: true; keyId: string; balanceId: string } | { ok: false; response: Response };
+
+/** Resolve the API key in the Authorization header. Any failure is the same `wrong_key`. */
+export async function authApiKey(r: Req): Promise<Auth> {
+  const key = bearerKey(r.request);
+  if (!key) return { ok: false, response: errorResponse('wrong_key') };
+  const found = await lookupApiKey(dbOf(r.env), hasherOf(r.env), key);
+  if (!found.found) return { ok: false, response: errorResponse('wrong_key') };
+  return { ok: true, keyId: found.keyId, balanceId: found.balanceId };
+}
+
+// ---------- POST /api/keys/demo ----------
+
+const MINT_BODY = v.object({ turnstile_token: v.string({ minBytes: 1, maxBytes: 2048 }) });
+
+export async function mintDemo(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_MINT, await ipKeyOf(r))) return errorResponse('rate_limited');
+  const body = await parseBody(r.request, 4096, MINT_BODY);
+  if (!body.ok) return body.response;
+  const cfg = parseConfig(r.env);
+
+  // Turnstile first. Without a verified token nothing is written (P46). No secret configured fails closed.
+  const verified = await verifyTurnstile(r.env.TURNSTILE_SECRET_KEY ?? '', body.value.turnstile_token, clientIp(r.request), r.deps.fetchImpl);
+  if (!verified) return errorResponse('turnstile_failed');
+
+  const res = await mintDemoKey({
+    db: dbOf(r.env),
+    hasher: hasherOf(r.env),
+    ledger: grantLedger,
+    ipSalt: r.env.IP_SALT ?? '',
+    ip: clientIp(r.request),
+    now: new Date(nowOf(r)),
+    grantMicro: DEMO_GRANT_MICRO,
+    edition: true,
+  });
+  if (!res.ok) return errorResponse(res.error);
+  log('key_minted', { kind: 'demo' });
+  return json(
+    {
+      api_key: res.apiKey,
+      edition: res.edition,
+      candle: candleLevel(DEMO_GRANT_MICRO, DEMO_GRANT_MICRO),
+      paid_micro_usd: 0,
+      free_micro_usd: DEMO_GRANT_MICRO,
+      answers_left: Math.floor(DEMO_GRANT_MICRO / cfg.priceMicro),
+    },
+    201,
+  );
+}
+
+// ---------- GET /api/balance ----------
+
+interface BalanceRow {
+  paid: number | null;
+  free: number | null;
+  edition: number | null;
+  candle_ref_micro: number;
+}
+
+export async function balance(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
+  const auth = await authApiKey(r);
+  if (!auth.ok) return auth.response;
+  if (await overLimit(r.env.RL_KEY, auth.keyId)) return errorResponse('rate_limited');
+  const cfg = parseConfig(r.env);
+  const row = await r.env.DB.prepare(
+    'SELECT (SELECT amount FROM balances WHERE id = ?1) AS paid, (SELECT amount FROM balances WHERE id = ?2) AS free, ' +
+      'k.edition AS edition, k.candle_ref_micro AS candle_ref_micro FROM api_keys k WHERE k.id = ?3',
+  )
+    .bind(buyerBalanceId(auth.keyId), freeBalanceId(auth.keyId), auth.keyId)
+    .first<BalanceRow>();
+  if (!row) return errorResponse('wrong_key');
+  const paid = row.paid ?? 0;
+  const free = row.free ?? 0;
+  return json({
+    paid_micro_usd: paid,
+    free_micro_usd: free,
+    answers_left: Math.floor((paid + free) / cfg.priceMicro),
+    price_micro: cfg.priceMicro,
+    candle: candleLevel(paid + free, row.candle_ref_micro),
+    ...(row.edition !== null ? { edition: row.edition } : {}),
+  });
+}
+
+// ---------- GET /api/pool ----------
+
+export async function pool(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
+  return poolHandler(dbOf(r.env), nowOf(r));
+}

@@ -20,7 +20,13 @@ Deploying is described in `docs/deploy/DEPLOY.md`.
 
 ## Dependencies
 
-Dev dependencies only. Nothing ships to the browser or the Worker.
+Three runtime packages ship in the Worker (added for the MCP server, task 1.15). Nothing ships to the browser. Versions are pinned exactly.
+
+- **agents** (0.33.0, Cloudflare): `createMcpHandler` from `agents/mcp/server` serves the stateless Streamable HTTP MCP endpoint at `/mcp`.
+- **@modelcontextprotocol/server** (2.4.0, Model Context Protocol project): `McpServer`, the tool registry and the JSON-RPC protocol layer under it.
+- **zod** (4.6.7): input and output schemas for the four MCP tools. The MCP SDK turns them into JSON Schema for clients.
+
+The rest are dev dependencies.
 
 - **Wrangler** (4.162.0, Cloudflare): runs the Worker locally, builds the bundle and deploys it.
 - **Playwright**: takes the design screenshots (`npm run shoot`) and runs the site check (`npm run site:check`).

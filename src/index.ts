@@ -1,12 +1,21 @@
-// Stub Worker. Static pages are served by the assets layer; this code runs first only for
-// the paths the backend will own (see wrangler.jsonc run_worker_first). Until the backend
-// lands, every one of them answers 503 JSON.
+// The Worker. Static pages come from the assets layer; this code runs first only for the paths the
+// backend owns (wrangler.jsonc run_worker_first). Built routes live in src/api/. A backend path that
+// is not built yet still answers 503 JSON, so nothing half-works.
 
-interface Env {
-  ASSETS: { fetch(request: Request): Promise<Response> };
-}
+import { sweepExpired } from './ledger/service.ts';
+import { errorResponse } from './http/respond.ts';
+import { log } from './log/redact.ts';
+import type { Env } from './env.ts';
+import { postAsk } from './api/ask.ts';
+import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
+import { listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
+import { handleMcp } from './mcp/handler.ts';
+import { stats } from './api/stats.ts';
+import { containsKeyShaped } from './answer/guards.ts';
 
-// Keep in step with scripts/_headers (static pages). Turnstile's origin is added with the backend.
+export type { ApiDeps } from './api/keys.ts';
+
+// Keep in step with scripts/_headers (static pages) and src/http/respond.ts (every JSON reply).
 const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy':
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -34,18 +43,121 @@ function notLive(): Response {
   });
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    // Only the backend paths reach here. Anything else goes to the static files.
-    const { pathname } = new URL(request.url);
-    const backend =
-      pathname.startsWith('/api/') ||
-      pathname === '/mcp' ||
-      pathname.startsWith('/mcp/') ||
-      pathname === '/x402/mcp' ||
-      pathname.startsWith('/x402/mcp/') ||
-      pathname.startsWith('/oauth/') ||
-      pathname.startsWith('/.well-known/oauth-');
-    return backend ? notLive() : env.ASSETS.fetch(request);
-  },
-};
+/** One row per built REST route. The path may hold `:name` segments. */
+export interface Route {
+  method: 'GET' | 'POST' | 'PUT';
+  path: string;
+  handler: Handler;
+}
+
+export const ROUTES: readonly Route[] = [
+  { method: 'POST', path: '/api/souls', handler: postSoul },
+  { method: 'PUT', path: '/api/soul', handler: putSoul },
+  { method: 'POST', path: '/api/soul/versions/:n/publish', handler: publish },
+  { method: 'GET', path: '/api/souls', handler: listSouls },
+  { method: 'GET', path: '/api/souls/:slug', handler: soulCard },
+  { method: 'GET', path: '/api/pool', handler: pool },
+  { method: 'POST', path: '/api/keys/demo', handler: mintDemo },
+  { method: 'GET', path: '/api/balance', handler: balance },
+  { method: 'POST', path: '/api/ask', handler: postAsk },
+  { method: 'GET', path: '/api/stats', handler: stats },
+];
+
+/** Designed in design 7.1 but not built yet, on a path that a built route shares. They keep the 503. */
+const UNBUILT: ReadonlySet<string> = new Set(['DELETE /api/soul']);
+
+function matchPath(pattern: string, path: string): Record<string, string> | null {
+  const p = pattern.split('/');
+  const s = path.split('/');
+  if (p.length !== s.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < p.length; i++) {
+    const want = p[i]!;
+    const got = s[i]!;
+    if (want.startsWith(':')) {
+      if (got === '') return null;
+      try {
+        params[want.slice(1)] = decodeURIComponent(got);
+      } catch {
+        return null;
+      }
+    } else if (want !== got) {
+      return null;
+    }
+  }
+  return params;
+}
+
+/** Adds the design's security headers to a reply that lacks them. The body is passed on as it is. */
+function withSecurityHeaders(res: Response): Response {
+  let missing = false;
+  for (const k of Object.keys(SECURITY_HEADERS)) if (!res.headers.has(k)) missing = true;
+  if (!missing) return res;
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!headers.has(k)) headers.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+async function route(request: Request, env: Env, ctx: ExecutionContext, deps: ApiDeps): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
+
+  // MCP (task 1.15). /x402/mcp is answered 503 by the handler itself.
+  if (path === '/mcp' || path.startsWith('/mcp/') || path === '/x402/mcp' || path.startsWith('/x402/mcp/')) {
+    return handleMcp(request, env, ctx, deps.client ? { client: deps.client, now: deps.now } : {});
+  }
+
+  if (path.startsWith('/api/')) {
+    // A key never travels in a path or query (security.md). Refuse before anything reads it.
+    let decoded = url.pathname + url.search;
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      /* keep the raw form */
+    }
+    if (containsKeyShaped(decoded)) return errorResponse('invalid_input', { extra: { field: '(url)' } });
+
+    const allowed: string[] = [];
+    for (const r of ROUTES) {
+      const params = matchPath(r.path, path);
+      if (!params) continue;
+      if (r.method === request.method) return r.handler({ request, env, ctx, deps, url, params });
+      allowed.push(r.method);
+    }
+    if (UNBUILT.has(`${request.method} ${path}`)) return notLive();
+    if (allowed.length > 0) return errorResponse('method_not_allowed', {}, { Allow: allowed.join(', ') });
+    return notLive();
+  }
+
+  const backend =
+    path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-');
+  return backend ? notLive() : env.ASSETS.fetch(request);
+}
+
+export function createWorker(deps: ApiDeps = {}) {
+  return {
+    async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+      try {
+        return withSecurityHeaders(await route(request, env, ctx, deps));
+      } catch (e) {
+        // The class of the failure only. A message could hold request text.
+        log('api_error', { class: e instanceof Error ? e.name : 'unknown' });
+        return errorResponse('server_error');
+      }
+    },
+
+    /** Every minute: release holds that passed their time. The rest of the design 11 jobs belong to other tasks. */
+    async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+      if (controller.cron !== '* * * * *') return;
+      ctx.waitUntil(
+        sweepExpired({ db: env.DB, now: Date.now() })
+          .then((n) => {
+            if (n > 0) log('sweep_expired', { released: n });
+          })
+          .catch((e: unknown) => log('sweep_failed', { class: e instanceof Error ? e.name : 'unknown' })),
+      );
+    },
+  };
+}
+
+export default createWorker();

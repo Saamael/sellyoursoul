@@ -132,14 +132,14 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P5, P6, P24, P25, P26, P27, P33, P43, P45 (ask part).
   - _Requirements: R-A1 to R-A8, R-Y7, R-Y8, R-Y12, R-Y14, R-I3 to R-I7_
 
-- [ ] 1.14 REST routes and router (Group D)
+- [x] 1.14 REST routes and router (Group D)
   - `src/index.ts` routes `/api/*` to `src/api/`. Build `souls.ts` (upload, card, list), `ask.ts`, `keys.ts` (`POST /api/keys/demo` calls `mintDemoKey` from 1.6; balance returns paid and free credit apart), `stats.ts` (paid answers and free tastes as two figures; nothing ranked by them). Soul cards and lists return `paying_buyers`, not an answer count. Same service functions that MCP will call. Soul search here is a simple name and domain match; 2.3 replaces it with `soul_fts`.
   - Owns: `src/index.ts`, `src/api/souls.ts`, `src/api/ask.ts`, `src/api/keys.ts`, `src/api/stats.ts`.
   - Depends: 1.13.
   - Props: P13, P34 (REST shape), P46 (REST routes mint no key without Turnstile).
   - _Requirements: R-W2, R-U1, R-Y1, R-Y13, R-Y15_
 
-- [ ] 1.15 MCP server, header auth only (Group D)
+- [x] 1.15 MCP server, header auth only (Group D)
   - `src/mcp/`: `createMcpHandler`, the four tools with the schemas and descriptions of design 8.2, annotations, server instructions, the third-party preface on soul text, idempotency key rule. Bearer API key only (the key door is 3.2). `/x402/mcp` stays 503.
   - Owns: `src/mcp/handler.ts`, `src/mcp/tools.ts`, `src/mcp/schemas.ts`, and the MCP route lines in `src/index.ts` (the lead merges, see note).
   - Depends: 1.13.

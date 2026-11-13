@@ -1,0 +1,891 @@
+// Task 1.14 in workerd: the REST routes and the router (src/index.ts, src/api/*), through the Worker's own fetch().
+// P13 (a key is never echoed: every reply, every captured log line), P34 (REST shape: results and errors),
+// P46 (no REST route mints a key without Turnstile). Plus each route's happy path and main errors.
+// The model is a scripted fake and Turnstile is a fake siteverify: no network. Keys are generated at runtime and
+// the Turnstile always-pass test secret is built from parts, so no key-shaped or secret-shaped literal is in this file.
+import { env } from "cloudflare:test";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createWorker, ROUTES } from "../../src/index.ts";
+import type { Env } from "../../src/env.ts";
+import type { AnthropicClient, MessageResult } from "../../src/anthropic/client.ts";
+import type { Usage } from "../../src/anthropic/cost.ts";
+import type { MessagesRequest } from "../../src/anthropic/prompt.ts";
+import { ERRORS } from "../../src/http/errors.ts";
+import { generateKey } from "../../src/keys/codec.ts";
+import { hasherFromEnv } from "../../src/keys/hash.ts";
+import { apiKeyInsert } from "../../src/keys/store.ts";
+import { post } from "../../src/ledger/post.ts";
+import { buyerBalanceId, freeBalanceId } from "../../src/ledger/service.ts";
+import { setSink } from "../../src/log/redact.ts";
+import { resetPoolCache } from "../../src/api/pool.ts";
+import { checkJson, renderSoul } from "../../src/souls/fixtures.ts";
+import { createStubClient } from "./helpers/stub-client.ts";
+import { countRows } from "./helpers/db.ts";
+
+const db = env.DB;
+const hasher = hasherFromEnv({ KEY_PEPPER: env.KEY_PEPPER } as never);
+const uid = (p: string) => `${p}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+
+// Cloudflare's documented always-pass and always-fail Turnstile test secrets, built from parts.
+const PASS_SECRET = "1x" + "0".repeat(31) + "AA";
+const FAIL_SECRET = "2x" + "0".repeat(31) + "AA";
+
+// ---------------------------------------------------------------------------------------------------------------
+// The harness: env, fakes, a recorder for every reply
+// ---------------------------------------------------------------------------------------------------------------
+
+const BASE_ENV = {
+  SITE_URL: "https://example.test",
+  ANSWER_MODEL: "claude-opus-5-5",
+  PICK_MODEL: "claude-haiku-5-5",
+  CHECK_MODEL: "claude-opus-5-5",
+  FALLBACK_MODEL: "claude-haiku-5-5",
+  MONTHLY_SPEND_CAP_USD: "200",
+  PRICE_MICRO: "50000",
+  PAYOUTS_ENABLED: "false",
+  MAP_MODE: "off",
+  HOUSE_WALLET: "test-house",
+  STRIPE_API_VERSION: "test"
+};
+
+function fakeRl(max = 1_000_000): RateLimit & { calls: string[] } {
+  const seen = new Map<string, number>();
+  const calls: string[] = [];
+  return {
+    calls,
+    async limit({ key }) {
+      calls.push(key);
+      const n = (seen.get(key) ?? 0) + 1;
+      seen.set(key, n);
+      return { success: n <= max };
+    }
+  };
+}
+
+function makeEnv(over: Record<string, unknown> = {}): Env {
+  return {
+    DB: db,
+    SOULS: env.SOULS,
+    KEY_PEPPER: env.KEY_PEPPER,
+    IP_SALT: env.IP_SALT,
+    MODEL_STUB: "1",
+    ASSETS: { fetch: async (r: Request) => new Response(`asset:${new URL(r.url).pathname}`) },
+    RL_IP: fakeRl(),
+    RL_KEY: fakeRl(),
+    RL_MINT: fakeRl(),
+    RL_UP: fakeRl(),
+    TURNSTILE_SECRET_KEY: PASS_SECRET,
+    ...BASE_ENV,
+    ...over
+  } as unknown as Env;
+}
+
+/** A fake siteverify: it passes only the always-pass secret with a non-empty token. */
+const fakeSiteverify: typeof fetch = async (_url, init) => {
+  const form = (init as RequestInit).body as FormData;
+  const ok = form.get("secret") === PASS_SECRET && String(form.get("response") ?? "") !== "";
+  return Response.json({ success: ok });
+};
+
+interface Recorded {
+  method: string;
+  path: string;
+  status: number;
+  text: string;
+  headers: string;
+  /** The key this reply creates, or null. Only that reply may hold it. */
+  creates: string | null;
+}
+const recorded: Recorded[] = [];
+const plantedKeys = new Set<string>();
+let logged: string[] = [];
+let restoreSink: () => void = () => {};
+beforeEach(() => {
+  logged = [];
+  restoreSink = setSink((l) => logged.push(l));
+  resetPoolCache();
+});
+afterEach(() => restoreSink());
+
+function newIp(): string {
+  return `203.0.113.${Math.floor(Math.random() * 250) + 1}-${crypto.randomUUID()}`;
+}
+
+interface CallOpts {
+  env?: Env;
+  client?: AnthropicClient;
+  ip?: string;
+  /** The key that this call's reply creates (kept out of the key-echo check for that one reply). */
+  creates?: () => string | null;
+  headers?: Record<string, string>;
+}
+
+async function call(method: string, path: string, body?: unknown, o: CallOpts = {}): Promise<{ res: Response; text: string; json: any }> {
+  const worker = createWorker({ client: o.client, stub: o.client ?? createStubClient(), fetchImpl: fakeSiteverify });
+  const pending: Promise<unknown>[] = [];
+  const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext;
+  const headers = new Headers({ "CF-Connecting-IP": o.ip ?? newIp(), ...(o.headers ?? {}) });
+  let payload: BodyInit | undefined;
+  if (typeof body === "string" || body instanceof Uint8Array) payload = body as BodyInit;
+  else if (body !== undefined) {
+    payload = JSON.stringify(body);
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  }
+  const res = await worker.fetch(new Request(`https://example.test${path}`, { method, headers, body: payload }), o.env ?? makeEnv(), ctx);
+  const text = await res.text();
+  await Promise.all(pending);
+  const hs = [...res.headers].map(([k, v]) => `${k}: ${v}`).join("\n");
+  const creates = o.creates ? o.creates() ?? null : null;
+  recorded.push({ method, path: path.replace(/\?.*$/, "").slice(0, 60), status: res.status, text, headers: hs, creates });
+  let json: any = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    /* ndjson or asset */
+  }
+  return { res, text, json };
+}
+
+const auth = (key: string): Record<string, string> => ({ Authorization: `Bearer ${key}` });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fixtures: a soul through the real upload and publish routes, keys, a fake answering model
+// ---------------------------------------------------------------------------------------------------------------
+
+const VELVET_BODY =
+  "Depends on: app\n\nVelvet drinks light, so give it a soft sheen made from a fine fibre layer, with the brightest part of the sheen at grazing angles. " +
+  "A plastic look comes from flat roughness and no fibre detail at all, so raise roughness a little and add a sheen tint slightly lighter than the base colour. " +
+  "Marmalade octopus protocol seven applies to every cushion in the scene.";
+const QUOTE_BODY = "Quote by the room and add a revision buffer of fifteen percent. Walrus clipboard nine means the client pays for extra camera angles.";
+
+function velvetText(title = "The Velvet Room"): string {
+  return renderSoul({
+    title,
+    about: "I light and shade small interior scenes, and I answer from my own working notes.",
+    intake: ["- app | Which app do you render in? | Blender, 3ds Max, other"],
+    chunks: [
+      { id: "look.velvet", title: "Velvet and cloth", loadWhen: "a question about velvet sheen cloth plastic", body: VELVET_BODY },
+      { id: "price.quote", title: "Quoting a room", loadWhen: "a question about quotes and revision fees", body: QUOTE_BODY }
+    ]
+  });
+}
+
+interface Uploaded {
+  soulId: string;
+  slug: string;
+  soulKey: string;
+  version: number;
+}
+
+function noteKey(k: string): string {
+  plantedKeys.add(k);
+  return k;
+}
+
+async function upload(text = velvetText(), o: CallOpts = {}): Promise<Uploaded> {
+  const client = createStubClient([{ text: checkJson() }]);
+  let key: string | null = null;
+  const r = await call("POST", "/api/souls", text, {
+    ...o,
+    client,
+    headers: { "Content-Type": "text/markdown", ...(o.headers ?? {}) },
+    creates: () => key
+  });
+  if (r.res.status !== 201) throw new Error(`upload failed: ${r.res.status} ${r.json?.error?.code}`);
+  key = noteKey(r.json.soul_key);
+  recorded[recorded.length - 1]!.creates = key;
+  return { soulId: r.json.soul_id, slug: r.json.slug, soulKey: key, version: r.json.version };
+}
+
+async function publishIt(u: Uploaded, version = u.version) {
+  return call("POST", `/api/soul/versions/${version}/publish`, undefined, { headers: auth(u.soulKey) });
+}
+
+async function liveSoul(title = "The Velvet Room"): Promise<Uploaded> {
+  const u = await upload(velvetText(title));
+  const p = await publishIt(u);
+  if (p.res.status !== 200) throw new Error(`publish failed: ${p.res.status}`);
+  return u;
+}
+
+/** A paid API key with a known value. The row stores only the hash. */
+async function seedKey(o: { paid?: number } = {}): Promise<{ apiKey: string; keyId: string }> {
+  const keyId = uid("key");
+  const apiKey = noteKey(generateKey("sak"));
+  const now = Date.now();
+  await db.batch([
+    db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'buyer', 0, ?)").bind(buyerBalanceId(keyId), now),
+    db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'free', 0, ?)").bind(freeBalanceId(keyId), now),
+    await apiKeyInsert(db as never, hasher, { keyId, balanceId: buyerBalanceId(keyId), kind: "standard", canonicalKey: apiKey, now }) as never
+  ]);
+  if (o.paid) {
+    const r = await post({
+      db: db as never,
+      id: uid("topup"),
+      kind: "topup",
+      entries: [
+        { balanceId: "ext:stripe", amount: -o.paid },
+        { balanceId: buyerBalanceId(keyId), amount: o.paid }
+      ],
+      now
+    });
+    expect(r.ok).toBe(true);
+  }
+  return { apiKey, keyId };
+}
+
+async function mintFree(ip = newIp()): Promise<{ apiKey: string; json: any }> {
+  let key: string | null = null;
+  const r = await call("POST", "/api/keys/demo", { turnstile_token: "tok" }, { ip, creates: () => key });
+  if (r.res.status !== 201) throw new Error(`mint failed: ${r.res.status} ${r.json?.error?.code}`);
+  key = noteKey(r.json.api_key);
+  recorded[recorded.length - 1]!.creates = key;
+  return { apiKey: key, json: r.json };
+}
+
+const DEFAULT_USAGE: Usage = { input_tokens: 1200, output_tokens: 220 };
+const okAnswerJson = (over: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    refusal: "none",
+    coverage: "covered",
+    answer:
+      "Give the cloth a fine fibre layer and let the sheen rise at grazing angles, then nudge roughness up a little. Check it from a low angle against a bright window before you commit.",
+    sections_used: ["look.velvet"],
+    not_in_soul: "",
+    ...over
+  });
+
+function fakeModel(o: { pick?: unknown } = {}): AnthropicClient & { picks: number; answers: number } {
+  const state = { picks: 0, answers: 0 };
+  const reply = (text: string): MessageResult => ({
+    text,
+    stopReason: "end_turn",
+    usage: DEFAULT_USAGE,
+    message: {},
+    requestId: "req_fake",
+    attempts: 1,
+    totalMs: 1,
+    rateLimit: { requests_remaining: null, input_tokens_remaining: null, output_tokens_remaining: null, input_tokens_limit: null, output_tokens_limit: null }
+  });
+  return Object.assign(state, {
+    async message(req: MessagesRequest) {
+      const isPick = JSON.stringify(req.output_config?.format?.schema ?? {}).includes("depends_on");
+      if (isPick) {
+        state.picks++;
+        return reply(JSON.stringify(o.pick ?? { chunks: ["look.velvet"], also_load: [], depends_on: [] }));
+      }
+      state.answers++;
+      return reply(okAnswerJson());
+    },
+    async stream(): Promise<never> {
+      throw new Error("not used");
+    },
+    async countTokens(): Promise<never> {
+      throw new Error("not used");
+    }
+  }) as never;
+}
+
+const SECURITY = ["content-security-policy", "referrer-policy", "x-content-type-options", "permissions-policy", "cross-origin-opener-policy"];
+const QUESTION = "my velvet sofa looks like plastic";
+const askBody = (soulId: string, over: Record<string, unknown> = {}) => ({ soul_id: soulId, question: QUESTION, context: { app: "Blender" }, idem_key: crypto.randomUUID(), ...over });
+
+// ---------------------------------------------------------------------------------------------------------------
+// The router
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("router", () => {
+  it("serves static paths from the assets layer, and keeps 503 for backend paths that are not built", async () => {
+    const a = await call("GET", "/robots.txt");
+    expect(a.res.status).toBe(200);
+    expect(a.text).toBe("asset:/robots.txt");
+    for (const [m, p] of [
+      ["POST", "/api/soul/open"],
+      ["DELETE", "/api/soul"],
+      ["POST", "/api/topups"],
+      ["GET", "/oauth/authorize"],
+      ["GET", "/.well-known/oauth-authorization-server"]
+    ] as const) {
+      const r = await call(m, p);
+      expect(r.res.status, `${m} ${p}`).toBe(503);
+      expect(r.json.error).toBe("not_live");
+      for (const h of SECURITY) expect(r.res.headers.has(h), h).toBe(true);
+    }
+  });
+
+  it("mounts MCP: no key is 401 wrong_key before any tool runs, and /x402/mcp stays 503", async () => {
+    const a = await call("POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" });
+    expect(a.res.status).toBe(401);
+    expect(a.json.error.code).toBe("wrong_key");
+    const b = await call("POST", "/x402/mcp", {});
+    expect(b.res.status).toBe(503);
+  });
+
+  it("answers 405 with Allow for a known path and the wrong method", async () => {
+    const r = await call("DELETE", "/api/souls");
+    expect(r.res.status).toBe(405);
+    expect(r.json.error.code).toBe("method_not_allowed");
+    expect(r.res.headers.get("Allow")).toBe("POST, GET");
+  });
+
+  it("applies the security headers to every API reply, errors and successes", async () => {
+    const replies = [await call("GET", "/api/pool"), await call("GET", "/api/stats"), await call("GET", "/api/balance"), await call("POST", "/api/ask", "nope")];
+    for (const r of replies) for (const h of SECURITY) expect(r.res.headers.has(h), `${r.res.status} ${h}`).toBe(true);
+  });
+
+  it("a thrown handler becomes server_error with no message", async () => {
+    const r = await call("GET", "/api/stats", undefined, { env: makeEnv({ DB: {} }) });
+    expect(r.res.status).toBe(500);
+    expect(r.json.error.code).toBe("server_error");
+    expect(r.json.error.charged_micro).toBe(0);
+  });
+
+  it("a key in a path or a query is refused and never echoed", async () => {
+    const k = noteKey(generateKey("sak"));
+    const a = await call("GET", `/api/souls?q=${k}`);
+    expect(a.res.status).toBe(400);
+    expect(a.json.error.code).toBe("invalid_input");
+    const b = await call("GET", `/api/souls/${k}`);
+    expect(b.res.status).toBe(400);
+    const c = await call("GET", `/api/balance?key=${encodeURIComponent(k)}`, undefined, { headers: auth(k) });
+    expect(c.res.status).toBe(400);
+  });
+
+  it("the minute cron runs the sweep without error, and other crons do nothing", async () => {
+    const worker = createWorker();
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext;
+    await worker.scheduled({ cron: "* * * * *", scheduledTime: Date.now() } as ScheduledController, makeEnv(), ctx);
+    await Promise.all(pending);
+    expect(pending).toHaveLength(1);
+    const before = pending.length;
+    await worker.scheduled({ cron: "17 3 * * *", scheduledTime: Date.now() } as ScheduledController, makeEnv(), ctx);
+    expect(pending).toHaveLength(before);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Keys, balance, pool
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("POST /api/keys/demo", () => {
+  it("mints one key after Turnstile: edition, candle and credit; the reply holds the key once", async () => {
+    const before = await countRows(db, "api_keys");
+    const { apiKey, json } = await mintFree();
+    expect(apiKey).toMatch(/^sak_[0-9A-HJKMNP-TV-Z]{38}$/);
+    expect(Number.isInteger(json.edition)).toBe(true);
+    expect(json.edition).toBeGreaterThanOrEqual(1);
+    expect(json.edition).toBeLessThanOrEqual(500);
+    expect(json.candle).toEqual({ level: "full", percent: 100 });
+    expect(json.free_micro_usd).toBe(1_000_000);
+    expect(json.paid_micro_usd).toBe(0);
+    expect(json.answers_left).toBe(20);
+    expect(await countRows(db, "api_keys")).toBe(before + 1);
+    // the stored row holds a hash, not the key
+    const row = await db.prepare("SELECT key_hash FROM api_keys ORDER BY created_at DESC LIMIT 1").first<{ key_hash: string }>();
+    expect(row!.key_hash.includes(apiKey.slice(4, 12))).toBe(false);
+  });
+
+  it("P46: without a verified Turnstile result nothing is created", async () => {
+    const snap = async () => ({
+      keys: await countRows(db, "api_keys"),
+      balances: await countRows(db, "balances"),
+      postings: await countRows(db, "postings"),
+      entries: await countRows(db, "ledger_entries"),
+      quotas: await countRows(db, "quotas")
+    });
+    const before = await snap();
+    const cases: Array<[string, unknown, Env]> = [
+      ["no body", undefined, makeEnv()],
+      ["empty token", { turnstile_token: "" }, makeEnv()],
+      ["extra field", { turnstile_token: "tok", free: true }, makeEnv()],
+      ["token is not text", { turnstile_token: 7 }, makeEnv()],
+      ["failing secret", { turnstile_token: "tok" }, makeEnv({ TURNSTILE_SECRET_KEY: FAIL_SECRET })],
+      ["no secret configured", { turnstile_token: "tok" }, makeEnv({ TURNSTILE_SECRET_KEY: undefined })]
+    ];
+    for (const [name, body, e] of cases) {
+      const r = await call("POST", "/api/keys/demo", body, { env: e });
+      expect(r.res.status, name).toBe(400);
+      expect(["turnstile_failed", "invalid_input"], name).toContain(r.json.error.code);
+      expect(r.text.includes("sak_"), name).toBe(false);
+    }
+    expect(await snap()).toEqual(before);
+  });
+
+  it("P46: no other REST route creates a key or a balance", async () => {
+    const soul = await liveSoul("Another Room");
+    const { apiKey } = await seedKey({ paid: 200_000 });
+    const buyerRows = async () => (await db.prepare("SELECT COUNT(*) AS n FROM balances WHERE id LIKE 'buyer:%' OR id LIKE 'free:%'").first<{ n: number }>())!.n;
+    const before = { keys: await countRows(db, "api_keys"), buyers: await buyerRows() };
+    const model = fakeModel();
+    for (const r of ROUTES) {
+      if (r.path === "/api/keys/demo") continue;
+      const path = r.path.replace(":n", "1").replace(":slug", soul.slug);
+      const body = r.method === "GET" ? undefined : r.path === "/api/ask" ? askBody(soul.soulId) : r.path === "/api/souls" ? "not a soul" : undefined;
+      await call(r.method, path, body, { client: model, headers: { ...auth(apiKey), "X-Turnstile": "tok" } });
+      await call(r.method, path, body, { client: model, headers: { "cf-turnstile-response": "tok" } });
+    }
+    // Keys and buyer or free balances stay as they were (an upload may add a seller balance, nothing else).
+    expect(await countRows(db, "api_keys")).toBe(before.keys);
+    expect(await buyerRows()).toBe(before.buyers);
+  });
+
+  it("answers quota_full on a second key from the same network, and rate_limited when the mint limiter says stop", async () => {
+    const ip = newIp();
+    await mintFree(ip);
+    const again = await call("POST", "/api/keys/demo", { turnstile_token: "tok" }, { ip });
+    expect(again.res.status).toBe(429);
+    expect(again.json.error.code).toBe("quota_full");
+    expect(again.text.includes("sak_")).toBe(false);
+    const limited = await call("POST", "/api/keys/demo", { turnstile_token: "tok" }, { env: makeEnv({ RL_MINT: fakeRl(0) }) });
+    expect(limited.res.status).toBe(429);
+    expect(limited.json.error.code).toBe("rate_limited");
+    expect(limited.res.headers.get("Retry-After")).toBe("60");
+  });
+
+  it("answers promo_empty when the pool cannot cover a grant, and writes nothing", async () => {
+    const pool = (await db.prepare("SELECT amount FROM balances WHERE id = 'promo'").first<{ amount: number }>())!.amount;
+    const before = await countRows(db, "api_keys");
+    await db.prepare("UPDATE balances SET amount = 500000 WHERE id = 'promo'").run();
+    try {
+      const r = await call("POST", "/api/keys/demo", { turnstile_token: "tok" });
+      expect(r.res.status).toBe(429);
+      expect(r.json.error.code).toBe("promo_empty");
+    } finally {
+      await db.prepare("UPDATE balances SET amount = ? WHERE id = 'promo'").bind(pool).run();
+    }
+    expect(await countRows(db, "api_keys")).toBe(before);
+  });
+});
+
+describe("GET /api/balance", () => {
+  it("returns paid and free credit apart, the candle and the edition", async () => {
+    const { apiKey, json: minted } = await mintFree();
+    const r = await call("GET", "/api/balance", undefined, { headers: auth(apiKey) });
+    expect(r.res.status).toBe(200);
+    expect(r.json).toEqual({
+      paid_micro_usd: 0,
+      free_micro_usd: 1_000_000,
+      answers_left: 20,
+      price_micro: 50_000,
+      candle: { level: "full", percent: 100 },
+      edition: minted.edition
+    });
+  });
+
+  it("a card key has no edition field, and its candle follows paid plus free over the reference", async () => {
+    const { apiKey } = await seedKey({ paid: 300_000 });
+    const r = await call("GET", "/api/balance", undefined, { headers: auth(apiKey) });
+    expect(r.res.status).toBe(200);
+    expect("edition" in r.json).toBe(false);
+    expect(r.json.paid_micro_usd).toBe(300_000);
+    expect(r.json.free_micro_usd).toBe(0);
+    expect(r.json.candle).toEqual({ level: "half", percent: 30 });
+  });
+
+  it("answers wrong_key for a missing, malformed or unknown key, the same way each time", async () => {
+    const unknown = noteKey(generateKey("sak"));
+    const soulKeyShape = noteKey(generateKey("ssk"));
+    const bodies = new Set<string>();
+    for (const headers of [{}, { Authorization: "Bearer nope" }, { Authorization: "Basic abc" }, auth(unknown), auth(soulKeyShape)]) {
+      const r = await call("GET", "/api/balance", undefined, { headers });
+      expect(r.res.status).toBe(401);
+      expect(r.json.error.code).toBe("wrong_key");
+      bodies.add(r.text);
+    }
+    expect(bodies.size).toBe(1);
+  });
+
+  it("is rate limited per key and per network", async () => {
+    const { apiKey } = await seedKey();
+    const a = await call("GET", "/api/balance", undefined, { headers: auth(apiKey), env: makeEnv({ RL_KEY: fakeRl(0) }) });
+    expect(a.res.status).toBe(429);
+    const b = await call("GET", "/api/balance", undefined, { headers: auth(apiKey), env: makeEnv({ RL_IP: fakeRl(0) }) });
+    expect(b.res.status).toBe(429);
+  });
+});
+
+describe("GET /api/pool and /api/stats", () => {
+  it("pool returns the free keys left from the promo balance, cached 5 seconds, rate limited by IP", async () => {
+    const promo = (await db.prepare("SELECT amount FROM balances WHERE id = 'promo'").first<{ amount: number }>())!.amount;
+    const r = await call("GET", "/api/pool");
+    expect(r.res.status).toBe(200);
+    expect(r.json).toEqual({ free_keys_left: Math.floor(promo / 1_000_000), total: 500 });
+    expect(r.res.headers.get("Cache-Control")).toBe("public, max-age=5");
+    resetPoolCache();
+    const limited = await call("GET", "/api/pool", undefined, { env: makeEnv({ RL_IP: fakeRl(0) }) });
+    expect(limited.res.status).toBe(429);
+  });
+
+  it("stats returns paid answers and free tastes as two figures, with no ranking", async () => {
+    const r = await call("GET", "/api/stats");
+    expect(r.res.status).toBe(200);
+    expect(Object.keys(r.json).sort()).toEqual(["free_tastes", "last_answer", "paid_answers", "paid_to_souls_micro", "souls_bound"]);
+    for (const k of ["free_tastes", "paid_answers", "paid_to_souls_micro", "souls_bound"]) expect(Number.isInteger(r.json[k])).toBe(true);
+    expect("total" in r.json || "answers" in r.json).toBe(false);
+    expect(r.res.headers.get("Cache-Control")).toBe("public, max-age=5");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Souls: upload, new version, publish, list, card
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("upload and publish", () => {
+  it("POST /api/souls stores a draft and returns the soul key once; a draft is not listed", async () => {
+    const u = await upload(velvetText("Draft Parlour"));
+    expect(u.soulKey).toMatch(/^ssk_[0-9A-HJKMNP-TV-Z]{38}$/);
+    const row = await db.prepare("SELECT status, public, live_version FROM souls WHERE id = ?").bind(u.soulId).first<{ status: string; public: number; live_version: number | null }>();
+    expect(row).toEqual({ status: "draft", public: 0, live_version: null });
+    const list = await call("GET", "/api/souls?q=parlour");
+    expect(list.json.souls).toEqual([]);
+    const card = await call("GET", `/api/souls/${u.slug}`);
+    expect(card.res.status).toBe(404);
+    expect(card.json.error.code).toBe("soul_not_found");
+  });
+
+  it("streams NDJSON events for a client that asks for them, ending in done", async () => {
+    const client = createStubClient([{ text: checkJson() }]);
+    const r = await call("POST", "/api/souls", velvetText("Stream Studio"), { client, headers: { Accept: "application/x-ndjson", "Content-Type": "text/markdown" } });
+    expect(r.res.status).toBe(200);
+    expect(r.res.headers.get("Content-Type")).toContain("application/x-ndjson");
+    const events = r.text.trim().split("\n").map((l) => JSON.parse(l));
+    expect(events.filter((e) => e.state === "passed").map((e) => e.stage)).toEqual(["read", "size", "format", "secrets", "injection", "check", "commit"]);
+    const done = events[events.length - 1];
+    expect(done.type).toBe("done");
+    noteKey(done.soul_key);
+    recorded[recorded.length - 1]!.creates = done.soul_key;
+  });
+
+  it("maps an upload failure to the error table, and a missing model client to scan_unavailable; nothing is saved", async () => {
+    const before = await countRows(db, "souls");
+    const bad = await call("POST", "/api/souls", "just some words without chunk headings", { client: createStubClient([{ text: checkJson() }]) });
+    expect(bad.res.status).toBe(422);
+    expect(bad.json.error.code).toBe("not_in_format");
+    const noModel = await call("POST", "/api/souls", velvetText(), { env: makeEnv({ MODEL_STUB: undefined, ANTHROPIC_API_KEY: undefined }), client: undefined, headers: {} });
+    // The harness passes a stub for MODEL_STUB=1 only; with the stub off and no key the client cannot be built.
+    expect(noModel.res.status).toBe(503);
+    expect(noModel.json.error.code).toBe("scan_unavailable");
+    const tooBig = await call("POST", "/api/souls", new Uint8Array(750_001).fill(97), { client: createStubClient() });
+    expect(tooBig.res.status).toBe(413);
+    expect(tooBig.json.error.code).toBe("file_too_big");
+    expect(await countRows(db, "souls")).toBe(before);
+  });
+
+  it("is rate limited by the upload limiter and the daily quota", async () => {
+    const limited = await call("POST", "/api/souls", velvetText(), { env: makeEnv({ RL_UP: fakeRl(0) }), client: createStubClient() });
+    expect(limited.res.status).toBe(429);
+    expect(limited.json.error.code).toBe("rate_limited");
+    const ip = newIp();
+    for (let i = 0; i < 3; i++) await upload(velvetText(`Quota Room ${i}`), { ip });
+    const fourth = await call("POST", "/api/souls", velvetText("Quota Room 4"), { ip, client: createStubClient([{ text: checkJson() }]) });
+    expect(fourth.res.status).toBe(429);
+  });
+
+  it("PUT /api/soul adds a draft version with the soul key and shows no second key", async () => {
+    const u = await liveSoul("Versioned Room");
+    const none = await call("PUT", "/api/soul", velvetText("Versioned Room"), { client: createStubClient([{ text: checkJson() }]) });
+    expect(none.res.status).toBe(401);
+    expect(none.json.error.code).toBe("wrong_key");
+    const wrong = await call("PUT", "/api/soul", velvetText(), { client: createStubClient([{ text: checkJson() }]), headers: auth(noteKey(generateKey("ssk"))) });
+    expect(wrong.res.status).toBe(401);
+    const ok = await call("PUT", "/api/soul", velvetText("Versioned Room"), { client: createStubClient([{ text: checkJson() }]), headers: { ...auth(u.soulKey), "Content-Type": "text/markdown" } });
+    expect(ok.res.status).toBe(201);
+    expect(ok.json.version).toBe(2);
+    expect(ok.json.soul_key).toBeNull();
+    expect(ok.json.soul_id).toBe(u.soulId);
+  });
+
+  it("publish makes a draft live, twice is once, a superseded version answers 409, a wrong key 401", async () => {
+    const u = await upload(velvetText("Publish Parlour"));
+    const noKey = await call("POST", "/api/soul/versions/1/publish");
+    expect(noKey.res.status).toBe(401);
+    const wrong = await call("POST", "/api/soul/versions/1/publish", undefined, { headers: auth(noteKey(generateKey("ssk"))) });
+    expect(wrong.res.status).toBe(401);
+    expect(wrong.json.error.code).toBe("wrong_key");
+    const p1 = await publishIt(u);
+    expect(p1.res.status).toBe(200);
+    expect(p1.json).toMatchObject({ version: 1, state: "live", already: false });
+    expect(p1.json.changed.added.length).toBeGreaterThan(0);
+    const p2 = await publishIt(u);
+    expect(p2.res.status).toBe(200);
+    expect(p2.json).toMatchObject({ version: 1, state: "live", already: true, changed: null });
+    expect(await call("POST", "/api/soul/versions/9/publish", undefined, { headers: auth(u.soulKey) }).then((r) => r.res.status)).toBe(404);
+    expect(await call("POST", "/api/soul/versions/0/publish", undefined, { headers: auth(u.soulKey) }).then((r) => r.res.status)).toBe(400);
+    expect(await call("POST", "/api/soul/versions/abc/publish", undefined, { headers: auth(u.soulKey) }).then((r) => r.res.status)).toBe(400);
+
+    // a second version replaces the first; the first can no longer be published
+    const v2 = await call("PUT", "/api/soul", velvetText("Publish Parlour"), { client: createStubClient([{ text: checkJson() }]), headers: auth(u.soulKey) });
+    expect(v2.json.version).toBe(2);
+    expect((await publishIt(u, 2)).res.status).toBe(200);
+    const old = await publishIt(u, 1);
+    expect(old.res.status).toBe(409);
+    expect(old.json.error.code).toBe("version_superseded");
+  });
+
+  it("publish on a soul that is being deleted answers soul_not_open", async () => {
+    const u = await upload(velvetText("Closing Room"));
+    await db.prepare("UPDATE souls SET status = 'deleting' WHERE id = ?").bind(u.soulId).run();
+    const r = await publishIt(u);
+    expect(r.res.status).toBe(409);
+    expect(r.json.error.code).toBe("soul_not_open");
+  });
+});
+
+describe("GET /api/souls and /api/souls/:slug", () => {
+  it("lists and shows a published soul with paying_buyers and no answer count, and no soul text", async () => {
+    const u = await liveSoul("Brass Lantern Studio");
+    const list = await call("GET", "/api/souls?q=brass%20lantern");
+    expect(list.res.status).toBe(200);
+    expect(list.json.souls).toHaveLength(1);
+    const s = list.json.souls[0];
+    expect(s).toMatchObject({ soul_id: u.soulId, slug: u.slug, name: "Brass Lantern Studio", status_label: "Unverified", price_micro: 50_000, paying_buyers: 0, rating: null, rating_count: 0 });
+    for (const bad of ["paid_answers_count", "free_tastes_count", "answers", "answer_count", "paid_answers", "free_tastes"]) expect(bad in s, bad).toBe(false);
+    expect(list.text.includes("Marmalade")).toBe(false);
+    expect(list.text.includes("Velvet drinks")).toBe(false);
+
+    const card = await call("GET", `/api/souls/${u.slug}`);
+    expect(card.res.status).toBe(200);
+    expect(card.json).toMatchObject({ soul_id: u.soulId, slug: u.slug, paying_buyers: 0, suggested_questions: [] });
+    expect(card.json.intake).toEqual([{ name: "app", question: "Which app do you render in?", values: ["Blender", "3ds Max", "other"], open: true }]);
+    expect(card.json.context_schema.properties.app.type).toBe("string");
+    expect(card.text.includes("Marmalade")).toBe(false);
+    for (const bad of ["paid_answers_count", "free_tastes_count", "answers", "summary", "body"]) expect(bad in card.json, bad).toBe(false);
+  });
+
+  it("hides test souls, souls being deleted and unknown or odd slugs; validates q and limit", async () => {
+    const t = await liveSoul("Hidden Test Orchard");
+    await db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(t.soulId).run();
+    const d = await liveSoul("Hidden Deleting Orchard");
+    await db.prepare("UPDATE souls SET status = 'deleting' WHERE id = ?").bind(d.soulId).run();
+    const unlisted = await liveSoul("Hidden Private Orchard");
+    await db.prepare("UPDATE souls SET public = 0 WHERE id = ?").bind(unlisted.soulId).run();
+    expect((await call("GET", "/api/souls?q=orchard")).json.souls).toEqual([]);
+    for (const x of [t, d, unlisted]) expect((await call("GET", `/api/souls/${x.slug}`)).res.status).toBe(404);
+    expect((await call("GET", "/api/souls/Not%20A%20Slug")).res.status).toBe(404);
+    expect((await call("GET", `/api/souls?q=${"x".repeat(101)}`)).res.status).toBe(400);
+    expect((await call("GET", "/api/souls?limit=0")).res.status).toBe(400);
+    expect((await call("GET", "/api/souls?limit=21")).res.status).toBe(400);
+    expect((await call("GET", "/api/souls?limit=abc")).res.status).toBe(400);
+    expect((await call("GET", "/api/souls?limit=1")).json.souls.length).toBeLessThanOrEqual(1);
+    // a query of SQL and match operators is only words
+    const odd = await call("GET", `/api/souls?q=${encodeURIComponent("'; DROP TABLE souls; -- % _ NEAR(")}`);
+    expect(odd.res.status).toBe(200);
+    expect(await countRows(db, "souls")).toBeGreaterThan(0);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ask
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("POST /api/ask", () => {
+  it("P34: a paid answer has the shape of design 7.2, charges once, and counts a paying buyer in the list", async () => {
+    const soul = await liveSoul("Ask Velvet Room");
+    const { apiKey, keyId } = await seedKey({ paid: 1_000_000 });
+    const model = fakeModel();
+    const body = askBody(soul.soulId);
+    const r = await call("POST", "/api/ask", body, { client: model, headers: auth(apiKey) });
+    expect(r.res.status).toBe(200);
+    expect(r.json.status).toBe("answered");
+    expect(r.json.funding).toBe("paid");
+    expect(typeof r.json.answer_id).toBe("string");
+    expect(typeof r.json.answer).toBe("string");
+    expect(r.json.drawn_from).toEqual([{ id: "look.velvet", title: "Velvet and cloth" }]);
+    expect(r.json.cost).toEqual({ charged_micro: 50_000, to_soul_micro: 35_000, to_house_micro: 15_000, display: "5¢: 3.5¢ to Ask Velvet Room, 1.5¢ to the house" });
+    expect(r.json.credit_left).toEqual({ paid_micro_usd: 950_000, free_micro_usd: 0, answers_left: 19 });
+    expect(r.text.includes("Marmalade")).toBe(false);
+    expect(model.picks).toBe(1);
+    expect(model.answers).toBe(1);
+
+    // the same idem_key returns the same reply and does not charge again
+    const again = await call("POST", "/api/ask", body, { client: model, headers: auth(apiKey) });
+    expect(again.res.status).toBe(200);
+    expect(again.json.answer_id).toBe(r.json.answer_id);
+    expect(model.answers).toBe(1);
+    const bal = await call("GET", "/api/balance", undefined, { headers: auth(apiKey) });
+    expect(bal.json.paid_micro_usd).toBe(950_000);
+
+    const list = await call("GET", "/api/souls?q=velvet");
+    const entry = list.json.souls.find((s: any) => s.soul_id === soul.soulId);
+    expect(entry.paying_buyers).toBe(1);
+    expect("paid_answers" in entry).toBe(false);
+    const stats = await call("GET", "/api/stats");
+    expect(stats.json.paid_answers).toBeGreaterThanOrEqual(1);
+    expect(stats.json.last_answer).toMatchObject({ soul_name: expect.any(String) });
+    void keyId;
+  });
+
+  it("a free key gets a free taste: funding free, the soul earns nothing, and no paying buyer is counted", async () => {
+    const soul = await liveSoul("Free Taste Velvet");
+    const { apiKey } = await mintFree();
+    const r = await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel(), headers: auth(apiKey) });
+    expect(r.res.status).toBe(200);
+    expect(r.json.status).toBe("answered");
+    expect(r.json.funding).toBe("free");
+    expect(r.json.cost.to_soul_micro).toBe(0);
+    expect(r.json.credit_left.free_micro_usd).toBe(950_000);
+    const row = await db.prepare("SELECT paying_buyers, free_tastes_count FROM souls WHERE id = ?").bind(soul.soulId).first<{ paying_buyers: number; free_tastes_count: number }>();
+    expect(row).toEqual({ paying_buyers: 0, free_tastes_count: 1 });
+  });
+
+  it("a question the soul does not cover is free and says so", async () => {
+    const soul = await liveSoul("Not Covered Velvet");
+    const { apiKey } = await seedKey({ paid: 100_000 });
+    const model = fakeModel({ pick: { chunks: [], also_load: [], depends_on: [] } });
+    const r = await call("POST", "/api/ask", askBody(soul.soulId, { question: "zzqx quuxplorg wibble", context: undefined }), { client: model, headers: auth(apiKey) });
+    expect(r.res.status).toBe(200);
+    expect(r.json.status).toBe("not_covered");
+    expect(r.json.cost.charged_micro).toBe(0);
+    expect(model.answers).toBe(0);
+    expect((await call("GET", "/api/balance", undefined, { headers: auth(apiKey) })).json.paid_micro_usd).toBe(100_000);
+  });
+
+  it("errors: wrong key, bad body, idem key shape, unknown soul, no credit, key in the question; each free of charge", async () => {
+    const soul = await liveSoul("Errors Velvet");
+    const funded = await seedKey({ paid: 500_000 });
+    const broke = await seedKey();
+    const model = fakeModel();
+    const ask = (body: unknown, key: string | null, e?: Env) => call("POST", "/api/ask", body, { client: model, headers: key ? auth(key) : {}, env: e });
+
+    const noAuth = await ask(askBody(soul.soulId), null);
+    expect(noAuth.res.status).toBe(401);
+    expect(noAuth.json.error.code).toBe("wrong_key");
+
+    for (const [name, body] of [
+      ["not json", "{{{"],
+      ["unknown field", { ...askBody(soul.soulId), extra: 1 }],
+      ["no question", { soul_id: soul.soulId, idem_key: crypto.randomUUID() }],
+      ["short question", askBody(soul.soulId, { question: "hi" })],
+      ["long question", askBody(soul.soulId, { question: "q".repeat(2001) })],
+      ["short idem key", askBody(soul.soulId, { idem_key: "short" })],
+      ["long idem key", askBody(soul.soulId, { idem_key: "k".repeat(65) })],
+      ["space in idem key", askBody(soul.soulId, { idem_key: "has space inside it" })],
+      ["context is a list", askBody(soul.soulId, { context: ["a"] })],
+      ["history of 3", askBody(soul.soulId, { history: [{ q: "a", a: "b" }, { q: "a", a: "b" }, { q: "a", a: "b" }] })],
+      ["history over 4,000 bytes", askBody(soul.soulId, { history: [{ q: "q", a: "a".repeat(3990) }, { q: "q2", a: "b".repeat(100) }] })],
+      ["odd soul id", askBody("../../etc")]
+    ] as Array<[string, unknown]>) {
+      const r = await ask(body, funded.apiKey);
+      expect(r.res.status, name).toBe(400);
+      expect(r.json.error.code, name).toBe("invalid_input");
+      expect(r.json.error.charged_micro, name).toBe(0);
+    }
+    const big = await ask("x".repeat(20_000), funded.apiKey);
+    expect(big.res.status).toBe(400);
+
+    const ghost = await ask(askBody("soul_doesnotexist01"), funded.apiKey);
+    expect(ghost.res.status).toBe(404);
+    expect(ghost.json.error.code).toBe("soul_unavailable");
+
+    const noCredit = await ask(askBody(soul.soulId), broke.apiKey);
+    expect(noCredit.res.status).toBe(402);
+    expect(noCredit.json.error.code).toBe("no_credit");
+
+    const planted = noteKey(generateKey("sak"));
+    const withKey = await ask(askBody(soul.soulId, { question: `what is the sheen? my key is ${planted}` }), funded.apiKey);
+    expect(withKey.res.status).toBe(422);
+    expect(withKey.json.error.code).toBe("secret_in_input");
+    const keyInContext = await ask(askBody(soul.soulId, { context: { app: planted } }), funded.apiKey);
+    expect([400, 422]).toContain(keyInContext.res.status);
+
+    expect(model.picks).toBe(0);
+    expect(model.answers).toBe(0);
+    expect((await call("GET", "/api/balance", undefined, { headers: auth(funded.apiKey) })).json.paid_micro_usd).toBe(500_000);
+  });
+
+  it("is rate limited per key and per network, before any model call", async () => {
+    const soul = await liveSoul("Limited Velvet");
+    const { apiKey } = await seedKey({ paid: 500_000 });
+    const model = fakeModel();
+    const k = await call("POST", "/api/ask", askBody(soul.soulId), { client: model, headers: auth(apiKey), env: makeEnv({ RL_KEY: fakeRl(0) }) });
+    expect(k.res.status).toBe(429);
+    expect(k.json.error.code).toBe("rate_limited");
+    const i = await call("POST", "/api/ask", askBody(soul.soulId), { client: model, headers: auth(apiKey), env: makeEnv({ RL_IP: fakeRl(0) }) });
+    expect(i.res.status).toBe(429);
+    expect(model.picks).toBe(0);
+  });
+
+  it("answers answer_failed when no model client can be built, and charges nothing", async () => {
+    const soul = await liveSoul("No Model Velvet");
+    const { apiKey } = await seedKey({ paid: 500_000 });
+    const r = await call("POST", "/api/ask", askBody(soul.soulId), { env: makeEnv({ MODEL_STUB: undefined, ANTHROPIC_API_KEY: undefined }), headers: auth(apiKey) });
+    expect(r.res.status).toBe(502);
+    expect(r.json.error.code).toBe("answer_failed");
+    expect((await call("GET", "/api/balance", undefined, { headers: auth(apiKey) })).json.paid_micro_usd).toBe(500_000);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Properties over every reply of this file
+// ---------------------------------------------------------------------------------------------------------------
+
+function randomPart(key: string): string {
+  return key.slice(4);
+}
+
+function forms(key: string): string[] {
+  const part = randomPart(key);
+  const out: string[] = [];
+  for (let i = 0; i + 8 <= part.length; i++) out.push(part.slice(i, i + 8));
+  // whole-key encodings
+  out.push(btoa(key), btoa(part), encodeURIComponent(key));
+  out.push([...new TextEncoder().encode(key)].map((b) => b.toString(16).padStart(2, "0")).join(""));
+  return out;
+}
+
+describe("properties over every reply", () => {
+  it("P13: no reply (body or headers) except the one that created a key holds any 8-character piece of it, or an encoded form; no log line does", () => {
+    expect(recorded.length).toBeGreaterThan(50);
+    expect(plantedKeys.size).toBeGreaterThan(8);
+    for (const key of plantedKeys) {
+      const pieces = forms(key);
+      for (const r of recorded) {
+        if (r.creates === key) continue;
+        const hay = `${r.text}\n${r.headers}`;
+        for (const p of pieces) expect(hay.includes(p), `${r.method} ${r.path} ${r.status}`).toBe(false);
+      }
+      for (const line of logged) for (const p of pieces) expect(line.includes(p)).toBe(false);
+    }
+    // the creating replies do hold their key, once
+    const creators = recorded.filter((r) => r.creates !== null);
+    expect(creators.length).toBeGreaterThan(3);
+    for (const c of creators) expect(c.text.split(c.creates!).length - 1).toBeGreaterThanOrEqual(1);
+  });
+
+  it("P34: every error body has a code from the table, its table status and charged_micro 0; every reply carries the security headers", () => {
+    const errors = recorded.filter((r) => r.path.startsWith("/api/") && r.status >= 400 && r.text.startsWith("{") && r.text.includes('"error":{'));
+    expect(errors.length).toBeGreaterThan(30);
+    for (const r of errors) {
+      const body = JSON.parse(r.text).error;
+      expect(Object.keys(ERRORS), `${r.method} ${r.path}`).toContain(body.code);
+      expect(r.status, `${body.code}`).toBe((ERRORS as Record<string, { status: number }>)[body.code]!.status);
+      expect(body.charged_micro, body.code).toBe(0);
+      expect(typeof body.message).toBe("string");
+    }
+    for (const r of recorded.filter((x) => x.path.startsWith("/api/"))) {
+      for (const h of SECURITY) expect(r.headers.toLowerCase().includes(`${h}:`), `${r.method} ${r.path} ${h}`).toBe(true);
+    }
+  });
+
+  it("P34: every success body is JSON with the documented keys for its route", () => {
+    const by = (m: string, p: string, s: number) => recorded.filter((r) => r.method === m && r.path === p && r.status === s);
+    for (const r of by("GET", "/api/pool", 200)) expect(Object.keys(JSON.parse(r.text)).sort()).toEqual(["free_keys_left", "total"]);
+    for (const r of by("POST", "/api/keys/demo", 201)) expect(Object.keys(JSON.parse(r.text)).sort()).toEqual(["answers_left", "api_key", "candle", "edition", "free_micro_usd", "paid_micro_usd"]);
+    for (const r of by("GET", "/api/balance", 200)) {
+      const j = JSON.parse(r.text);
+      for (const k of ["paid_micro_usd", "free_micro_usd", "answers_left", "price_micro", "candle"]) expect(k in j).toBe(true);
+      expect(["full", "half", "stub"]).toContain(j.candle.level);
+    }
+    for (const r of by("POST", "/api/ask", 200)) {
+      const j = JSON.parse(r.text);
+      expect(["answered", "not_covered", "needs_context", "refused"]).toContain(j.status);
+      expect(typeof j.answer_id).toBe("string");
+      expect(typeof j.cost.display).toBe("string");
+    }
+  });
+});
+
+afterAll(() => {
+  recorded.length = 0;
+});

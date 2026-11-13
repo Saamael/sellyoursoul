@@ -12,7 +12,6 @@ import { handleUpload, MAX_BYTES, runUpload, uploadSlot, type UploadDeps, type U
 import { publishVersion, publishWithKey } from "../../src/souls/publish.ts";
 import { SECRET_SAMPLES, WRAPS, ownApiKey } from "../../src/scrub/fixtures.ts";
 import { generateKey } from "../../src/keys/codec.ts";
-// @ts-expect-error vite ?raw import of the sample soul text; no type declaration for ?raw in this project
 import sampleSoul from "../../design/round-2/landing/assets/samples/test-soul.md?raw";
 
 const db = env.DB;
