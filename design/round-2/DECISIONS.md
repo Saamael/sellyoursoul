@@ -90,3 +90,21 @@ The round-1 bans on cartoon ghosts, bats, pumpkins, purple-and-orange palettes a
 - Seven new demo souls join the rail: Golden Hour (product photography), Mise en Place (restaurant kitchens and menu costing), Low End (music production and mixing), Kerning (type and brand identity), Root Cause (debugging and incident response), Green Thumb (houseplants and small gardens), Grain (woodworking and furniture).
 - An empty hook at the end of the rail: "Your soul here", linking to the sell section.
 - Briefs: `design/round-2/RAIL-BRIEF.md` (motion) and `design/round-2/CAST-BATCH-3.md` (art).
+
+## Props are felt toys; the crystal ball (2026-11-13)
+
+- The founder turned down the hand-drawn SVG crystal ball: "a bit too AI-like with some artifacts". Its design was good.
+- The founder also turned down the realistic glass render (FLORA batch 4): "too realistic", not fitting the design principles.
+- The founder picked **ball b**, a felt toy snow globe with soft felt clouds and a tiny felt ghost peeking out (`mascot/prop-crystal-ball-felt-b.jpg`, batch 6). A soul appearing in the ball fits "Let your agent do the summoning". It is used on the landing page and on connect.html.
+- The key in the trust section became a felt skeleton peeking from a wardrobe, "shh" (batch 4).
+
+## Stop-motion clips (2026-11-13)
+
+- The founder wants big props to move when you scroll to them or hover over them, made with a video model and played as WebP frames.
+- First clip: the peeking skeleton. Two first-and-last-frame takes (Kling v4, WAN 3.0 Prime); Kling picked. Background removed with VEED (VP9 alpha). 48 frames at 12 fps, like real stop-motion. US$2.03. Log: `mascot/ANIMATION-LOG.md`.
+- Scroll opens it; scrolling back closes it; hover plays peekaboo; reduced motion shows a still frame.
+
+## Name and domain (2026-11-13, waiting for the founder)
+
+- Study: `docs/naming/NAMING.md`. Recommendation: keep "Sell Your Soul" on `sellyoursoul.boo` ($10.20 a year), with `sellyoursoul.dev` as the fallback. Buy by 17 Nov.
+- Risks: Soul.Markets already sells agent "souls"; `SOUL.md` is an agent persona file in OpenClaw and other tools.
