@@ -65,35 +65,35 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-Y6_
 
 - [x] 1.5 HTTP helpers, error table and the one logger (Group A)
-  - `src/http/`: JSON and NDJSON responders with the security headers from `src/index.ts`, input validators (size caps first, then shape), the error table of design section 7.3 as one typed map, with each message copied exactly. `src/log/redact.ts`: `log(event, fields)` that passes every string through the key regex and the scrubber and never logs headers, bodies or IPs. A test greps `src/` for `console.log` on request data.
+  - `src/http/`: JSON and NDJSON responders with the security headers from `src/index.ts`, input validators (size caps first, then shape), the error table of design section 7.3 as one typed map, with each message copied exactly. `src/log/redact.ts`: `log(event, fields)` that passes every string through the key regex and the scrubber and never logs headers, bodies or IPs. A test greps `src/` for `console.log` on request data. Built as `src/http/` (`errors.ts` with the typed map and `messages`, `ndjson.ts`, `respond.ts`, `validate.ts`, `index.ts`) and `src/log/redact.ts`. A voice test checks every message for curly apostrophes and a "what was kept safe" line. Codes still missing from the map (`free_limit`, `rating_not_allowed`, `rating_closed`, `not_in_format` checks) are added by the task that first needs them, as one new row each in `src/http/errors.ts`, and each such task lists the file under `Owns:` for that row only.
   - Owns: `src/http/`, `src/log/`.
   - Depends: 1.1.
   - Props: P13, P15 (logger part).
   - _Requirements: R-S6, R-S10, R-D6_
 
 - [ ] 1.6 Keys (Group A)
-  - `src/keys/`: codec (prefix, 32 base32 characters, CRC-32 checksum, the shared regex), HMAC hash with `KEY_PEPPER` and `hash_version`, store (lookup by hash only, bad checksum answers without reading D1), the daily IP hash (`IP_SALT`), quota helper, Turnstile verify, and `mintFreeKey(turnstileResult)`: one batch with the quota bump (1 free key per IP hash per UTC day), the paid and free balances, the key row and the `grant` posting (`promo` to `free:key`) through the ledger interface in 1.9. It fails without a verified Turnstile result and is the only function that mints a key with free credit (the browser button and the key door in 3.2 both call it). Until 1.9 lands, the mint is tested against a stub.
+  - `src/keys/`: codec (prefix, 32 base32 characters, CRC-32 checksum, the shared regex), HMAC hash with `KEY_PEPPER` and `hash_version`, store (lookup by hash only, bad checksum answers without reading D1), the daily IP hash (`IP_SALT`), quota helper (`quota.ts`: `utcDay`, `quotaBump`, `takeQuota`), Turnstile verify (`turnstile.ts`), and `mintDemoKey` in `mint.ts` (the design calls it the free-key mint): one batch with the quota bump (`DEMO_KEYS_PER_IP_PER_DAY` = 1 per IP hash per UTC day), the paid and free balances, the key row and the `grant` posting (`promo` to `free:key`) through the `GrantLedger` interface (`grantStatements` in `src/ledger/service.ts`, built in 1.9). Built: the Turnstile check and rate limits run in the route before `mintDemoKey` is called, so routes 1.14 and 3.2 must verify Turnstile first (they own that check and the P46 route test). `mintDemoKey` is the only function that mints a key with free credit. Files: `codec.ts`, `hash.ts`, `store.ts`, `quota.ts`, `turnstile.ts`, `mint.ts`, `db.ts`, `keys.test.ts`.
   - Keys in tests are generated at runtime. No key-shaped literal anywhere.
   - Owns: `src/keys/`.
-  - Depends: 1.1. The mint wiring finishes after 1.9.
-  - Props: P11, P12, P13, P45 (mint part), P46.
+  - Depends: 1.1. The mint wiring to the real ledger is done (1.9 is built); the lead ticks this task.
+  - Props: P11, P12, P13, P45 (mint part). P46 is proved by the routes (1.14, 3.2), because Turnstile runs there.
   - _Requirements: R-S1, R-S2, R-S4, R-W3, R-Y1, R-Y14, R-Y15_
 
 - [x] 1.7 Migrations 0001 and 0002
-  - Write `migrations/0001_init.sql` from design section 3 exactly, including the `free` balance kind, `escrow_free` and `promo_spent`, `free_taste`, `soul_payers`, `funding` on `answers` and the `free_tastes_count` and `paying_buyers` columns. `0002_fund_promo.sql` funds the $500 pool. Apply locally and to preview. Add a test that every CHECK and UNIQUE in the design is present, including the answers CHECK that a free answer has `seller_micro = 0`.
+  - Write `migrations/0001_init.sql` from design section 3 exactly, including the `free` balance kind, `escrow_free` and `promo_spent`, `free_taste`, `soul_payers`, `funding` on `answers` and the `free_tastes_count` and `paying_buyers` columns. `0002_fund_promo.sql` funds the $500 pool. Apply locally and to preview. Add a test that every CHECK and UNIQUE in the design is present, including the answers CHECK that a free answer has `seller_micro = 0`. Built differently from the design sketch in two ways, and the design now says so: that CHECK is a table constraint that sits after `UNIQUE (api_key_id, idem_key)` (a table CHECK cannot sit between two columns), and every TEXT PRIMARY KEY is written NOT NULL (SQLite lets a non-integer primary key hold NULL unless told otherwise). `test/worker/migrations.test.ts` covers both. Later migrations: 0003 ratings and routing (task 2.10), 0004 map jobs (4.5), 0005 buyer keys (5.2), 0006 pots (5.6).
   - Owns: `migrations/`.
   - Depends: 1.2, 1.4.
   - _Requirements: R-T1, R-Y6, R-Y10, R-Y12, R-Y13, R-Y14_
 
 - [ ] 1.8 Model client factory, spend cap and model call log (Group B)
-  - `src/answer/spend.ts`: reserve, settle, fall-back and release of design section 6.2, with `worstCaseNano` added to `src/anthropic/cost.ts`. A `model_calls` writer. A client factory from `ANTHROPIC_API_KEY`. Measure real latency of a pick and an Opus answer from a deployed preview Worker and write the numbers into the S5 note (time to first token, total time) so the 5-minute hold timeout can be confirmed.
+  - `src/answer/spend.ts` (built: `reserve`, `settle`, `release`, `releaseStale`, `writeModelCall`, `guardedCall` with the fall-back, `estimateFor`, `spendStatus`, `monthOf`, `rateCardFor`; tests in `src/answer/spend.test.ts` and `test/worker/spend.test.ts`), with `worstCaseNano` added to `src/anthropic/cost.ts` if not yet there. A `model_calls` writer. A client factory from `ANTHROPIC_API_KEY`. Measure real latency of a pick and an Opus answer from a deployed preview Worker and write the numbers into the S5 note (time to first token, total time) so the 5-minute hold timeout can be confirmed.
   - Owns: `src/answer/spend.ts`, `src/answer/spend.test.ts`, `src/anthropic/cost.ts` (one function added), `src/anthropic/client-factory.ts`.
   - Depends: 1.7.
   - Props: P30, P31, P32.
   - _Requirements: R-L1 to R-L5, R-A10_
 
-- [ ] 1.9 Ledger (Group B)
-  - `src/ledger/`: `split.ts`, `post.ts` (the one write primitive: posting row, entries with balance updates, seal, extra statements, one `batch()`), `service.ts` (grant; hold, capture and release for paid funding; hold, capture and release for free funding as in design 6.3 and section 9; topup, x402 and rotate added later). The free capture posts `escrow_free` to `promo_spent` and has no seller entry. The free hold bumps `free_taste` (CHECK 5) and the free release gives it back. The paid capture writes `soul_payers` with `INSERT OR IGNORE` and bumps `paying_buyers` only when a row was added. Source grep test: no UPDATE or DELETE on `ledger_entries`, `postings`, `posting_seals`.
+- [x] 1.9 Ledger (Group B)
+  - `src/ledger/`: `split.ts`, `post.ts` (the one write primitive: posting row, entries with balance updates, seal, extra statements, one `batch()`), `service.ts` (grant; hold, capture and release for paid funding; hold, capture and release for free funding as in design 6.3 and section 9; topup, x402 and rotate added later). Built: `grant`, `grantStatements`, `chooseFunding` (free first, then paid; `free_limit` and `no_credit` reasons), `hold`, `capture`, `release`, `sweepExpired`, `errors.ts`, with `capture` and `release` taking an `extra` statement list so callers add their own rows in the same batch. The free capture posts `escrow_free` to `promo_spent` and has no seller entry. The free hold bumps `free_taste` (CHECK 5) and the free release gives it back. The paid capture writes `soul_payers` with `INSERT OR IGNORE` and bumps `paying_buyers` only when a row was added. Source grep test: no UPDATE or DELETE on `ledger_entries`, `postings`, `posting_seals`.
   - Owns: `src/ledger/`.
   - Depends: 1.7.
   - Props: P1, P2, P3, P4, P5, P6, P7, P43, P44, P45, P47 (ledger part).
@@ -108,29 +108,29 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-S3, R-U3, R-U6, R-U12_
 
 - [ ] 1.11 Upload pipeline and publish (Group B)
-  - `src/souls/upload.ts`: stages `read, size, format, secrets, injection, check, commit` (design 5.2) with NDJSON events; `check.ts` wraps `buildCheckRequest` and `parseCheck`; `store.ts` writes R2 then one D1 batch (soul, key, version as `draft`, chunks, FTS rows, hashes); `publish.ts` implements design 5.5 including superseding. Intake fields are parsed and stored. A failing stage stores nothing. `soul-format.ts` `maxBytes` becomes 750,000 (its tests updated by this task).
+  - `src/souls/upload.ts`: stages `read, size, format, secrets, injection, check, commit` (design 5.2) with NDJSON events; `check.ts` wraps `buildCheckRequest` and `parseCheck`; `store.ts` writes R2 then one D1 batch (soul, key, version as `draft`, chunks, FTS rows from `indexStatements` and `deleteIndexStatement` in `src/answer/fts.ts`, hashes; the soul key insert is `soulKeyInsert` from `src/keys/store.ts`); `publish.ts` implements design 5.5 including superseding. Intake fields are parsed and stored. A failing stage stores nothing. `soul-format.ts` `maxBytes` becomes 750,000 (its tests updated by this task).
   - Owns: `src/souls/upload.ts`, `src/souls/check.ts`, `src/souls/store.ts`, `src/souls/publish.ts`, `src/anthropic/soul-format.ts` (limit only), their tests.
-  - Depends: 1.5, 1.6, 1.7, 1.8, 1.10.
+  - Depends: 1.3, 1.5, 1.6, 1.7, 1.8, 1.10.
   - Props: P17, P18, P19, P20.
   - _Requirements: R-F2 to R-F5, R-U1 to R-U4, R-U6 to R-U9, R-U12_
 
 - [x] 1.12 Output guards (Group C)
-  - `src/answer/guards.ts`: G1 to G5, the extraction pre-check, key-shaped input refusal, a markdown sanitiser (no HTML, images, raw links). The verbatim retry rule lives in 1.13.
+  - `src/answer/guards.ts`: G1 to G5 as `guardAnswer(modelText, input)` (input: loaded chunks and `aboutText`), `screenInput` and `inputHasKeyShape` (key-shaped input and the extraction pre-check, `isExtractionAttempt`), `sanitiseMarkdown`, `redactKeys`, `hasAgentOrders`, and the fixed texts `WITHDRAWN_MESSAGE`, `EXTRACTION_REFUSAL` and `KEY_SHAPED_REFUSAL`. The verbatim retry rule lives in 1.13.
   - Owns: `src/answer/guards.ts`, `src/answer/guards.test.ts`.
   - Depends: 1.1.
   - Props: P22, P23, P25 (guard part), P28.
   - _Requirements: R-A7, R-A8, R-A9, R-A11, R-S9_
 
 - [ ] 1.13 Answer service (Group C)
-  - `src/answer/adapter.ts` builds a `PreparedSoul` from D1 rows. `src/answer/service.ts` runs design 6.1: replay, validate, balance read, FTS, gated pick, not-covered and needs-context free replies, hold, reserve, answer, guards with one verbatim retry, capture or release. Changes to `src/anthropic/ask.ts`: injected `ChunkSearch`, default `maxChunks` 2, `CallLog.purpose` gains `check` and `map`. Finishes inside `ctx.waitUntil` if the client drops.
+  - `src/answer/adapter.ts` builds a `PreparedSoul` from D1 rows. `src/answer/service.ts` runs design 6.1: replay, validate (`screenInput`), balance read, FTS (`FtsChunkSearch`), gated pick, not-covered and needs-context free replies, funding choice (`chooseFunding`) and hold (`hold`), reserve and call through `guardedCall` in `src/answer/spend.ts`, guards (`guardAnswer`) with one verbatim retry, capture or release (`capture`, `release`). `capture` is called with an `extra` list built by a `captureExtras(answer)` hook that returns an empty list now; tasks 2.10 and 3.5 register the `payer_souls` and rating-signal rows there, so this task does not change when routing is wired. Changes to `src/anthropic/ask.ts`: injected `ChunkSearch`, default `maxChunks` 2, `CallLog.purpose` gains `check` and `map`. Finishes inside `ctx.waitUntil` if the client drops.
   - Owns: `src/answer/adapter.ts`, `src/answer/service.ts`, `src/answer/*.test.ts` (except guards, fts, spend), `src/anthropic/ask.ts`.
   - Depends: 1.3, 1.8, 1.9, 1.11, 1.12.
-  - Funding choice before the hold (design 6.3): free credit first while the key has some and fewer than 5 tastes from this soul, then paid credit; `free_limit` (free, before any model call) when a free key has used its 5 on this soul and has no paid credit. The funding is fixed on the answer row. The reply carries `funding`.
+    - Funding choice before the hold (design 6.3) is `chooseFunding` in `src/ledger/service.ts` (built): free credit first while the key has some and fewer than 5 tastes from this soul, then paid credit; `free_limit` (free, before any model call) when a free key has used its 5 on this soul and has no paid credit. The funding is fixed on the answer row. The reply carries `funding`.
   - Props: P5, P6, P24, P25, P26, P27, P33, P43, P45 (ask part).
   - _Requirements: R-A1 to R-A8, R-Y7, R-Y8, R-Y12, R-Y14, R-I3 to R-I7_
 
 - [ ] 1.14 REST routes and router (Group D)
-  - `src/index.ts` routes `/api/*` to `src/api/`. Build `souls.ts` (upload, card, list), `ask.ts`, `keys.ts` (`POST /api/keys/demo` calls `mintFreeKey` from 1.6; balance returns paid and free credit apart), `stats.ts` (paid answers and free tastes as two figures; nothing ranked by them). Soul cards and lists return `paying_buyers`, not an answer count. Same service functions that MCP will call. Soul search here is a simple name and domain match; 2.3 replaces it with `soul_fts`.
+  - `src/index.ts` routes `/api/*` to `src/api/`. Build `souls.ts` (upload, card, list), `ask.ts`, `keys.ts` (`POST /api/keys/demo` calls `mintDemoKey` from 1.6; balance returns paid and free credit apart), `stats.ts` (paid answers and free tastes as two figures; nothing ranked by them). Soul cards and lists return `paying_buyers`, not an answer count. Same service functions that MCP will call. Soul search here is a simple name and domain match; 2.3 replaces it with `soul_fts`.
   - Owns: `src/index.ts`, `src/api/souls.ts`, `src/api/ask.ts`, `src/api/keys.ts`, `src/api/stats.ts`.
   - Depends: 1.13.
   - Props: P13, P34 (REST shape), P46 (REST routes mint no key without Turnstile).
@@ -255,7 +255,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-M1, R-M5_
 
 - [ ] 3.2 Key door (Group H)
-  - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile (the person passes it once; the door calls `mintFreeKey` from 1.6, so 1 free key per IP hash a day and 5 answers per soul apply), client name and redirect host, loopback warning. One $1 per key. This is the only way an agent gets free credit; agents with a wallet use x402. Copy that names the key carries `BUYER-KEY-NAME`.
+  - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile (the person passes it once; the door calls `mintDemoKey` from 1.6, so 1 free key per IP hash a day and 5 answers per soul apply), client name and redirect host, loopback warning. One $1 per key. This is the only way an agent gets free credit; agents with a wallet use x402. Copy that names the key carries `BUYER-KEY-NAME`.
   - Owns: `src/mcp/door.ts`, `design/round-2/landing/authorize.html`, `assets/js/authorize.js`, `assets/css/authorize.css`, `wrangler.jsonc` (KV binding lines; coordinate with 1.2's owner).
   - Depends: 3.1.
   - Props: P14.
@@ -332,8 +332,8 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-B5, R-B6, R-Y9_
 
 - [ ] 4.5 Map mode (Group J)
-  - Queue binding and consumer, `0003_map_jobs.sql`, the map job and approval routes, `checkMap`, the chunk file built from approved line ranges, polling. `MAP_MODE=on`. Limits of 120,000 tokens and 150 chunks. A job expires after an hour.
-  - Owns: `src/souls/map.ts`, `migrations/0003_map_jobs.sql`, `src/api/map.ts`, `wrangler.jsonc` (queue lines).
+  - Queue binding and consumer, `0004_map_jobs.sql`, the map job and approval routes, `checkMap`, the chunk file built from approved line ranges, polling. `MAP_MODE=on`. Limits of 120,000 tokens and 150 chunks. A job expires after an hour.
+  - Owns: `src/souls/map.ts`, `migrations/0004_map_jobs.sql`, `src/api/map.ts`, `wrangler.jsonc` (queue lines).
   - Depends: M3.
   - Props: P19, P17.
   - _Requirements: R-U5_
@@ -363,8 +363,8 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
   - _Requirements: R-Z3, R-Z11_
 
 - [ ] 5.2 Replace this key and the daily limit (Group K)
-  - `migrations/0004_buyer_keys.sql` (`daily_cap_micro`, `label`, `replaced_by`, `daily_spend`), `POST /api/keys/replace`, `GET` and `PATCH /api/keys/limits`, the rotation posting, the limit CHECK in the hold batch. Summon page: the limit line and the "Replace this key" dialog with the copy from `BUYER-IDENTITY.md` section 6.1, with `BUYER-KEY-NAME` where the key is named. The rotation moves both balances (paid and free) and keeps the `free_taste` counts.
-  - Owns: `migrations/0004_buyer_keys.sql`, `src/api/keys.ts` (replace and limits), `src/keys/rotate.ts`, `src/ledger/service.ts` (rotate function only), `assets/js/summon.js` (key safety part).
+  - `migrations/0005_buyer_keys.sql` (`daily_cap_micro`, `label`, `replaced_by`, `daily_spend`), `POST /api/keys/replace`, `GET` and `PATCH /api/keys/limits`, the rotation posting, the limit CHECK in the hold batch. Summon page: the limit line and the "Replace this key" dialog with the copy from `BUYER-IDENTITY.md` section 6.1, with `BUYER-KEY-NAME` where the key is named. The rotation moves both balances (paid and free) and keeps the `free_taste` counts.
+  - Owns: `migrations/0005_buyer_keys.sql`, `src/api/keys.ts` (replace and limits), `src/keys/rotate.ts`, `src/ledger/service.ts` (rotate function only), `assets/js/summon.js` (key safety part).
   - Depends: 4.2.
   - Props: P37, P41, P42, P45 (a replace never resets the 5-per-soul limit).
   - _Requirements: R-Z7, R-Z8, R-D7_
@@ -377,7 +377,7 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
 
 - [ ] 5.4 Email hash and recovery routes (Group L)
   - `EMAIL_PEPPER` secret, the hash written on the first paid top-up inside the webhook batch, `recovery` and `recovery_links`, `POST /api/recover` (always 202, constant time through `waitUntil`), `POST /api/recover/use`, the one plain-text email, the 15-minute and per-address limits, `get_topup_link` on MCP. Approved (Q-Z2). Only paid keys get a hash (R-Z13).
-  - Owns: `src/api/recover.ts`, `src/stripe/email-hash.ts`, `src/mcp/tools.ts` (`get_topup_link` only), `migrations/0004_buyer_keys.sql` (recovery tables; same owner as 5.2, agreed).
+  - Owns: `src/api/recover.ts`, `src/stripe/email-hash.ts`, `src/mcp/tools.ts` (`get_topup_link` only), `migrations/0005_buyer_keys.sql` (recovery tables; same owner as 5.2, agreed).
   - Depends: 5.1, 5.2, and the lead's update of `security.md` (design section 17).
   - Props: P37, P38, P39, P40, P42.
   - _Requirements: R-Z3 to R-Z6, R-Z9, R-Z10, R-Z11_
@@ -390,7 +390,7 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
 
 - [ ] 5.6 Stretch: one pot, several named keys
   - Only if 5.2 to 5.5 are done by 27 Nov (founder Q-Z7). Drop `UNIQUE` on `api_keys.balance_id`, add a key label, make the key door create a named key, a per-key limit and revoke.
-  - Owns: `migrations/0005_pots.sql`, `src/keys/pots.ts`, `src/mcp/door.ts` (named key part; same owner as 3.2).
+  - Owns: `migrations/0006_pots.sql`, `src/keys/pots.ts`, `src/mcp/door.ts` (named key part; same owner as 3.2).
   - Depends: 5.2, 3.2.
   - _Requirements: R-Z12_
 

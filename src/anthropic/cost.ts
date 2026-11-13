@@ -148,6 +148,25 @@ export function costOf(usage: Usage, card: RateCard = HAIKU_5_5, assumedWriteTtl
   };
 }
 
+/**
+ * Worst-case cost of a call, for the spend reservation (design 6.2). Never below `costOf` for any usage whose
+ * prompt tokens (input + cache writes + cache reads) are at most `inputTokensUpperBound` and whose output is at most
+ * `maxOutputTokens`. Every prompt token is priced at the dearest input-side rate of the tier it could fall in.
+ */
+export function worstCaseNano(card: RateCard, inputTokensUpperBound: number, maxOutputTokens: number): number {
+  if (!Number.isSafeInteger(inputTokensUpperBound) || inputTokensUpperBound < 0) {
+    throw new RangeError("inputTokensUpperBound must be a non-negative integer");
+  }
+  if (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 0) {
+    throw new RangeError("maxOutputTokens must be a non-negative integer");
+  }
+  const r = inputTokensUpperBound > card.longThreshold ? card.long : card.standard;
+  const inputRate = Math.max(r.input, r.write5m, r.write1h, r.read);
+  const total = inputTokensUpperBound * inputRate + maxOutputTokens * r.output;
+  if (!Number.isSafeInteger(total)) throw new RangeError("worst case is not a safe integer");
+  return total;
+}
+
 /** Exact decimal string for a nano-USD integer, with no floats. 1_500_000 -> "0.001500000". */
 export function nanoToUsd(nano: number): string {
   if (!Number.isSafeInteger(nano) || nano < 0) throw new RangeError("nano must be a non-negative integer");
