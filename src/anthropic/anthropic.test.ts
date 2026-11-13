@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { costOf, nanoToUsd, sumNano, HAIKU_5_5 } from "./cost.ts";
+import { costOf, nanoToUsd, sumNano, HAIKU_5_5, SONNET_5_5, OPUS_5_5, RATE_CARDS, MIN_CACHEABLE_TOKENS } from "./cost.ts";
 import { buildAnswerRequest, buildCountRequest, renderSoul, escapeTags, makeNonce } from "./prompt.ts";
 import { parseAnswer, ANSWER_SCHEMA } from "./schema.ts";
 import { createAnthropicClient } from "./client.ts";
@@ -81,6 +81,50 @@ test("cost: rate card matches the published per-million prices", () => {
   assert.deepEqual([r.input, r.output, r.write5m, r.write1h, r.read], [100, 500, 125, 200, 10]);
   const l = HAIKU_5_5.long;
   assert.deepEqual([l.input, l.output, l.write5m, l.write1h, l.read], [500, 2500, 625, 1000, 50]);
+});
+
+test("cost: Sonnet 5.5 and Opus 5.5 cards match the published per-million prices, in whole nano-USD", () => {
+  assert.deepEqual(
+    [SONNET_5_5.standard.input, SONNET_5_5.standard.output, SONNET_5_5.standard.write5m, SONNET_5_5.standard.write1h, SONNET_5_5.standard.read],
+    [2000, 10_000, 2500, 4000, 100]
+  );
+  assert.deepEqual(
+    [OPUS_5_5.standard.input, OPUS_5_5.standard.output, OPUS_5_5.standard.write5m, OPUS_5_5.standard.write1h, OPUS_5_5.standard.read],
+    [4000, 20_000, 5000, 8000, 200]
+  );
+  for (const card of [SONNET_5_5, OPUS_5_5]) {
+    for (const v of Object.values(card.standard)) assert.ok(Number.isInteger(v) && v > 0);
+    assert.deepEqual(card.long, card.standard, "no long-prompt surcharge");
+  }
+});
+
+test("cost: a cold and a warm answer on each model are integers and add up", () => {
+  const cold = { input_tokens: 800, cache_creation_input_tokens: 26_000, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 26_000 }, output_tokens: 900 };
+  const warm = { input_tokens: 800, cache_read_input_tokens: 26_000, output_tokens: 900 };
+  const expected: Array<[typeof HAIKU_5_5, number, number]> = [
+    [HAIKU_5_5, 800 * 100 + 900 * 500 + 26_000 * 200, 800 * 100 + 900 * 500 + 26_000 * 10],
+    [SONNET_5_5, 800 * 2000 + 900 * 10_000 + 26_000 * 4000, 800 * 2000 + 900 * 10_000 + 26_000 * 100],
+    [OPUS_5_5, 800 * 4000 + 900 * 20_000 + 26_000 * 8000, 800 * 4000 + 900 * 20_000 + 26_000 * 200]
+  ];
+  for (const [card, c, w] of expected) {
+    assert.equal(costOf(cold, card).total_nano, c, card.name);
+    assert.equal(costOf(warm, card).total_nano, w, card.name);
+  }
+});
+
+test("cost: a 150K prompt has no surcharge on Sonnet and Opus, and does on Haiku", () => {
+  const u = { input_tokens: 150_000, output_tokens: 1000 };
+  assert.equal(costOf(u, SONNET_5_5).tier, "standard");
+  assert.equal(costOf(u, SONNET_5_5).total_nano, 150_000 * 2000 + 1000 * 10_000);
+  assert.equal(costOf(u, OPUS_5_5).total_nano, 150_000 * 4000 + 1000 * 20_000);
+  assert.equal(costOf(u, HAIKU_5_5).tier, "long");
+});
+
+test("cost: every card is registered with a 512-token cache minimum", () => {
+  for (const card of [HAIKU_5_5, SONNET_5_5, OPUS_5_5]) {
+    assert.equal(RATE_CARDS[card.model], card);
+    assert.equal(MIN_CACHEABLE_TOKENS[card.model], 512);
+  }
 });
 
 // ---------- prompt ----------

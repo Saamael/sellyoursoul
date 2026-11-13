@@ -29,6 +29,43 @@ export const HAIKU_5_5: RateCard = {
   long: { input: 500, output: 2500, write5m: 625, write1h: 1000, read: 50 }
 };
 
+// Sonnet 5.5 and Opus 5.5 have no long-prompt surcharge: the full 1M window is billed at the standard rate
+// (pricing page, "Long context pricing"), so `long` equals `standard`. Minimum cacheable prompt: 512 tokens
+// for both (prompt caching page). Prices checked 2026-11-13.
+const SONNET_RATES: Rates = { input: 2000, output: 10_000, write5m: 2500, write1h: 4000, read: 100 };
+const OPUS_RATES: Rates = { input: 4000, output: 20_000, write5m: 5000, write1h: 8000, read: 200 };
+
+export const SONNET_5_5: RateCard = {
+  name: "sonnet-5-5@2026-11-13",
+  model: "claude-sonnet-5-5",
+  longThreshold: Number.MAX_SAFE_INTEGER,
+  // $2, $10, $2.50, $4, $0.10 per million tokens
+  standard: SONNET_RATES,
+  long: SONNET_RATES
+};
+
+export const OPUS_5_5: RateCard = {
+  name: "opus-5-5@2026-11-13",
+  model: "claude-opus-5-5",
+  longThreshold: Number.MAX_SAFE_INTEGER,
+  // $4, $20, $5, $8, $0.20 per million tokens
+  standard: OPUS_RATES,
+  long: OPUS_RATES
+};
+
+export const RATE_CARDS: Record<string, RateCard> = {
+  [HAIKU_5_5.model]: HAIKU_5_5,
+  [SONNET_5_5.model]: SONNET_5_5,
+  [OPUS_5_5.model]: OPUS_5_5
+};
+
+/** Minimum cacheable prompt length in tokens, per model. */
+export const MIN_CACHEABLE_TOKENS: Record<string, number> = {
+  "claude-haiku-5-5": 512,
+  "claude-sonnet-5-5": 512,
+  "claude-opus-5-5": 512
+};
+
 export interface Usage {
   input_tokens?: number;
   output_tokens?: number;

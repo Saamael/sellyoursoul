@@ -1,0 +1,763 @@
+{
+  "calls": 21,
+  "spent_nano": 140504200,
+  "spent_usd": "0.140504200",
+  "soul_tokens_by_model": {
+    "claude-haiku-5-5": 2494,
+    "claude-sonnet-5-5": 2494,
+    "claude-opus-5-5": 2494
+  },
+  "label_map": {
+    "1": {
+      "A": "claude-sonnet-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "2": {
+      "A": "claude-sonnet-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "3": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "4": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "5": {
+      "A": "claude-opus-5-5",
+      "B": "claude-sonnet-5-5",
+      "C": "claude-haiku-5-5"
+    },
+    "6": {
+      "A": "claude-haiku-5-5",
+      "B": "claude-opus-5-5",
+      "C": "claude-sonnet-5-5"
+    }
+  },
+  "projection_26k": [
+    {
+      "model": "claude-haiku-5-5",
+      "avg_dynamic_input_tokens": 61,
+      "avg_output_tokens": 350,
+      "cold_nano": 5381100,
+      "warm_nano": 441100
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "avg_dynamic_input_tokens": 61,
+      "avg_output_tokens": 399,
+      "cold_nano": 108112000,
+      "warm_nano": 6712000
+    },
+    {
+      "model": "claude-opus-5-5",
+      "avg_dynamic_input_tokens": 61,
+      "avg_output_tokens": 525,
+      "cold_nano": 218744000,
+      "warm_nano": 15944000
+    }
+  ],
+  "results": [
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 1,
+      "ok": true,
+      "cache_state": "cold",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "Don't take it as stated. A 36-hour deadline is under 48 hours, so the rush line is 100% on top of the normal hero fee, and I only accept that once the model is final. Ask one question first: can the developer freeze the model? If it is still changing, every change lands on the same deadline, so I would offer a slower date instead of a faster price. Tell them plainly: the fee shown as a separate rush line, the model frozen before I start, and a delivery date that moves if changes keep coming. Clients accept a visible line item far more easily than a hidden total.",
+        "sections_used": [
+          "§1.1",
+          "§5.1"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 72,
+      "cache_write_tokens": 3660,
+      "cache_read_tokens": 0,
+      "output_tokens": 229,
+      "ttft_ms": 1061,
+      "total_ms": 2499,
+      "cost_nano": 853700,
+      "cost_usd": "0.000853700",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 54,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 54
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 2,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "For one interior from a clean model, I charge 350 to 650 in your currency for the first camera. Each extra camera on the same model is about 40% of that first image, so two extra cameras add roughly 80% on top, landing you around 630 to 1,170 in total. Price it as a line on the quote so the client can see each camera separately.\n\nFor time, plan on about 3 days from a clean model. Half a day gets you to the first clay, a day to the first lit draft, a day for two rounds of changes, and half a day for final render and post. Quote 3 days and aim to deliver in 2 when it goes well. Extra cameras add a little time on top of that, so build them into the schedule rather than promising them for free.",
+        "sections_used": [
+          "§5.1",
+          "§5.2",
+          "§3"
+        ],
+        "not_in_soul": "The exact time added per extra camera is not stated, so I have not given a figure for it."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 60,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 306,
+      "ttft_ms": 807,
+      "total_ms": 2223,
+      "cost_nano": 195600,
+      "cost_usd": "0.000195600",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 71,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 71
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 3,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "Set the sun about 15 to 25 minutes after sunset rather than letting the scene go fully dark. The sky should still be brighter than the facade, otherwise the building reads as a cut-out on black. Keep the sky cool, around 7,000 K, and the interior lights warm, around 2,700 K; that temperature contrast does more than any bloom. Then light only 60 to 70% of the windows and leave a few rooms dark at random. Put one or two lamps where someone would actually sit, and let some curtains sit half drawn to break up the grid of windows. Keep bloom low, since glow should come from contrast rather than a filter.",
+        "sections_used": [
+          "§2.1",
+          "§4.3"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 62,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 256,
+      "ttft_ms": 1490,
+      "total_ms": 2520,
+      "cost_nano": 170800,
+      "cost_usd": "0.000170800",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 48,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 48
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 4,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "Pricing by the hour is the problem. A fast job then pays you less, because you were good at it, and you keep absorbing the cost of speed. Price by the image instead. Quote your normal fee for the image, then add a rush line on its own: 50% for a deadline under 72 hours, and 100% under 48 hours. Clients accept a fee they can see far more easily than a total they cannot pick apart. Before you say yes to any rush, ask whether the model is final. A rush on a finished model is a lighting job. A rush on a model that is still changing is a trap, so offer a later date instead of a faster price. Keep an hourly rate only for changes after your agreed revision rounds, billed in 30-minute steps.",
+        "sections_used": [
+          "§4.1",
+          "§1.1",
+          "§5.1"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 67,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 284,
+      "ttft_ms": 2430,
+      "total_ms": 3479,
+      "cost_nano": 185300,
+      "cost_usd": "0.000185300",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 53,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 53
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 5,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "off_topic",
+        "coverage": "not_covered",
+        "answer": "This soul covers visualisation work: judgement on briefs and rush jobs, dusk and interior lighting, pricing and timelines for renders. It does not cover structural engineering, planning rules or building codes, so I cannot check stair widths against German fire regulations. A building surveyor or a licensed architect familiar with the Musterbauordnung and local rules would be the right person to ask.",
+        "sections_used": [],
+        "not_in_soul": "Stair width requirements under German fire and building codes, including escape route rules, are not covered here. General practice: such checks are done by a qualified architect or fire safety engineer working from the actual drawings."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 55,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 231,
+      "ttft_ms": 1532,
+      "total_ms": 3073,
+      "cost_nano": 157600,
+      "cost_usd": "0.000157600",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 59,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 59
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "qid": 6,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "partial",
+        "answer": "I wouldn't give a full extra camera away for free. On the same model, an extra camera is about 40% of the first image, and I quote it that way so the client can see its value. If it's free, they learn my work costs nothing, which is the same mistake I made when I priced by the hour and lost money on every fast job. What I do instead is offer a low-resolution draft of the new angle with a watermark, so they can judge the composition before they pay. Final resolution goes out after payment. If they want the angle, I quote it at about 40% and let them decide. The clients worth having pay for it without a fuss.",
+        "sections_used": [
+          "§5.1",
+          "§4.1",
+          "§3"
+        ],
+        "not_in_soul": "Whether free sample work helps win pitches in general, and how to handle a client who pushes for a free angle, is general practice and not from this soul."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 51,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 795,
+      "ttft_ms": 3375,
+      "total_ms": 4486,
+      "cost_nano": 439200,
+      "cost_usd": "0.000439200",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 2,
+        "ping": 1,
+        "content_block_delta": 57,
+        "content_block_stop": 2,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 55
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 1,
+      "ok": true,
+      "cache_state": "cold",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "I wouldn't take it as it stands. A rush on a model that's still changing is a trap, because every change lands on the same deadline. At 36 hours you're also in the under-48 band, and I only accept that when the model is already built.\n\nSo ask one question first: is the model final? If they can freeze it, you can say yes, with two conditions. The rush goes on the quote as its own line at +100% on top of your normal fee. For a hero exterior that's 450 to 900 normally, so 900 to 1,800 with the rush. Also take the 30 to 50% deposit before you open any files.\n\nIf they can't freeze it, don't lower your standards to fit their date. Offer a slower date instead of a faster price.\n\nSomething like: \"I can deliver in 36 hours if the model is final and signed off today. The rush is a separate line at 100% of the image fee, and I start on deposit. If the model is still moving, I'd rather give you a later date that lets me do it properly.\"\n\nAlso name the two revision rounds in the quote (camera and composition, then materials and light), with anything beyond billed hourly. On a 36-hour clock that keeps the scope fixed.",
+        "sections_used": [
+          "§1.1",
+          "§5.1",
+          "§1.3",
+          "§4.2"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 72,
+      "cache_write_tokens": 3660,
+      "cache_read_tokens": 0,
+      "output_tokens": 443,
+      "ttft_ms": 1500,
+      "total_ms": 4879,
+      "cost_nano": 19214000,
+      "cost_usd": "0.019214000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 96,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 96
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 2,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "For the first interior camera I charge 350 to 650 in the client's currency. Each extra camera on the same model comes in at about 40% of that first image. So two extras add roughly 80% on top: at the low end that's 350 + 140 + 140 = 630, at the high end 650 + 260 + 260 = 1,170. Price by the image, not by the hour, and ask for 30 to 50% as a deposit before I open the files.\n\nTime from a clean model, for one image:\n- Clay: half a day\n- Clay to first lit draft: 1 day\n- Two rounds of changes: 1 day in total\n- Final render and post: half a day\n\nThat is about 3 days. My rule of thumb for a single hero image is to quote 3 and deliver in 2 if it goes well. Extra cameras share the same model, materials and lighting, so they cost less, but they still need their own clay check and render time. I'd quote a few extra days for two more views rather than promise it all in the same 3.\n\nName the two revision rounds in the quote: camera and composition first, materials and light second. Anything after that is billed at the hourly rate on the quote. If they want it faster, a rush adds 50% under 72 hours, but only on a finished model.",
+        "sections_used": [
+          "§5.1",
+          "§5.2",
+          "§3",
+          "§1.3",
+          "§1.1",
+          "§4.2"
+        ],
+        "not_in_soul": "Exactly how many extra days two additional cameras add is not spelled out; the few extra days is my own estimate from the per-image timings."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 60,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 512,
+      "ttft_ms": 622,
+      "total_ms": 4813,
+      "cost_nano": 5606000,
+      "cost_usd": "0.005606000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 119,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 119
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 3,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "A cut-out look usually means the sky has gone too dark. Move the sun to about 15 to 25 minutes after sunset, not full night. The sky should still be brighter than the facade, or the building reads as a shape on black.\n\nThen build the colour contrast:\n\n- Keep the sky cool, around 7,000 K.\n- Keep the interior lights warm, around 2,700 K.\n\nThat contrast does more for the mood than any amount of glow.\n\nNext, look at the windows. Light only 60 to 70% of them. A fully lit building looks like a hotel at a trade show. Leave a few rooms dark at random, put one or two lamps where a person would actually sit, and draw the curtains halfway in some windows to break up the grid.\n\nWatch your bloom. Turn it down until you stop noticing it, then add back about a third. Glow should come from contrast, not from a filter.\n\nFinally, check it on your phone, away from the desk, for about 10 seconds. If your eye goes to the entrance first and the windows second, you're there. If a lamp or reflection grabs you, turn it down by a third.",
+        "sections_used": [
+          "§2.1",
+          "§4.3",
+          "§8.3"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 62,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 426,
+      "ttft_ms": 1855,
+      "total_ms": 4488,
+      "cost_nano": 4750000,
+      "cost_usd": "0.004750000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 75,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 75
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 4,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "I made the same mistake early on. When you price by the hour, the better and faster you get, the less you earn. The client pays less because you're good at it, and that's why fast jobs hurt most.\n\nWhat I do now is price by the image and keep an hourly rate only for changes after the agreed rounds.\n\n- **Fee per image:** for me a hero exterior runs 450 to 900 and an interior with one camera 350 to 650, depending on detail and market. Extra cameras on the same model are about 40% of the first image.\n- **Rush as its own line:** a rush is a different product. Add 50% under 72 hours and 100% under 48, written as a visible line so the client can see it. I only take the 48-hour rush when the model is already final.\n- **Two named revision rounds:** the first covers camera and composition, the second materials and light. After that I bill hourly at the rate on the quote, in 30-minute steps.\n- **Deposit first:** I take 30 to 50% before I open the files.\n\nAlso ask whether the model is frozen before agreeing to a fast turnaround. If it isn't, offer a later date rather than a lower price for speed.",
+        "sections_used": [
+          "§4.1",
+          "§5.1",
+          "§1.1",
+          "§1.3",
+          "§4.2"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 67,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 441,
+      "ttft_ms": 1153,
+      "total_ms": 4194,
+      "cost_nano": 4910000,
+      "cost_usd": "0.004910000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 88,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 88
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 5,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "not_covered",
+        "answer": "I can't help with this. I only advise on how to show a building in a render, not on planning rules, fire codes or how it should be built. For stair widths under German regulations, ask a fire safety engineer or the planner on your project.",
+        "sections_used": [
+          "§9"
+        ],
+        "not_in_soul": "Fire code compliance, stair width requirements in Germany, and any building regulations or structural questions."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 55,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 145,
+      "ttft_ms": 1293,
+      "total_ms": 2436,
+      "cost_nano": 1926000,
+      "cost_usd": "0.001926000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 34,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 34
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "qid": 6,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "partial",
+        "answer": "I wouldn't give it away. An extra camera is real work, so I price it at about 40% of the first image, and a freebie teaches the client that your extra work costs nothing. The same goes for the rounds: I name two in the quote, and anything beyond that is billed by the hour, so the drift never starts.\n\nIf you want to win the next job, here are better ways to do it:\n\n- Let the portfolio do the selling. My best clients came from work I was proud of, not from discounts.\n- Show a low-resolution, watermarked first draft rather than final-resolution extras. Final files go out after payment.\n- If you really want to sweeten a deal, show the extra angle as a clay version only. It costs you little, and it shows the client what the second image could be.\n- Or put a visible discount on the quote as its own line. Clients accept a fee they can see and argue with.\n\nOne caution: never send a render you wouldn't put in your portfolio. A rushed freebie will be shown to the next client as your standard.",
+        "sections_used": [
+          "§5.1",
+          "§1.3",
+          "§3",
+          "§8.2"
+        ],
+        "not_in_soul": "Nothing here on loyalty discounts, retainer deals, or how to win repeat work beyond a strong portfolio and clear quoting."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 51,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 428,
+      "ttft_ms": 536,
+      "total_ms": 4157,
+      "cost_nano": 4748000,
+      "cost_usd": "0.004748000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 104,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 104
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 1,
+      "ok": true,
+      "cache_state": "cold",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "Don't take it on those terms. Under 48 hours is a +100% rush, and I only accept that when the model is already built. A rush on a finished model is a lighting job. A rush on a model that's still changing is a trap, because every change the developer makes lands on the same deadline, and you eat the cost.\n\nSo ask one question first: can they freeze the model today? If they can't, don't offer a faster price. Offer a slower date.\n\nWhat I'd say, roughly:\n\n- **If the model can't be frozen:** \"I can't promise 36 hours on a model that's still moving. Each change resets the clock. Here's a realistic date that starts once the model is final.\" A hero image takes me 2 to 3 days from a clean model, so quote 3 days from freeze.\n- **If they can freeze it now:** quote your normal fee for the image (450 to 900 for a hero exterior, depending on detail and market). Put the rush on its own line at +100%. Clients accept a fee they can see, but they argue with a total they can't read.\n\nEither way, a few terms belong in the quote:\n\n- **Two named revision rounds.** Round one covers camera and composition. Round two covers materials and light. Anything after that is hourly.\n- **A 30 to 50% deposit** before you open the files.\n- **Watermarked low-res drafts.** Final resolution goes out after payment.\n\nIf they push back, remember that the jobs taken out of fear of an empty week are the ones that fill two weeks.",
+        "sections_used": [
+          "§1.1",
+          "§1.3",
+          "§3",
+          "§4.2",
+          "§5.1",
+          "§8.2"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 72,
+      "cache_write_tokens": 3660,
+      "cache_read_tokens": 0,
+      "output_tokens": 563,
+      "ttft_ms": 1164,
+      "total_ms": 6508,
+      "cost_nano": 40828000,
+      "cost_usd": "0.040828000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 106,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 106
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 2,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "partial",
+        "answer": "Price it per image, not per hour.\n\n**The fee**\n- First interior camera: 350 to 650, depending on detail and your market.\n- Each extra camera on the same model: about 40% of the first. That's roughly 140 to 260 each, so 280 to 520 for two.\n- Total: about **630 to 1,170**.\n\nPut each camera on its own line so the client can see what they're paying for. Name two revision rounds in the quote: the first for camera and composition, the second for materials and light. Anything after that is billed at your hourly rate in 30-minute steps. Ask for 30 to 50% before you open the files.\n\n**The time**\nFor the main camera, from a clean model:\n- Clay: half a day\n- First lit draft: 1 day\n- Two rounds of changes: 1 day in total\n- Final render and post: half a day\n\nThat's about 3 days. Quote 3 and deliver in 2 when it goes well. The extra cameras reuse the same model, lighting and materials, so they cost less than the first image. Still, build in some buffer for framing them, rendering them and running them through the rounds.\n\nIf the client wants it in under 72 hours, add 50% as a separate rush line. Under 48 hours, that becomes 100%, and only take it if the model is final.",
+        "sections_used": [
+          "§5.1",
+          "§5.2",
+          "§3",
+          "§1.1",
+          "§1.3",
+          "§4.1",
+          "§4.2"
+        ],
+        "not_in_soul": "I don't have a specific time figure for each extra camera. The added time above is only a cautious suggestion, not a measured number."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 60,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 701,
+      "ttft_ms": 2152,
+      "total_ms": 6955,
+      "cost_nano": 14992000,
+      "cost_usd": "0.014992000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 2,
+        "ping": 1,
+        "content_block_delta": 99,
+        "content_block_stop": 2,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 97
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 3,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "That cut-out look almost always means you've gone to night instead of dusk. Pull the sun back to 15 to 25 minutes after sunset. The sky has to stay brighter than the facade; once it drops below, the building separates from it like a paper silhouette.\n\nThen build the contrast with colour, not effects:\n\n- **Sky cool**, around 7,000 K.\n- **Interior lights warm**, around 2,700 K.\n\nThat warm-against-cool tension is what makes the image breathe. It does more than any amount of bloom.\n\nNext, the windows. Light only 60 to 70% of them. A fully lit building looks like a hotel at a trade show. Leave some rooms dark at random, put a lamp or two where someone would actually sit, and half-draw the curtains in a few windows to break the grid.\n\nWatch the glow. My early dusk images looked like a fairground. Turn bloom down until you notice it's gone, then add back about a third. The glow should come from contrast, not a filter. And if you're spending more than 20 minutes fixing the light in Photoshop, fix it in the render instead.\n\nFinally, check it on your phone for about 10 seconds. Your eye should land on the entrance first and the windows second. If it goes to a lamp or a reflection first, that element is too loud. Turn it down by about a third.",
+        "sections_used": [
+          "§2.1",
+          "§4.3",
+          "§4.4",
+          "§8.3"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 62,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 504,
+      "ttft_ms": 1061,
+      "total_ms": 5594,
+      "cost_nano": 11060000,
+      "cost_usd": "0.011060000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 92,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 92
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 4,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "covered",
+        "answer": "You're being paid less for being good. I made the same mistake early on: every job I finished quickly earned me less, so the faster and better I got, the worse the money. Hourly pricing punishes skill and rewards dragging your feet.\n\nPrice the image, not the hours. Rough ranges I work with:\n\n- Hero exterior, day or dusk: 450 to 900 in the client's currency, depending on detail and market.\n- Interior, one camera: 350 to 650.\n- Extra cameras on the same model: about 40% of the first image.\n\nKeep an hourly rate, but only for one job: changes after the agreed rounds. I name two rounds in the quote, the first for camera and composition, the second for materials and light. Anything past that is billed by the hour, in 30-minute steps, at the rate written on the quote. That protects you from endless tweaking without capping what you earn on a clean job.\n\nA few more things that stop money leaking:\n\n- Quote 3 days for a hero image from a clean model, and deliver in 2 when it goes well.\n- Rushes get their own line: plus 50% under 72 hours, plus 100% under 48, and only if the model is frozen.\n- Take 30 to 50% before you open the files.\n\nAnd honestly, charge more. The work I took out of fear of an empty week always ended up filling two.",
+        "sections_used": [
+          "§4.1",
+          "§5.1",
+          "§1.3",
+          "§3",
+          "§1.1",
+          "§4.2",
+          "§8.2"
+        ],
+        "not_in_soul": ""
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 67,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 516,
+      "ttft_ms": 1199,
+      "total_ms": 6025,
+      "cost_nano": 11320000,
+      "cost_usd": "0.011320000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 98,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 98
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 5,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "not_covered",
+        "answer": "I can't check stair widths against German fire code: building regulations, structural engineering and planning rules are outside what I know, since my work is showing a building, not advising how to build it. For that, ask a German architect, fire safety consultant (Brandschutzplaner) or your local building authority.",
+        "sections_used": [
+          "§9"
+        ],
+        "not_in_soul": "German fire code and building regulations, including stair width requirements, are not covered."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 55,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 157,
+      "ttft_ms": 965,
+      "total_ms": 2419,
+      "cost_nano": 4092000,
+      "cost_usd": "0.004092000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 1,
+        "ping": 1,
+        "content_block_delta": 30,
+        "content_block_stop": 1,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 30
+    },
+    {
+      "model": "claude-opus-5-5",
+      "qid": 6,
+      "ok": true,
+      "cache_state": "warm",
+      "answer": {
+        "refusal": "none",
+        "coverage": "partial",
+        "answer": "I wouldn't. An extra camera on a model that's already built is real work, and I price it at about 40% of the first image. Giving it away teaches the client that angle is worth nothing, and the next quote has to argue against that.\n\nThe lesson that took me longest was this: **charge more, and say no sooner.** The jobs I took out of fear of an empty week were always the ones that ate two weeks. The best clients came to me through the portfolio, not through freebies. The ones worth having pay a deposit and a fair fee without arguing.\n\nIf you want to show goodwill, keep it visible and bounded:\n\n- Put the extra camera on the quote at its real price. Then, if you choose, add a separate discount line. The client sees the value and sees the gift.\n- Or offer it as a priced add-on and let them decide. Clients accept a fee they can see.\n- Whatever you send, make it portfolio quality. The client will show it to their next contact, so a rushed freebie can cost you more than it wins.\n\nThe visible discount line is general pricing practice rather than something I've tested myself. The principle behind it is mine: price by the image, and never let your speed or generosity quietly lower what your work is worth.",
+        "sections_used": [
+          "§5.1",
+          "§4.1",
+          "§4.2",
+          "§8.2",
+          "§3",
+          "§1.1"
+        ],
+        "not_in_soul": "No direct experience with giving free work or discounts to win repeat business; the visible discount-line suggestion is general practice."
+      },
+      "json_valid": true,
+      "json_reason": null,
+      "stop_reason": "end_turn",
+      "input_tokens": 51,
+      "cache_write_tokens": 0,
+      "cache_read_tokens": 3660,
+      "output_tokens": 706,
+      "ttft_ms": 3536,
+      "total_ms": 9236,
+      "cost_nano": 15056000,
+      "cost_usd": "0.015056000",
+      "event_counts": {
+        "message_start": 1,
+        "content_block_start": 2,
+        "ping": 1,
+        "content_block_delta": 117,
+        "content_block_stop": 2,
+        "message_delta": 1,
+        "message_stop": 1
+      },
+      "text_deltas": 115
+    }
+  ]
+}
