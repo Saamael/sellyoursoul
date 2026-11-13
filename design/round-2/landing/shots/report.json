@@ -1,6 +1,6 @@
 {
   "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
-  "when": "2026-11-13T16:27:59.298Z",
+  "when": "2026-11-13T20:48:14.489Z",
   "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
   "webgl": {
     "version": 2,
@@ -33,11 +33,11 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34475,
-        "stylesheet": 76046,
+        "document": 34470,
+        "stylesheet": 76397,
         "image": 741150,
         "font": 66936,
-        "script": 98067,
+        "script": 117523,
         "other": 659
       },
       "requests": 33
@@ -67,11 +67,11 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34475,
-        "stylesheet": 76046,
-        "image": 604174,
+        "document": 34470,
+        "stylesheet": 76397,
         "font": 66936,
-        "script": 98067,
+        "image": 604174,
+        "script": 117523,
         "other": 659
       },
       "requests": 28
@@ -102,11 +102,11 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 34475,
-        "stylesheet": 76046,
+        "stylesheet": 76397,
+        "document": 34470,
         "image": 592748,
         "font": 66936,
-        "script": 98067,
+        "script": 117523,
         "other": 659
       },
       "requests": 28
@@ -136,11 +136,11 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "stylesheet": 76046,
+        "document": 34470,
+        "stylesheet": 76397,
         "image": 604174,
-        "document": 34475,
         "font": 66936,
-        "script": 98067,
+        "script": 117523,
         "other": 659
       },
       "requests": 28
@@ -170,15 +170,15 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 12900,
         "stylesheet": 56949,
+        "document": 12900,
         "image": 94884,
         "font": 66936,
-        "script": 38666,
-        "other": 659,
-        "fetch": 1314
+        "script": 45646,
+        "fetch": 1604,
+        "other": 659
       },
-      "requests": 53
+      "requests": 55
     },
     {
       "page": "connect",
@@ -205,15 +205,15 @@
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 12900,
         "stylesheet": 56949,
-        "image": 94884,
+        "document": 12900,
         "font": 66936,
-        "script": 38666,
-        "fetch": 1314,
+        "image": 94884,
+        "script": 45646,
+        "fetch": 1604,
         "other": 659
       },
-      "requests": 53
+      "requests": 55
     }
   ],
   "films": [
@@ -222,27 +222,27 @@
       "demo": true,
       "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-index.png",
       "frames": [
-        394,
-        1186,
-        1979,
-        2774,
-        3563,
-        4357,
-        5160,
-        5948,
-        6752,
-        7559
+        383,
+        1198,
+        2025,
+        2839,
+        3667,
+        4469,
+        5278,
+        6082,
+        6876,
+        7678
       ],
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
+        "stylesheet": 76397,
         "image": 592748,
-        "stylesheet": 76046,
+        "document": 34470,
         "font": 66936,
-        "document": 34475,
-        "script": 98067,
+        "script": 117523,
         "other": 659
       },
       "requests": 28
@@ -252,31 +252,31 @@
       "demo": true,
       "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\film-connect.png",
       "frames": [
-        312,
-        1069,
-        1834,
-        2581,
-        3326,
-        4050,
-        4781,
-        5538,
-        6309,
-        7069
+        316,
+        1042,
+        1771,
+        2493,
+        3234,
+        3989,
+        4737,
+        5485,
+        6234,
+        6958
       ],
       "consoleErrors": [],
       "consoleWarnings": [],
       "pageErrors": [],
       "failedRequests": [],
       "bytes": {
-        "document": 12900,
         "stylesheet": 56949,
+        "document": 12900,
         "image": 94884,
         "font": 66936,
-        "script": 38666,
-        "fetch": 1314,
+        "script": 45646,
+        "fetch": 1604,
         "other": 659
       },
-      "requests": 53
+      "requests": 55
     }
   ],
   "videos": [],

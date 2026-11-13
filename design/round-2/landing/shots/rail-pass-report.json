@@ -1,0 +1,1017 @@
+{
+  "when": "2026-11-13T20:21:04.976Z",
+  "cap": {
+    "calmScrollPagePxPerS": 1000,
+    "calmAccel": 4000
+  },
+  "runs": [
+    {
+      "size": "desktop",
+      "cpu": "1x",
+      "pass": {
+        "scrollPxPerS": 900,
+        "maxDeg": 13.7,
+        "railAtEndBeforePark": true,
+        "parked": true,
+        "why": "passed",
+        "sectionHeightScreens": 1,
+        "belowShiftPx": 0,
+        "removedPx": 1890,
+        "tape": "12 of 12 souls"
+      },
+      "after": {
+        "railMovedPx": 0,
+        "panFrames": 0,
+        "panPx": 0,
+        "offScreenMoves": 0,
+        "maxDeg": 7.45
+      },
+      "tab": {
+        "parked": true,
+        "why": "tab",
+        "atStart": true,
+        "sectionHeightScreens": 1
+      },
+      "errors": 0,
+      "failed": 0,
+      "fast": [
+        {
+          "scrollPxPerS": 3000,
+          "railTopSpeedPagePxPerS": 1089,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.65,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 6000,
+          "railTopSpeedPagePxPerS": 1044,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.2,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 3000,
+          "stopsInside": true,
+          "railTopSpeedPagePxPerS": 1044,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.72,
+          "endsInPlace": true
+        }
+      ],
+      "jumps": [
+        {
+          "from": "top",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 900
+        },
+        {
+          "from": "top",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 1,
+          "maxDeg": 1.24,
+          "parked": true,
+          "scrollY": 2700
+        },
+        {
+          "from": "top",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 900
+        },
+        {
+          "from": "top",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 900
+        },
+        {
+          "from": "bottom",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.13,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.1,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.9,
+          "parked": true,
+          "scrollY": 900
+        },
+        {
+          "from": "bottom",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.08,
+          "parked": true,
+          "scrollY": 2700
+        },
+        {
+          "from": "bottom",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.9,
+          "parked": true,
+          "scrollY": 900
+        },
+        {
+          "from": "bottom",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.87,
+          "parked": true,
+          "scrollY": 900
+        },
+        {
+          "from": "scroll 0",
+          "key": "End",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.01,
+          "parked": true,
+          "scrollY": 4629
+        },
+        {
+          "from": "scroll 6519",
+          "key": "Home",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "scroll 1350",
+          "key": "PageDown",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 2.15,
+          "parked": true,
+          "scrollY": 2137
+        },
+        {
+          "from": "scroll 2556",
+          "key": "PageUp",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.45,
+          "parked": true,
+          "scrollY": 1013
+        },
+        {
+          "from": "#agents",
+          "key": "back, then forward",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.17,
+          "parked": true,
+          "backScrollY": 0,
+          "forwardScrollY": 2700
+        }
+      ],
+      "hash": {
+        "parked": true,
+        "why": "hash",
+        "railAtEnd": true,
+        "agentsTopOnScreenPx": 0,
+        "sectionHeightScreens": 1
+      },
+      "input": {
+        "drag": {
+          "railMovedPx": 380,
+          "hitBoxesKeepShape": true,
+          "url": "#agents"
+        },
+        "sidewaysWheel": {
+          "railMovedPx": 300,
+          "pageScrolledPx": 0
+        },
+        "verticalWheel": {
+          "railMovedPx": 0,
+          "pageScrolledPx": 200
+        },
+        "keyboard": {
+          "railMovedPx": 989.6,
+          "focusedTagOnScreen": true
+        },
+        "maxDeg": 8.95
+      }
+    },
+    {
+      "size": "desktop",
+      "cpu": "4x",
+      "pass": {
+        "scrollPxPerS": 900,
+        "maxDeg": 13.35,
+        "railAtEndBeforePark": true,
+        "parked": true,
+        "why": "passed",
+        "sectionHeightScreens": 1,
+        "belowShiftPx": 0,
+        "removedPx": 1890,
+        "tape": "12 of 12 souls"
+      },
+      "after": {
+        "railMovedPx": 0,
+        "panFrames": 0,
+        "panPx": 0,
+        "offScreenMoves": 0,
+        "maxDeg": 6.26
+      },
+      "tab": {
+        "parked": true,
+        "why": "tab",
+        "atStart": true,
+        "sectionHeightScreens": 1
+      },
+      "errors": 0,
+      "failed": 0,
+      "fast": [
+        {
+          "scrollPxPerS": 3000,
+          "railTopSpeedPagePxPerS": 1091,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.94,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 6000,
+          "railTopSpeedPagePxPerS": 1089,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.63,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 3000,
+          "stopsInside": true,
+          "railTopSpeedPagePxPerS": 1090,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 8.14,
+          "endsInPlace": true
+        }
+      ],
+      "jumps": [
+        {
+          "from": "top",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 900
+        },
+        {
+          "from": "top",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 1,
+          "maxDeg": 1.77,
+          "parked": true,
+          "scrollY": 2700
+        },
+        {
+          "from": "top",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 900
+        },
+        {
+          "from": "top",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 900
+        },
+        {
+          "from": "bottom",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.12,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.08,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.68,
+          "parked": true,
+          "scrollY": 900
+        },
+        {
+          "from": "bottom",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.36,
+          "parked": true,
+          "scrollY": 2700
+        },
+        {
+          "from": "bottom",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.79,
+          "parked": true,
+          "scrollY": 900
+        },
+        {
+          "from": "bottom",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.65,
+          "parked": true,
+          "scrollY": 900
+        },
+        {
+          "from": "scroll 0",
+          "key": "End",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 1,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 4629
+        },
+        {
+          "from": "scroll 6519",
+          "key": "Home",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "scroll 1350",
+          "key": "PageDown",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.94,
+          "parked": true,
+          "scrollY": 2137
+        },
+        {
+          "from": "scroll 2556",
+          "key": "PageUp",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.88,
+          "parked": true,
+          "scrollY": 1013
+        },
+        {
+          "from": "#agents",
+          "key": "back, then forward",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.83,
+          "parked": true,
+          "backScrollY": 0,
+          "forwardScrollY": 2700
+        }
+      ],
+      "hash": {
+        "parked": true,
+        "why": "hash",
+        "railAtEnd": true,
+        "agentsTopOnScreenPx": 0,
+        "sectionHeightScreens": 1
+      },
+      "input": {
+        "drag": {
+          "railMovedPx": 380,
+          "hitBoxesKeepShape": true,
+          "url": "#agents"
+        },
+        "sidewaysWheel": {
+          "railMovedPx": 300,
+          "pageScrolledPx": 0
+        },
+        "verticalWheel": {
+          "railMovedPx": 0,
+          "pageScrolledPx": 200
+        },
+        "keyboard": {
+          "railMovedPx": 989.6,
+          "focusedTagOnScreen": true
+        },
+        "maxDeg": 9.65
+      }
+    },
+    {
+      "size": "phone",
+      "cpu": "1x",
+      "pass": {
+        "scrollPxPerS": 900,
+        "maxDeg": 13.38,
+        "railAtEndBeforePark": true,
+        "parked": true,
+        "why": "passed",
+        "sectionHeightScreens": 0.996,
+        "belowShiftPx": 0,
+        "removedPx": 1779,
+        "tape": "12 of 12 souls"
+      },
+      "after": {
+        "railMovedPx": 0,
+        "panFrames": 0,
+        "panPx": 0,
+        "offScreenMoves": 0,
+        "maxDeg": 7.56
+      },
+      "tab": {
+        "parked": true,
+        "why": "tab",
+        "atStart": true,
+        "sectionHeightScreens": 0.996
+      },
+      "errors": 0,
+      "failed": 0,
+      "fast": [
+        {
+          "scrollPxPerS": 3000,
+          "railTopSpeedPagePxPerS": 1045,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.72,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 6000,
+          "railTopSpeedPagePxPerS": 1044,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.21,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 3000,
+          "stopsInside": true,
+          "railTopSpeedPagePxPerS": 1044,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.74,
+          "endsInPlace": true
+        }
+      ],
+      "jumps": [
+        {
+          "from": "top",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 841
+        },
+        {
+          "from": "top",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.07,
+          "parked": true,
+          "scrollY": 3018
+        },
+        {
+          "from": "top",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 816
+        },
+        {
+          "from": "top",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 841
+        },
+        {
+          "from": "bottom",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.06,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.15,
+          "parked": true,
+          "scrollY": 844
+        },
+        {
+          "from": "bottom",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.13,
+          "parked": true,
+          "scrollY": 3024
+        },
+        {
+          "from": "bottom",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.15,
+          "parked": true,
+          "scrollY": 844
+        },
+        {
+          "from": "bottom",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.16,
+          "parked": true,
+          "scrollY": 844
+        },
+        {
+          "from": "scroll 0",
+          "key": "End",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 4902
+        },
+        {
+          "from": "scroll 6681",
+          "key": "Home",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "scroll 1757",
+          "key": "PageDown",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 2.17,
+          "parked": true,
+          "scrollY": 2492
+        },
+        {
+          "from": "scroll 2890",
+          "key": "PageUp",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.29,
+          "parked": true,
+          "scrollY": 1442
+        },
+        {
+          "from": "#agents",
+          "key": "back, then forward",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.16,
+          "parked": true,
+          "backScrollY": 0,
+          "forwardScrollY": 3021
+        }
+      ],
+      "hash": {
+        "parked": true,
+        "why": "hash",
+        "railAtEnd": true,
+        "agentsTopOnScreenPx": 0,
+        "sectionHeightScreens": 0.996
+      },
+      "input": {
+        "sidewaysSwipe": {
+          "railMovedPx": 229.2,
+          "hitBoxesKeepShape": true,
+          "url": "#agents"
+        },
+        "upSwipe": {
+          "railMovedPx": 0,
+          "pageScrolledPx": 202
+        },
+        "keyboard": {
+          "railMovedPx": 1655.8,
+          "focusedTagOnScreen": true
+        },
+        "maxDeg": 11.24
+      }
+    },
+    {
+      "size": "phone",
+      "cpu": "4x",
+      "pass": {
+        "scrollPxPerS": 900,
+        "maxDeg": 13.43,
+        "railAtEndBeforePark": true,
+        "parked": true,
+        "why": "passed",
+        "sectionHeightScreens": 0.996,
+        "belowShiftPx": 0,
+        "removedPx": 1779,
+        "tape": "12 of 12 souls"
+      },
+      "after": {
+        "railMovedPx": 0,
+        "panFrames": 0,
+        "panPx": 0,
+        "offScreenMoves": 0,
+        "maxDeg": 5.44
+      },
+      "tab": {
+        "parked": true,
+        "why": "tab",
+        "atStart": true,
+        "sectionHeightScreens": 0.996
+      },
+      "errors": 0,
+      "failed": 0,
+      "fast": [
+        {
+          "scrollPxPerS": 3000,
+          "railTopSpeedPagePxPerS": 1091,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.72,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 6000,
+          "railTopSpeedPagePxPerS": 1096,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.46,
+          "endsInPlace": true
+        },
+        {
+          "scrollPxPerS": 3000,
+          "stopsInside": true,
+          "railTopSpeedPagePxPerS": 1044,
+          "physicsTopSpeedPagePxPerS": 1000,
+          "maxDeg": 7.8,
+          "endsInPlace": true
+        }
+      ],
+      "jumps": [
+        {
+          "from": "top",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 0
+        },
+        {
+          "from": "top",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 841
+        },
+        {
+          "from": "top",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 1,
+          "maxDeg": 1.3,
+          "parked": true,
+          "scrollY": 3021
+        },
+        {
+          "from": "top",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 841
+        },
+        {
+          "from": "top",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": false,
+          "scrollY": 841
+        },
+        {
+          "from": "bottom",
+          "link": "skip",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.07,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "brand",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.07,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "bottom",
+          "link": "nav Sell",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.23,
+          "parked": true,
+          "scrollY": 844
+        },
+        {
+          "from": "bottom",
+          "link": "nav For agents",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.27,
+          "parked": true,
+          "scrollY": 3024
+        },
+        {
+          "from": "bottom",
+          "link": "hero Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.23,
+          "parked": true,
+          "scrollY": 844
+        },
+        {
+          "from": "bottom",
+          "link": "cta Sell your soul",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0.23,
+          "parked": true,
+          "scrollY": 844
+        },
+        {
+          "from": "scroll 0",
+          "key": "End",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 1,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 4902
+        },
+        {
+          "from": "scroll 6681",
+          "key": "Home",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 0,
+          "parked": true,
+          "scrollY": 0
+        },
+        {
+          "from": "scroll 1757",
+          "key": "PageDown",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 2,
+          "parked": true,
+          "scrollY": 2492
+        },
+        {
+          "from": "scroll 2890",
+          "key": "PageUp",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.89,
+          "parked": true,
+          "scrollY": 1442
+        },
+        {
+          "from": "#agents",
+          "key": "back, then forward",
+          "panFrames": 0,
+          "panPx": 0,
+          "offScreenMoves": 0,
+          "maxDeg": 1.61,
+          "parked": true,
+          "backScrollY": 0,
+          "forwardScrollY": 3021
+        }
+      ],
+      "hash": {
+        "parked": true,
+        "why": "hash",
+        "railAtEnd": true,
+        "agentsTopOnScreenPx": 0,
+        "sectionHeightScreens": 0.996
+      },
+      "input": {
+        "sidewaysSwipe": {
+          "railMovedPx": 229.2,
+          "hitBoxesKeepShape": true,
+          "url": "#agents"
+        },
+        "upSwipe": {
+          "railMovedPx": 0,
+          "pageScrolledPx": 202
+        },
+        "keyboard": {
+          "railMovedPx": 1655.8,
+          "focusedTagOnScreen": true
+        },
+        "maxDeg": 11.28
+      }
+    }
+  ]
+}

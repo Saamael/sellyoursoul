@@ -1,0 +1,28 @@
+{
+ "note": "Made by tools/make-ball-rest.py; read by tools/make-anim.mjs into anim.json \"live\".",
+ "patch": "rest-noeyes.png",
+ "sprite": "rest-eyes.png",
+ "box": {
+  "x": 262,
+  "y": 240,
+  "w": 104,
+  "h": 58
+ },
+ "split": 49,
+ "eyes": [
+  {
+   "cx": 0.4434,
+   "cy": 0.33537,
+   "rx": 0.01402,
+   "ry": 0.01929,
+   "rot": 9.79
+  },
+  {
+   "cx": 0.52943,
+   "cy": 0.33758,
+   "rx": 0.01853,
+   "ry": 0.02029,
+   "rot": 7.01
+  }
+ ]
+}

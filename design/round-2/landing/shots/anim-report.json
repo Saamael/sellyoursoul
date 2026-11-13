@@ -1,5 +1,5 @@
 {
-  "when": "2026-11-13T16:21:37.272Z",
+  "when": "2026-11-13T20:29:43.317Z",
   "runs": [
     {
       "page": "index",
@@ -16,212 +16,17 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 4.3,
-      "maxAtFrame": 20,
-      "ms": 3500,
-      "plannedMs": 3500,
-      "firstDrawOnScreen": false,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.022,
-      "loopMaxMs": 0.4,
-      "drawMaxMs": 0.2,
-      "feedMaxMs": 0.4,
-      "loopFrames": 1075,
-      "framesOver2ms": 0,
-      "errors": 0,
-      "failed": 0
-    },
-    {
-      "page": "index",
-      "clip": "skeleton",
-      "size": "desktop",
-      "cpu": "1x",
-      "filmed": false,
-      "performances": 1,
-      "started": 1,
-      "story": "view",
-      "frames": 75,
-      "shown": 75,
-      "skipped": 0,
-      "outOfOrder": 0,
-      "storyOk": true,
-      "stalls": 0,
-      "maxBeyondMs": 4.3,
-      "maxAtFrame": 18,
-      "ms": 6254,
-      "plannedMs": 6250,
-      "firstDrawOnScreen": false,
-      "bytes": 942876,
-      "peakDecodedMB": 17.7,
-      "loopAvgMs": 0.02,
-      "loopMaxMs": 0.4,
-      "drawMaxMs": 0.1,
-      "feedMaxMs": 0.4,
-      "loopFrames": 1621,
-      "framesOver2ms": 0,
-      "errors": 0,
-      "failed": 0,
-      "peakBothMB": 30.5,
-      "errorsList": [],
-      "failedList": []
-    },
-    {
-      "page": "index",
-      "clip": "ball",
-      "size": "desktop",
-      "cpu": "1x",
-      "filmed": true,
-      "performances": 1,
-      "started": 1,
-      "story": "view",
-      "frames": 42,
-      "shown": 42,
-      "skipped": 0,
-      "outOfOrder": 0,
-      "storyOk": true,
-      "stalls": 0,
-      "maxBeyondMs": 25,
-      "maxAtFrame": 28,
-      "ms": 3500,
-      "plannedMs": 3500,
-      "firstDrawOnScreen": false,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.018,
-      "loopMaxMs": 0.3,
-      "drawMaxMs": 0.1,
-      "feedMaxMs": 0.3,
-      "loopFrames": 990,
-      "framesOver2ms": 0,
-      "errors": 0,
-      "failed": 0
-    },
-    {
-      "page": "index",
-      "clip": "skeleton",
-      "size": "desktop",
-      "cpu": "1x",
-      "filmed": true,
-      "performances": 1,
-      "started": 1,
-      "story": "view",
-      "frames": 75,
-      "shown": 75,
-      "skipped": 0,
-      "outOfOrder": 0,
-      "storyOk": true,
-      "stalls": 0,
       "maxBeyondMs": 4.2,
-      "maxAtFrame": 0,
-      "ms": 6254,
-      "plannedMs": 6250,
-      "firstDrawOnScreen": false,
-      "bytes": 942876,
-      "peakDecodedMB": 17.7,
-      "loopAvgMs": 0.015,
-      "loopMaxMs": 0.4,
-      "drawMaxMs": 0.1,
-      "feedMaxMs": 0.4,
-      "loopFrames": 1886,
-      "framesOver2ms": 0,
-      "errors": 0,
-      "failed": 0,
-      "peakBothMB": 30.5,
-      "errorsList": [],
-      "failedList": []
-    },
-    {
-      "page": "index",
-      "clip": "ball",
-      "size": "desktop",
-      "cpu": "4x",
-      "filmed": false,
-      "performances": 1,
-      "started": 1,
-      "story": "view",
-      "frames": 42,
-      "shown": 42,
-      "skipped": 0,
-      "outOfOrder": 0,
-      "storyOk": true,
-      "stalls": 0,
-      "maxBeyondMs": 8.4,
       "maxAtFrame": 0,
       "ms": 3504,
       "plannedMs": 3500,
       "firstDrawOnScreen": false,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.167,
-      "loopMaxMs": 2.6,
-      "drawMaxMs": 0.4,
-      "feedMaxMs": 2.6,
-      "loopFrames": 519,
-      "framesOver2ms": 2,
-      "errors": 0,
-      "failed": 0
-    },
-    {
-      "page": "index",
-      "clip": "skeleton",
-      "size": "desktop",
-      "cpu": "4x",
-      "filmed": false,
-      "performances": 1,
-      "started": 1,
-      "story": "view",
-      "frames": 75,
-      "shown": 75,
-      "skipped": 0,
-      "outOfOrder": 0,
-      "storyOk": true,
-      "stalls": 0,
-      "maxBeyondMs": 4.4,
-      "maxAtFrame": 29,
-      "ms": 6254,
-      "plannedMs": 6250,
-      "firstDrawOnScreen": false,
-      "bytes": 942876,
-      "peakDecodedMB": 17.7,
-      "loopAvgMs": 0.085,
-      "loopMaxMs": 2.4,
-      "drawMaxMs": 0.4,
-      "feedMaxMs": 2.4,
-      "loopFrames": 1601,
-      "framesOver2ms": 1,
-      "errors": 0,
-      "failed": 0,
-      "peakBothMB": 30.5,
-      "errorsList": [],
-      "failedList": []
-    },
-    {
-      "page": "index",
-      "clip": "ball",
-      "size": "phone",
-      "cpu": "1x",
-      "filmed": false,
-      "performances": 1,
-      "started": 1,
-      "story": "view",
-      "frames": 42,
-      "shown": 42,
-      "skipped": 0,
-      "outOfOrder": 0,
-      "storyOk": true,
-      "stalls": 0,
-      "maxBeyondMs": 4.3,
-      "maxAtFrame": 5,
-      "ms": 3500,
-      "plannedMs": 3500,
-      "firstDrawOnScreen": false,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.026,
-      "loopMaxMs": 0.4,
-      "drawMaxMs": 0.1,
-      "feedMaxMs": 0.4,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.031,
+      "loopMaxMs": 0.9,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.5,
       "loopFrames": 1047,
       "framesOver2ms": 0,
       "errors": 0,
@@ -230,7 +35,7 @@
     {
       "page": "index",
       "clip": "skeleton",
-      "size": "phone",
+      "size": "desktop",
       "cpu": "1x",
       "filmed": false,
       "performances": 1,
@@ -242,29 +47,29 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 4.4,
-      "maxAtFrame": 59,
+      "maxBeyondMs": 10.6,
+      "maxAtFrame": 62,
       "ms": 6254,
       "plannedMs": 6250,
       "firstDrawOnScreen": false,
       "bytes": 942876,
       "peakDecodedMB": 17.7,
-      "loopAvgMs": 0.018,
-      "loopMaxMs": 0.3,
+      "loopAvgMs": 0.023,
+      "loopMaxMs": 0.6,
       "drawMaxMs": 0.1,
-      "feedMaxMs": 0.3,
-      "loopFrames": 1601,
+      "feedMaxMs": 0.6,
+      "loopFrames": 1603,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
-      "peakBothMB": 30.5,
+      "peakBothMB": 30.9,
       "errorsList": [],
       "failedList": []
     },
     {
       "page": "index",
       "clip": "ball",
-      "size": "phone",
+      "size": "desktop",
       "cpu": "1x",
       "filmed": true,
       "performances": 1,
@@ -276,18 +81,18 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 37.5,
-      "maxAtFrame": 0,
-      "ms": 3512,
+      "maxBeyondMs": 20.9,
+      "maxAtFrame": 9,
+      "ms": 3504,
       "plannedMs": 3500,
       "firstDrawOnScreen": false,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.022,
-      "loopMaxMs": 0.3,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.031,
+      "loopMaxMs": 0.5,
       "drawMaxMs": 0.2,
-      "feedMaxMs": 0.3,
-      "loopFrames": 928,
+      "feedMaxMs": 0.4,
+      "loopFrames": 995,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0
@@ -295,9 +100,74 @@
     {
       "page": "index",
       "clip": "skeleton",
-      "size": "phone",
+      "size": "desktop",
       "cpu": "1x",
       "filmed": true,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 75,
+      "shown": 75,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "storyOk": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
+      "maxAtFrame": 34,
+      "ms": 6250,
+      "plannedMs": 6250,
+      "firstDrawOnScreen": false,
+      "bytes": 942876,
+      "peakDecodedMB": 17.7,
+      "loopAvgMs": 0.019,
+      "loopMaxMs": 0.5,
+      "drawMaxMs": 0.5,
+      "feedMaxMs": 0.3,
+      "loopFrames": 1833,
+      "framesOver2ms": 0,
+      "errors": 0,
+      "failed": 0,
+      "peakBothMB": 30.9,
+      "errorsList": [],
+      "failedList": []
+    },
+    {
+      "page": "index",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "4x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 42,
+      "shown": 42,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "storyOk": true,
+      "stalls": 0,
+      "maxBeyondMs": 12.5,
+      "maxAtFrame": 1,
+      "ms": 3504,
+      "plannedMs": 3500,
+      "firstDrawOnScreen": false,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.134,
+      "loopMaxMs": 4,
+      "drawMaxMs": 0.4,
+      "feedMaxMs": 2.6,
+      "loopFrames": 614,
+      "framesOver2ms": 5,
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "index",
+      "clip": "skeleton",
+      "size": "desktop",
+      "cpu": "4x",
+      "filmed": false,
       "performances": 1,
       "started": 1,
       "story": "view",
@@ -308,6 +178,136 @@
       "storyOk": true,
       "stalls": 0,
       "maxBeyondMs": 8.4,
+      "maxAtFrame": 41,
+      "ms": 6250,
+      "plannedMs": 6250,
+      "firstDrawOnScreen": false,
+      "bytes": 942876,
+      "peakDecodedMB": 17.7,
+      "loopAvgMs": 0.076,
+      "loopMaxMs": 2.1,
+      "drawMaxMs": 0.6,
+      "feedMaxMs": 2.1,
+      "loopFrames": 1591,
+      "framesOver2ms": 1,
+      "errors": 0,
+      "failed": 0,
+      "peakBothMB": 30.9,
+      "errorsList": [],
+      "failedList": []
+    },
+    {
+      "page": "index",
+      "clip": "ball",
+      "size": "phone",
+      "cpu": "1x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 42,
+      "shown": 42,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "storyOk": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
+      "maxAtFrame": 20,
+      "ms": 3500,
+      "plannedMs": 3500,
+      "firstDrawOnScreen": false,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.026,
+      "loopMaxMs": 0.8,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.4,
+      "loopFrames": 1022,
+      "framesOver2ms": 0,
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "index",
+      "clip": "skeleton",
+      "size": "phone",
+      "cpu": "1x",
+      "filmed": false,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 75,
+      "shown": 75,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "storyOk": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
+      "maxAtFrame": 29,
+      "ms": 6254,
+      "plannedMs": 6250,
+      "firstDrawOnScreen": false,
+      "bytes": 942876,
+      "peakDecodedMB": 17.7,
+      "loopAvgMs": 0.023,
+      "loopMaxMs": 0.5,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.5,
+      "loopFrames": 1585,
+      "framesOver2ms": 0,
+      "errors": 0,
+      "failed": 0,
+      "peakBothMB": 30.9,
+      "errorsList": [],
+      "failedList": []
+    },
+    {
+      "page": "index",
+      "clip": "ball",
+      "size": "phone",
+      "cpu": "1x",
+      "filmed": true,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 42,
+      "shown": 42,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "storyOk": true,
+      "stalls": 0,
+      "maxBeyondMs": 54.1,
+      "maxAtFrame": 22,
+      "ms": 3537,
+      "plannedMs": 3500,
+      "firstDrawOnScreen": false,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.034,
+      "loopMaxMs": 0.9,
+      "drawMaxMs": 0.2,
+      "feedMaxMs": 0.5,
+      "loopFrames": 875,
+      "framesOver2ms": 0,
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "index",
+      "clip": "skeleton",
+      "size": "phone",
+      "cpu": "1x",
+      "filmed": true,
+      "performances": 1,
+      "started": 1,
+      "story": "view",
+      "frames": 75,
+      "shown": 75,
+      "skipped": 0,
+      "outOfOrder": 0,
+      "storyOk": true,
+      "stalls": 0,
+      "maxBeyondMs": 4.3,
       "maxAtFrame": 0,
       "ms": 6254,
       "plannedMs": 6250,
@@ -315,14 +315,14 @@
       "bytes": 942876,
       "peakDecodedMB": 17.7,
       "loopAvgMs": 0.021,
-      "loopMaxMs": 0.6,
-      "drawMaxMs": 0.2,
-      "feedMaxMs": 0.6,
-      "loopFrames": 1877,
+      "loopMaxMs": 1.1,
+      "drawMaxMs": 0.1,
+      "feedMaxMs": 1.1,
+      "loopFrames": 1885,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
-      "peakBothMB": 30.5,
+      "peakBothMB": 30.9,
       "errorsList": [],
       "failedList": []
     },
@@ -341,19 +341,19 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 16.6,
-      "maxAtFrame": 5,
-      "ms": 3521,
+      "maxBeyondMs": 8.4,
+      "maxAtFrame": 17,
+      "ms": 3500,
       "plannedMs": 3500,
       "firstDrawOnScreen": false,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.19,
-      "loopMaxMs": 2.5,
-      "drawMaxMs": 0.6,
-      "feedMaxMs": 2.5,
-      "loopFrames": 481,
-      "framesOver2ms": 2,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.13,
+      "loopMaxMs": 3.1,
+      "drawMaxMs": 0.3,
+      "feedMaxMs": 3.1,
+      "loopFrames": 728,
+      "framesOver2ms": 4,
       "errors": 0,
       "failed": 0
     },
@@ -372,22 +372,22 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 4.2,
-      "maxAtFrame": 29,
-      "ms": 6254,
+      "maxBeyondMs": 4.3,
+      "maxAtFrame": 12,
+      "ms": 6250,
       "plannedMs": 6250,
       "firstDrawOnScreen": false,
       "bytes": 942876,
       "peakDecodedMB": 17.7,
-      "loopAvgMs": 0.074,
-      "loopMaxMs": 2.1,
-      "drawMaxMs": 0.4,
-      "feedMaxMs": 2.1,
-      "loopFrames": 1564,
-      "framesOver2ms": 1,
+      "loopAvgMs": 0.058,
+      "loopMaxMs": 1.5,
+      "drawMaxMs": 0.3,
+      "feedMaxMs": 1.5,
+      "loopFrames": 1552,
+      "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
-      "peakBothMB": 30.5,
+      "peakBothMB": 30.9,
       "errorsList": [],
       "failedList": []
     },
@@ -411,13 +411,13 @@
       "ms": 3838,
       "plannedMs": 3833,
       "firstDrawOnScreen": true,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.025,
-      "loopMaxMs": 0.3,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.03,
+      "loopMaxMs": 0.5,
       "drawMaxMs": 0.2,
       "feedMaxMs": 0.3,
-      "loopFrames": 927,
+      "loopFrames": 925,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
@@ -439,18 +439,18 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 62.5,
-      "maxAtFrame": 14,
-      "ms": 3833,
+      "maxBeyondMs": 50,
+      "maxAtFrame": 4,
+      "ms": 3842,
       "plannedMs": 3833,
       "firstDrawOnScreen": true,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.029,
-      "loopMaxMs": 0.3,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.036,
+      "loopMaxMs": 0.5,
       "drawMaxMs": 0.2,
       "feedMaxMs": 0.3,
-      "loopFrames": 686,
+      "loopFrames": 694,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
@@ -472,19 +472,19 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 4.2,
-      "maxAtFrame": 12,
-      "ms": 3838,
+      "maxBeyondMs": 4.1,
+      "maxAtFrame": 24,
+      "ms": 3837,
       "plannedMs": 3833,
       "firstDrawOnScreen": true,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.109,
-      "loopMaxMs": 1.4,
-      "drawMaxMs": 0.4,
-      "feedMaxMs": 1.3,
-      "loopFrames": 913,
-      "framesOver2ms": 1,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.099,
+      "loopMaxMs": 2.5,
+      "drawMaxMs": 0.5,
+      "feedMaxMs": 1.1,
+      "loopFrames": 917,
+      "framesOver2ms": 3,
       "errors": 0,
       "failed": 0,
       "errorsList": [],
@@ -506,17 +506,17 @@
       "storyOk": true,
       "stalls": 0,
       "maxBeyondMs": 4.3,
-      "maxAtFrame": 18,
+      "maxAtFrame": 29,
       "ms": 3833,
       "plannedMs": 3833,
       "firstDrawOnScreen": true,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.027,
-      "loopMaxMs": 0.3,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.029,
+      "loopMaxMs": 0.7,
       "drawMaxMs": 0.1,
       "feedMaxMs": 0.3,
-      "loopFrames": 928,
+      "loopFrames": 920,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
@@ -538,18 +538,18 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 41.7,
-      "maxAtFrame": 10,
-      "ms": 3833,
+      "maxBeyondMs": 41.6,
+      "maxAtFrame": 1,
+      "ms": 3838,
       "plannedMs": 3833,
       "firstDrawOnScreen": true,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.026,
-      "loopMaxMs": 0.3,
-      "drawMaxMs": 0.2,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.034,
+      "loopMaxMs": 0.7,
+      "drawMaxMs": 0.1,
       "feedMaxMs": 0.3,
-      "loopFrames": 767,
+      "loopFrames": 763,
       "framesOver2ms": 0,
       "errors": 0,
       "failed": 0,
@@ -571,19 +571,19 @@
       "outOfOrder": 0,
       "storyOk": true,
       "stalls": 0,
-      "maxBeyondMs": 8.2,
-      "maxAtFrame": 37,
-      "ms": 3833,
+      "maxBeyondMs": 4.4,
+      "maxAtFrame": 0,
+      "ms": 3838,
       "plannedMs": 3833,
       "firstDrawOnScreen": true,
-      "bytes": 699362,
-      "peakDecodedMB": 12.8,
-      "loopAvgMs": 0.091,
-      "loopMaxMs": 1.2,
-      "drawMaxMs": 0.4,
-      "feedMaxMs": 1.2,
-      "loopFrames": 920,
-      "framesOver2ms": 1,
+      "bytes": 731252,
+      "peakDecodedMB": 13.2,
+      "loopAvgMs": 0.114,
+      "loopMaxMs": 2.3,
+      "drawMaxMs": 0.5,
+      "feedMaxMs": 1,
+      "loopFrames": 916,
+      "framesOver2ms": 3,
       "errors": 0,
       "failed": 0,
       "errorsList": [],
@@ -599,8 +599,19 @@
       "filmed": false,
       "hovers": 5,
       "seconds": 10,
+      "started": 0,
+      "ignored": 0,
+      "perfs": []
+    },
+    {
+      "page": "index",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "1x",
+      "filmed": false,
+      "clicks": 5,
+      "seconds": 10,
       "started": 2,
-      "ignored": 3,
       "perfs": [
         {
           "story": "poke",
@@ -610,9 +621,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 0.3,
-          "maxAtFrame": 10,
-          "ms": 3833,
+          "maxBeyondMs": 4.3,
+          "maxAtFrame": 30,
+          "ms": 3837,
           "plannedMs": 3833
         },
         {
@@ -623,9 +634,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4,
-          "maxAtFrame": 1,
-          "ms": 3834,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 11,
+          "ms": 3833,
           "plannedMs": 3833
         }
       ]
@@ -642,19 +653,6 @@
       "ignored": 4,
       "perfs": [
         {
-          "story": "view",
-          "frames": 75,
-          "shown": 75,
-          "skipped": 0,
-          "outOfOrder": 0,
-          "storyOk": true,
-          "stalls": 0,
-          "maxBeyondMs": 4.1,
-          "maxAtFrame": 35,
-          "ms": 6250,
-          "plannedMs": 6250
-        },
-        {
           "story": "poke",
           "frames": 75,
           "shown": 75,
@@ -662,8 +660,21 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 50,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 17,
+          "ms": 6254,
+          "plannedMs": 6250
+        },
+        {
+          "story": "view",
+          "frames": 75,
+          "shown": 75,
+          "skipped": 0,
+          "outOfOrder": 0,
+          "storyOk": true,
+          "stalls": 0,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 8,
           "ms": 6250,
           "plannedMs": 6250
         }
@@ -677,8 +688,19 @@
       "filmed": true,
       "hovers": 5,
       "seconds": 10,
+      "started": 0,
+      "ignored": 0,
+      "perfs": []
+    },
+    {
+      "page": "index",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "1x",
+      "filmed": true,
+      "clicks": 5,
+      "seconds": 10,
       "started": 2,
-      "ignored": 3,
       "perfs": [
         {
           "story": "poke",
@@ -688,9 +710,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 33.3,
-          "maxAtFrame": 30,
-          "ms": 3833,
+          "maxBeyondMs": 9,
+          "maxAtFrame": 12,
+          "ms": 3837,
           "plannedMs": 3833
         },
         {
@@ -701,9 +723,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 29.2,
-          "maxAtFrame": 32,
-          "ms": 3838,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 29,
+          "ms": 3837,
           "plannedMs": 3833
         }
       ]
@@ -720,19 +742,6 @@
       "ignored": 4,
       "perfs": [
         {
-          "story": "view",
-          "frames": 75,
-          "shown": 75,
-          "skipped": 0,
-          "outOfOrder": 0,
-          "storyOk": true,
-          "stalls": 0,
-          "maxBeyondMs": 4.2,
-          "maxAtFrame": 15,
-          "ms": 6254,
-          "plannedMs": 6250
-        },
-        {
           "story": "poke",
           "frames": 75,
           "shown": 75,
@@ -741,8 +750,21 @@
           "storyOk": true,
           "stalls": 0,
           "maxBeyondMs": 4.3,
-          "maxAtFrame": 11,
-          "ms": 6250,
+          "maxAtFrame": 0,
+          "ms": 6254,
+          "plannedMs": 6250
+        },
+        {
+          "story": "view",
+          "frames": 75,
+          "shown": 75,
+          "skipped": 0,
+          "outOfOrder": 0,
+          "storyOk": true,
+          "stalls": 0,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 40,
+          "ms": 6254,
           "plannedMs": 6250
         }
       ]
@@ -755,8 +777,19 @@
       "filmed": false,
       "hovers": 5,
       "seconds": 10,
+      "started": 0,
+      "ignored": 0,
+      "perfs": []
+    },
+    {
+      "page": "index",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "4x",
+      "filmed": false,
+      "clicks": 5,
+      "seconds": 10,
       "started": 2,
-      "ignored": 3,
       "perfs": [
         {
           "story": "poke",
@@ -766,9 +799,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 0,
-          "ms": 3838,
+          "maxBeyondMs": 16.8,
+          "maxAtFrame": 43,
+          "ms": 3834,
           "plannedMs": 3833
         },
         {
@@ -780,7 +813,7 @@
           "storyOk": true,
           "stalls": 0,
           "maxBeyondMs": 8.4,
-          "maxAtFrame": 0,
+          "maxAtFrame": 17,
           "ms": 3842,
           "plannedMs": 3833
         }
@@ -798,19 +831,6 @@
       "ignored": 4,
       "perfs": [
         {
-          "story": "view",
-          "frames": 75,
-          "shown": 75,
-          "skipped": 0,
-          "outOfOrder": 0,
-          "storyOk": true,
-          "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 24,
-          "ms": 6250,
-          "plannedMs": 6250
-        },
-        {
           "story": "poke",
           "frames": 75,
           "shown": 75,
@@ -818,8 +838,21 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.2,
-          "maxAtFrame": 0,
+          "maxBeyondMs": 4.4,
+          "maxAtFrame": 68,
+          "ms": 6254,
+          "plannedMs": 6250
+        },
+        {
+          "story": "view",
+          "frames": 75,
+          "shown": 75,
+          "skipped": 0,
+          "outOfOrder": 0,
+          "storyOk": true,
+          "stalls": 0,
+          "maxBeyondMs": 4.1,
+          "maxAtFrame": 44,
           "ms": 6254,
           "plannedMs": 6250
         }
@@ -833,8 +866,19 @@
       "filmed": false,
       "hovers": 5,
       "seconds": 10,
+      "started": 0,
+      "ignored": 0,
+      "perfs": []
+    },
+    {
+      "page": "connect",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "1x",
+      "filmed": false,
+      "clicks": 5,
+      "seconds": 10,
       "started": 2,
-      "ignored": 3,
       "perfs": [
         {
           "story": "poke",
@@ -844,9 +888,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 0.2,
-          "maxAtFrame": 41,
-          "ms": 3833,
+          "maxBeyondMs": 4.3,
+          "maxAtFrame": 18,
+          "ms": 3838,
           "plannedMs": 3833
         },
         {
@@ -858,7 +902,7 @@
           "storyOk": true,
           "stalls": 0,
           "maxBeyondMs": 4.2,
-          "maxAtFrame": 10,
+          "maxAtFrame": 0,
           "ms": 3837,
           "plannedMs": 3833
         }
@@ -872,8 +916,19 @@
       "filmed": true,
       "hovers": 5,
       "seconds": 10,
+      "started": 0,
+      "ignored": 0,
+      "perfs": []
+    },
+    {
+      "page": "connect",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "1x",
+      "filmed": true,
+      "clicks": 5,
+      "seconds": 10,
       "started": 2,
-      "ignored": 3,
       "perfs": [
         {
           "story": "poke",
@@ -883,9 +938,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 66.7,
-          "maxAtFrame": 28,
-          "ms": 3904,
+          "maxBeyondMs": 8.2,
+          "maxAtFrame": 20,
+          "ms": 3838,
           "plannedMs": 3833
         },
         {
@@ -896,8 +951,8 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 66.7,
-          "maxAtFrame": 23,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 0,
           "ms": 3833,
           "plannedMs": 3833
         }
@@ -911,8 +966,19 @@
       "filmed": false,
       "hovers": 5,
       "seconds": 10,
+      "started": 0,
+      "ignored": 0,
+      "perfs": []
+    },
+    {
+      "page": "connect",
+      "clip": "ball",
+      "size": "desktop",
+      "cpu": "4x",
+      "filmed": false,
+      "clicks": 5,
+      "seconds": 10,
       "started": 2,
-      "ignored": 3,
       "perfs": [
         {
           "story": "poke",
@@ -924,7 +990,7 @@
           "stalls": 0,
           "maxBeyondMs": 4.1,
           "maxAtFrame": 0,
-          "ms": 3833,
+          "ms": 3837,
           "plannedMs": 3833
         },
         {
@@ -935,9 +1001,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 29,
-          "ms": 3837,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 0,
+          "ms": 3833,
           "plannedMs": 3833
         }
       ]
@@ -959,9 +1025,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 43,
-          "ms": 3833,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 30,
+          "ms": 3834,
           "plannedMs": 3833
         }
       ]
@@ -981,8 +1047,8 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.2,
-          "maxAtFrame": 15,
+          "maxBeyondMs": 8.3,
+          "maxAtFrame": 37,
           "ms": 6250,
           "plannedMs": 6250
         }
@@ -1003,9 +1069,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 50,
-          "maxAtFrame": 1,
-          "ms": 3863,
+          "maxBeyondMs": 37.6,
+          "maxAtFrame": 42,
+          "ms": 3838,
           "plannedMs": 3833
         }
       ]
@@ -1025,8 +1091,8 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.2,
-          "maxAtFrame": 6,
+          "maxBeyondMs": 4.3,
+          "maxAtFrame": 30,
           "ms": 6250,
           "plannedMs": 6250
         }
@@ -1047,9 +1113,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.2,
-          "maxAtFrame": 1,
-          "ms": 3833,
+          "maxBeyondMs": 4.3,
+          "maxAtFrame": 0,
+          "ms": 3838,
           "plannedMs": 3833
         }
       ]
@@ -1069,8 +1135,8 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 6,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 0,
           "ms": 6250,
           "plannedMs": 6250
         }
@@ -1091,8 +1157,8 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.3,
-          "maxAtFrame": 41,
+          "maxBeyondMs": 4.2,
+          "maxAtFrame": 3,
           "ms": 3838,
           "plannedMs": 3833
         }
@@ -1113,9 +1179,9 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 46,
-          "maxAtFrame": 1,
-          "ms": 3883,
+          "maxBeyondMs": 41.7,
+          "maxAtFrame": 20,
+          "ms": 3875,
           "plannedMs": 3833
         }
       ]
@@ -1135,8 +1201,8 @@
           "outOfOrder": 0,
           "storyOk": true,
           "stalls": 0,
-          "maxBeyondMs": 4.2,
-          "maxAtFrame": 9,
+          "maxBeyondMs": 4.3,
+          "maxAtFrame": 41,
           "ms": 3833,
           "plannedMs": 3833
         }
@@ -1148,10 +1214,15 @@
       "page": "index",
       "region": "ball outside the dome (cushion, tassel, rim)",
       "clip": "ball",
-      "frames": 87,
+      "frames": 216,
       "maxLevels": 0,
       "changedPixels": 0,
-      "pixels": 85464
+      "pixels": 85439,
+      "outsideMaskPixels": 442716,
+      "outsideMaskMaxLevels": 0,
+      "outsideMaskChanged": 0,
+      "eyeBoxOutsideMask": 0,
+      "lastDraws": 129
     },
     {
       "page": "index",
@@ -1160,16 +1231,22 @@
       "frames": 149,
       "maxLevels": 0,
       "changedPixels": 0,
-      "pixels": 194412
+      "pixels": 194412,
+      "lastDraws": 0
     },
     {
       "page": "connect",
       "region": "ball outside the dome (cushion, tassel, rim)",
       "clip": "ball",
-      "frames": 82,
+      "frames": 198,
       "maxLevels": 0,
       "changedPixels": 0,
-      "pixels": 85464
+      "pixels": 85439,
+      "outsideMaskPixels": 442716,
+      "outsideMaskMaxLevels": 0,
+      "outsideMaskChanged": 0,
+      "eyeBoxOutsideMask": 0,
+      "lastDraws": 115
     }
   ],
   "reduced": [
@@ -1232,6 +1309,592 @@
       "still": "prop-crystal-ball.webp",
       "clipRequests": 0,
       "errors": 0
+    }
+  ],
+  "live": [
+    {
+      "page": "index",
+      "size": "desktop",
+      "cpu": "1x",
+      "handOver": {
+        "gaze": [
+          0,
+          0.001
+        ],
+        "blink": 0,
+        "screen": {
+          "maxLevels": 2,
+          "meanLevels": 0.455,
+          "pixels": 1508,
+          "over3": 0
+        },
+        "canvas": {
+          "maxLevels": 4,
+          "meanLevels": 0.129,
+          "pixels": 6032
+        }
+      },
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.633,
+            -0.773
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.945,
+            -0.323
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.52,
+            0.852
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.908,
+            0.416
+          ],
+          "toward": true
+        }
+      },
+      "live": {
+        "blinks": 3,
+        "firstBlinkMs": 2629,
+        "draws": 522,
+        "eyesMaxMs": 0.9
+      },
+      "loop": {
+        "maxMs": 1,
+        "over2": 0,
+        "frames": 2675
+      },
+      "perf": {
+        "story": "view",
+        "frames": 42,
+        "shown": 42,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 21,
+        "maxAtFrame": 12,
+        "ms": 3517,
+        "plannedMs": 3500
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "index",
+      "size": "desktop",
+      "cpu": "4x",
+      "handOver": {
+        "gaze": [
+          0,
+          0.001
+        ],
+        "blink": 0,
+        "screen": {
+          "maxLevels": 2,
+          "meanLevels": 0.462,
+          "pixels": 1508,
+          "over3": 0
+        },
+        "canvas": {
+          "maxLevels": 4,
+          "meanLevels": 0.129,
+          "pixels": 6032
+        }
+      },
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.633,
+            -0.773
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.945,
+            -0.323
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.519,
+            0.852
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.908,
+            0.416
+          ],
+          "toward": true
+        }
+      },
+      "live": {
+        "blinks": 3,
+        "firstBlinkMs": 1680,
+        "draws": 259,
+        "eyesMaxMs": 5.7
+      },
+      "loop": {
+        "maxMs": 6,
+        "over2": 4,
+        "frames": 1555
+      },
+      "perf": {
+        "story": "view",
+        "frames": 42,
+        "shown": 42,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 12.6,
+        "maxAtFrame": 22,
+        "ms": 3504,
+        "plannedMs": 3500
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "index",
+      "size": "phone",
+      "cpu": "1x",
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.444,
+            -0.895
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.45,
+            -0.892
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.386,
+            0.92
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.393,
+            0.919
+          ],
+          "toward": true
+        }
+      },
+      "touchIdle": {
+        "seconds": 8,
+        "frames": 1910,
+        "movingFrames": 261,
+        "reversals": 0
+      },
+      "live": {
+        "blinks": 4,
+        "firstBlinkMs": 2942,
+        "draws": 683,
+        "eyesMaxMs": 0.4
+      },
+      "loop": {
+        "maxMs": 0.5,
+        "over2": 0,
+        "frames": 3711
+      },
+      "perf": {
+        "story": "view",
+        "frames": 42,
+        "shown": 42,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 37.5,
+        "maxAtFrame": 19,
+        "ms": 3500,
+        "plannedMs": 3500
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "index",
+      "size": "phone",
+      "cpu": "4x",
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.444,
+            -0.895
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.45,
+            -0.892
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.386,
+            0.921
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.393,
+            0.919
+          ],
+          "toward": true
+        }
+      },
+      "touchIdle": {
+        "seconds": 8,
+        "frames": 267,
+        "movingFrames": 65,
+        "reversals": 0
+      },
+      "live": {
+        "blinks": 4,
+        "firstBlinkMs": 1471,
+        "draws": 181,
+        "eyesMaxMs": 4
+      },
+      "loop": {
+        "maxMs": 4.5,
+        "over2": 8,
+        "frames": 794
+      },
+      "perf": {
+        "story": "view",
+        "frames": 42,
+        "shown": 42,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 16.7,
+        "maxAtFrame": 8,
+        "ms": 3513,
+        "plannedMs": 3500
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "connect",
+      "size": "desktop",
+      "cpu": "1x",
+      "handOver": {
+        "gaze": [
+          0,
+          0.001
+        ],
+        "blink": 0,
+        "screen": {
+          "maxLevels": 24,
+          "meanLevels": 1.246,
+          "pixels": 2584,
+          "over3": 176
+        },
+        "canvas": {
+          "maxLevels": 4,
+          "meanLevels": 0.129,
+          "pixels": 6032
+        }
+      },
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.94,
+            -0.34
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.646,
+            -0.762
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.91,
+            0.412
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.559,
+            0.828
+          ],
+          "toward": true
+        }
+      },
+      "live": {
+        "blinks": 2,
+        "firstBlinkMs": 1788,
+        "draws": 518,
+        "eyesMaxMs": 1
+      },
+      "loop": {
+        "maxMs": 1.2,
+        "over2": 1,
+        "frames": 2447
+      },
+      "perf": {
+        "story": "poke",
+        "frames": 46,
+        "shown": 46,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 175,
+        "maxAtFrame": 44,
+        "ms": 4550,
+        "plannedMs": 3833
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "connect",
+      "size": "desktop",
+      "cpu": "4x",
+      "handOver": {
+        "gaze": [
+          0,
+          0.001
+        ],
+        "blink": 0,
+        "screen": {
+          "maxLevels": 26,
+          "meanLevels": 1.546,
+          "pixels": 2584,
+          "over3": 258
+        },
+        "canvas": {
+          "maxLevels": 4,
+          "meanLevels": 0.129,
+          "pixels": 6032
+        }
+      },
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.939,
+            -0.339
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.645,
+            -0.762
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.909,
+            0.412
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.558,
+            0.828
+          ],
+          "toward": true
+        }
+      },
+      "live": {
+        "blinks": 2,
+        "firstBlinkMs": 1462,
+        "draws": 393,
+        "eyesMaxMs": 4.1
+      },
+      "loop": {
+        "maxMs": 4.8,
+        "over2": 5,
+        "frames": 2495
+      },
+      "perf": {
+        "story": "poke",
+        "frames": 46,
+        "shown": 46,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 4.3,
+        "maxAtFrame": 20,
+        "ms": 3838,
+        "plannedMs": 3833
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "connect",
+      "size": "phone",
+      "cpu": "1x",
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.701,
+            -0.712
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.708,
+            -0.705
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.282,
+            0.958
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.288,
+            0.958
+          ],
+          "toward": true
+        }
+      },
+      "touchIdle": {
+        "seconds": 8,
+        "frames": 1860,
+        "movingFrames": 280,
+        "reversals": 0
+      },
+      "live": {
+        "blinks": 5,
+        "firstBlinkMs": 3137,
+        "draws": 775,
+        "eyesMaxMs": 0.6
+      },
+      "loop": {
+        "maxMs": 0.9,
+        "over2": 1,
+        "frames": 3516
+      },
+      "perf": {
+        "story": "poke",
+        "frames": 46,
+        "shown": 46,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 96,
+        "maxAtFrame": 18,
+        "ms": 4196,
+        "plannedMs": 3833
+      },
+      "errors": 0,
+      "failed": 0
+    },
+    {
+      "page": "connect",
+      "size": "phone",
+      "cpu": "4x",
+      "corners": {
+        "top-left": {
+          "gaze": [
+            -0.701,
+            -0.711
+          ],
+          "toward": true
+        },
+        "top-right": {
+          "gaze": [
+            0.707,
+            -0.705
+          ],
+          "toward": true
+        },
+        "bottom-left": {
+          "gaze": [
+            -0.282,
+            0.957
+          ],
+          "toward": true
+        },
+        "bottom-right": {
+          "gaze": [
+            0.288,
+            0.958
+          ],
+          "toward": true
+        }
+      },
+      "touchIdle": {
+        "seconds": 8,
+        "frames": 1854,
+        "movingFrames": 409,
+        "reversals": 1
+      },
+      "live": {
+        "blinks": 4,
+        "firstBlinkMs": 2229,
+        "draws": 710,
+        "eyesMaxMs": 2.3
+      },
+      "loop": {
+        "maxMs": 2.9,
+        "over2": 4,
+        "frames": 3741
+      },
+      "perf": {
+        "story": "poke",
+        "frames": 46,
+        "shown": 46,
+        "skipped": 0,
+        "outOfOrder": 0,
+        "storyOk": true,
+        "stalls": 0,
+        "maxBeyondMs": 4.3,
+        "maxAtFrame": 35,
+        "ms": 3838,
+        "plannedMs": 3833
+      },
+      "errors": 0,
+      "failed": 0
     }
   ]
 }

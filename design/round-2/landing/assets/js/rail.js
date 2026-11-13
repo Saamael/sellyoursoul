@@ -6,6 +6,14 @@
    souls-data.js (window.SoulsData), the same data summon.html uses. Felt.swing is not used here: the
    rail drives each pendulum with its own speed and acceleration, which Felt.swing has no input for.
    Only transform and opacity change per frame; geometry is cached.
+   The rail plays once per tab. The first pass is scroll-driven as above. Once the visitor is below
+   the section (by any route), the rail parks at its end and the section becomes one screen tall:
+   it shrinks only while it is out of view, with the scroll corrected in the same frame. Parked, the
+   rail moves by drag, sideways swipe, sideways wheel or keyboard focus, and never with the page
+   scroll. A jump (in-page link, Home, End, Page Up, Page Down, Space) that would touch the section
+   parks it first, so nothing swipes through it; a scroll that teleports (back, forward, restore)
+   cuts the rail to its place. A scroll faster than K.calmScroll does not whip the rail: it follows
+   at that speed at most. sessionStorage remembers the pass for the tab (one flag, nothing personal).
    Sign convention: θ > 0 means the bottom of the soul is to the RIGHT of the ring.
    CSS rotate() is clockwise, which moves a hanging bottom to the LEFT, so we write rotate(-θ). */
 (() => {
@@ -36,10 +44,10 @@
     Tmin: 1.6, Tmax: 2.4,      // s, pendulum period, short thread to long thread
     zeta: 0.12,                // pendulum damping ratio
     ka: 0.07,                  // acceleration coupling (dimensionless): swing on start and stop
-    kv: 0.155,                 // air-drag coupling, 1/s: trailing while the rail keeps moving
+    kv: 0.19,                  // air-drag coupling, 1/s: trailing while the rail keeps moving (was 0.155; raised to keep the pass's swing with the calmer breeze)
     refSlot: 230,              // px; couplings are normalised to desktop size and to page-scroll speed
     maxDeg: 28,                // |θ| clamp
-    wind: 0.11,                // rad/s², breeze amplitude
+    wind: 0.075,               // rad/s², breeze amplitude (was 0.11: the breeze alone reached 2.4°; now under 2°)
     kick: 0.000225,            // rad/s per px/s of pointer speed, once, when the pointer enters a soul
     kickMax: 0.3,              // rad/s
     zetaHover: 0.5,            // damping ratio while the pointer is over a soul (or it has focus): it eases to rest
@@ -53,7 +61,20 @@
     breath: 0.012,             // breathing scale amplitude
     tagShare: 0.3, tagMaxDeg: 6,
     step: 1 / 120,             // s, fixed physics step
+    // Fast scroll: above this page-scroll speed the rail no longer chases the scroll. It follows a
+    // point that moves at most this fast (converted to rail px at the steepest part of the map), with
+    // a limited acceleration and a stopping distance, so it eases to where it belongs.
+    calmScroll: 1000,          // page px/s (about 1.1 screens a second): reading pace (900) is not held back
+    calmAccel: 4000,           // page px/s²
+    fastCouple: 0.4,           // held back by the cap, the souls take 40% of the swing coupling
+    heldGap: 200,              // page px: a reading-pace scroll lags the calm point by about 100
+    calmIn: 0.15, calmOut: 0.8,   // s, how fast that calm comes in, and leaves once the rail catches up
+    followTau: 0.05,           // s
+    parkCouple: 0.5,           // parked: the souls sway at half the coupling, so dragging stays gentle
+    parkSpeed: 2,              // parked: the calm point may move twice as fast, so a drag stays close to the finger
+    teleport: 0.8,             // screen heights in one frame: a restore or back/forward; the rail cuts
   };
+  const FLAG = 'sys-rail-passed-v1';
   const wr = TAU / K.railPeriod;
   const wd = TAU / K.flopPeriod;
   const maxRad = K.maxDeg / DEG;
@@ -62,10 +83,14 @@
   let live = false, onScreen = false;
   const G = {};                         // cached geometry
   const rail = { x: 0, v: 0, a: 0, aF: 0, vF: 0, target: 0 };
-  let sy = scrollY;
+  const follow = { x: 0, v: 0, calm: 0 };   // the calm point the rail follows during the pass
+  const P = { parked: false, park: 0, why: null, at: null };   // park: how far the parked rail is moved along, px
+  let sy = scrollY, lastSy = scrollY;
   const pointer = { x: -1e4, y: -1e4, vx: 0, t: 0, lastX: 0, lastT: 0 };
-  const stats = { n: 0, sum: 0, max: 0, samples: [] };
-  window.__rail = { K, stats, rail };
+  const stats = { n: 0, sum: 0, max: 0, samples: [], cuts: 0 };
+  window.__rail = { K, stats, rail, follow, P };
+  const passed = () => { try { return sessionStorage.getItem(FLAG) === '1'; } catch { return false; } };
+  const remember = () => { try { sessionStorage.setItem(FLAG, '1'); } catch { /* private mode: the pass lasts for this page */ } };
 
   const backdrop = section.querySelector('.backdrop');
   const tapeFill = section.querySelector('.tape-fill'), tapeN = section.querySelector('.tape-count b');
@@ -103,15 +128,21 @@
     G.travel = Math.max(0, G.trackW - G.vw);
     G.move = Math.min(1.6 * G.vh, G.travel);
     G.hold = G.travel ? K.holdVh * G.vh : 0;
-    section.style.setProperty('--pin', Math.round(G.move + G.hold) + 'px');
+    section.style.setProperty('--pin', P.parked ? '0px' : Math.round(G.move + G.hold) + 'px');
     const sr = section.getBoundingClientRect();
     G.secTop = sr.top + scrollY;
+    G.secH = section.offsetHeight;
+    P.park = clamp(P.park, 0, G.travel);
     G.stageH = stage.offsetHeight;
     G.range = Math.max(1, section.offsetHeight - G.stageH);
     G.trackTop = track.getBoundingClientRect().top - stage.getBoundingClientRect().top;
     G.moveRange = Math.max(1, G.range * G.move / (G.move + G.hold || 1));   // scroll px over which the rail moves
     // Convert rail motion back to page-scroll px (the eased map is 1/(1-ease) steeper in the middle).
     G.norm = G.travel ? (G.moveRange * (1 - K.ease) / G.travel) * (G.slot / K.refSlot) : 1;
+    // From the pass geometry (its scroll range for the move is G.move), so they hold when parked too:
+    // rail px per page-scroll px where the map is steepest (the fast-scroll cap), and the coupling norm.
+    G.railPerScroll = G.travel ? G.travel / (G.move * (1 - K.ease)) : 1;
+    G.normPass = G.travel ? (G.move * (1 - K.ease) / G.travel) * (G.slot / K.refSlot) : 1;
     G.n = souls.filter((s) => !s.isEmpty).length;
     G.base0 = lis[0].offsetLeft + G.slot / 2;
     if (backdrop) backdrop.style.width = Math.round(G.vw + G.travel * K.para + 40) + 'px';
@@ -159,19 +190,85 @@
     s.rig = null;
   }
 
+  /* ---------- parking: the pass is over ---------- */
+  // Shrink the section to one screen and keep what is on screen where it is: if the page is scrolled
+  // past the section's top, take the lost height off the scroll position, but never move above the
+  // section's top. That is exact whether the section is above the screen, pinned on it, or below it.
+  function toParked(at, why) {
+    if (P.parked || !live) return;
+    const y0 = scrollY, top = G.secTop, h0 = section.offsetHeight;
+    const below = section.nextElementSibling, b0 = below ? below.getBoundingClientRect().top : 0;   // for tools/rail-pass.mjs
+    P.parked = true; P.why = why; P.at = Math.round(performance.now());
+    section.classList.add('is-parked');
+    measure();                                            // --pin 0, new heights
+    const delta = h0 - G.secH;
+    if (delta > 0 && y0 > top) {
+      const y = y0 - Math.min(y0 - top, delta);
+      scrollTo({ top: y, left: 0, behavior: 'instant' });
+      sy = lastSy = y;
+    }
+    P.shift = { below: below ? +(below.getBoundingClientRect().top - b0).toFixed(2) : null, removed: Math.round(delta), scrollFrom: Math.round(y0), scrollTo: Math.round(scrollY) };
+    P.park = clamp(at, 0, G.travel);
+    // Exactly at the parked place, at rest: off screen this is invisible; on screen (a key or link jump
+    // from inside the rail) it parks where it is, so the move is under half a pixel.
+    rail.goal = rail.target = rail.x = follow.x = -P.park;
+    rail.v = rail.a = rail.aF = rail.vF = follow.v = 0;
+    remember();
+  }
+  // Where the rail would be for the current scroll, without the spring: used to cut to its place.
+  function cut() {
+    const x = -progress() * G.travel;
+    follow.x = rail.x = rail.target = x; follow.v = rail.v = rail.a = rail.aF = rail.vF = 0;
+    stats.cuts++;
+  }
+  // A jump to page y: if its path crosses the scroll range where the rail pans, park first. If the rail
+  // is on screen it parks where it is; otherwise at its end if the jump lands below it, or at its start.
+  // A jump that stays above the pan range (a link to #sell from the top) leaves the first pass to come.
+  function jump(y, why) {
+    if (!live || P.parked) return;
+    const top = G.secTop, bottom = G.secTop + G.secH, here = scrollY;
+    if (Math.max(here, y) <= top || Math.min(here, y) >= bottom) return;   // the jump stays clear of the pan
+    const st = G.secTop - here, visible = Math.min(Math.max(st, 0), st + G.range) < G.vh && Math.min(Math.max(st, 0), st + G.range) + G.stageH > 0;
+    toParked(visible ? -rail.x : y >= bottom ? G.travel : 0, why);
+    if (visible) for (const s of souls) { s.om *= 0.3; }   // a jump is not a shove: the souls stop swinging harder
+  }
+  function hashTarget(href) {
+    const id = decodeURIComponent((href || '').slice(1));
+    if (!id || id === 'top') return document.getElementById('top') || document.body;
+    return document.getElementById(id);
+  }
+  const pageY = (el) => {
+    const m = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    return el.getBoundingClientRect().top + scrollY - m;
+  };
+
   /* ---------- live on / off ---------- */
   function start() {
     if (live) return;
     live = true;
     section.classList.add('is-live');
     souls.forEach(setupEyes);
+    // Later loads in this tab start parked, at the start. A load with a #hash below the section, or a
+    // restored scroll below it, counts as a pass: parked at the end.
+    const el = location.hash.length > 1 ? hashTarget(location.hash) : null;
+    if (passed()) { P.parked = true; P.why = 'tab'; P.park = 0; section.classList.add('is-parked'); }
     measure();
-    rail.x = rail.target = -progress() * G.travel;
+    if (!P.parked && el && el !== section && !section.contains(el) && (section.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      P.parked = true; P.why = 'hash'; P.park = Infinity; section.classList.add('is-parked'); remember();
+      measure();
+    }
+    if (P.parked && el) {   // land on the target in the parked layout, now and once everything has loaded
+      const land = () => scrollTo({ top: pageY(el), left: 0, behavior: 'instant' });
+      land();
+      addEventListener('load', () => { if (!userMoved) land(); }, { once: true });
+    }
+    rail.x = rail.target = P.parked ? -P.park : -progress() * G.travel;
+    follow.x = rail.x;
   }
   function stop() {
     if (!live) return;
     live = false;
-    section.classList.remove('is-live');
+    section.classList.remove('is-live', 'is-parked');
     section.style.removeProperty('--pin');
     track.style.transform = '';
     if (backdrop) backdrop.style.transform = backdrop.style.width = '';
@@ -186,6 +283,69 @@
   addEventListener('load', () => live && measure());
   new ResizeObserver(() => live && measure()).observe(document.body);
   addEventListener('scroll', () => { sy = scrollY; }, { passive: true });
+  let userMoved = false;
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(ev, () => { userMoved = true; }, { passive: true, once: true });
+
+  /* ---------- jumps: links, keys ---------- */
+  // Capture phase, before the browser starts its own scroll, so a parked layout is what it scrolls in.
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    const el = hashTarget(a.getAttribute('href'));
+    if (el) jump(el === document.body || el.id === 'top' ? 0 : pageY(el), 'link');
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t instanceof Element && t.closest('input, textarea, select, [contenteditable], [role="tab"], [role="slider"]')) return;
+    const page = G.vh * 0.875, max = document.documentElement.scrollHeight - G.vh;
+    const y = { Home: 0, End: max, PageDown: scrollY + page, PageUp: scrollY - page, ' ': scrollY + (e.shiftKey ? -page : page) }[e.key];
+    if (y === undefined) return;
+    if (e.key === ' ' && t instanceof Element && t.closest('a, button, [role="button"]')) return;   // Space presses it
+    jump(clamp(y, 0, max), 'key');
+  }, true);
+
+  /* ---------- the parked rail: drag, swipe, sideways wheel ---------- */
+  const drag = { id: null, x0: 0, y0: 0, p0: 0, on: false, until: 0 };
+  stage.addEventListener('pointerdown', (e) => {
+    if (!live || !P.parked || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    Object.assign(drag, { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: P.park, on: false });
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.on = true; drag.x0 = e.clientX; dragStarts++;
+      try { stage.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
+      section.classList.add('is-dragging');
+      return;
+    }
+    P.park = clamp(drag.p0 - (e.clientX - drag.x0), 0, G.travel);
+  });
+  const endDrag = (e) => {
+    if (e.pointerId !== drag.id) return;
+    if (drag.on) drag.until = performance.now() + 400;      // the click that ends a drag is not a click
+    drag.id = null; drag.on = false;
+    section.classList.remove('is-dragging');
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  addEventListener('click', (e) => {
+    if (performance.now() < drag.until && section.contains(e.target)) { e.preventDefault(); e.stopPropagation(); drag.until = 0; }
+  }, true);
+  track.addEventListener('dragstart', (e) => { if (P.parked) e.preventDefault(); });
+  stage.addEventListener('wheel', (e) => {
+    if (!live || !P.parked || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    const px = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? G.vw : 1;
+    const next = clamp(P.park + e.deltaX * px, 0, G.travel);
+    if (next === P.park) return;                           // at an end: let the page have it
+    e.preventDefault();
+    P.park = next;
+  }, { passive: false });
+  let dragStarts = 0;
+  window.__rail.input = () => ({ dragStarts });
 
   // Scroll to rail: linear in the middle, eased in and out over the first and last K.ease of the
   // travel, then still for the hold at the end.
@@ -226,6 +386,7 @@
     const li = e.target.closest('.soul');
     const s = souls.find((q) => q.li === li);
     if (!s || !G.travel) return;
+    if (P.parked) { P.park = clamp(s.base - G.vw / 2, 0, G.travel); return; }   // parked: the rail brings it in
     const want = clamp(s.base - G.vw / 2, 0, G.travel) / G.travel;
     let lo = 0, hi = 1;                                   // invert the eased map
     for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (ease(mid) < want) lo = mid; else hi = mid; }
@@ -235,16 +396,37 @@
 
   /* ---------- physics ---------- */
   function physics(h, t) {
-    // Rail: critically damped spring toward the scroll target.
+    {
+      // The calm point: toward the goal (the scroll's place for the rail, or the parked place), at most
+      // K.calmScroll fast (twice that for a drag), with limited acceleration and room to stop, so a fast
+      // scroll or a flick never whips the rail and a slow one eases it home.
+      const m = P.parked ? K.parkSpeed : 1;
+      const cap = K.calmScroll * G.railPerScroll * m, amax = K.calmAccel * G.railPerScroll * m;
+      const gap = rail.goal - follow.x, d = Math.abs(gap);
+      const want = Math.sign(gap) * Math.min(cap, Math.sqrt(2 * amax * d), d / K.followTau);
+      follow.v += clamp(want - follow.v, -amax * h, amax * h);
+      follow.x += follow.v * h;
+      rail.target = follow.x;
+      // Held back by the cap (the scroll is ahead of the rail): the souls hang calmer, and stay calmer
+      // while the rail catches up and stops.
+      const held = !P.parked && d > K.heldGap * G.railPerScroll ? 1 : 0;   // the scroll is more than heldGap ahead
+      follow.calm += (held - follow.calm) * h / ((held ? K.calmIn : K.calmOut) + h);
+    }
+    // Rail: critically damped spring toward the target.
     rail.a = wr * wr * (rail.target - rail.x) - 2 * wr * rail.v;
     rail.v += rail.a * h;
+    if (!P.parked) {                     // never faster than the calm cap, even while the spring catches up
+      const cap = K.calmScroll * G.railPerScroll;
+      if (Math.abs(rail.v) > cap) rail.v = Math.sign(rail.v) * cap;
+      const pv = Math.abs(rail.v) / G.railPerScroll; if (pv > (stats.maxV || 0)) stats.maxV = pv;
+    }
     rail.x += rail.v * h;
     const k = h / (K.lowpass + h);
     rail.aF += (rail.a - rail.aF) * k;
     rail.vF += (rail.v - rail.vF) * k;
     // Normalised so the same scroll gesture gives the same swing at any screen size:
     // rail motion is converted back to page-scroll px, and lengths to desktop px.
-    const drive = (K.ka * rail.aF + K.kv * rail.vF) * G.norm;
+    const drive = (K.ka * rail.aF + K.kv * rail.vF) * G.normPass * (P.parked ? K.parkCouple : 1) * (1 - (1 - K.fastCouple) * follow.calm);
     const kc = h / (K.calmTime + h);
     for (const s of souls) {
       const p = s.ph;
@@ -270,14 +452,20 @@
   let acc = 0;
   F.loop.add((now, dt, calm) => {
     if (!live) return;
+    // Below the whole section, by any route: the pass is over. It is out of view, so it can shrink.
+    if (!P.parked && sy >= G.secTop + G.secH) toParked(G.travel, 'passed');
+    const teleport = Math.abs(sy - lastSy) > K.teleport * G.vh;
+    lastSy = sy;
     const top = stageTop();
     const was = onScreen;
     onScreen = top < G.vh && top + G.stageH > 0;
     if (!onScreen) return;
-    if (!was) { rail.x = rail.target = -progress() * G.travel; rail.v = rail.aF = rail.vF = 0; acc = 0; }  // no jolt on re-entry
+    rail.goal = P.parked ? -P.park : -progress() * G.travel;
+    if (!was) {   // no jolt on re-entry
+      rail.x = rail.target = follow.x = rail.goal; rail.v = rail.aF = rail.vF = follow.v = 0; acc = 0;
+    } else if (teleport && !P.parked) cut();
     const c0 = performance.now();
     const t = now / 1000;
-    rail.target = -progress() * G.travel;
     acc += dt;
     let n = 0;
     while (acc >= K.step && n < 8) { physics(K.step, t); acc -= K.step; n++; }

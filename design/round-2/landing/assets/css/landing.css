@@ -282,6 +282,10 @@ html { scroll-behavior: smooth; }
 .souls.is-live .tape { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
 .souls.is-live .backdrop { will-change: transform; }
 .souls.is-live .swing, .souls.is-live .body, .souls.is-live .art { will-change: transform; }
+/* Parked (after the first pass): one screen tall (--pin is 0), never driven by the page scroll.
+   A sideways drag or swipe moves the rail; an up or down swipe scrolls the page. */
+.souls.is-parked .souls-stage { touch-action: pan-y; cursor: grab; }
+.souls.is-dragging .souls-stage { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
 /* ---------- 3. for agents ---------- */
 .agents-grid { display: grid; gap: 30px; align-items: center; }

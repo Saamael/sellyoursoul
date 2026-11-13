@@ -93,10 +93,13 @@ Twelve demo-and-verified souls hang by threads from brass rings on the felt rod,
 | ζ | 0.12 | |
 | ζ on hover or focus | 0.5 (flop 0.8), blended in over 0.25 s; wind −85% | the soul settles under the pointer |
 | κa | 0.07 | start and stop swing (raised from 0.06 after the eased pin) |
-| κv | 0.155 | air drag while moving (raised from 0.115) |
+| κv | 0.19 | air drag while moving (0.115, then 0.155; raised again with the calmer breeze) |
 | drive scale | (range / travel) · (slot / 230 px) | same swing for the same scroll at every screen size |
 | clamp | ±28° | |
-| wind | 0.11 | three sines per soul, about ±2° |
+| wind | 0.075 | three sines per soul, about ±1.3° (was 0.11: the breeze alone reached 2.4°) |
+| calm cap | 1000 page px/s, 4000 px/s² | the point the rail follows never moves faster; reading pace (900) is not held back |
+| fast calm | coupling × 0.4 while the scroll is more than 200 px ahead | in 0.15 s, out over 0.8 s |
+| parked | coupling × 0.5, cap × 2 | drag, swipe, wheel and keyboard move the parked rail |
 | pointer kick | 0.000225 · pointer px/s, max ±0.3 rad/s, on pointer enter only | |
 | plush flop δ | period 0.45 s, ζ 0.3, driven by −0.25·θ'' | the body turns a little more than the thread |
 | squash | 5% at |ω| ≥ 3 rad/s | scaleX = 1 / scaleY |
@@ -111,6 +114,10 @@ Twelve demo-and-verified souls hang by threads from brass rings on the felt rod,
 - **The empty slot** is one object: a cream felt tag with a stitched edge and a brass eyelet, hung on a brass hook. "Your soul here", its line and the "Sell yours" patch are inside the tag, and it swings with the same pendulum.
 - **Off screen:** souls outside the viewport are not animated, and the shared loop stops when the section is off screen or the tab is hidden.
 - **Reduced motion and no JS:** no pin and no physics; a horizontal scroll-snap row of still souls with the eyed images.
+- **It plays once per tab.** The first pass is the pinned, scroll-driven rail above. Once the page is below the section (by any route) the rail parks at its end, "Your soul here" in view, and the section becomes one screen tall (`.is-parked`, `--pin: 0`). It shrinks only while it is out of view, and the scroll is corrected in the same frame, so nothing on screen moves (measured: 0 px). Parked, the page scroll never moves the rail; a drag, a sideways swipe (`touch-action: pan-y`, so an up or down swipe still scrolls the page), a sideways wheel or Tab to a soul moves it, and the souls sway at half the coupling. A click that ends a drag is not a click.
+- **Jumps never swipe through it.** In-page links (the skip link, the brand, the nav, the patches) and Home, End, Page Up, Page Down and Space are caught before the browser scrolls: if the jump crosses the pan range, the rail parks first (where it is if it is on screen, at its end if the jump lands below it, else at its start). A jump that stays above it (a link to `#sell` from the top) leaves the first pass to come. A scroll that moves more than 0.8 screens in one frame (back, forward, a restore) cuts the rail to its place. A load with a `#hash` below the rail starts parked at the end.
+- **Fast scroll:** above 1000 page px/s the rail no longer chases the scroll. It follows a calm point that moves at most 1000 px/s (4000 px/s²) and eases to where it belongs; while held back, the souls take 40% of the swing.
+- **Later loads in the tab** start parked at the rail's start: one `sessionStorage` flag, `sys-rail-passed-v1`, holds "1" and nothing else.
 
 ## Images
 
@@ -140,9 +147,12 @@ Ball b's ghost rises out of the felt clouds. The clip is pinned to ball b's stil
 
 - Before its first view the clip rests on frame 8 (the ghost hidden), swapped in for the still while the ball is off screen.
 - View (60% on screen, once): the rise, 9 to 49, 3.5 s; it rests on 49, the ball b pose.
-- Poke at rest: the ghost dips back down the rise (49, 13, 12, 11, 10, 9) and rises again, 46 frames, 3.8 s. The cut 49 to 13 is 16.3 levels, smaller than a step of the rise itself (20.1).
+- Poke at rest (click, tap, Enter, Space; not hover or focus): the ghost dips back down the rise (49, 13, 12, 11, 10, 9) and rises again, 46 frames, 3.8 s. Its label is "Dip the ghost".
 - If the ball is already on screen when the clip is ready (connect.html), it keeps the still and its first view plays the dip and rise from 49, so nothing vanishes in view.
-- The mask is the ghost's path only (a higher motion threshold and islands under 15% dropped), so the globe, cushion, tassel and most of the dome are the plate and never redrawn; the dome keeps the plate's alpha.
-- On connect.html the page has only the `data-anim` hook and the script: the player makes the canvas over the img with the img's filter, z-index and float (synced to the img's own animation), and the label comes from the clip ("Wake the ghost").
+- **The plate is ball b's still itself** (`prop-crystal-ball.webp`, the same file as the `<img>`), and frames register to it. Frame 49 is the still. Outside the mask the canvas equals the still pixel for pixel at every frame (measured: 0 of 442,716 pixels changed), so the clip's matte fringe on the rim is gone. The cut 48 to 49 (the still) is 10.7 levels inside the mask, an ordinary step of the settle (43 to 47 step 10 to 12).
+- The mask is the ghost's path only (a higher motion threshold and islands under 15% dropped), so the globe, cushion, tassel and most of the dome are the plate and never redrawn.
+- **Live eyes at rest.** After a performance ends on 49, the painted eyes become code eyes: a `Felt.EyeRig` subclass (`setSize` to the 104x58 eye box in clip pixels, no layout read) whose draw lays an eyeless patch of the face (`rest-noeyes.png`, the still with its 2 eyes filled from the face's own felt by `tools/make-ball-rest.py`) and then the painted eyes themselves (`rest-eyes.png`, the still's pixels under a feathered mask, un-blended against the patch), moved up to 0.45 of an eye's width for the gaze and squashed for a blink, straight into the clip canvas. So the eyes keep the dome's haze and softness, and at gaze 0 the canvas is the still to 2 levels. They follow the pointer anywhere on the page (touch: the last touch for 4 s, then a glance every 4 to 9 s, like the rail ghosts), blink every 2.5 to 5.5 s, redraw only when they move, and go when the ghost starts down; they come back at 49.
+- On connect.html the page has only the `data-anim` hook and the script: the player makes the canvas over the img with the img's filter, z-index and float (synced to the img's own animation), and the label comes from the clip.
+- Reduced motion and no JS: the still with its painted eyes; nothing of the clip is fetched and nothing moves.
 
-The crystal ball is crystal ball b, the felt snow globe (640x800, 93 KB). Its frosted dome is see-through between the clouds, so a light dusk-plum disc sits behind it, inside the dome, and the warm glow breathes over it. The tiny ghost's eyes are painted; no code eyes.
+The crystal ball is crystal ball b, the felt snow globe (640x800, 93 KB). Its frosted dome is see-through between the clouds, so a light dusk-plum disc sits behind it, inside the dome, and the warm glow breathes over it.

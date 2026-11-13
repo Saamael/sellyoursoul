@@ -62,10 +62,17 @@ const CLIPS = {
     // motion threshold, a wider opening, and islands under 15% of the ghost's region dropped.
     thresh: 90, open: 5, minBlob: 0.15,
     plate: 49,             // the ball b pose: the rest after every performance
+    // The plate is ball b's still itself (not clip frame 49), so outside the mask the ball is the still,
+    // pixel for pixel, with no matte fringe; frame 49 shows the still. Frames register to it.
+    plateImage: 'prop-crystal-ball.webp',
     still: null,           // the page keeps ball b's own still (assets/img/prop-crystal-ball.webp)
     rest: 8,               // the hidden frame shown before the first view (swapped in off screen)
     restSeen: 49,          // if the ball is already on screen when the clip is ready, it waits on 49
-    label: 'Wake the ghost',
+    // At rest the eyes are live (anim.js): they follow the pointer, so hover plays nothing; a click, a tap,
+    // Enter or Space sends the ghost down into the clouds and up again.
+    hover: false,
+    live: 'ball-rest.json',
+    label: 'Dip the ghost',
     // Rise: 9 to 49 (the ghost rises 11 to 16, floats and blinks 17 to 42, settles 43 to 49).
     // Dip: from 49 down the rise in reverse (13, 12, 11, 10), a beat at 9, then the whole rise again.
     seq: { wait: [8], rise: range(9, 49), dip: [49, 13, 12, 11, 10] },
@@ -96,6 +103,7 @@ for (const n of used) if (!masterOf(n) || !fs.existsSync(masterOf(n))) {
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (u === '/tool') { res.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><title>make-anim</title>'); return; }
+  if (u === '/still' && C.plateImage) { res.writeHead(200, { 'content-type': 'image/webp' }).end(fs.readFileSync(path.resolve(here, '../assets/img', C.plateImage))); return; }
   const m = /^\/f\/(\d{1,3})$/.exec(u);
   const p = m && masterOf(+m[1]);
   if (!p || !fs.existsSync(p)) { res.writeHead(404).end(); return; }
@@ -109,7 +117,7 @@ page.on('console', (m) => process.stdout.write(`  ${m.text()}\n`));
 await page.goto(base + '/tool');
 await page.addScriptTag({ path: path.join(here, 'plum.js') });
 
-const r = await page.evaluate(async ({ base, used, W, H: H1, crop, Q, stillQ, near, thresh, open, minBlob, alphaStep, plateN, stillN, staticShapes, roiShapes, compare, DILATE, FEATHER, SEARCH }) => {
+const r = await page.evaluate(async ({ base, used, W, H: H1, crop, Q, stillQ, near, thresh, open, minBlob, alphaStep, plateImage, plateN, stillN, staticShapes, roiShapes, compare, DILATE, FEATHER, SEARCH }) => {
   const inShape = (s, x, y) => (s.x ? x >= s.x[0] && x < s.x[1] : s.y ? y >= s.y[0] && y < s.y[1]
     : ((d) => d >= s.r[0] && d < s.r[1])(Math.hypot(x - s.dome[0], (y - s.dome[1]) * s.dome[2])));
   const STATIC = (x, y) => staticShapes.some((s) => inShape(s, x, y));
@@ -160,7 +168,15 @@ const r = await page.evaluate(async ({ base, used, W, H: H1, crop, Q, stillQ, ne
   };
   const S = [];       // sample points on the static parts (every 2nd px), away from the edges
   for (let y = SEARCH + 2; y < H - SEARCH - 2; y += 2) for (let x = SEARCH + 2; x < W - SEARCH - 2; x += 2) if (STATIC(x / W, y / H)) S.push(y * W + x);
-  const plateIm = frame(plateN);
+  // The plate: the plate frame, or (plateImage) an existing still at W x H. Then every frame, the plate
+  // frame included, is registered to it, and the plate frame shows the still itself.
+  let plateIm;
+  if (plateImage) {
+    const sb = await createImageBitmap(await (await fetch(`${base}/still`)).blob());
+    if (sb.width !== W || sb.height !== H) throw new Error(`plate image is ${sb.width}x${sb.height}, not ${W}x${H}`);
+    const pc = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true }); pc.drawImage(sb, 0, 0);
+    plateIm = pc.getImageData(0, 0, W, H);
+  } else plateIm = frame(plateN);
   const plateD = plateIm.data;
   const [rgx, rgy] = gradOf(lumOf(plateD));
   const Sop = S.filter((k) => plateD[k * 4 + 3] > 230);   // opaque static parts of the plate
@@ -263,7 +279,7 @@ const r = await page.evaluate(async ({ base, used, W, H: H1, crop, Q, stillQ, ne
     return { b64: btoa(s), bytes: buf.length };
   };
   const fullCanvas = (im) => { const c = new OffscreenCanvas(W, H); c.getContext('2d').putImageData(im, 0, 0); return c; };
-  const plate = await toB64(fullCanvas(plateIm), stillQ);
+  const plate = plateImage ? { b64: '', bytes: 0 } : await toB64(fullCanvas(plateIm), stillQ);
   let still = null;
   if (stillN != null) {
     const stillIm = new ImageData(W, H), sd = stillIm.data, fd = reg[stillN].data;
@@ -295,7 +311,9 @@ const r = await page.evaluate(async ({ base, used, W, H: H1, crop, Q, stillQ, ne
       // WebP keeps alpha lossless, and the dome's soft alpha is costly; alphaStep rounds partial alpha
       // to steps of that many levels (0 and 255 stay exact). An error of at most alphaStep / 2 levels.
       const av = fd[k * 4 + 3] * M[k];
-      od[q + 3] = alphaStep > 1 && av > 0 && av < 255 ? Math.min(254, Math.max(1, Math.round(av / alphaStep) * alphaStep)) : av;
+      // Under half a level it is 0, so where the mask file is 0 the overlay is 0 too (the plate stays exact).
+      const ar = Math.round(av);
+      od[q + 3] = alphaStep > 1 && ar > 0 && ar < 255 ? Math.min(254, Math.max(1, Math.round(av / alphaStep) * alphaStep)) : ar;
     }
     if (prev) {                        // an exact repeat of the previous frame (within 0.6 levels)?
       let s = 0, c = 0; const pd = prev.im.data;
@@ -322,7 +340,7 @@ const r = await page.evaluate(async ({ base, used, W, H: H1, crop, Q, stillQ, ne
     rawMax: Math.max(...Object.values(raw).map(mag)), residMax: Math.max(...Object.values(resid).map(mag)),
     staticSamples: Sop.length,
   };
-}, { base, used, W: C.W, H: C.H, crop: C.crop || null, Q: C.Q, stillQ: C.stillQ, near: C.near, thresh: C.thresh ?? 60, open: C.open ?? 3, minBlob: C.minBlob ?? 0, alphaStep: C.alphaStep ?? 1, plateN: C.plate, stillN: C.still, staticShapes: C.STATIC, roiShapes: C.ROI || null, compare: C.compare || [], DILATE, FEATHER, SEARCH });
+}, { base, used, W: C.W, H: C.H, crop: C.crop || null, Q: C.Q, stillQ: C.stillQ, near: C.near, thresh: C.thresh ?? 60, open: C.open ?? 3, minBlob: C.minBlob ?? 0, alphaStep: C.alphaStep ?? 1, plateImage: !!C.plateImage, plateN: C.plate, stillN: C.still, staticShapes: C.STATIC, roiShapes: C.ROI || null, compare: C.compare || [], DILATE, FEATHER, SEARCH });
 await browser.close();
 server.close();
 
@@ -357,17 +375,23 @@ const summary = {
   perFrame: Object.fromEntries(Object.keys(r.raw).map((n) => [n, { raw: r.raw[n].map(round2), resid: r.resid[n].map(round2) }])),
 };
 if (!probe) {
-  fs.rmSync(out, { recursive: true, force: true });
+  // Clear the old frames, but keep files made by other tools (rest-*.png from make-ball-rest.py).
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, 'plate.webp'), Buffer.from(r.plate.b64, 'base64'));
+  for (const f of fs.readdirSync(out)) if (!/^rest-/.test(f)) fs.rmSync(path.join(out, f));
+  if (!C.plateImage) fs.writeFileSync(path.join(out, 'plate.webp'), Buffer.from(r.plate.b64, 'base64'));
   if (r.still) fs.writeFileSync(path.join(out, 'still.webp'), Buffer.from(r.still.b64, 'base64'));
   fs.writeFileSync(path.join(out, 'mask.png'), maskPng);
   for (const o of r.overlays) fs.writeFileSync(path.join(out, o.file), Buffer.from(o.b64, 'base64'));
   const manifest = {
     note: 'Made by tools/make-anim.mjs; do not edit by hand. "plateFrame" is the plate; other frames are overlays drawn at "box" over it, through "mask".',
-    fps: 12, w: r.W, h: r.H, plate: 'plate.webp', mask: 'mask.png', plateFrame: C.plate, box: r.box, label: C.label,
-    rest: C.rest, restSeen: C.restSeen ?? C.rest, files: r.files, seq: C.seq, play: C.play, bytes: fetched,
+    fps: 12, w: r.W, h: r.H, plate: C.plateImage ? `../../${C.plateImage}` : 'plate.webp', mask: 'mask.png', plateFrame: C.plate, box: r.box, label: C.label,
+    rest: C.rest, restSeen: C.restSeen ?? C.rest, hover: C.hover ?? true, files: r.files, seq: C.seq, play: C.play, bytes: fetched,
   };
+  if (C.live) {                                       // live eyes at rest, from tools/ball-rest.json
+    const L = JSON.parse(fs.readFileSync(path.join(here, C.live), 'utf8'));
+    for (const f of [L.patch, L.sprite]) if (!fs.existsSync(path.join(out, f))) { console.error(`${f} is missing: run tools/make-ball-rest.py`); process.exit(1); }
+    manifest.live = { frame: C.plate, patch: L.patch, sprite: L.sprite, box: L.box, split: L.split, eyes: L.eyes };
+  }
   fs.writeFileSync(path.join(out, 'anim.json'), JSON.stringify(manifest));
   fs.writeFileSync(path.join(here, '..', 'shots', `anim-mask-${name}.png`), Buffer.from(r.maskPng, 'base64'));
   const jsonFile = path.join(here, 'images.json');

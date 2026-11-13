@@ -91,6 +91,7 @@
       ctx = canvas.getContext('2d');
       bmp.set('plate', await createImageBitmap(blobs.get('plate')));   // the plate and the mask stay decoded
       bmp.set('mask', await createImageBitmap(blobs.get('mask')));
+      if (M.live) await setupLive();
       shown = onScreen ? M.restSeen : M.rest;
       ready = true; stats.readyAt = Math.round(performance.now());
       interactive(true);
@@ -102,9 +103,122 @@
         if (hidden != null) el.removeAttribute('aria-hidden');
       } else {
         if (canvas) showCanvas(false);
+        if (live) live.on = false;
         el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('aria-label');
         if (hidden != null) el.setAttribute('aria-hidden', hidden);
       }
+    }
+
+    /* ---------- live eyes at rest (the ball: "live" in anim.json) ----------
+       At the rest frame the painted eyes are replaced by code eyes that follow the pointer and blink.
+       The rig is a Felt.EyeRig whose canvas is the eye box at the clip's own pixel size (setSize, no
+       layout read); its draw() lays the eyeless patch (the still with its eyes filled from the face's
+       felt) and then the painted eyes themselves (the still's pixels under a feathered mask), moved for
+       the gaze and squashed for a blink. It is copied into the clip canvas, so at gaze 0 the picture is
+       the still to within a level, and the eyes keep the dome's haze. Drawn only when the eyes move. */
+    let live = null;
+    class BallRig extends F.EyeRig {
+      // EyeRig sizes the canvas it is given, so it gets a spare one; it then draws straight into the clip
+      // canvas, offset to the eye box (bitmaps into the clip's own canvas: no extra canvas to upload).
+      constructor(L, patch, sprite, target) { super(document.createElement('canvas'), L.eyes); this.L = L; this.patch = patch; this.sprite = sprite; this.x = target; }
+      setSize(w, h) { this.w = w; this.h = h; this.cssW = w; }   // clip px, not CSS px; nothing to resize
+      draw() {
+        const { x, w, h, L } = this;
+        x.save();
+        x.translate(L.box.x, L.box.y);
+        x.clearRect(0, 0, w, h);
+        x.drawImage(this.patch, 0, 0);
+        const b = this.blink, lid = Math.min(1, Math.max(0, (b - 0.55) / 0.45));
+        L.eyes.forEach((e, i) => {
+          const sx = i ? L.split : 0, sw = i ? w - L.split : L.split;
+          const rx = e.rx * M.w, ry = e.ry * M.h, cy = e.cy * M.h - L.box.y;
+          const ox = this.gx * rx * 0.45, oy = this.gy * ry * 0.3;
+          x.save();
+          x.beginPath(); x.rect(sx, 0, sw, h); x.clip();
+          if (lid < 1) {
+            x.globalAlpha = 1 - lid;
+            x.save();
+            x.translate(ox, cy + oy); x.scale(1, Math.max(0.06, 1 - b)); x.translate(0, -cy);
+            x.drawImage(this.sprite, sx, 0, sw, h, sx, 0, sw, h);
+            x.restore();
+          }
+          if (lid > 0) {          // a closed lid: a soft dark curve, the colour of the painted bead
+            const cx = e.cx * M.w - L.box.x + ox;
+            x.globalAlpha = lid * 0.85;
+            x.strokeStyle = '#2a1b22'; x.lineCap = 'round'; x.lineWidth = Math.max(1.2, rx * 0.28);
+            x.beginPath();
+            x.moveTo(cx - rx * 0.95, cy + oy + ry * 0.15);
+            x.quadraticCurveTo(cx, cy + oy + ry * 0.55, cx + rx * 0.95, cy + oy + ry * 0.15);
+            x.stroke();
+          }
+          x.restore();
+        });
+        x.restore();
+      }
+    }
+    async function setupLive() {
+      const L = M.live;
+      const [patch, sprite] = await Promise.all([L.patch, L.sprite].map((f) => get(dir + f).then((r) => {
+        if (!r.ok) throw new Error(`live eyes ${f}: ${r.status}`);
+        return r.blob();
+      }).then((b) => createImageBitmap(b))));
+      const rig = new BallRig(L, patch, sprite, ctx);
+      rig.setSize(L.box.w, L.box.h);
+      live = { L, rig, on: false, blink: new F.Blinker(800 + Math.random() * 2400, 2500, 3000), drawn: {}, last: 0,
+        glance: { next: 0, x: 0, y: 0 } };
+      stats.live = { on: false, onAt: null, blinks: 0, firstBlinkAt: null, draws: 0, gx: 0, gy: 0, maxMs: 0 };
+    }
+    const redo = () => { if (live) live.dirty = true; };
+    addEventListener('scroll', redo, { passive: true });
+    addEventListener('resize', redo);
+    let ptype = 'mouse';                       // touch: look at the last touch for 4 s, then glance, like the rail ghosts
+    addEventListener('pointermove', (e) => { ptype = e.pointerType; }, { passive: true });
+    addEventListener('pointerdown', (e) => { ptype = e.pointerType; }, { passive: true });
+    function liveEyes(now) {
+      // Live after a performance has ended on the rest frame; they stay on while a poke is pending and
+      // through its first frame (the rest frame), and go when the ghost starts down.
+      const want = !!live && drawn !== null && shown === live.L.frame && stats.perfs.length > 0 &&
+        (live.on ? !play || play.i === 0 : !play && !pending);
+      const S = stats.live;
+      if (!want) { if (live && live.on) { live.on = false; S.on = false; } return; }   // the next frame draw covers them
+      const t0 = performance.now(), rig = live.rig;
+      const dt = Math.min(0.05, live.last ? (now - live.last) / 1000 : 0); live.last = now;
+      if (!live.on) {                          // the hand-over: the code eyes start exactly where the painted ones are
+        live.on = true; S.on = true; S.onAt = S.onAt ?? Math.round(now);
+        rig.gx = rig.gy = 0; rig.blink = 0; live.drawn = {};
+        live.blink = new F.Blinker(800 + Math.random() * 2400, 2500, 3000);
+      }
+      if (!onScreen) return;
+      if (!live.rect || live.dirty) { live.rect = el.getBoundingClientRect(); live.dirty = false; }   // read again only after a scroll or resize
+      const r = live.rect;
+      const ex = r.left + ((live.L.eyes[0].cx + live.L.eyes[1].cx) / 2) * r.width, ey = r.top + live.L.eyes[0].cy * r.height;
+      const P = F.pointer;
+      let tx, ty;
+      if (P.t > 0 && (ptype === 'mouse' || ptype === 'pen' || now - P.t < 4000)) {
+        const dx = P.x - ex, dy = P.y - ey, len = Math.hypot(dx, dy) || 1, reach = Math.min(1, len / (r.width * 1.1));
+        tx = (dx / len) * reach; ty = (dy / len) * reach;
+      } else {
+        const g = live.glance;
+        if (now > g.next) {
+          const q = Math.random();
+          g.x = q < 0.3 ? 0 : (Math.random() * 2 - 1) * 0.8; g.y = q < 0.3 ? 0.1 : (Math.random() * 2 - 1) * 0.5;
+          g.next = now + 4000 + Math.random() * 5000;
+        }
+        tx = g.x; ty = g.y;
+      }
+      const kk = 1 - Math.pow(0.0009, dt);
+      rig.gx += (tx - rig.gx) * kk; rig.gy += (ty - rig.gy) * kk;
+      const b = live.blink.value(now);
+      if (b > 0 && !(rig.blink > 0)) { S.blinks++; if (S.firstBlinkAt == null) S.firstBlinkAt = Math.round(now - S.onAt); }
+      rig.blink = b;
+      const d = live.drawn;
+      if (d.gx === undefined || Math.abs(d.gx - rig.gx) > 0.003 || Math.abs(d.gy - rig.gy) > 0.003 || d.b !== rig.blink) {
+        rig.draw();
+        d.gx = rig.gx; d.gy = rig.gy; d.b = rig.blink; S.draws++;
+      }
+      S.gx = +rig.gx.toFixed(3); S.gy = +rig.gy.toFixed(3); S.blink = rig.blink;
+      const ms = performance.now() - t0; if (ms > S.maxMs && stats.n > 30) S.maxMs = +ms.toFixed(2);
+      S.n = (S.n || 0) + 1; S.sumMs = (S.sumMs || 0) + ms; if (ms > 2) S.over2 = (S.over2 || 0) + 1;
     }
 
     // Which frames should be decoded: the shown one, and a window of the performance ahead.
@@ -145,9 +259,12 @@
       return true;
     }
     const poke = () => { stats.pokes++; if (!trigger('poke', 'poke')) stats.pokesIgnored++; };
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') poke(); });
+    // Hover and focus poke only clips without live eyes ("hover": false): for those, the eyes are the
+    // hover reaction, and a click, a tap, Enter or Space plays the poke.
+    const hoverPokes = () => !M || M.hover !== false;
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && hoverPokes()) poke(); });
     el.addEventListener('click', poke);
-    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) poke(); });
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible') && hoverPokes()) poke(); });
     el.addEventListener('keydown', (e) => { if (ready && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); poke(); } });
 
     new IntersectionObserver(([en]) => {
@@ -210,6 +327,7 @@
         showCanvas(true);                      // the still stays until the first frame is drawn
         if (stats.n > 30) stats.maxDraw = Math.max(stats.maxDraw, performance.now() - t);
       }
+      if (live) liveEyes(now);
       stats.shown = shown;
       const cost = performance.now() - c0;
       stats.n++; stats.sum += cost; if (cost > stats.max && stats.n > 30) stats.max = cost;

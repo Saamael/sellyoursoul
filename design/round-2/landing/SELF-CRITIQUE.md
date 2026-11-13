@@ -110,3 +110,13 @@ Still weak:
 - The dip's first step, 49 to 13, moves the ghost down and changes its mouth and arms at once. It reads as one stop-motion step, but the arm vanishes in that frame.
 - Budget: the skeleton holds Q 0.66 only because partial alpha is stored in steps of 4 levels; the ball is at Q 0.6 with three frames held on twos. Both sit at their limits: the skeleton's clip plus its still is 997,271 bytes of 1,000,000, and the ball is 699,361 bytes of 700,000.
 - The landing ledger's number formatter (`toLocaleString('en-GB')` on every tick) cost 56 ms frames at 4x CPU and held the ball's frames. It now uses one `Intl.NumberFormat`, and the pop is a Web Animation instead of a forced reflow.
+
+## Round 8: the rail plays once, and the ghost in the ball looks at you
+
+- The first pass is a little calmer than before. To keep links and the breeze under 2° the wind is 0.075 (was 0.11), and the rail follows a capped point; κv went up to 0.19 to compensate. The 900 px/s steady trail is 3.7° / 4.1° (was 4.8° / 5.2°), and the stop at the end of the travel now swings up to 13 to 15°, more than before.
+- Parking corrects the scroll by the removed height (1,890 px on desktop) while the section is out of view. A touch fling still running at that moment may lose its momentum on some phones; the tests drive the scroll in page script, not with a real finger.
+- Page Up and Page Down from inside the rail park it where it is, but the souls keep the swing they already had: up to 2.2° in the tests.
+- The code eyes are the painted eyes moved and squashed, so a blink is a squash with a soft dark line, not a felt lid. At 2x it reads as a blink, but it is the least handmade thing on the ball.
+- The fill under the eyes is a smooth membrane plus grain borrowed from the forehead. At 3x the filled area is a shade smoother than the felt around it; at 1x it does not show.
+- The eyes move at most about 2 CSS px on desktop, so their gaze is subtle at the ball's size.
+- With the CPU throttled 4x, a handful of loop frames per run take 2 to 7 ms (the first eye draws and the clip's decode feed); at normal speed the worst frame is 1.5 ms.
