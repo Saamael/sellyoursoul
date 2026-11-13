@@ -10,8 +10,9 @@
 <link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/ghost.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="assets/css/felt.css">
 <link rel="stylesheet" href="assets/css/landing.css">
-<noscript><style>.ghost-body img, .peek-inner img { content: url("assets/img/ghost-eyes.webp"); }</style></noscript>
+<noscript><style>.fg-body img, .peek-inner img { content: url("assets/img/ghost-eyes.webp"); }</style></noscript>
 </head>
 <body>
 
@@ -80,6 +81,13 @@
     <path d="M36 290V122c0-54 42-92 94-92s94 38 94 92v168" fill="none" stroke="#efe6fa" stroke-width="2.6" stroke-dasharray="7 7" stroke-linecap="round"/>
     <path d="M100 66h60M130 46v52" stroke="#8e80a6" stroke-width="7" stroke-linecap="round" opacity=".55"/>
   </symbol>
+  <symbol id="lantern" viewBox="0 0 64 64">
+    <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+    <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+    <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+  </symbol>
   <symbol id="wave-a" viewBox="0 0 1440 160" preserveAspectRatio="none">
     <path style="fill:currentColor" d="M0 110C160 10 420-10 640 60s520 110 800-30V160H0z"/>
     <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 128C160 28 420 8 640 78s520 110 800-30"/>
@@ -96,30 +104,22 @@
 
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav" id="top">
-  <a class="brand" href="#top" aria-label="Sell Your Soul, home">
-    <svg class="brand-lantern" viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
-      <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
-      <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
-      <path class="brand-flame" d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
-      <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
-    </svg>
-    <span>Sell Your Soul</span>
-  </a>
-  <nav aria-label="Sections">
-    <a href="#sell">How it works</a>
-    <a href="#souls">The souls</a>
-    <a href="#agents">For agents</a>
-  </nav>
+<header class="topbar" id="top">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="Sell Your Soul, home"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="summon.html">Summon</a>
+      <a href="#sell">Sell</a>
+      <a href="key.html">Your soul</a>
+      <a href="#agents">For agents</a>
+    </nav>
+  </div>
 </header>
 
 <main id="main">
 
 <!-- ============ HERO: the felt theatre at night ============ -->
 <section class="hero" aria-labelledby="hero-title">
-  <div class="valance" aria-hidden="true"></div>
-
   <div class="scenery" aria-hidden="true">
     <div class="prop hang moon" data-sway="0.6" style="--len:120px"><span class="thread"></span><svg><use href="#moon"/></svg></div>
     <div class="prop hang bat" data-sway="1.4" style="--len:70px"><span class="thread"></span><svg><use href="#bat"/></svg></div>
@@ -136,12 +136,12 @@
       <span class="l2">Keep your secrets.</span>
     </h1>
 
-    <figure class="ghost" id="ghost" aria-hidden="true">
-      <div class="ghost-shadow"></div>
-      <div class="ghost-body">
-        <div class="lantern-glow"></div>
+    <figure class="felt-ghost has-eyes" id="ghost" aria-hidden="true">
+      <div class="fg-shadow"></div>
+      <div class="fg-body">
+        <div class="fg-glow"></div>
         <img src="assets/img/ghost.webp" width="1100" height="1184" alt="" decoding="async" fetchpriority="high">
-        <canvas class="ghost-eyes"></canvas>
+        <canvas class="fg-eyes"></canvas>
       </div>
     </figure>
 
@@ -171,12 +171,12 @@
     <div class="spellbook">
       <div class="peeker" aria-hidden="true"><div class="peek-inner">
         <img src="assets/img/ghost.webp" width="1100" height="1184" alt="" loading="lazy" decoding="async">
-        <canvas class="ghost-eyes"></canvas>
+        <canvas></canvas>
       </div></div>
-      <div class="book">
-        <div class="book-head">
-          <span class="book-name">sell-your-soul.md</span>
-          <button class="patch patch-coral patch-sm" type="button" data-copy="prompt" aria-describedby="copy-status"><span>Copy the prompt</span></button>
+      <div class="codeblock on-night">
+        <div class="code-head">
+          <span class="code-name">sell-your-soul.md</span>
+          <button class="patch patch-coral patch-sm" type="button" data-copy="prompt" data-copied="Prompt copied. Paste it into your agent and press Enter." aria-describedby="copy-status"><span>Copy the prompt</span></button>
         </div>
         <pre id="prompt" class="prompt" tabindex="0" aria-label="The seller prompt">You are going to help me sell my soul: my working expertise, not my secrets.
 
@@ -186,10 +186,10 @@
 4. If there isn't enough for a real soul, tell me kindly and stop.
 5. Ask me 3 to 5 sharp questions where my answers would add the most.
 6. Write soul.md, show it to me, and upload it only when I say yes.</pre>
-        <button class="more" type="button" aria-expanded="false" aria-controls="prompt">Show the whole prompt</button>
-        <p class="status" id="copy-status" role="status" aria-live="polite"></p>
+        <button class="link-button more" type="button" aria-expanded="false" aria-controls="prompt">Show the whole prompt</button>
+        <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
       </div>
-      <p class="fallback">Already have a <code>soul.md</code>? <a href="drop.html">Drop it on the drop page</a>.</p>
+      <p class="fallback">Already have a <code>soul.md</code>? <a class="link" href="drop.html">Drop it on the drop page</a>.</p>
     </div>
   </div>
 </section>
@@ -203,16 +203,16 @@
       <span class="bk bk-bat" style="--x:9%;--y:63%;--s:46px;--len:60px;--o:0.6"><svg><use href="#bat"/></svg></span>
       <span class="bk bk-star" style="--x:13%;--y:80%;--s:14px;--len:70px;--o:0.4"><svg><use href="#star"/></svg></span>
       <span class="bk bk-star" style="--x:21%;--y:51%;--s:22px;--len:34px;--o:0.55"><svg><use href="#star"/></svg></span>
-      <span class="bk bk-star" style="--x:29%;--y:90%;--s:12px;--len:50px;--o:0.35"><svg><use href="#star"/></svg></span>
+      <span class="bk bk-star" style="--x:29%;--y:96%;--s:12px;--len:50px;--o:0.35"><svg><use href="#star"/></svg></span>
       <span class="bk bk-star" style="--x:36%;--y:41%;--s:16px;--len:84px;--o:0.45"><svg><use href="#star"/></svg></span>
       <span class="bk bk-bat" style="--x:42%;--y:59%;--s:40px;--len:96px;--o:0.55"><svg><use href="#bat"/></svg></span>
       <span class="bk bk-star" style="--x:48%;--y:72%;--s:20px;--len:40px;--o:0.5"><svg><use href="#star"/></svg></span>
-      <span class="bk bk-star" style="--x:55%;--y:87%;--s:13px;--len:60px;--o:0.35"><svg><use href="#star"/></svg></span>
+      <span class="bk bk-star" style="--x:55%;--y:84%;--s:13px;--len:60px;--o:0.35"><svg><use href="#star"/></svg></span>
       <span class="bk bk-star" style="--x:62%;--y:46%;--s:18px;--len:30px;--o:0.5"><svg><use href="#star"/></svg></span>
-      <span class="bk bk-bat" style="--x:67%;--y:91%;--s:44px;--len:44px;--o:0.5"><svg><use href="#bat"/></svg></span>
+      <span class="bk bk-bat" style="--x:67%;--y:83%;--s:44px;--len:44px;--o:0.5"><svg><use href="#bat"/></svg></span>
       <span class="bk bk-star" style="--x:72%;--y:75%;--s:15px;--len:90px;--o:0.4"><svg><use href="#star"/></svg></span>
       <span class="bk bk-star" style="--x:80%;--y:55%;--s:22px;--len:50px;--o:0.55"><svg><use href="#star"/></svg></span>
-      <span class="bk bk-star" style="--x:87%;--y:89%;--s:12px;--len:40px;--o:0.35"><svg><use href="#star"/></svg></span>
+      <span class="bk bk-star" style="--x:87%;--y:96%;--s:12px;--len:40px;--o:0.35"><svg><use href="#star"/></svg></span>
       <span class="bk bk-bat" style="--x:92%;--y:68%;--s:38px;--len:80px;--o:0.6"><svg><use href="#bat"/></svg></span>
       <span class="bk bk-star" style="--x:97%;--y:47%;--s:17px;--len:70px;--o:0.45"><svg><use href="#star"/></svg></span>
     </div>
@@ -224,7 +224,7 @@
       <div class="rod" aria-hidden="true"></div>
       <ul class="track" aria-label="Souls on offer" style="--ar:0.9446">
         <!-- rail:start -->
-        <li class="soul" style="--len:46px;--ax:0.3964;--ay:0.1796" data-eyes="0.3115 0.4168 0.0252 0.0538 6.2186|0.4798 0.4205 0.0388 0.0561 2.5044" data-noeyes="assets/img/soul-lightkeeper-noeyes.webp">
+        <li class="soul" style="--len:46px;--ax:0.3964;--ay:0.1796" data-soul="the-lightkeeper">
           <a class="hit" href="summon.html?soul=the-lightkeeper" aria-label="The Lightkeeper, architectural visualisation, verified. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -240,7 +240,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:96px;--ax:0.3964;--ay:0.1285" data-eyes="0.3115 0.4168 0.0251 0.0538 5.9662|0.4797 0.4203 0.0389 0.056 2.3061" data-noeyes="assets/img/soul-bevel-noeyes.webp">
+        <li class="soul" style="--len:96px;--ax:0.3964;--ay:0.1285" data-soul="bevel">
           <a class="hit" href="summon.html?soul=bevel" aria-label="Bevel, hard-surface 3d modelling, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -256,7 +256,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:30px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4169 0.0251 0.0537 6.1281|0.4798 0.4205 0.0389 0.056 2.3134" data-noeyes="assets/img/soul-funnel-keeper-noeyes.webp">
+        <li class="soul" style="--len:30px;--ax:0.3964;--ay:0.1796" data-soul="the-funnel-keeper">
           <a class="hit" href="summon.html?soul=the-funnel-keeper" aria-label="The Funnel Keeper, growth marketing, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -272,7 +272,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:78px;--ax:0.3964;--ay:0.1796" data-eyes="0.3115 0.4163 0.0252 0.0543 6.6791|0.4796 0.4199 0.0387 0.0564 2.0148" data-noeyes="assets/img/soul-quiet-ledger-noeyes.webp">
+        <li class="soul" style="--len:78px;--ax:0.3964;--ay:0.1796" data-soul="quiet-ledger">
           <a class="hit" href="summon.html?soul=quiet-ledger" aria-label="Quiet Ledger, freelance tax and invoicing, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -288,7 +288,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:40px;--ax:0.4036;--ay:0.1758" data-eyes="0.3174 0.417 0.0265 0.0537 5.9925|0.4889 0.4199 0.039 0.0562 -0.6148" data-noeyes="assets/img/soul-easing-noeyes.webp">
+        <li class="soul" style="--len:40px;--ax:0.4036;--ay:0.1758" data-soul="easing">
           <a class="hit" href="summon.html?soul=easing" aria-label="Easing, motion design, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -304,7 +304,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:104px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4167 0.0251 0.0535 6.1038|0.4797 0.4203 0.0388 0.0557 2.4235" data-noeyes="assets/img/soul-golden-hour-noeyes.webp">
+        <li class="soul" style="--len:104px;--ax:0.3964;--ay:0.1796" data-soul="golden-hour">
           <a class="hit" href="summon.html?soul=golden-hour" aria-label="Golden Hour, product photography, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -320,7 +320,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:58px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4169 0.0252 0.0537 6.2667|0.4799 0.4203 0.0388 0.056 2.3182" data-noeyes="assets/img/soul-root-cause-noeyes.webp">
+        <li class="soul" style="--len:58px;--ax:0.3964;--ay:0.1796" data-soul="root-cause">
           <a class="hit" href="summon.html?soul=root-cause" aria-label="Root Cause, debugging and incident response, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -336,13 +336,13 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:86px;--ax:0.3964;--ay:0.1796" data-eyes="0.3115 0.4167 0.0252 0.0536 5.9772|0.4797 0.4203 0.0388 0.0559 2.2734" data-noeyes="assets/img/soul-mise-en-place-noeyes.webp">
+        <li class="soul" style="--len:86px;--ax:0.3964;--ay:0.1796" data-soul="mise-en-place">
           <a class="hit" href="summon.html?soul=mise-en-place" aria-label="Mise en Place, restaurant kitchens and menu costing, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
             <span class="thread"></span>
             <div class="body">
-              <span class="art"><img src="assets/img/soul-mise-en-place.webp" width="560" height="529" alt="Mise en Place: a felt ghost in a chef's hat, holding a copper saucepan with a wooden spoon" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="art"><img src="assets/img/soul-mise-en-place.webp" width="560" height="529" alt="Mise en Place: a felt ghost in a chef’s hat, holding a copper saucepan with a wooden spoon" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
               <span class="tag">
                 <span class="tag-name">Mise en Place</span>
                 <span class="tag-trade">Restaurant kitchens and menu costing</span>
@@ -352,7 +352,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:34px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4168 0.0251 0.0539 6.3307|0.4797 0.4203 0.0388 0.0561 2.1485" data-noeyes="assets/img/soul-kerning-noeyes.webp">
+        <li class="soul" style="--len:34px;--ax:0.3964;--ay:0.1796" data-soul="kerning">
           <a class="hit" href="summon.html?soul=kerning" aria-label="Kerning, type and brand identity, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -368,7 +368,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:70px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4168 0.0252 0.0539 6.2312|0.4798 0.4203 0.0388 0.0561 2.0851" data-noeyes="assets/img/soul-low-end-noeyes.webp">
+        <li class="soul" style="--len:70px;--ax:0.3964;--ay:0.1796" data-soul="low-end">
           <a class="hit" href="summon.html?soul=low-end" aria-label="Low End, music production and mixing, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -384,7 +384,7 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:50px;--ax:0.3946;--ay:0.1796" data-eyes="0.3115 0.4166 0.0252 0.0537 6.384|0.4794 0.4201 0.0386 0.0559 2.9225" data-noeyes="assets/img/soul-green-thumb-noeyes.webp">
+        <li class="soul" style="--len:50px;--ax:0.3946;--ay:0.1796" data-soul="green-thumb">
           <a class="hit" href="summon.html?soul=green-thumb" aria-label="Green Thumb, houseplants and small gardens, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
@@ -400,13 +400,13 @@
             </div>
           </div>
         </li>
-        <li class="soul" style="--len:92px;--ax:0.3964;--ay:0.1796" data-eyes="0.3114 0.4168 0.0252 0.0538 6.0865|0.4798 0.4202 0.0387 0.0561 1.7607" data-noeyes="assets/img/soul-grain-noeyes.webp">
+        <li class="soul" style="--len:92px;--ax:0.3964;--ay:0.1796" data-soul="grain">
           <a class="hit" href="summon.html?soul=grain" aria-label="Grain, woodworking and furniture, demo soul. Ask for 5 cents."></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
             <span class="thread"></span>
             <div class="body">
-              <span class="art"><img src="assets/img/soul-grain.webp" width="560" height="529" alt="Grain: a felt ghost in a carpenter's apron, holding a small wooden chair" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
+              <span class="art"><img src="assets/img/soul-grain.webp" width="560" height="529" alt="Grain: a felt ghost in a carpenter’s apron, holding a small wooden chair" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas></span>
               <span class="tag">
                 <span class="tag-name">Grain</span>
                 <span class="tag-trade">Woodworking and furniture</span>
@@ -445,18 +445,18 @@
   <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
   <div class="wrap agents-grid">
     <div class="crystal">
-      <img src="assets/img/prop-crystal-ball.webp" width="640" height="825" alt="" loading="lazy" decoding="async">
+      <img src="assets/img/prop-crystal-ball.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
       <span class="ball-glow" aria-hidden="true"></span>
     </div>
-    <div class="agents-copy">
+    <div class="agents-copy on-cream">
       <h2 id="agents-title" class="title">Let your agent do <em>the summoning</em>.</h2>
       <p class="lede">Add one MCP server. Your first $1 is on the house: that’s 20 questions.</p>
       <div class="mcp">
         <code id="mcp-url">https://sellyoursoul.example/mcp</code>
-        <button class="patch patch-ink patch-sm" type="button" data-copy="mcp-url" aria-describedby="mcp-status"><span>Copy</span></button>
+        <button class="patch patch-ink patch-sm" type="button" data-copy="mcp-url" data-copied="MCP address copied. Add it to your agent as a server." aria-describedby="mcp-status"><span>Copy</span></button>
       </div>
-      <p class="status" id="mcp-status" role="status" aria-live="polite"></p>
-      <p class="aside">No agent handy? <a href="summon.html">Ask in the browser</a>.</p>
+      <p class="copy-status" id="mcp-status" role="status" aria-live="polite"></p>
+      <p class="aside">No agent handy? <a class="link" href="summon.html">Ask in the browser</a>.</p>
     </div>
   </div>
 </section>
@@ -483,7 +483,11 @@
 <section class="block cream trust" id="trust" aria-labelledby="trust-title">
   <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
   <div class="wrap trust-grid">
-    <div class="closet"><img src="assets/img/prop-skeleton-closet.webp" width="520" height="674" alt="" loading="lazy" decoding="async"></div>
+    <div class="closet" data-anim="assets/img/anim/skeleton-closet/anim.json">
+      <span class="closet-shadow" aria-hidden="true"></span>
+      <img src="assets/img/anim/skeleton-closet/still.webp" width="624" height="808" alt="" loading="lazy" decoding="async">
+      <canvas aria-hidden="true"></canvas>
+    </div>
     <div>
       <h2 id="trust-title" class="title">No skeletons leave <em>your closet</em>.</h2>
       <ul class="vows">
@@ -495,27 +499,34 @@
   </div>
 </section>
 
-<!-- ============ FOOTER ============ -->
-<footer class="block night foot" aria-labelledby="foot-title">
+<!-- ============ LAST CALL ============ -->
+<section class="block night cta" aria-labelledby="cta-title">
   <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
-  <div class="wrap foot-inner">
-    <h2 id="foot-title" class="title">Ready to haunt <em>the internet</em>?</h2>
+  <div class="wrap">
+    <h2 id="cta-title" class="title">Ready to haunt <em>the internet</em>?</h2>
     <div class="doors">
       <a class="patch patch-coral" href="#sell"><span>Sell your soul</span></a>
       <a class="patch patch-cream" href="summon.html"><span>Summon a soul</span></a>
     </div>
-    <div class="foot-row">
-      <span class="brand-small">Sell Your Soul</span>
-      <span>Built with Kiro for Kiroween 2026.</span>
-      <span>Prototype: demo data, and payouts are not live yet.</span>
-    </div>
   </div>
-</footer>
+</section>
 
 </main>
 
+<footer class="footbar cream">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap foot-row">
+    <span class="brand-small">Sell Your Soul</span>
+    <span>Built with Kiro for Kiroween 2026.</span>
+    <span>Prototype: demo data, and payouts are not live yet.</span>
+  </div>
+</footer>
+
 <div class="demo-cursor" aria-hidden="true"></div>
+<script src="assets/js/felt.js" defer></script>
+<script src="assets/js/souls-data.js" defer></script>
 <script src="assets/js/landing.js" defer></script>
 <script src="assets/js/rail.js" defer></script>
+<script src="assets/js/anim.js" defer></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 // Makes the web copies of the felt section props (FLORA renders, cut out) and measures them.
 // Run from the repo root:  node design/round-2/landing/tools/make-props.mjs [--probe]
 //
-// Reads design/round-2/mascot/cutout/prop-<id>.png, crops to the alpha bounds (plus a small margin),
+// Reads design/round-2/mascot/cutout/<src>.png (src defaults to prop-<id>), crops to the alpha bounds (plus a small margin),
 // scales to the width below and writes assets/img/prop-<id>.webp. The renders carry a lavender rim
-// light; saturated violet (hue 255 to 300) is pulled toward plum so nothing sits near Kiro's violet.
+// light; saturated violet is pulled toward plum so nothing sits near Kiro's violet (tools/plum.js,
+// shared with make-anim.mjs).
 // Results (size, kB, crop, violet pixels changed) go to tools/images.json under "props".
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +14,7 @@ const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const cutout = path.resolve(here, '../../mascot/cutout');
 const out = path.resolve(here, '../assets/img');
 const PROPS = [
-  { id: 'crystal-ball', width: 640 },
+  { id: 'crystal-ball', src: 'prop-crystal-ball-felt-b', width: 640 },   // the founder's pick: the felt snow globe
   { id: 'skeleton-closet', width: 520 },
 ];
 const Q = 0.82;
@@ -22,9 +23,10 @@ const probe = process.argv.includes('--probe');
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage();
 await page.setContent('<body></body>');
+await page.addScriptTag({ path: path.join(here, 'plum.js') });
 const results = [];
 for (const p of PROPS) {
-  const file = path.join(cutout, `prop-${p.id}.png`);
+  const file = path.join(cutout, `${p.src || `prop-${p.id}`}.png`);
   if (!fs.existsSync(file)) { results.push({ id: p.id, status: 'missing' }); continue; }
   const r = await page.evaluate(async ({ url, width, Q, probe }) => {
     const img = new Image(); img.src = url; await img.decode();
@@ -42,22 +44,8 @@ for (const p of PROPS) {
     const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high';
     x.drawImage(img, a, b, sw, sh, 0, 0, W, H);
     const im = x.getImageData(0, 0, W, H), d = im.data;
-    const hsl = (r, g, bb) => { r /= 255; g /= 255; bb /= 255; const M = Math.max(r, g, bb), mn = Math.min(r, g, bb), l = (M + mn) / 2; let h = 0, s = 0; if (M !== mn) { const dd = M - mn; s = l > 0.5 ? dd / (2 - M - mn) : dd / (M + mn); h = M === r ? (g - bb) / dd + (g < bb ? 6 : 0) : M === g ? (bb - r) / dd + 2 : (r - g) / dd + 4; h *= 60; } return [h, s, l]; };
-    const rgb = (h, s, l) => { const cc = (1 - Math.abs(2 * l - 1)) * s, hp = h / 60, X = cc * (1 - Math.abs(hp % 2 - 1)), mm = l - cc / 2; const [r, g, bb] = hp < 1 ? [cc, X, 0] : hp < 2 ? [X, cc, 0] : hp < 3 ? [0, cc, X] : hp < 4 ? [0, X, cc] : hp < 5 ? [X, 0, cc] : [cc, 0, X]; return [(r + mm) * 255, (g + mm) * 255, (bb + mm) * 255]; };
-    const hist = {}; let changed = 0;
-    for (let k = 0; k < W * H; k++) {
-      if (d[k * 4 + 3] < 16) continue;
-      const [h, s, l] = hsl(d[k * 4], d[k * 4 + 1], d[k * 4 + 2]);
-      if (s > 0.25) { const bin = Math.floor(h / 15) * 15; hist[bin] = (hist[bin] || 0) + 1; }
-      if (probe) continue;
-      // Violet band: move hue toward plum (315) and cap saturation; full effect from 262 to 300 and saturation 26% up.
-      if (h > 250 && h < 312 && s > 0.16) {
-        const w = Math.min(1, (h - 250) / 12, (312 - h) / 12) * Math.min(1, (s - 0.16) / 0.1);
-        const [r, g, bb] = rgb(h + (322 - h) * 0.85, Math.min(s, 0.2 + (s - 0.2) * 0.45), l * 0.96);
-        d[k * 4] += (r - d[k * 4]) * w; d[k * 4 + 1] += (g - d[k * 4 + 1]) * w; d[k * 4 + 2] += (bb - d[k * 4 + 2]) * w;
-        changed++;
-      }
-    }
+    const hist = window.hueHist(d);
+    const changed = probe ? 0 : window.plum(d);
     if (!probe) x.putImageData(im, 0, 0);
     return { size: `${W}x${H}`, crop: [a / W0, b / H0, sw / W0, sh / H0], hist, changed, url: c.toDataURL('image/webp', Q) };
   }, { url: 'data:image/png;base64,' + fs.readFileSync(file).toString('base64'), width: p.width, Q, probe });

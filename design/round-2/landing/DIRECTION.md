@@ -4,7 +4,7 @@ A tiny handmade stop-motion stage at night. The felt ghost with the lantern is t
 
 ## First screen (the gate)
 
-Five things: the ghost, the headline "Sell your soul. Keep your secrets.", one sentence ("AI agents pay 5¢ an answer to consult a real expert's know-how, and the expert keeps 70%."), and two patches, "Sell your soul" and "Summon a soul". Plus a minimal nav on the pelmet, and set dressing that carries no words: a felt moon, a bat, two stars, one cloud and a jack-o'-lantern.
+Five things: the ghost, the headline "Sell your soul. Keep your secrets.", one sentence ("AI agents pay 5¢ an answer to consult a real expert's know-how, and the expert keeps 70%."), and two patches, "Sell your soul" and "Summon a soul". Plus the shared header on the pelmet (Summon, Sell, Your soul, For agents), and set dressing that carries no words: a felt moon, a bat, two stars, one cloud and a jack-o'-lantern.
 
 ## Palette
 
@@ -36,8 +36,8 @@ Contrast (WCAG 2.1 ratios, measured):
 | coral ink `#b8391d` on cream | 5.16 | accent words (large display type) |
 | green `#1d6b55` on cream | 5.71 | copied status on cream |
 | night on coral `#ef6a4c` | 5.17 | coral patch label |
-| `#1d4f42` on `#bfe8db` | 7.02 | "Verified" badge |
-| `#4a3a63` on `#e6dcf2` | 7.65 | "Demo soul" badge |
+| `#163f34` on mint `#8fd6c0` | felt.css | "Verified" badge |
+| `#3d2406` on amber `#f6b544` | felt.css | "Demo soul" badge |
 | night on gravestone `#b6a9c9` | 7.19 | ledger numbers |
 | `#3b2a50` on gravestone | 5.82 | ledger labels |
 | cream on berry `#5a2447` | 10.56 | nav on the pelmet |
@@ -121,3 +121,15 @@ Twelve demo-and-verified souls hang by threads from brass rings on the felt rod,
 - **Crystal ball:** a dusky plum halo sits behind the glass so the see-through ball reads on cream. The mist glow breathes over 4.6 s. Nothing else moves.
 - **Closet:** creaks with a small rock every 9 s. It shows on phone too, above the vows. The skeleton does not blink: the eyeless render changes the face, so no code eyes are drawn on it.
 - Under reduced motion both props are still.
+
+## One system with the app pages
+
+The landing loads `felt.css` and `felt.js` first, like every app page. Tokens, type, the header and footer, patches, badges, waves, the code block and the felt ghost come from there; `landing.css` keeps only the landing's layout (hero stage, How it works, the rail, props, section spacing) plus a size-up for headlines and ledes. The house ghost is `Felt.ghost`; the peeker uses `Felt.EyeRig` and `Felt.Blinker`; copy buttons and the patch squish are felt.js's own handlers; every animation runs in `Felt.loop`. The rail's names, trades, badges, alt text, hang points and eye positions come from `souls-data.js`, at build time (`tools/build-rail.mjs`) and at run time (`rail.js`), so the rail and summon.html read the same data. "Demo soul" badges are amber. The header and footer are the app pages' `.topbar` and `.footbar`; on the landing, Sell and For agents scroll to their sections.
+
+## The peeking skeleton (stop-motion clip)
+
+`tools/make-anim.mjs` turns the 48 master frames (12 fps) into `assets/img/anim/skeleton-closet/`: `still.webp` (frame 36, "shh", 624x808, 55 KB) is the reduced-motion and no-JS image and the base layer; every other kept frame stores only the box that differs from it (`f-NNN.webp`, 292 KB for 41 frames), listed in `anim.json`. Frames 2 to 7 are cut (they repeat the closed frame 1). Moving frames are half size; the closed frame, the blink (43) and the end (48) are full size. Every frame gets the same violet-to-plum pull as the props (`tools/plum.js`).
+
+`assets/js/anim.js` plays it in `Felt.loop`: the scroll picks a target from closed to "shh" as the closet rises to 45% of the screen, and the shown frame steps toward it one kept frame at a time at 12 fps, waiting rather than skipping. Hover, focus, tap or Enter on the open closet ("Knock on the closet") plays a peekaboo: back to frame 14, forward to 48, then 1.5 s of rest. At rest the blink frame shows for 2 frames on `Felt.Blinker` timing. Frames are fetched within 1.5 screens and decoded as `ImageBitmap`s in a window around the shown frame. A still, soft shadow sits under the feet. The CSS creak is gone.
+
+The crystal ball is crystal ball b, the felt snow globe (640x800, 93 KB). Its frosted dome is see-through between the clouds, so a light dusk-plum disc sits behind it, inside the dome, and the warm glow breathes over it. The tiny ghost's eyes are painted; no code eyes.

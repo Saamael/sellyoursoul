@@ -610,3 +610,60 @@ code { font-size: .92em; }
   .toast.is-in { opacity: 1; }
   .answer-text .word { opacity: 1; }
 }
+
+/* =====================================================================
+   Phase B additions. Additive only: nothing above changes.
+   ===================================================================== */
+
+/* ---------- key door: the leaf has thickness ----------
+   Optional markup inside .kd-hang, after the leaf:
+     <img class="kd-slab" style="--z:1"> … up to --z:5 (copies of the leaf render, darkened).
+   Each copy sits a few px behind the leaf in its own frame, so when it swings the stack shows
+   a felt edge with the leaf's own arched outline instead of a paper-thin plank. */
+.kd-slab { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transform-origin: var(--hinge) 50%; transform: translateZ(calc(var(--z, 1) * var(--kd-thick, -3.2px))); filter: brightness(.34) saturate(.8); transition: transform 1.3s cubic-bezier(.55, .05, .2, 1); }
+.keydrop.has-slab.is-swung .kd-leaf { transform: rotateY(-66deg); filter: brightness(.86); }
+.keydrop.has-slab.is-swung .kd-slab { transform: rotateY(-66deg) translateZ(calc(var(--z, 1) * var(--kd-thick, -3.2px))); }
+.keydrop.has-slab .kd-hang { transform-style: preserve-3d; }
+
+/* ---------- a garland of felt tags strung across a prop (key.html stats) ---------- */
+.garland { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.garland-thread { position: absolute; inset: 0 0 auto; width: 100%; height: 60px; overflow: visible; }
+.garland-thread path { fill: none; stroke: rgba(251, 241, 225, .7); stroke-width: 1.6; }
+.garland ul { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+.garland li { position: absolute; top: var(--y, 20px); left: var(--x, 50%); translate: -50% 0; transform-origin: 50% calc(var(--len, 22px) * -1); }
+.garland li::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1.5px; height: var(--len, 22px); background: rgba(251, 241, 225, .6); }
+.garland .stat-tag { position: relative; display: grid; justify-items: center; gap: 0; min-width: 7.2em; max-width: 9.5em; padding: 10px 12px 11px; background: var(--cream); color: var(--ink); text-align: center; border-radius: 15px 18px 13px 17px; box-shadow: 0 4px 0 #c7ad86, 0 10px 16px rgba(8, 3, 16, .4); rotate: var(--r, -2deg); }
+.garland .stat-tag::before { content: ""; position: absolute; inset: 5px; border: 2px dashed rgba(42, 27, 61, .32); border-radius: 11px 14px 9px 13px; pointer-events: none; }
+.garland .stat-tag::after { content: ""; position: absolute; left: 50%; top: 7px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; border: 2.5px solid var(--brass); background: var(--night-deep); }
+.stat-tag b { display: block; margin-top: 10px; font: 400 38px/1 var(--display); color: var(--ink); }
+.stat-tag span { display: block; font-size: 14px; font-weight: 800; line-height: 1.2; color: var(--muted-ink); }
+.stat-tag.mint { background: #d3f0e6; box-shadow: 0 4px 0 #8fbfae, 0 10px 16px rgba(8, 3, 16, .4); }
+.stat-tag.mint b { color: #174a3c; }
+
+/* ---------- a key shown once ---------- */
+.once { position: relative; }
+.once-key { display: block; margin: 0 6px; font: 700 16px/1.6 var(--mono); letter-spacing: .04em; word-break: break-all; color: #fff3d6; }
+.once-mask { letter-spacing: .2em; color: var(--lilac-text); }
+
+/* ---------- a stand-in for a third-party widget (Turnstile) ---------- */
+.standin { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 14px 16px 12px 15px; border: 2.4px dashed rgba(251, 241, 225, .4); color: var(--lilac-text); font-size: 15px; font-weight: 700; }
+.on-cream .standin, .cream .standin { border-color: rgba(42, 27, 61, .35); color: var(--muted-ink); }
+.standin i { width: 26px; height: 26px; flex: none; border-radius: 6px; border: 2.4px solid currentColor; }
+.standin.is-ok i { background: var(--mint); border-color: var(--mint); }
+
+/* ---------- choice cards (pick one) ---------- */
+.choices { display: grid; gap: 12px; border: 0; margin: 0; padding: 0; }
+.choices legend { padding: 0; margin-bottom: 8px; font-weight: 800; font-size: 16px; }
+.choice { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: start; padding: 14px 18px; border-radius: 16px 20px 15px 18px; background: var(--night-soft); color: var(--cream); cursor: pointer; box-shadow: 0 4px 0 var(--night-deep); }
+.choice::before { content: ""; position: absolute; inset: 5px; border: 2px dashed rgba(251, 241, 225, .22); border-radius: 12px 15px 11px 14px; pointer-events: none; }
+.choice input { appearance: none; margin: 3px 0 0; width: 24px; height: 24px; border-radius: 50%; border: 2.5px solid var(--lilac-text); background: transparent; grid-row: span 2; cursor: pointer; }
+.choice input:checked { border-color: var(--amber); background: radial-gradient(circle, var(--amber) 0 5px, transparent 6px); }
+.choice:has(input:checked)::before { border-color: rgba(246, 181, 68, .7); }
+.choice:has(input:focus-visible) { outline: 3px solid var(--amber); outline-offset: 3px; }
+.choice b { font-weight: 800; }
+.choice span { grid-column: 2; font-size: 15px; color: var(--lilac-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kd-slab { transition: none; }
+  .garland li { rotate: none !important; }
+}

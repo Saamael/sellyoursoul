@@ -1,0 +1,70 @@
+{
+  "when": "2026-11-13T14:06:10.065Z",
+  "kept": 42,
+  "sizes": {
+    "desktop": {
+      "scrollIn": {
+        "steps": 29,
+        "last": 36,
+        "skipped": 0
+      },
+      "peek": {
+        "steps": 56,
+        "min": 14,
+        "last": 48,
+        "skipped": 0
+      },
+      "scrollOut": {
+        "steps": 41,
+        "last": 1,
+        "skipped": 0
+      },
+      "measure": {
+        "bytes": 299460,
+        "peakDecoded": 11886464,
+        "costAvgMs": 0.08004778932167306,
+        "costMaxMs": 1.8000000715255737,
+        "frames": 5022,
+        "draws": 131,
+        "errors": []
+      },
+      "reduced": {
+        "anim": false,
+        "loaded": false,
+        "still": "still.webp"
+      }
+    },
+    "phone": {
+      "scrollIn": {
+        "steps": 29,
+        "last": 36,
+        "skipped": 0
+      },
+      "peek": {
+        "steps": 56,
+        "min": 14,
+        "last": 48,
+        "skipped": 0
+      },
+      "scrollOut": {
+        "steps": 41,
+        "last": 1,
+        "skipped": 0
+      },
+      "measure": {
+        "bytes": 299460,
+        "peakDecoded": 11886464,
+        "costAvgMs": 0.09171428622780266,
+        "costMaxMs": 1.100000023841858,
+        "frames": 4550,
+        "draws": 129,
+        "errors": []
+      },
+      "reduced": {
+        "anim": false,
+        "loaded": false,
+        "still": "still.webp"
+      }
+    }
+  }
+}

@@ -77,3 +77,20 @@ What is still weak:
 3. **The back layer touches the tape.** At the end of the pin a dim bat sits behind "12 of 12 souls" on desktop, and a star does on phone. It is readable, but it looks accidental.
 4. **The film tool is flaky on desktop.** One run captured only 2 frames of the contact sheet (screenshots stalled), the next captured 34. The measuring pass is unaffected.
 5. **Image weight grew.** The two props add 154 KB. All images in `assets/img` are now 1.09 MB, including a key prop that is not mine.
+
+## Round 4: one system with the app pages
+
+Before and after shots match at desktop and phone, except where the change was asked for: amber "Demo soul" badges, the shared header and footer, and a bigger closet on desktop. All rail gates pass.
+
+Still weak:
+
+1. **Rail tags are taller.** The shared badge is bigger than the old rail badge, so "5¢ an answer" and "Demo soul" no longer fit on one line in most tags. Tag heights now vary a little more across the rail.
+2. **The phone header has two rows**, as on the app pages. The hero starts 36 px lower; the first screen still fits above the fold at 390x844, with less air under the buttons.
+3. **Hero prop threads are zero length**, as they have been since round 1 (a shared `.thread` rule). The props hang right under the pelmet, which looks intended, but the thread markup does nothing.
+
+## Round 5: the peeking skeleton and the snow globe
+
+- Moving frames are half size, so at 2x they are a little softer than the sharp rest frames; the switch shows only as the clip settles. No seam is visible at the box edges in the films.
+- The closed frame's box is almost the whole wardrobe (42 KB), because the light on the wardrobe drifts across the clip.
+- The page now loads about 140 KB more images on desktop when the clip plays (still plus frames, minus the old prop).
+- The snow globe's dome is frosted lilac from the render. It is far from Kiro's violet, and the plum disc behind it pulls it toward dusk, but it is still the palest purple on the page.

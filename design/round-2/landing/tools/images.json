@@ -542,15 +542,15 @@
   "props": [
     {
       "id": "crystal-ball",
-      "size": "640x825",
-      "kb": 104,
+      "size": "640x800",
+      "kb": 93,
       "crop": [
-        0.2393,
-        0.1689,
-        0.522,
-        0.6729
+        0.2246,
+        0.1514,
+        0.5498,
+        0.6875
       ],
-      "violetChanged": 41840
+      "violetChanged": 80475
     },
     {
       "id": "skeleton-closet",
@@ -564,5 +564,20 @@
       ],
       "violetChanged": 31793
     }
-  ]
+  ],
+  "anim": {
+    "skeleton-closet": {
+      "size": "624x808",
+      "stillKB": 55.2,
+      "motionKB": 292.4,
+      "frames": 42,
+      "violetChanged": 2117140,
+      "crop": [
+        8,
+        15,
+        782,
+        1014
+      ]
+    }
+  }
 }

@@ -33,3 +33,4 @@ design/round-2/mascot/anim/*/frames/
 # Bulk page-state screenshots (regenerable with tools/pages-shoot.mjs); curated picks live in shots/pages/best/
 design/**/shots/pages/states/
 design/**/shots/pages/reduced/
+design/**/shots/anim-film/

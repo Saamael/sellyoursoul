@@ -373,5 +373,47 @@
     return n;
   };
 
-  window.Felt = { EyeRig, Blinker, HOUSE_EYES, parseEyes, pointer, still, reduced, clamp, lerp, loop, ghost, swing, lower, announce, toast, copyText, tabs, params, el };
+  /* ---------- keys: one check for every page (01 §3.2) ----------
+     ssk_ (soul key) or sak_ (API key), then 32 random + 6 checksum Crockford base32 characters.
+     The checksum is the top 30 bits of CRC-32 over prefix + body. Before checking: strip spaces
+     and hyphens, ignore case. Demo keys are minted here at runtime; none is ever written to a file.
+     Nothing here logs, stores or echoes a key. */
+  const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (s) => { let c = 0xffffffff; for (let i = 0; i < s.length; i++) c = CRC[(c ^ s.charCodeAt(i)) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const sum6 = (prefix, body) => { const top = crc32(prefix + body) >>> 2; let out = ''; for (let i = 5; i >= 0; i--) out += B32[(top >>> (i * 5)) & 31]; return out; };
+  const keys = {
+    normalise(raw) {
+      const s = String(raw || '').replace(/[\s-]+/g, '');
+      const m = /^(ssk|sak)_(.*)$/i.exec(s);
+      return m ? `${m[1].toLowerCase()}_${m[2].toUpperCase()}` : s.toUpperCase();
+    },
+    kind(raw) {        // 'soul' | 'api' | null: format, then checksum
+      const k = keys.normalise(raw);
+      const m = /^(ssk|sak)_([0-9A-HJKMNP-TV-Z]{32})([0-9A-HJKMNP-TV-Z]{6})$/.exec(k);
+      if (!m || sum6(`${m[1]}_`, m[2]) !== m[3]) return null;
+      return m[1] === 'ssk' ? 'soul' : 'api';
+    },
+    isSoulKey: (raw) => keys.kind(raw) === 'soul',
+    isApiKey: (raw) => keys.kind(raw) === 'api',
+    mint(kind = 'api') {
+      const prefix = kind === 'soul' ? 'ssk_' : 'sak_';
+      const bytes = crypto.getRandomValues(new Uint8Array(20));
+      let bits = 0, acc = 0, body = '';
+      for (const b of bytes) { acc = (acc << 8) | b; bits += 8; while (bits >= 5) { body += B32[(acc >>> (bits - 5)) & 31]; bits -= 5; } acc &= (1 << bits) - 1; }
+      return prefix + body + sum6(prefix, body);
+    },
+  };
+
+  /* ---------- the free key kept in this browser (01 §3.5: one key per browser) ---------- */
+  const BKEY = 'sys-demo-api-key-v1', BCREDIT = 'sys-demo-credit-v1';
+  const browserKey = {
+    get() { try { const k = localStorage.getItem(BKEY); return k && keys.isApiKey(k) ? k : null; } catch { return null; } },
+    set(k) { try { localStorage.setItem(BKEY, k); } catch { /* private mode: the key lasts for this visit */ } },
+    credit() { try { const v = localStorage.getItem(BCREDIT); return v == null ? 1_000_000 : Math.max(0, parseInt(v, 10) || 0); } catch { return 1_000_000; } },
+    ensure() { let k = browserKey.get(); if (!k) { k = keys.mint('api'); browserKey.set(k); } return k; },
+  };
+  const usd = (micro) => `$${(Math.round(micro / 10_000) / 100).toFixed(2)}`;
+
+  window.Felt = { EyeRig, Blinker, HOUSE_EYES, parseEyes, pointer, still, reduced, clamp, lerp, loop, ghost, swing, lower, announce, toast, copyText, tabs, params, el, keys, browserKey, usd };
 })();

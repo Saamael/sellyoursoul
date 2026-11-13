@@ -1,39 +1,55 @@
 // Writes the hanging-souls markup into index.html, between <!-- rail:start --> and <!-- rail:end -->.
 // Run after make-souls.mjs:  node design/round-2/landing/tools/build-rail.mjs
+// The cast, names, trades, badges, alt text and hang points come from assets/js/souls-data.js, the
+// same file summon.html reads, so the rail and the app pages cannot drift apart. rail.js reads the
+// eye positions from that file at run time too. Only the thread lengths are the rail's own (souls.mjs).
+// It also warns if the eye data in souls-data.js no longer matches what make-souls.mjs measured.
 // A soul whose image is missing gets a clearly marked stand-in. Pass --skip id,id to leave souls out.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SOULS, LENGTHS } from './souls.mjs';
+import vm from 'node:vm';
+import { LENGTHS } from './souls.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
 const root = path.resolve(here, '..');
 const htmlFile = path.join(root, 'index.html');
+
+// souls-data.js is a browser script (it sets window.SoulsData). Run our own repo file in an empty
+// sandbox to read it; it touches nothing but the `window` object it is given.
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/js/souls-data.js'), 'utf8'), sandbox, { filename: 'souls-data.js' });
+const { SOULS, BADGE, money } = sandbox.window.SoulsData;
+
 const store = JSON.parse(fs.readFileSync(path.join(here, 'images.json'), 'utf8'));
-const byId = Object.fromEntries((store.souls || []).map((s) => [s.id, s]));
+const measured = Object.fromEntries((store.souls || []).map((s) => [s.id, s]));
 const skipArg = process.argv.indexOf('--skip');
 const skip = new Set(skipArg > -1 ? process.argv[skipArg + 1].split(',') : []);
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const n4 = (v) => +v.toFixed(4);
-let size = null;
+const n4 = (v) => +(+v).toFixed(4);
+const price = `${money.cents(money.PRICE)} an answer`;
+const ask = `Ask for ${money.cents(money.PRICE)} →`;
+const warn = [];
 const items = [];
-let i = 0;
+let i = 0, size = null;
 for (const s of SOULS) {
   if (skip.has(s.id)) continue;
-  const m = byId[s.id];
-  const ok = m && !m.status && m.eyes && m.anchor;
-  if (ok && !size) size = m.size.split('x').map(Number);
+  const ok = fs.existsSync(path.join(root, s.art)) && !!s.eyes;
+  if (ok && !size) size = [s.w, s.h];
+  const m = measured[s.id];
+  if (ok && m && m.eyes) {
+    const a = s.eyes.split('|').map((e) => e.trim().split(/\s+/).map(Number));
+    const b = m.eyes.map((e) => [e.cx, e.cy, e.rx, e.ry]);
+    if (a.length !== b.length || a.some((e, k) => e.slice(0, 4).some((v, j) => Math.abs(v - b[k][j]) > 0.002))) warn.push(s.id);
+  }
   const len = LENGTHS[i % LENGTHS.length];
-  const ax = ok ? n4(m.anchor.x) : 0.4, ay = ok ? n4(m.anchor.y) : 0.18;
-  const eyes = ok ? m.eyes.map((e) => [e.cx, e.cy, e.rx, e.ry, e.rot].map(n4).join(' ')).join('|') : '';
-  const noeyes = ok && m.kbNoeyes ? ` data-noeyes="assets/img/soul-${s.id}-noeyes.webp"` : '';
-  const badge = s.verified ? '<span class="badge verified">Verified</span>' : '<span class="badge demo">Demo soul</span>';
-  const label = `${s.name}, ${s.trade.toLowerCase()}${s.verified ? ', verified' : ', demo soul'}. Ask for 5 cents.`;
+  const label = BADGE[s.badge] || BADGE.demo;
+  const aria = `${s.name}, ${s.trade.toLowerCase()}, ${label.toLowerCase()}. Ask for 5 cents.`;
   const art = ok
-    ? `<img src="assets/img/soul-${s.id}.webp" width="${m.size.split('x')[0]}" height="${m.size.split('x')[1]}" alt="${esc(`${s.name}: ${s.alt}`)}" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas>`
+    ? `<img src="${s.art}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}" loading="lazy" decoding="async"><canvas class="soul-eyes" aria-hidden="true"></canvas>`
     : `<span class="standin" role="img" aria-label="${esc(`${s.name}: picture coming soon`)}"><span>Stand-in</span></span>`;
-  items.push(`        <li class="soul${ok ? '' : ' is-standin'}" style="--len:${len}px;--ax:${ax};--ay:${ay}"${eyes ? ` data-eyes="${eyes}"` : ''}${noeyes}>
-          <a class="hit" href="summon.html?soul=${s.slug}" aria-label="${esc(label)}"></a>
+  items.push(`        <li class="soul${ok ? '' : ' is-standin'}" style="--len:${len}px;--ax:${n4(s.ax)};--ay:${n4(s.ay)}" data-soul="${esc(s.slug)}">
+          <a class="hit" href="summon.html?soul=${encodeURIComponent(s.slug)}" aria-label="${esc(aria)}"></a>
           <span class="ring" aria-hidden="true"></span>
           <div class="swing" aria-hidden="true">
             <span class="thread"></span>
@@ -42,8 +58,8 @@ for (const s of SOULS) {
               <span class="tag">
                 <span class="tag-name">${esc(s.name)}</span>
                 <span class="tag-trade">${esc(s.trade)}</span>
-                <span class="tag-row"><span class="price">5¢ an answer</span>${badge}</span>
-                <span class="ask">Ask for 5¢ →</span>
+                <span class="tag-row"><span class="price">${price}</span><span class="badge ${esc(s.badge)}">${esc(label)}</span></span>
+                <span class="ask">${ask}</span>
               </span>
             </div>
           </div>
@@ -75,4 +91,5 @@ if (a < 0 || b < 0) throw new Error('rail markers not found in index.html');
 html = html.slice(0, a) + '<!-- rail:start -->\n' + items.join('\n') + '\n        ' + html.slice(b);
 html = html.replace(/(<ul class="track"[^>]*style=")[^"]*(")/, `$1--ar:${n4(h / w)}$2`);
 fs.writeFileSync(htmlFile, html);
-console.log(`rail: ${items.length - 1} souls (${items.filter((x) => x.includes('is-standin')).length} stand-ins) + the empty hook; art ${w}x${h}`);
+console.log(`rail: ${items.length - 1} souls from souls-data.js (${items.filter((x) => x.includes('is-standin')).length} stand-ins) + the empty hook; art ${w}x${h}`);
+if (warn.length) console.warn(`eye data in souls-data.js differs from images.json for: ${warn.join(', ')}`);

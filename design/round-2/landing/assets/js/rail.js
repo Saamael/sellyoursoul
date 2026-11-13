@@ -1,19 +1,31 @@
 /* Sell Your Soul: the hanging souls rail.
    The section pins while the visitor scrolls; scroll progress drives the rail through a critically
    damped spring; every soul is a damped pendulum hanging from a brass ring, driven by the rail's
-   acceleration and speed, a soft breeze and pointer brushes. Runs inside landing.js's single
-   requestAnimationFrame loop. Only transform and opacity change per frame; geometry is cached.
+   acceleration and speed, a soft breeze and pointer brushes. Runs in the page's one loop (Felt.loop).
+   Eyes are Felt.EyeRig and Felt.Blinker; names, badges, eye positions and hang points come from
+   souls-data.js (window.SoulsData), the same data summon.html uses. Felt.swing is not used here: the
+   rail drives each pendulum with its own speed and acceleration, which Felt.swing has no input for.
+   Only transform and opacity change per frame; geometry is cached.
    Sign convention: θ > 0 means the bottom of the soul is to the RIGHT of the ring.
    CSS rotate() is clockwise, which moves a hanging bottom to the LEFT, so we write rotate(-θ). */
 (() => {
   'use strict';
-  const FT = window.FeltTheatre;
+  const F = window.Felt, D = window.SoulsData;
   const section = document.getElementById('souls');
-  if (!FT || !section) return;
+  if (!F || !section) return;
+  // Felt.EyeRig sizes its canvas from a layout read; on the rail the size is known from the cached
+  // geometry, and the art is rotated, so its bounding box would be wrong. setSize skips the read.
+  class RailRig extends F.EyeRig {
+    setSize(cssW, cssH) {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      this.w = Math.max(1, Math.round(cssW * dpr)); this.h = Math.max(1, Math.round(cssH * dpr));
+      this.c.width = this.w; this.c.height = this.h; this.cssW = cssW;
+    }
+  }
   const stage = section.querySelector('.souls-stage');
   const track = section.querySelector('.track');
   const lis = [...track.querySelectorAll('.soul')];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = F.reduced;
   const TAU = Math.PI * 2, DEG = 180 / Math.PI;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -58,10 +70,8 @@
   const backdrop = section.querySelector('.backdrop');
   const tapeFill = section.querySelector('.tape-fill'), tapeN = section.querySelector('.tape-count b');
   const souls = lis.map((li, i) => {
-    const eyes = (li.dataset.eyes || '').split('|').filter(Boolean).map((s) => {
-      const [cx, cy, rx, ry, rot] = s.split(' ').map(Number);
-      return { cx, cy, rx, ry, rot };
-    });
+    const data = D && li.dataset.soul ? D.bySlug(li.dataset.soul) : null;
+    const eyes = data ? F.parseEyes(data.eyes) : [];
     const r = (k) => Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1;   // stable per-soul pseudo-random
     const rnd = (k) => Math.abs(r(k));
     return {
@@ -70,7 +80,7 @@
       swing: li.querySelector('.swing'), body: li.querySelector('.body'), art: li.querySelector('.art'),
       tag: li.querySelector('.tag'), img: li.querySelector('.art img'), canvas: li.querySelector('.art canvas'),
       eyed: li.querySelector('.art img') ? li.querySelector('.art img').getAttribute('src') : null,
-      noeyes: li.dataset.noeyes || null,
+      noeyes: data && eyes.length ? data.noeyes : null, ax: data ? data.ax : 0.5, ay: data ? data.ay : 0,
       baseTag: i % 2 ? 1.5 : -1.5,
       th: 0, om: 0, d: 0, dv: 0, thAcc: 0,
       wn: TAU / 2, L: 200,
@@ -109,8 +119,7 @@
     const lo = Math.min(...lens), hi = Math.max(...lens);
     souls.forEach((s, i) => {
       const len = lens[i];
-      const ax = parseFloat(getComputedStyle(s.li).getPropertyValue('--ax')) || 0.4;
-      const ay = parseFloat(getComputedStyle(s.li).getPropertyValue('--ay')) || 0.18;
+      const { ax, ay } = s;
       s.base = s.li.offsetLeft + G.slot / 2;           // ring x in the track
       s.artW = s.art.offsetWidth; s.artH = s.art.offsetHeight;
       s.top = G.trackTop + 18 + len;                   // thread end, stage coordinates
@@ -130,8 +139,9 @@
   /* ---------- eyes: eyeless image + code-drawn beads ---------- */
   function setupEyes(s) {
     if (!s.eyes.length || !s.noeyes || !s.canvas || s.rig) return;
-    s.rig = new FT.EyeRig(s.canvas, s.eyes, [s.art.offsetWidth || 280, s.art.offsetHeight || 264]);
-    s.blink = new FT.Blinker(1000 + Math.random() * 5000, 40, 3000, 4000);   // every 3 to 7 s
+    s.rig = new RailRig(s.canvas, s.eyes);
+    s.rig.setSize(s.art.offsetWidth || 280, s.art.offsetHeight || 264);
+    s.blink = new F.Blinker(1000 + Math.random() * 5000, 3000, 4000);   // every 3 to 7 s
     s.glance.next = performance.now() + 1000 + Math.random() * 4000;
     const img = s.img;
     const ready = () => { s.li.classList.add('has-eyes'); s.drawn.gx = 9; };
@@ -258,7 +268,7 @@
 
   /* ---------- per frame ---------- */
   let acc = 0;
-  FT.hooks.push((now, dt, calm) => {
+  F.loop.add((now, dt, calm) => {
     if (!live) return;
     const top = stageTop();
     const was = onScreen;

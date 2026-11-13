@@ -53,7 +53,9 @@ const DRIVE = `(async () => {
   window.__phases = phases.map(([k, a, b]) => ({ k, a: t0 + a * 1000, b: t0 + b * 1000 }));
   await new Promise((done) => {
     function step(now) {
-      const t = (now - t0) / 1000, dt = (now - last) / 1000; last = now;
+      // A rAF timestamp is the frame's start, which can be a little before t0: clamp, or the first
+      // frame finds no phase and the drive ends at once (the old "2 frames" / "null samples" flake).
+      const t = Math.max(0, (now - t0) / 1000), dt = Math.max(0, (now - last) / 1000); last = Math.max(now, last);
       const ph = phases.find(([, a, b]) => t >= a && t < b);
       if (!ph) { done(); return; }
       let v = 0;
