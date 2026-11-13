@@ -38,7 +38,8 @@ function makeDb() {
     CREATE TABLE soul_keys (soul_id TEXT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE, hash_version INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
     CREATE TABLE api_keys (id TEXT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE, hash_version INTEGER NOT NULL DEFAULT 1,
       balance_id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL CHECK (kind IN ('demo','standard')),
-      created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER, edition INTEGER UNIQUE CHECK (edition BETWEEN 1 AND 500));
+      created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER, edition INTEGER UNIQUE CHECK (edition BETWEEN 1 AND 500),
+      candle_ref_micro INTEGER NOT NULL DEFAULT 1000000);
     CREATE TABLE quotas (bucket TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, max INTEGER NOT NULL,
       CHECK (count <= max), PRIMARY KEY (bucket, day));
   `);

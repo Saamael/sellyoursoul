@@ -179,7 +179,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: 1.1.
   - _Requirements: R-D7, R-D8_
 
-- [ ] 1.21 Starter editions, candle reference and the pool count (Group D)
+- [x] 1.21 Starter editions, candle reference and the pool count (Group D)
   - `migrations/0003_starter_editions.sql` (design section 3 note; migration 0001 has no edition column): `api_keys.edition` (null, 1 to 500, unique where not null), `api_keys.candle_ref_micro`. Apply locally and to preview (the lead applies it to production). The migration test in `test/worker/migrations.test.ts` is extended by this task for the new column, CHECK and unique index.
   - `src/keys/edition.ts`: `nextEditionExpr()` for the mint batch, `candleLevel(balance, ref)` (full above 60%, half 20% to 60%, stub below 20%, R-Y21) and `candleRefAfterTopup`. `src/keys/mint.ts` (built in 1.6, agreed with its owner) adds the edition and `candle_ref_micro` to the key insert and returns `edition` in `MintResult`; the grant and quota logic are unchanged. A mint with the pool empty returns `promo_empty` as today.
   - `src/api/pool.ts`: `GET /api/pool` returns `{ free_keys_left, total: 500 }` from the promo balance (R-Y22), cached 5 s, rate limited by IP, no key data. `GET /api/balance` and the mint reply carry `candle { level, percent }` and `edition?` (the route lines live in `src/api/keys.ts`, owned by 1.14, as a request).

@@ -142,3 +142,43 @@ describe("migrations 0001 and 0002", () => {
     await fails(() => db.prepare("INSERT INTO stats (id) VALUES (2)").run(), "CHECK constraint failed");
   });
 });
+
+describe("migration 0003 (starter editions)", () => {
+  it("api_keys has edition (null, 1 to 500, unique where not null) and candle_ref_micro, and the rules bite", async () => {
+    const sql = await tableSql("api_keys");
+    expect(sql).toContain("edition INTEGER CHECK (edition IS NULL OR edition BETWEEN 1 AND 500)");
+    expect(sql).toContain("candle_ref_micro INTEGER NOT NULL DEFAULT 1000000");
+    const idx = await db.prepare("SELECT sql FROM sqlite_master WHERE name = 'api_keys_edition'").first<{ sql: string }>();
+    expect((idx?.sql ?? "").replace(/\s+/g, " ")).toContain("UNIQUE INDEX api_keys_edition ON api_keys(edition) WHERE edition IS NOT NULL");
+
+    const now = Date.now();
+    const id = `key_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const insert = (keyId: string, edition: number | null) =>
+      db.batch([
+        db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?1, 'buyer', 0, ?2)").bind(`buyer:${keyId}`, now),
+        db
+          .prepare("INSERT INTO api_keys (id, key_hash, balance_id, kind, created_at, edition) VALUES (?1, ?2, ?3, 'demo', ?4, ?5)")
+          .bind(keyId, `hash-${keyId}`, `buyer:${keyId}`, now, edition),
+      ]);
+    const error = async (run: () => Promise<unknown>) => {
+      try {
+        await run();
+      } catch (e) {
+        return e instanceof Error ? e.message : String(e);
+      }
+      return "";
+    };
+    expect(await error(() => insert(`${id}a`, 0))).toContain("CHECK constraint failed");
+    expect(await error(() => insert(`${id}b`, 501))).toContain("CHECK constraint failed");
+    await insert(`${id}c`, 499);
+    expect(await error(() => insert(`${id}d`, 499))).toContain("UNIQUE constraint failed");
+    await insert(`${id}e`, null);
+    await insert(`${id}f`, null);
+    const ref = await db.prepare("SELECT candle_ref_micro AS c FROM api_keys WHERE id = ?1").bind(`${id}e`).first<{ c: number }>();
+    expect(ref?.c).toBe(1_000_000);
+    await db.batch([
+      db.prepare("DELETE FROM api_keys WHERE id LIKE ?1").bind(`${id}%`),
+      db.prepare("DELETE FROM balances WHERE id LIKE ?1").bind(`buyer:${id}%`),
+    ]);
+  });
+});

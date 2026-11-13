@@ -7,6 +7,7 @@
 
 import { generateKey, newHandle } from './codec.ts';
 import type { Db, Stmt } from './db.ts';
+import { CANDLE_REF_DEFAULT_MICRO, candleRefStatement, EDITION_MAX, editionStatements } from './edition.ts';
 import { hashIp, type KeyHasher } from './hash.ts';
 import { quotaBump, utcDay } from './quota.ts';
 import { apiKeyInsert } from './store.ts';
@@ -40,8 +41,7 @@ export interface MintArgs {
 
 /** Approved spec: 1 free key per IP hash per day. */
 export const DEMO_KEYS_PER_IP_PER_DAY = 1;
-/** Starter keys are numbered 1 to this. Later keys still mint, with no edition. */
-export const EDITION_MAX = 500;
+export { EDITION_MAX };
 
 export type MintResult =
   | {
@@ -73,13 +73,16 @@ export async function mintDemoKey(a: MintArgs): Promise<MintResult> {
   const ipHash = await hashIp(a.ipSalt, a.ip, a.now);
   const insertKey = await apiKeyInsert(a.db, a.hasher, { keyId, balanceId: paidBalanceId, kind: 'demo', canonicalKey: apiKey, now: nowMs });
   const max = a.maxPerDay ?? DEMO_KEYS_PER_IP_PER_DAY;
+  const withEdition = a.edition ?? true;
   const bucket = `mint:${ipHash}`;
   const statements: Stmt[] = [
     quotaBump(a.db, bucket, a.now, max),
     a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'buyer', 0, ?)").bind(paidBalanceId, nowMs),
     a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'free', 0, ?)").bind(freeBalanceId, nowMs),
     insertKey,
-    ...(a.edition ? editionStatements(a.db, keyId) : []),
+    ...(withEdition ? editionStatements(a.db, keyId) : []),
+    // The column default is the US$1 grant, so only another grant size needs its own reference.
+    ...(withEdition && a.grantMicro !== CANDLE_REF_DEFAULT_MICRO ? [candleRefStatement(a.db, keyId, a.grantMicro)] : []),
     // The grant goes to the free balance. Never to buyer:<keyId> (P44).
     ...a.ledger.grantStatements({ db: a.db, keyId, balanceId: freeBalanceId, amountMicro: a.grantMicro, now: nowMs }),
   ];
@@ -98,32 +101,9 @@ export async function mintDemoKey(a: MintArgs): Promise<MintResult> {
     throw new Error('Demo mint failed for a reason that is neither the daily limit nor the promo pool.');
   }
   let edition: number | null = null;
-  if (a.edition) {
+  if (withEdition) {
     const row = await a.db.prepare('SELECT edition FROM api_keys WHERE id = ?').bind(keyId).first<{ edition: number | null }>();
     edition = row?.edition ?? null;
   }
   return { ok: true, keyId, balanceId: freeBalanceId, freeBalanceId, paidBalanceId, apiKey, edition };
-}
-
-const EDITION_BUCKET = 'edition:starter';
-const EDITION_DAY = 'all';
-
-/**
- * Two statements, run right after the key row exists. The counter is a `quotas` row with
- * max 500. The first statement bumps it only while count < max; the second reads
- * `changes()` of that bump, so a key gets a number only when the bump really happened,
- * and two concurrent mints never share one. Once 500 are out, keys still mint with no edition.
- */
-function editionStatements(db: Db, keyId: string): Stmt[] {
-  return [
-    db
-      .prepare(
-        'INSERT INTO quotas (bucket, day, count, max) VALUES (?, ?, 1, ?) ' +
-          'ON CONFLICT (bucket, day) DO UPDATE SET count = count + 1 WHERE count < max',
-      )
-      .bind(EDITION_BUCKET, EDITION_DAY, EDITION_MAX),
-    db
-      .prepare('UPDATE api_keys SET edition = (SELECT count FROM quotas WHERE bucket = ? AND day = ?) WHERE id = ? AND changes() = 1')
-      .bind(EDITION_BUCKET, EDITION_DAY, keyId),
-  ];
 }

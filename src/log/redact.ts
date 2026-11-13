@@ -35,11 +35,22 @@ function redactValue(v: LogValue): LogValue {
   return OMITTED; // objects and anything else
 }
 
+// A starter edition number is not secret, but it is never logged beside a key, key hash or
+// key handle (security.md, P61), so the two can't be joined from logs.
+const KEY_LINKED_FIELD = /key|handle|hash/i;
+const KEY_LINKED_VALUE = /^(?:key_|buyer:|free:)/;
+
 export function redact(fields: LogFields): Record<string, LogValue> {
   const out: Record<string, LogValue> = {};
   for (const [k, v] of Object.entries(fields)) {
     if (!/^[A-Za-z0-9_.-]{1,40}$/.test(k) || FORBIDDEN_FIELD.test(k)) continue;
     out[k] = redactValue(v);
+  }
+  if ('edition' in out) {
+    const linked = Object.entries(out).some(
+      ([k, v]) => k !== 'edition' && (KEY_LINKED_FIELD.test(k) || (typeof v === 'string' && KEY_LINKED_VALUE.test(v)))
+    );
+    if (linked) delete out.edition;
   }
   return out;
 }
