@@ -20,6 +20,7 @@ import { INVISIBLE_RE } from "../scrub/normalise.ts";
 import { runCheck, type CheckMeta } from "./check.ts";
 import { commitVersion, liveHashes } from "./store.ts";
 import { summariseChange, type ChangedSummary } from "./publish.ts";
+import { isSampleSoul } from "./sample.ts";
 
 export const MAX_BYTES = 750_000;
 export const UPLOADS_PER_IP_PER_DAY = 3;
@@ -357,6 +358,8 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
     meta
   });
   if (!done.ok) return stop("commit", fail("scan_unavailable"));
+  // Q6: the provided sample soul stays a private test soul (publish sets public = 0 when is_test = 1).
+  if (await isSampleSoul(stripped)) await deps.db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(soulId).run();
   stage("commit", "passed");
 
   const site = (deps.siteUrl ?? "").replace(/\/+$/, "");

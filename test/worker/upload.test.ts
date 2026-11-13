@@ -12,6 +12,8 @@ import { handleUpload, MAX_BYTES, runUpload, uploadSlot, type UploadDeps, type U
 import { publishVersion, publishWithKey } from "../../src/souls/publish.ts";
 import { SECRET_SAMPLES, WRAPS, ownApiKey } from "../../src/scrub/fixtures.ts";
 import { generateKey } from "../../src/keys/codec.ts";
+// @ts-expect-error vite ?raw import of the sample soul text; no type declaration for ?raw in this project
+import sampleSoul from "../../design/round-2/landing/assets/samples/test-soul.md?raw";
 
 const db = env.DB;
 const bucket = env.SOULS;
@@ -657,5 +659,30 @@ describe("handleUpload (HTTP shape)", () => {
     });
     const res = await handleUpload(new Request("https://example.test/api/souls", { method: "POST", body: stream, duplex: "half" } as RequestInit), deps());
     expect(res.status).toBe(413);
+  });
+});
+
+describe("Q6 sample soul is a private test soul", () => {
+  async function flags(soulId: string): Promise<{ is_test: number; public: number }> {
+    return (await db.prepare("SELECT is_test, public FROM souls WHERE id = ?").bind(soulId).first<{ is_test: number; public: number }>())!;
+  }
+
+  it("uploading the sample gives is_test 1 and public 0 after publish", async () => {
+    const rep = okReply(await run(sampleSoul));
+    expect((await flags(rep.soul_id)).is_test).toBe(1);
+    expect((await publishVersion(db, rep.soul_id, 1)).ok).toBe(true);
+    expect(await flags(rep.soul_id)).toEqual({ is_test: 1, public: 0 });
+  });
+
+  it("the sample with Windows line endings is still the sample", async () => {
+    const rep = okReply(await run(sampleSoul.replace(/\n/g, "\r\n")));
+    expect((await flags(rep.soul_id)).is_test).toBe(1);
+  });
+
+  it("another soul gives is_test 0 and public 1 after publish", async () => {
+    const rep = okReply(await run(simpleSoul(3, 40, 7)));
+    expect((await flags(rep.soul_id)).is_test).toBe(0);
+    expect((await publishVersion(db, rep.soul_id, 1)).ok).toBe(true);
+    expect(await flags(rep.soul_id)).toEqual({ is_test: 0, public: 1 });
   });
 });
