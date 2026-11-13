@@ -1,6 +1,6 @@
 ﻿# 04. Chunked souls: format, upload, picking, answering
 
-Date: 2026-11-13. Status: draft for the lead to merge into design.md. Written from `CHUNKED-SOULS-FOUNDER.md` (it wins over `CHUNKED-SOULS-BRIEF.md`), then built and measured on the founder's arch-viz soul (`spikes/anthropic/chunked.ts`, `docs/backend/spikes/S3-chunked-archvyz.md`). Code: `src/anthropic/soul-format.ts`, `search.ts`, `pick.ts`, `answer-chunks.ts`, `verbatim.ts`, `soul-check.ts`, `chunk-map.ts`. 63 tests pass (`node --test "src/**/*.test.ts"`).
+Date: 2026-11-13. Status: draft for the lead to merge into design.md. Written from `CHUNKED-SOULS-FOUNDER.md` (it wins over `CHUNKED-SOULS-BRIEF.md`), then built and measured on the founder's arch-viz soul (`spikes/anthropic/chunked.ts`, `docs/backend/spikes/S3-chunked-archvyz.md`). Code: `src/anthropic/soul-format.ts`, `search.ts`, `pick.ts`, `answer-chunks.ts`, `verbatim.ts`, `soul-check.ts`, `chunk-map.ts`. 89 tests pass (`node --test "src/**/*.test.ts"`). Section 12 adds intake (the buyer's setup) on top of all of this.
 
 ## 1. Summary
 
@@ -153,7 +153,7 @@ D1 supports FTS5 ("FTS5 module for full-text search, including fts5vocab", Cloud
 ```sql
 CREATE TABLE soul_chunks (
   soul_version_id TEXT NOT NULL, chunk_id TEXT NOT NULL, section TEXT NOT NULL,
-  title TEXT NOT NULL, load_when TEXT NOT NULL, applies_to TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL, load_when TEXT NOT NULL, applies_to TEXT NOT NULL DEFAULT ',
   links_out TEXT NOT NULL DEFAULT '[]', words INTEGER NOT NULL, tokens INTEGER NOT NULL,
   hash TEXT NOT NULL, body TEXT NOT NULL,
   PRIMARY KEY (soul_version_id, chunk_id)
@@ -234,3 +234,138 @@ Requirements:
 - The Opus map was run once, on a file that already had the format. I did not run it on an unformatted soul.
 - The pipeline's not-covered rule was tested on one off-topic question.
 - I did not run the premium case where `also_load` links are requested: the pickers never asked for any link in 32 picks.
+
+## 12. Intake: the soul asks for the buyer's setup before it answers
+
+Date: 2026-11-13. Written after the founder's idea: the best answer depends on the buyer's setup (Blender or 3ds Max; Cycles, EEVEE, V-Ray or Corona; or, for an AI-image soul, text-to-image or image-to-image and which tool). The soul should get what it needs before it answers, and the buyer's agent should supply it, asking its person only when it has to. Built and tested: `src/anthropic/intake.ts`, `ask.ts`, and changes in `soul-format.ts`, `soul-check.ts`, `pick.ts`. 89 tests pass (`node --test "src/**/*.test.ts"`). Runner: `spikes/anthropic/intake.ts`; gate stability: `spikes/anthropic/intake-stability.ts`. Founder-facing answers are in `.private/chunked/S4-intake-archvyz.md`, not in the repo.
+
+### 12.1 Decisions
+
+| # | Decision | Choice | Why | Rejected |
+|---|---|---|---|---|
+| I1 | Where intake lives | An optional `## intake: What I need to know` chunk, one line per field: `- name | question | value, value, other` | Same file, same parser, same version rules as every other chunk. The author sees it and approves it. | A separate schema file (a second thing to keep in step). |
+| I2 | Which chunks depend on which field | An optional line in a chunk, `Depends on: app, renderer`. The Opus check proposes these lines; the author approves them. Until approved they sit beside the soul as an overlay, never in the text. | The gate needs to know which chunks branch on setup. Measured: without these hints Haiku guessed from titles and over-asked (section 12.5). | Letting the gate guess from the index alone. |
+| I3 | Who writes the questions the agent is told to ask | The author's own intake lines, copied into the reply by code | No model-written text from an untrusted soul reaches the buyer's agent (doc 03 D12). The questions are fixed and reviewed. | A model writing a tailored question per call. |
+| I4 | The gate | Haiku, in the same call as the chunk pick. It returns `depends_on`: fields named by the chosen chunks' `setup:` hints that the asker did not give. Code then drops unknown names and names that were given. | One call, about US$0.00015 warm. | A second call that reads the chunk bodies (not needed once the hints exist). |
+| I5 | Setup stated in the question | Code fills a field when exactly one of its listed values appears as a whole word in the question ("in Blender with Cycles"). The agent's own context wins. | Haiku asked for a renderer even when the question named it (8 of 8 runs). Code is stable and free. | Trusting the model to see it. |
+| I6 | No answer when the setup is missing | Reply `needs_context`: 1 to 3 questions, `charged: false`, and no answer model is called | Founder's rule. Also the cheapest path. | Answering for a guessed setup. |
+| I7 | When the gate says "does not depend" | Answer as now. The frame adds one line naming the missing fields, and asks the model to start with one short "Assuming ..." sentence only if the chunks give different advice by setup. | Founder's rule: say which setup the answer assumes. | Silence. |
+| I8 | Elicitation | Optional. If the client declares form-mode elicitation, the server may send one `elicitation/create` for the missing fields in the same call and continue with the answers. A decline or an empty answer gives `needs_context`. `needs_context` is always the fallback. | Not all clients support it (section 12.4). | Relying on elicitation. |
+
+### 12.2 The format
+
+```text
+## intake: What I need to know
+
+Tell me your setup so the settings fit.
+
+- app | Which 3D app do you work in? | Blender, 3ds Max, other
+- renderer | Which renderer do you use? | Cycles, EEVEE, V-Ray, Corona, other
+- notes | Anything else about your scene? |
+```
+
+- `name`: lower-case letters, digits and underscores, starting with a letter, at most 32 characters. Question at most 160 characters. At most 12 values of at most 40 characters. At most 6 fields. A list that includes `other`, or has no values, is open (examples). Any other list is closed.
+- The chunk needs no `Load when`. It is never searched, never picked and never loaded into an answer: the buyer's setup reaches the model as data in the question turn instead.
+- Problems, by code, id and line: `intake_bad_line`, `intake_duplicate_field`, `intake_too_many_fields`, `intake_no_fields`, `intake_unknown_field` (a `Depends on:` line names a field the intake does not list).
+- A soul with no intake chunk works exactly as before (`intake` is `null`).
+
+### 12.3 What the buyer's agent sees, and the reply
+
+- `search_souls` results and a soul's card return `intake`: `[{name, question, values, open}]` (`intakeForCard`).
+- `ask_soul` takes `{soul_id, question, context}`. `context` is an object of `name: string`, at most 12 keys, at most 2,000 bytes, each value at most 120 characters. Its schema is built per soul from the intake (`contextInputSchema`). Unknown keys are dropped and counted, never echoed. Values of `unknown`, `n/a`, `idk` and the like count as missing. A value off a closed list is kept and flagged. Control and bidi characters are stripped. Context is untrusted data: it goes into the user turn inside the `<context>` tag, escaped.
+- The `ask_soul` tool description is fixed text (`ASK_SOUL_DESCRIPTION`; nothing from a soul goes into it). It tells the agent to fill `context` from what it already knows about its person's work, to ask the person only for what it cannot tell, never to guess, and that a `needs_context` reply costs nothing. It also says not to put secrets or personal details in context.
+- The reply when the setup is missing:
+
+```json
+{
+  "status": "needs_context",
+  "charged": false,
+  "questions": [
+    { "field": "renderer", "question": "Which renderer do you use?", "values": ["Cycles", "EEVEE", "V-Ray", "Corona", "other"], "open": true }
+  ],
+  "message": "This soul's answer depends on your setup. Nothing was charged. Ask your person these questions, then call again with the answers in context."
+}
+```
+
+- Other statuses: `answered` (with `charged`, chunk ids, the setup used, the fields still missing and the fields inferred from the question), `not_covered` (the founder's sentence, no charge) and `invalid`. Billing rule D9 is unchanged: `needs_context` and `not_covered` are never charged.
+- The ledger: nothing is held for a `needs_context` call. The agent calls again with the answers, which is a new ask.
+
+### 12.4 MCP elicitation: spec and client support
+
+Checked 2026-11-13.
+
+- **The protocol.** Elicitation lets a server ask the user for input during a request. Form mode collects structured data through the client, with a flat JSON Schema of primitives and enums. URL mode sends the user to a page, and the data does not pass through the client ([spec, draft](https://modelcontextprotocol.io/specification/draft/client/elicitation)). A client must declare the capability, and a server must not send a mode the client did not declare. In revision 2026-07-28 the declaration travels in `_meta` on every request, and the server asks by returning an `InputRequiredResult` that holds an `elicitation/create` request ([client matrix with the spec wording, dated 2026-10-26](https://modelcontextprotocol.info/docs/clients/)). An empty `elicitation` object means form mode only. The spec forbids using form mode for sensitive data ([2025-06-18 elicitation page](https://modelcontextprotocol.io/specification/2025-06-18/client/elicitation)); intake fields are about the person's tools, not secrets, so form mode is allowed, and the tool description says not to put secrets in context.
+- **Stateless servers.** Because `InputRequiredResult` ends the request and the client retries, a Worker does not have to hold a stream open while the person types ([a Cloudflare Workers write-up, secondary source](https://rizzdev.hashnode.dev/mcp-elicitation-no-longer-holds-a-stream)). I did not test this against a real client, and I did not verify the exact retry shape, so the design returns `needs_context` as the portable path. `ask()` takes an optional `elicit` callback for transports that can ask in-call; the same `elicitRequest` object is what a stateless server would return as the input request.
+
+| Client | Elicitation | Source and caveat |
+|---|---|---|
+| Claude Code | Yes, form and URL modes | Vendor page: "MCP servers can request structured input from you mid-task using elicitation" ([Claude Code MCP docs](https://code.claude.com/docs/en/mcp), quoted in the [client matrix](https://modelcontextprotocol.info/docs/clients/)). The matrix measured version 2.1.292 declaring `form` and `url`. Served only in interactive terminal sessions, so a headless run needs the `needs_context` path. |
+| Cursor | Yes | Vendor wording "Elicitation Supported" ([client matrix](https://modelcontextprotocol.info/docs/clients/), [Cursor listed in a client guide](https://eseospace.com/blog/learn-mcp-choosing-a-client/)). |
+| VS Code (Copilot) | Yes | Vendor wording "Elicitation: request input from the user" ([client matrix](https://modelcontextprotocol.info/docs/clients/)). |
+| Kiro | Yes | IDE 0.10 changelog: servers "can also request additional input from you through elicitation" ([kiro.dev changelog](https://kiro.dev/changelog/ide/0-10/)); CLI 2.34.0 shipped MCP Elicitation ([kiro.dev changelog](https://kiro.dev/changelog/cli/2-34/), whose text I could not read; a [secondary article](https://note.com/newtat/n/n1c1f6ac70015) dates it 2026-10-23). An old issue ([#4580](https://github.com/kirodotdev/Kiro/issues/4580), December 2025) says it was missing; the changelogs supersede it. URL mode is still a request ([#4785](https://github.com/kirodotdev/Kiro/issues/4785)). |
+| Claude apps (claude.ai, Desktop, mobile) | Not confirmed | A GitHub issue says the Desktop app does not support it, and that only the CLI does ([anthropics/claude-code #41110](https://github.com/anthropics/claude-code/issues/41110), March 2026). I found no later statement. Treat as unsupported. |
+| ChatGPT | Not confirmed | OpenAI's pages on custom MCP servers and developer mode ([help article](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt-beta)) do not mention elicitation, and custom servers are limited to Business and Enterprise/Edu on the web. Treat as unsupported. |
+
+Consequence: elicitation helps in Claude Code (interactive), Cursor, VS Code and Kiro. For everyone else, and for any agent running without a person at the keyboard, `needs_context` is the path, and it works the same everywhere. Build `needs_context` first; elicitation is an extra on top. A client's declaration is checked with `clientSupportsFormElicitation` before the server sends anything.
+
+### 12.5 Measured on the arch-viz soul
+
+The soul has no intake chunk. The Opus check (the same call as the upload check, now with an intake suggestion and a `branches` list) proposed one; I added it in memory only. The founder's file was not edited. Gate: Haiku 5.5. Answers: Opus 5.5. Spend for this work: US$1.91 of the US$2.00 cap.
+
+The Opus check:
+
+| Run | Cost | Time | Suggested intake | Chunks that depend on a field |
+|---|---|---|---|---|
+| A, without the strictness rule | US$0.40 | 21 s | 2 fields (app, renderer) | 31 of 37 (app 28, renderer 5) |
+| B, told to be strict about "side by side" answers | US$0.39 | 17 s | 1 field (deliverable) | 2 of 37 |
+
+The same upload check on the same soul gave two different intakes. That is expected from a model, and it is why the author approves the intake and the `Depends on` lines once per version, and why the gate must not depend on the check being repeatable. Run A's loose lines made the gate ask for the app on questions the soul answers both ways. Run B's strict lines made it ask nothing about the app or the renderer, so the question about velvet got an answer with an "assuming" sentence for the one field it had. A third run (C) used a hand-written intake (app, renderer) with `Depends on` on only the 3 velvet chunks, as an author would; that is the behaviour the design wants.
+
+Six questions, run C (hand-written intake, Haiku gate, Opus answers; costs are measured):
+
+| # | Case | Result | Calls and cost |
+|---|---|---|---|
+| 1 | Velvet, no context | `needs_context`, asks app and renderer, no charge | gate only, US$0.0014 (cold) |
+| 2 | Velvet, Blender + Cycles | answered, chunks the same 3 as below | gate US$0.00015, answer US$0.044, 6.7 s |
+| 3 | Velvet, 3ds Max + Corona | answered, `partial` coverage, says its numbers come from Blender | gate US$0.00015, answer US$0.049, 9.3 s |
+| 7 | Velvet, no context, simulated elicitation (accepts Blender + Cycles) | answered in the same call | gate US$0.00015, answer US$0.046, 7.3 s |
+| 8 | Velvet, Blender only | `needs_context`, asks only the renderer | gate only, US$0.00015 |
+
+Cases for the other three questions were run in run B (Opus-suggested intake, which has no app or renderer field): camera height was answered with no question (US$0.040); the AI image question was answered from the chunks on AI upscaling and review, `partial`, with the soul's limit stated and an "Assuming a still image" line (US$0.042); the off-topic question returned the not-covered sentence for the gate cost alone (US$0.00014). In run A (loose lines) the AI image question returned `needs_context` for the app, which is the over-asking the hints and the strictness rule were added to prevent.
+
+Does the answer change with the setup? Yes. Word overlap (Jaccard, 1 is identical) between the Blender + Cycles answer and the 3ds Max + Corona answer is 0.43. Two answers for the same setup (context against elicitation) overlap 0.68, so the setup moves the answer by more than run-to-run noise. The 3ds Max answer is written in Corona's terms, and it is honest about what the soul does not have. The same 3 chunks are loaded in both, so the setup changes the answer, not the picked chunks. A soul that wants fuller 3ds Max answers needs a chunk for it.
+
+Gate stability (Haiku, 8 repeats per case, 56 calls, US$0.009; hand-written intake, final prompt):
+
+| Case | Decisions (8 runs each) |
+|---|---|
+| Velvet, no context | needs app + renderer, 8 of 8 |
+| Velvet, Blender + Cycles | answer, 8 of 8 |
+| Velvet, Blender only | needs renderer, 8 of 8 |
+| Velvet, "in Blender with Cycles" in the question | answer, 8 of 8 (filled by code) |
+| Camera height, no context | answer, 8 of 8 |
+| AI image, no context | answer, 8 of 8 |
+| Herringbone floor, no context | answer, 8 of 8 |
+
+Earlier prompt versions were less stable: with no inference from the question, "in Blender with Cycles" still asked for the renderer 8 of 8 times; with an added rule about "side by side" answers, the camera case flipped in 2 of 8 and one reply was not valid JSON. I removed that rule and moved the "side by side" idea into the upload check instead. A bad pick reply is handled as `invalid` with no charge.
+
+Cost: a gate adds about US$0.00015 (warm) and 1 to 1.5 s. A `needs_context` or `not_covered` reply costs only that. With intake, the answer prompt is about 8,800 input tokens for 3 chunks and the setup (the about chunk, 1,000 tokens, cached). Opus answers cost US$0.04 to 0.05, as in section 6.
+
+### 12.6 What the author sees
+
+On upload the Opus check returns, besides findings and quality: suggested intake fields (at most 5) and, per chunk, the fields its advice depends on. The drop page shows the suggested chunk text and the `Depends on` lines. The author approves, edits or ignores them. Only an approved intake is added to the new version. Nothing the model suggests is written into the seller's text without a yes.
+
+### 12.7 Changes in other documents
+
+- Doc 01: `soul_chunks` gets `depends_on` (JSON list). A `soul_intake` table (or a JSON column on the version) holds the fields. The `ask_soul` and `search_souls` tool schemas get `context` and `intake`.
+- Doc 03: D12 stands (no model text reaches the buyer's agent: the questions are the author's). G2 and G3 are unchanged. The user turn gains a `<context>` block with the setup lines. The frame gains the assumption rule.
+- R-F: add the `intake` chunk and the `Depends on:` line to the format. R-P3: the seller prompt asks the agent to propose an intake and the `Depends on` lines, and to show them for approval.
+- Doc 02 (agents): the MCP tool descriptions and the `needs_context` reply; the wording of `ASK_SOUL_DESCRIPTION` is the product text to review against `voice.md`.
+
+### 12.8 Not done and unverified
+
+- No real MCP client was tried. The elicitation request and the capability check follow the spec text. The client table is from vendor pages and a dated third-party matrix, not from my own probe.
+- The Opus intake is not repeatable (two runs, two intakes). I tested the gate on a hand-written intake for the main comparison, and on Opus's intake only for the other cases.
+- One soul, one setup axis. A soul about AI image generation (tool and mode) was not tested; the unit tests use a made-up soul.
+- The velvet answers were read by me once. The Jaccard figure is a rough signal, not a quality score.
+- The gate was measured with 8 repeats on 7 cases. That is a stability check, not an accuracy benchmark.

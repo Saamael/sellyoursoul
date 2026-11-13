@@ -1,0 +1,62 @@
+{
+  "repeats": 8,
+  "spent_nano": 8699720,
+  "cases": [
+    {
+      "case": "velvet, no context",
+      "expect": "needs_context",
+      "decisions": {
+        "needs:app+renderer": 8
+      },
+      "distinct_picks": 2
+    },
+    {
+      "case": "velvet, Blender + Cycles",
+      "expect": "answer",
+      "decisions": {
+        "answer": 8
+      },
+      "distinct_picks": 1
+    },
+    {
+      "case": "velvet, Blender only",
+      "expect": "needs_context",
+      "decisions": {
+        "needs:renderer": 8
+      },
+      "distinct_picks": 1
+    },
+    {
+      "case": "velvet, setup in the question",
+      "expect": "answer",
+      "decisions": {
+        "answer": 8
+      },
+      "distinct_picks": 1
+    },
+    {
+      "case": "camera height, no context",
+      "expect": "answer",
+      "decisions": {
+        "answer": 8
+      },
+      "distinct_picks": 1
+    },
+    {
+      "case": "AI image, no context",
+      "expect": "open",
+      "decisions": {
+        "answer": 8
+      },
+      "distinct_picks": 1
+    },
+    {
+      "case": "herringbone floor, no context",
+      "expect": "open",
+      "decisions": {
+        "answer": 8
+      },
+      "distinct_picks": 2
+    }
+  ]
+}

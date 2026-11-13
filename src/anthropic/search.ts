@@ -1,11 +1,11 @@
-// Word search over a soul's chunks. No embeddings, no vector index.
+﻿// Word search over a soul's chunks. No embeddings, no vector index.
 // Id, title and "Load when" count 3x over the body (the same weighting as D1 FTS5 bm25 column weights).
 // This pure TypeScript scorer is for the spike and for tests. In the Worker the same ranking comes from D1 FTS5:
 //   CREATE VIRTUAL TABLE chunk_fts USING fts5(id_title_when, body, tokenize = 'unicode61');
 //   SELECT chunk_id FROM chunk_fts WHERE chunk_fts MATCH ? AND soul_version = ? ORDER BY bm25(chunk_fts, 3.0, 1.0) LIMIT 5;
 // bm25() returns lower numbers for better matches, so order ascending. Lower-case the query first.
 
-import type { ParsedChunk } from "./soul-format.ts";
+import { META_CHUNKS, type ParsedChunk } from "./soul-format.ts";
 
 const STOP = new Set(
   ("a an the and or of to in on for with is are be how do does i my me what which when why it its this that as at by from into vs " +
@@ -22,10 +22,10 @@ export interface SearchDoc {
   lo: string[];
 }
 
-/** One document per chunk, except `about` and `index`, which are always loaded and never searched. */
+/** One document per chunk, except `about`, `index` and `intake`, which are never searched. */
 export function buildSearchDocs(chunks: ParsedChunk[]): SearchDoc[] {
   return chunks
-    .filter((c) => c.id !== "about" && c.id !== "index")
+    .filter((c) => !META_CHUNKS.has(c.id))
     .map((c) => ({
       id: c.id,
       hi: tokens(`${c.id.replace(/\./g, " ")} ${c.title} ${c.load_when}`),

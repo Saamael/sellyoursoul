@@ -1,0 +1,372 @@
+{
+  "started": "2026-11-13T19:32:27.741Z",
+  "soul_has_intake": false,
+  "opus_check": {
+    "input_tokens": 88800,
+    "output_tokens": 1944,
+    "cost_nano": 394080000,
+    "cost_usd": "0.394080000",
+    "total_ms": 17362,
+    "valid": true,
+    "reason": null,
+    "findings": [],
+    "intake_fields": [
+      {
+        "name": "deliverable",
+        "values": 9
+      }
+    ],
+    "chunks_with_fields": 2,
+    "chunks_listed": 37,
+    "per_field": {
+      "deliverable": 2
+    }
+  },
+  "spent_nano": 704619740,
+  "spent_usd": "0.704619740",
+  "intake_in_memory": {
+    "fields": [
+      {
+        "name": "deliverable",
+        "closed": false,
+        "values": 9
+      }
+    ],
+    "chunks_after": 40,
+    "problems": 0
+  },
+  "cases": [
+    {
+      "n": 1,
+      "label": "Velvet, no context",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.materials-basics",
+        "mistakes.materials"
+      ],
+      "given": [],
+      "missing": [
+        "deliverable"
+      ],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "covered",
+      "answer_words": 249,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 1415900,
+          "ms": 1895,
+          "cache": "cold",
+          "input_tokens": 7307,
+          "output_tokens": 38
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 44810800,
+          "ms": 6377,
+          "cache": "warm",
+          "input_tokens": 8826,
+          "output_tokens": 668
+        }
+      ],
+      "cost_nano": 46226700
+    },
+    {
+      "n": 2,
+      "label": "Velvet, Blender + Cycles",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.materials-basics",
+        "mistakes.materials"
+      ],
+      "given": [
+        "deliverable"
+      ],
+      "missing": [],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "covered",
+      "answer_words": 265,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 150520,
+          "ms": 1052,
+          "cache": "warm",
+          "input_tokens": 7311,
+          "output_tokens": 38
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 44726800,
+          "ms": 9275,
+          "cache": "warm",
+          "input_tokens": 8780,
+          "output_tokens": 673
+        }
+      ],
+      "cost_nano": 44877320
+    },
+    {
+      "n": 3,
+      "label": "Velvet, 3ds Max + Corona",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.materials-basics",
+        "mistakes.materials"
+      ],
+      "given": [
+        "deliverable"
+      ],
+      "missing": [],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "partial",
+      "answer_words": 234,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 150420,
+          "ms": 1549,
+          "cache": "warm",
+          "input_tokens": 7310,
+          "output_tokens": 38
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 48042800,
+          "ms": 9085,
+          "cache": "warm",
+          "input_tokens": 8779,
+          "output_tokens": 839
+        }
+      ],
+      "cost_nano": 48193220
+    },
+    {
+      "n": 4,
+      "label": "Setup does not matter (camera height)",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.camera-composition",
+        "look.styling-layout",
+        "look.light-interior"
+      ],
+      "given": [],
+      "missing": [
+        "deliverable"
+      ],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "covered",
+      "answer_words": 249,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 146920,
+          "ms": 827,
+          "cache": "warm",
+          "input_tokens": 7295,
+          "output_tokens": 34
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 40058800,
+          "ms": 6427,
+          "cache": "warm",
+          "input_tokens": 7978,
+          "output_tokens": 600
+        }
+      ],
+      "cost_nano": 40205720
+    },
+    {
+      "n": 5,
+      "label": "AI image question",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.post-delivery",
+        "look.critique",
+        "tool.unreal-deliverables"
+      ],
+      "given": [],
+      "missing": [
+        "deliverable"
+      ],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "partial",
+      "answer_words": 226,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 152920,
+          "ms": 1104,
+          "cache": "warm",
+          "input_tokens": 7330,
+          "output_tokens": 39
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 42262800,
+          "ms": 10923,
+          "cache": "warm",
+          "input_tokens": 7939,
+          "output_tokens": 718
+        }
+      ],
+      "cost_nano": 42415720
+    },
+    {
+      "n": 6,
+      "label": "Off topic",
+      "status": "not_covered",
+      "charged": false,
+      "asks": [],
+      "chunks": [],
+      "given": [],
+      "missing": [],
+      "elicited": false,
+      "verbatim_ok": null,
+      "coverage": null,
+      "answer_words": null,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 142820,
+          "ms": 1434,
+          "cache": "warm",
+          "input_tokens": 7294,
+          "output_tokens": 26
+        }
+      ],
+      "cost_nano": 142820
+    },
+    {
+      "n": 7,
+      "label": "Velvet, no context, client supports elicitation (simulated form answer)",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.materials-basics",
+        "mistakes.materials"
+      ],
+      "given": [],
+      "missing": [
+        "deliverable"
+      ],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "covered",
+      "answer_words": 245,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 150120,
+          "ms": 1259,
+          "cache": "warm",
+          "input_tokens": 7307,
+          "output_tokens": 38
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 44130800,
+          "ms": 6118,
+          "cache": "warm",
+          "input_tokens": 8826,
+          "output_tokens": 634
+        }
+      ],
+      "cost_nano": 44280920
+    },
+    {
+      "n": 8,
+      "label": "Velvet, Blender only (renderer missing)",
+      "status": "answered",
+      "charged": true,
+      "asks": [],
+      "chunks": [
+        "look.materials-fabric-leather",
+        "look.materials-basics",
+        "mistakes.materials"
+      ],
+      "given": [
+        "deliverable"
+      ],
+      "missing": [],
+      "elicited": false,
+      "verbatim_ok": true,
+      "coverage": "covered",
+      "answer_words": 239,
+      "calls": [
+        {
+          "purpose": "pick",
+          "model": "claude-haiku-5-5",
+          "cost_nano": 150520,
+          "ms": 1009,
+          "cache": "warm",
+          "input_tokens": 7311,
+          "output_tokens": 38
+        },
+        {
+          "purpose": "answer",
+          "model": "claude-opus-5-5",
+          "cost_nano": 44046800,
+          "ms": 8343,
+          "cache": "warm",
+          "input_tokens": 8780,
+          "output_tokens": 639
+        }
+      ],
+      "cost_nano": 44197320
+    }
+  ],
+  "setup_effect": {
+    "blender_vs_max_jaccard": 0.525,
+    "blender_vs_nocontext_jaccard": 0.672,
+    "blender_answer_mentions": {
+      "cycles": true,
+      "blender": true,
+      "corona": false,
+      "vray": true,
+      "max": false
+    },
+    "max_answer_mentions": {
+      "cycles": false,
+      "blender": true,
+      "corona": true,
+      "vray": false,
+      "max": false
+    },
+    "elicited_vs_given_jaccard": 0.632
+  }
+}

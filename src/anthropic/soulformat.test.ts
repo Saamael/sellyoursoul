@@ -207,14 +207,16 @@ test("check: Opus gets the numbered soul in a fence and the rules after it; sugg
     JSON.stringify({
       findings: [{ class: "names", line: 3 }],
       quality: { overall: 8, thin_reason: "none", tags: ["bread"] },
-      suggestions: [{ id: "bread.baking", kind: "load_when", text: "better line" }, { id: "ghost", kind: "split", text: "x" }]
+      suggestions: [{ id: "bread.baking", kind: "load_when", text: "better line" }, { id: "ghost", kind: "split", text: "x" }],
+      intake: [],
+      branches: []
     }),
     p.chunks.map((c) => c.id),
     p.lineCount
   );
   assert.ok(ok.ok);
   if (ok.ok) assert.deepEqual(ok.check.suggestions.map((s) => s.id), ["bread.baking"]);
-  assert.equal(parseCheck(JSON.stringify({ findings: [{ class: "names", line: 999 }], quality: { overall: 1, thin_reason: "none", tags: [] }, suggestions: [] }), [], 10).ok, false);
+  assert.equal(parseCheck(JSON.stringify({ findings: [{ class: "names", line: 999 }], quality: { overall: 1, thin_reason: "none", tags: [] }, suggestions: [], intake: [], branches: [] }), [], 10).ok, false);
 });
 
 test("answer: the frame carries the founder's not-covered sentence, the 15-word line and the [CHECK] rule", () => {

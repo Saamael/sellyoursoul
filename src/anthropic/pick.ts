@@ -1,8 +1,9 @@
-// Answer step 1: pick. A cheap call reads the cached about and index and the question, and returns 0 to 3 chunk ids.
+﻿// Answer step 1: pick. A cheap call reads the cached about and index and the question, and returns 0 to 3 chunk ids.
 // No embeddings and no vector search. 0 ids means "not covered", and nothing is charged.
 
 import { escapeTags, fence, preamble, userBlock, type MessagesRequest } from "./prompt.ts";
 import { linksOf, chunkText, pickable, type ChunkMap } from "./chunk-map.ts";
+import { META_CHUNKS } from "./soul-format.ts";
 
 export const PICK_MAX_CHUNKS = 3;
 export const PICK_MAX_LINKS = 2;
@@ -143,23 +144,26 @@ export interface ParsedLike {
   load_when: string;
   body: string;
   links_out: string[];
+  /** Intake fields this chunk's advice depends on. */
+  depends_on?: string[];
 }
 
 /** One line per chunk except about and index: id | title | Load when | links. */
 export function buildIndexFromParsed(chunks: ParsedLike[]): string {
   const ids = new Set(chunks.map((c) => c.id));
   return chunks
-    .filter((c) => c.id !== "about" && c.id !== "index")
+    .filter((c) => !META_CHUNKS.has(c.id))
     .map((c) => {
-      const links = c.links_out.filter((l) => ids.has(l) && l !== c.id && l !== "about" && l !== "index");
-      return `${c.id} | ${c.title} | ${c.load_when}${links.length ? ` | links: ${links.join(", ")}` : ""}`;
+      const links = c.links_out.filter((l) => ids.has(l) && l !== c.id && !META_CHUNKS.has(l));
+      const setup = c.depends_on && c.depends_on.length ? ` | setup: ${c.depends_on.join(", ")}` : "";
+      return `${c.id} | ${c.title} | ${c.load_when}${links.length ? ` | links: ${links.join(", ")}` : ""}${setup}`;
     })
     .join("\n");
 }
 
 /** Same rules as `resolvePick`, for parsed chunks: unknown ids dropped, 3 picks, 2 linked, linked only if a chosen chunk links to it. */
 export function resolvePickParsed(pick: Pick, chunks: ParsedLike[]): Resolved {
-  const ok = new Map(chunks.filter((c) => c.id !== "about" && c.id !== "index").map((c) => [c.id, c]));
+  const ok = new Map(chunks.filter((c) => !META_CHUNKS.has(c.id)).map((c) => [c.id, c]));
   const dropped = { unknown: 0, over_limit: 0, not_linked: 0 };
   const ids: string[] = [];
   for (const id of pick.chunks) {

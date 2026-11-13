@@ -1,4 +1,4 @@
-// The author format, parsed and checked in code (no model call).
+﻿// The author format, parsed and checked in code (no model call).
 // A chunk starts at a line "## <id>: <Title>". "Load when:" is required. [[id]] links are checked.
 // Rejects, listing every problem by code, chunk id and line number, never by soul text.
 // Written from the behaviour of the author's reference tools, not copied from them.
@@ -14,6 +14,8 @@ export interface ParsedChunk {
   /** Raw text after "Load when:", or "" when missing. */
   load_when: string;
   applies_to: string;
+  /** Intake field names this chunk's advice depends on, from an optional `Depends on:` line. */
+  depends_on: string[];
   /** 1-based, inclusive. A chunk runs from its heading to the line before the next heading. */
   start_line: number;
   end_line: number;
@@ -35,6 +37,11 @@ export type ProblemCode =
   | "loose_text"
   | "bad_heading"
   | "no_about"
+  | "intake_bad_line"
+  | "intake_duplicate_field"
+  | "intake_too_many_fields"
+  | "intake_no_fields"
+  | "intake_unknown_field"
   | "too_many_chunks"
   | "file_too_big";
 
@@ -58,9 +65,69 @@ export interface Limits {
 
 export const DEFAULT_LIMITS: Limits = { maxChunkWords: 1100, warnChunkWords: 1000, maxChunks: 400, maxBytes: 1_500_000 };
 
+/** One thing the soul needs to know about the asker's setup, from the optional `## intake:` chunk. */
+export interface IntakeField {
+  name: string;
+  /** The question to ask the person, in the author's words. */
+  question: string;
+  /** Allowed values or examples. Empty means free text. */
+  values: string[];
+  /** True when the list is examples (it includes "other") or empty; false when the list is closed. */
+  open: boolean;
+}
+
+/** Chunks that are never searched, picked or loaded into an answer. */
+export const META_CHUNKS = new Set(["about", "index", "intake"]);
+
+export const INTAKE_LIMITS = { maxFields: 6, maxQuestion: 160, maxValues: 12, maxValue: 40 };
+const FIELD_NAME = /^[a-z][a-z0-9_]{0,31}$/;
+
+/**
+ * Parse the body of an `intake` chunk. One line per field:
+ *   - name | The question to ask | value one, value two, other
+ * Prose lines that do not start with "- " are ignored. A bullet that does not parse is a problem with its line number.
+ * `firstLine` is the 1-based line of the chunk heading.
+ */
+export function parseIntake(body: string, firstLine: number): { fields: IntakeField[]; problems: Problem[] } {
+  const fields: IntakeField[] = [];
+  const problems: Problem[] = [];
+  const seen = new Set<string>();
+  body.split("\n").forEach((raw, i) => {
+    const line = firstLine + i;
+    if (i === 0 || !raw.startsWith("- ")) return;
+    const parts = raw.slice(2).split("|").map((p) => p.trim());
+    const [name, question, valuesRaw = ""] = parts;
+    const values = valuesRaw ? valuesRaw.split(",").map((v) => v.trim()).filter(Boolean) : [];
+    if (
+      parts.length < 2 ||
+      parts.length > 3 ||
+      !name ||
+      !FIELD_NAME.test(name) ||
+      !question ||
+      question.length > INTAKE_LIMITS.maxQuestion ||
+      values.length > INTAKE_LIMITS.maxValues ||
+      values.some((v) => v.length > INTAKE_LIMITS.maxValue)
+    ) {
+      problems.push({ code: "intake_bad_line", line });
+      return;
+    }
+    if (seen.has(name)) {
+      problems.push({ code: "intake_duplicate_field", id: name, line });
+      return;
+    }
+    seen.add(name);
+    fields.push({ name, question, values, open: values.length === 0 || values.some((v) => v.toLowerCase() === "other") });
+  });
+  if (fields.length > INTAKE_LIMITS.maxFields) problems.push({ code: "intake_too_many_fields", line: firstLine, detail: { fields: fields.length, limit: INTAKE_LIMITS.maxFields } });
+  if (fields.length === 0 && problems.length === 0) problems.push({ code: "intake_no_fields", line: firstLine });
+  return { fields, problems };
+}
+
 export interface ParsedSoul {
   ok: boolean;
   title: string | null;
+  /** The soul's intake fields, or null when it has no `intake` chunk. */
+  intake: IntakeField[] | null;
   chunks: ParsedChunk[];
   problems: Problem[];
   warnings: Problem[];
@@ -87,6 +154,13 @@ function loadWhenOf(lines: string[]): string {
   return "";
 }
 
+function dependsOnOf(lines: string[]): string[] {
+  for (const l of lines.slice(1, 9)) {
+    if (l.startsWith("Depends on:")) return l.slice("Depends on:".length).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  }
+  return [];
+}
+
 function appliesToOf(lines: string[]): string {
   for (const l of lines.slice(1, 8)) if (l.startsWith("Applies to:")) return l.slice("Applies to:".length).trim();
   return "";
@@ -101,7 +175,7 @@ export function parseSoul(raw: string, limits: Limits = DEFAULT_LIMITS): ParsedS
   const problems: Problem[] = [];
   const warnings: Problem[] = [];
 
-  if (text.trim() === "") return { ok: false, title: null, chunks: [], problems: [{ code: "empty" }], warnings, lineCount: 0 };
+  if (text.trim() === "") return { ok: false, title: null, intake: null, chunks: [], problems: [{ code: "empty" }], warnings, lineCount: 0 };
   if (bytes > limits.maxBytes) problems.push({ code: "file_too_big", detail: { bytes, limit: limits.maxBytes } });
 
   const heads: Array<{ id: string; title: string; line: number }> = [];
@@ -144,6 +218,7 @@ export function parseSoul(raw: string, limits: Limits = DEFAULT_LIMITS): ParsedS
       section: h.id.split(".")[0]!,
       load_when: loadWhenOf(own),
       applies_to: appliesToOf(own),
+      depends_on: dependsOnOf(own),
       start_line: h.line,
       end_line: end,
       body,
@@ -183,19 +258,29 @@ export function parseSoul(raw: string, limits: Limits = DEFAULT_LIMITS): ParsedS
   for (const c of chunks) for (const t of c.links_out) byId.get(t)?.links_in.push(c.id);
 
   for (const c of chunks) {
-    if (c.id !== "about" && c.id !== "index" && !c.load_when) problems.push({ code: "missing_load_when", id: c.id, line: c.start_line });
+    if (!META_CHUNKS.has(c.id) && !c.load_when) problems.push({ code: "missing_load_when", id: c.id, line: c.start_line });
     if (c.words > limits.maxChunkWords) problems.push({ code: "chunk_too_big", id: c.id, line: c.start_line, detail: { words: c.words, limit: limits.maxChunkWords } });
     else if (c.words > limits.warnChunkWords) warnings.push({ code: "chunk_too_big", id: c.id, line: c.start_line, detail: { words: c.words, limit: limits.warnChunkWords } });
   }
 
-  return { ok: problems.length === 0, title, chunks, problems, warnings, lineCount: lines.length };
+  let intake: IntakeField[] | null = null;
+  const intakeChunk = chunks.find((c) => c.id === "intake");
+  if (intakeChunk) {
+    const r = parseIntake(intakeChunk.body, intakeChunk.start_line);
+    intake = r.fields;
+    problems.push(...r.problems);
+    const names = new Set(r.fields.map((f) => f.name));
+    for (const c of chunks) for (const n of c.depends_on) if (!names.has(n)) problems.push({ code: "intake_unknown_field", id: c.id, line: c.start_line });
+  }
+
+  return { ok: problems.length === 0, title, intake, chunks, problems, warnings, lineCount: lines.length };
 }
 
 /** Index text for a soul with no `index` chunk: titles and Load when lines, grouped by section, in file order. */
 export function generateIndex(chunks: ParsedChunk[]): string {
   const bySection = new Map<string, ParsedChunk[]>();
   for (const c of chunks) {
-    if (c.id === "about" || c.id === "index") continue;
+    if (META_CHUNKS.has(c.id)) continue;
     if (!bySection.has(c.section)) bySection.set(c.section, []);
     bySection.get(c.section)!.push(c);
   }
