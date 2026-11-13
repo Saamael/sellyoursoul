@@ -1,0 +1,5 @@
+# Copy to .dev.vars (git-ignored) for local work. Production values go in with `npx wrangler secret put <NAME>`.
+ANTHROPIC_API_KEY=
+KEY_PEPPER=
+IP_SALT=
+TURNSTILE_SECRET_KEY=

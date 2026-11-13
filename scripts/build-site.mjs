@@ -1,0 +1,77 @@
+// Copies the public pages and assets into dist/site/. Run with `npm run site:build`.
+// Public: index, summon, key, drop, connect, authorize, 404, assets/ (minus the system sheet),
+// the seller prompt at /sell-your-soul.md and the sample soul. Nothing else leaves design/.
+import { cp, mkdir, rm, stat, readdir, copyFile, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const src = path.join(root, 'design', 'round-2', 'landing');
+const out = path.join(root, 'dist', 'site');
+
+const PAGES = ['index', 'summon', 'key', 'drop', 'connect', 'authorize', '404'];
+// Files under assets/ that stay private: the internal style-sheet page, its script, every .md but the sample soul.
+const KEEP_MD = new Set(['samples/test-soul.md']);
+const SKIP = new Set(['css/system.css', 'js/system.js']);
+
+const skipAsset = (rel) => {
+  const r = rel.split(path.sep).join('/');
+  if (SKIP.has(r)) return true;
+  if (r.toLowerCase().endsWith('.md') && !KEEP_MD.has(r)) return true;
+  return false;
+};
+
+async function* walk(dir) {
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) yield* walk(p);
+    else yield p;
+  }
+}
+
+await rm(out, { recursive: true, force: true });
+await mkdir(out, { recursive: true });
+
+const copied = [];
+const copy = async (from, to) => {
+  await mkdir(path.dirname(to), { recursive: true });
+  await copyFile(from, to);
+  copied.push(path.relative(out, to).split(path.sep).join('/'));
+};
+
+for (const page of PAGES) {
+  const from = path.join(src, `${page}.html`);
+  if (!existsSync(from)) {
+    console.error(`Missing page: ${page}.html. Build stopped; nothing was deployed.`);
+    process.exit(1);
+  }
+  await copy(from, path.join(out, `${page}.html`));
+}
+
+const assets = path.join(src, 'assets');
+for await (const file of walk(assets)) {
+  const rel = path.relative(assets, file);
+  if (skipAsset(rel)) continue;
+  await copy(file, path.join(out, 'assets', rel));
+}
+
+// Seller prompt, served at /sell-your-soul.md
+const prompt = path.join(root, 'prompts', 'sell-your-soul.md');
+if (existsSync(prompt)) await copy(prompt, path.join(out, 'sell-your-soul.md'));
+else console.warn('Warning: prompts/sell-your-soul.md is missing. /sell-your-soul.md will answer 404.');
+
+// Headers for static files (the Worker sets its own in code)
+await copy(path.join(root, 'scripts', '_headers'), path.join(out, '_headers'));
+
+let total = 0;
+let largest = { file: '', size: 0 };
+for (const f of copied) {
+  const { size } = await stat(path.join(out, f));
+  total += size;
+  if (size > largest.size) largest = { file: f, size };
+}
+const counted = copied.filter((f) => f !== '_headers');
+console.log(`Copied ${counted.length} files (plus _headers) into dist/site/`);
+console.log(`Total ${(total / 1024 / 1024).toFixed(2)} MiB. Largest: ${largest.file} (${(largest.size / 1024).toFixed(1)} KiB).`);
+if (process.argv.includes('--list')) for (const f of copied) console.log('  ' + f);

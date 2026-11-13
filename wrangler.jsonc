@@ -1,0 +1,51 @@
+// One Worker: static pages plus the backend paths. No resource bindings yet (see docs/deploy/DEPLOY.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sell-your-soul",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-13",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "assets": {
+    "directory": "./dist/site",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // The Worker runs first only for these paths. /authorize stays a static page.
+    "run_worker_first": [
+      "/api/*",
+      "/mcp",
+      "/mcp/*",
+      "/x402/mcp",
+      "/x402/mcp/*",
+      "/oauth/*",
+      "/.well-known/oauth-protected-resource/mcp",
+      "/.well-known/oauth-authorization-server"
+    ]
+  },
+
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": true },
+    "traces": { "enabled": true }
+  },
+
+  // Preview and production do not inherit routes: workers_dev is off at the top and on in preview.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "sellyoursoul.dev", "custom_domain": true }],
+
+  "env": {
+    "preview": {
+      "name": "sell-your-soul-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
+      "observability": {
+        "enabled": true,
+        "logs": { "enabled": true, "invocation_logs": true },
+        "traces": { "enabled": true }
+      }
+    }
+  }
+}

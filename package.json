@@ -4,9 +4,16 @@
   "type": "module",
   "description": "A marketplace of human expertise for AI agents. Kiroween 2026.",
   "scripts": {
-    "shoot": "node design/tools/shoot.mjs"
+    "shoot": "node design/tools/shoot.mjs",
+    "site:build": "node scripts/build-site.mjs",
+    "dev": "npm run site:build && wrangler dev --env= --ip 127.0.0.1 --port 8787",
+    "deploy:check": "npm run site:build && wrangler deploy --dry-run --env= && wrangler deploy --dry-run --env preview",
+    "deploy:preview": "npm run site:build && wrangler deploy --env preview",
+    "deploy": "npm run site:build && wrangler deploy --env=",
+    "site:check": "node scripts/check-site.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.0"
+    "playwright": "^1.65.0",
+    "wrangler": "4.162.0"
   }
 }
