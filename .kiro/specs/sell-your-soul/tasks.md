@@ -74,7 +74,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P13, P15 (logger part).
   - _Requirements: R-S6, R-S10, R-D6_
 
-- [ ] 1.6 Keys (Group A)
+- [x] 1.6 Keys (Group A)
   - `src/keys/`: codec (prefix, 32 base32 characters, CRC-32 checksum, the shared regex), HMAC hash with `KEY_PEPPER` and `hash_version`, store (lookup by hash only, bad checksum answers without reading D1), the daily IP hash (`IP_SALT`), quota helper (`quota.ts`: `utcDay`, `quotaBump`, `takeQuota`), Turnstile verify (`turnstile.ts`), and `mintDemoKey` in `mint.ts` (the design calls it the free-key mint): one batch with the quota bump (`DEMO_KEYS_PER_IP_PER_DAY` = 1 per IP hash per UTC day), the paid and free balances, the key row and the `grant` posting (`promo` to `free:key`) through the `GrantLedger` interface (`grantStatements` in `src/ledger/service.ts`, built in 1.9). Built: the Turnstile check and rate limits run in the route before `mintDemoKey` is called, so routes 1.14 and 3.2 must verify Turnstile first (they own that check and the P46 route test). `mintDemoKey` is the only function that mints a key with free credit. Files: `codec.ts`, `hash.ts`, `store.ts`, `quota.ts`, `turnstile.ts`, `mint.ts`, `db.ts`, `keys.test.ts`.
   - Keys in tests are generated at runtime. No key-shaped literal anywhere.
   - Owns: `src/keys/`.
@@ -88,7 +88,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: 1.2, 1.4.
   - _Requirements: R-T1, R-Y6, R-Y10, R-Y12, R-Y13, R-Y14_
 
-- [ ] 1.8 Model client factory, spend cap and model call log (Group B)
+- [x] 1.8 Model client factory, spend cap and model call log (Group B)
   - `src/answer/spend.ts` (built: `reserve`, `settle`, `release`, `releaseStale`, `writeModelCall`, `guardedCall` with the fall-back, `estimateFor`, `spendStatus`, `monthOf`, `rateCardFor`; tests in `src/answer/spend.test.ts` and `test/worker/spend.test.ts`), with `worstCaseNano` added to `src/anthropic/cost.ts` if not yet there. A `model_calls` writer. A client factory from `ANTHROPIC_API_KEY`. Measure real latency of a pick and an Opus answer from a deployed preview Worker and write the numbers into the S5 note (time to first token, total time) so the 5-minute hold timeout can be confirmed.
   - Owns: `src/answer/spend.ts`, `src/answer/spend.test.ts`, `src/anthropic/cost.ts` (one function added), `src/anthropic/client-factory.ts`.
   - Depends: 1.7.
