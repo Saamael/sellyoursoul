@@ -1,6 +1,6 @@
 # Requirements: Sell Your Soul
 
-Status: DRAFT 2, for the founder's review. Date: 2026-11-13. Deadline: 2026-12-04 14:00 PST.
+Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Deadline: 2026-12-04 14:00 PST.
 
 Tagline candidate: "Sell your soul. Keep your secrets."
 One line: Web search reads websites. Soul search consults people.
@@ -19,8 +19,14 @@ One line: Web search reads websites. Soul search consults people.
 | Hosting | `sellyoursoul.dev` for production, `workers.dev` for preview. | Founder decision. |
 | Answers | Buyers see chunk titles, never chunk bodies or the file. Not-covered answers are free. Verbatim limit is 20 words. | Founder decision. |
 | Merged | Doc 01 to 04 and `MERGE-NOTES.md` choices are folded in (upload scan streams inside the POST; hold, then charge or release; 1 to 5 ratings). | Lead's merge. |
-| Buyers | New section 12b: key file, email recovery from the Stripe email (peppered hash, paid keys only), "Replace this key", daily limit per key. Recommended design pending the founder, in milestone 5. `security.md` is not changed; two conflicts are listed as Q-Z1 and Q-Z2. | `docs/product/BUYER-IDENTITY.md`, lead's steering. |
+| Buyers | New section 12b: key file, email recovery from the Stripe email (peppered hash, paid keys only), "Replace this key", daily limit per key. In milestone 5. Approved 13 Nov (Q-Z1, Q-Z2 answered yes). | `docs/product/BUYER-IDENTITY.md`, lead's steering. |
 | Design | R-D1 and R-D5 are replaced: the Felt Theatre direction is chosen (`design/round-2/DECISIONS.md`). | Round 2 outcome. |
+| Approval (13 Nov) | Founder approved draft 2 with the answers below. | Founder. |
+| Q-S1 | Yes: no embeddings anywhere. Soul search uses FTS5 too (R-A2, R-T2). | Founder. |
+| Q-Z1, Q-Z2 | Yes: buyers may download their API key as a file, like the soul key. Yes: keep a peppered hash of a paying buyer's email, for recovery only. The new `security.md` wording is in design.md under "Steering changes"; the lead applies it. Section 12b is no longer pending. | Founder. |
+| Q3, Q-L1, Q-A3b | MIT. $500 free-credit pool, capped in practice by the $200 monthly model cap. Owners see counts of not-covered questions only. | Founder. |
+| Anti-farming | New: free (promo) credit pays the seller 0¢ and is its own balance kind; sellers see "free tastes" as a separate count (R-Y8, R-Y12). Ranking and "popular" count distinct paying buyers only (R-Y13). Free keys: Turnstile once, 1 per IP hash a day, 5 answers per soul per free key (R-Y14). Agents get free credit only through the key door; agents with a wallet use x402 and need no key (R-Y15). Self-asking with paid credit is a known limit (R-Y16). | Founder. |
+| Buyer key name | The buyer's key is shown to people with a fun name and its own felt prop, being chosen in a design brainstorm. Technical text keeps "API key" and `sak_`. UI copy places carry the marker `BUYER-KEY-NAME` (R-D7). | Founder. |
 
 ## 1. Glossary
 
@@ -42,6 +48,10 @@ One line: Web search reads websites. Soul search consults people.
 - The house: us. The ledger: the append-only record of every credit move.
 - Spend cap: the most the house lets the Worker spend on Anthropic in one calendar month.
 - Top-up: a card payment that adds credit to an API key.
+- Paid credit: credit from a top-up or an x402 payment. Only paid credit earns the seller 3.5¢ an answer.
+- Free credit (promo credit): the $1 the house gives a free key. It is its own balance kind in the ledger and pays the seller 0¢.
+- Free taste: an answer paid from free credit. Sellers see these as a separate count.
+- Paying buyer: a distinct API key (or x402 payer) that has paid for at least one answer from a soul with paid credit.
 
 ## 2. Hackathon constraints (hard)
 
@@ -97,7 +107,7 @@ R-U9. A version SHALL go live only after the owner confirms it with the soul key
 R-U10. A seller SHALL be able to view metadata, replace, or delete their soul by presenting the soul key. Delete SHALL remove the R2 objects, the chunk rows and the search rows together.
 R-U11. An email SHALL be asked for only before a first payout. Payouts are not live, so the build only shows the field as "coming soon".
 R-U12. Soul text SHALL be treated as untrusted data everywhere (scan, storage, picking, answering, display).
-R-U13. Not-covered, needs-context and refused counts SHALL be shown to the owner as counts. Showing question text to the owner is Q-A3b.
+R-U13. Not-covered, needs-context and refused counts SHALL be shown to the owner as counts only. Question text is never shown to the owner (Q-A3b, decided). The owner page also shows "free tastes" as a separate count from paid answers (R-Y8).
 
 ## 6. Intake and `needs_context`
 
@@ -123,23 +133,28 @@ R-M7. Every tool result that carries soul-derived text SHALL open with a fixed l
 
 R-W1. The site SHALL have a chat where the person picks a soul or lets soul search pick one, asks, and sees the answer, the chunk titles used, and the cost split.
 R-W2. The chat SHALL use the same service functions and ledger as the MCP server.
-R-W3. A judge SHALL get free demo credit with no sign-up: an anonymous demo key kept in the browser. The Turnstile check guards this one button only.
+R-W3. A judge SHALL get free credit with no sign-up: an anonymous free key kept in the browser, with the limits of R-Y14. The Turnstile check guards this one button, and the same mint at the key door (R-Y15), and nothing else.
 R-W4. The summoning animation SHALL start when the hold is placed. The answer text SHALL appear only after the output guards pass. Streaming answer text (released 20 words behind the model) is a later improvement (design.md section 6.6).
 R-W5. The chat SHALL show the `needs_context` questions as a small form and ask again with the answers added to `context`.
 
 ## 9. Payments and ledger
 
-R-Y1. Credit with an API key is the main rail. A new demo key gets $1 free, which is 20 answers at 5¢.
+R-Y1. Credit with an API key is the main rail. A new free key gets $1 of free credit, which is 20 answers at 5¢, subject to R-Y14. Every key holds two balances: paid credit and free credit.
 R-Y2. Card top-ups SHALL work in Stripe test mode only before 4 Dec (section 12). Real-money top-ups are out of scope.
 R-Y3. The second rail is x402 USDC on base-sepolia through the Agents SDK (`withX402`, `paidTool`) on `/x402/mcp`. It SHALL work end to end from Kiro through a local bridge.
 R-Y4. Default price 5¢ (50,000 micro-USD) an answer. Prices of 2¢ to 20¢ are stored in the schema and not editable in the UI.
 R-Y5. Every answer SHALL split 70% to the seller and 30% to the house: `house = floor(3p / 10)`, `seller = p - house`. At 5¢ that is 3.5¢ and 1.5¢. The split SHALL sum exactly to the price. Money is integer micro-USD.
 R-Y6. No balance SHALL go negative. Concurrent asks SHALL NOT double-spend. The ledger is double-entry: every posting sums to 0.
 R-Y7. A hold is placed before any model call. It is charged only if the answer is delivered and billable, and released otherwise.
-R-Y8. Answers paid from free credit SHALL count toward the seller's balance, labelled "from free credit".
+R-Y8. CHANGED (was: free-credit answers count toward the seller's balance). Answers paid from free (promo) credit SHALL pay the seller 0¢. The seller sees them as a separate count, "free tastes". Only paid credit earns the 3.5¢. The charge for a free taste goes to a house sink (`promo_spent`), not to the house's revenue.
 R-Y9. Sellers see their balance only. Payouts are not live before 4 Dec.
 R-Y10. Every ledger row SHALL be append-only.
 R-Y11. REMOVED (draft 1: top-ups "coming soon" and taking no money). Replaced by R-Y2 and section 12.
+R-Y12. Free credit SHALL be its own balance kind (`free`) in the ledger, funded only from the `promo` pool. A posting that credits a seller balance SHALL be funded only from paid credit or x402. A property proves that no seller balance ever grows from promo credit (design.md P43).
+R-Y13. Ranking and "popular" signals (search order, tie-breaks, `paying_buyers` on cards and in search results, the public stats plate's "popular" figures) SHALL count distinct paying buyers. They SHALL NOT count answer counts or free answers. Only ratings on paid answers count toward a soul's rating.
+R-Y14. Free keys: Turnstile passes once, in the browser. At most 1 free key per IP hash per day. One free key gets at most 5 answers from any one soul (the 6th from that soul asks for paid credit and costs nothing until then).
+R-Y15. Agents SHALL get free credit only through the key door, where their person passes Turnstile once, under R-Y14. No MCP or REST route mints a free key without a passed Turnstile. Agents with a wallet pay with x402 and need no key.
+R-Y16. Known limit: asking your own soul with paid credit costs 5¢ in and returns 3.5¢, a net loss of 1.5¢ an answer, so it earns nothing and needs no extra rule. It is stated in the README. Such answers count as one paying buyer.
 
 ## 10. Answer engine
 
@@ -176,9 +191,9 @@ R-B5. A refund or dispute event SHALL be recorded. A refund SHALL reverse at mos
 R-B6. Seller payouts through Stripe Connect Express SHALL be designed and the routes stubbed behind `PAYOUTS_ENABLED=false`. Payouts SHALL NOT be live before 4 Dec. The UI says "Payouts are not live yet."
 R-B7. Stripe pages and API versions SHALL be re-checked against the live docs before the build (design.md section 10 has the links).
 
-## 12b. Buyer key safety (milestone 5, recommended, pending the founder)
+## 12b. Buyer key safety (milestone 5, approved 13 Nov)
 
-Source: `docs/product/BUYER-IDENTITY.md`. The API key stays the only buyer identity. Nobody makes an account, and a buyer who never pays never gives an email. This section ships after Stripe test mode and only after the founder answers Q-Z1 and Q-Z2.
+Source: `docs/product/BUYER-IDENTITY.md`. The API key stays the only buyer identity. Nobody makes an account, and a buyer who never pays never gives an email. This section ships after Stripe test mode. The founder approved the key file download (Q-Z1) and the peppered email hash (Q-Z2). The matching `security.md` wording is in design.md "Steering changes".
 
 R-Z1. A paid top-up SHALL NOT start until the buyer has downloaded the key file or ticked "I'll keep the key myself" (a soft gate).
 R-Z2. The key file `.apikey` SHALL be made in the browser from the reply that created the key. It holds the key and nothing personal. The server never sees the file.
@@ -191,12 +206,13 @@ R-Z8. Each key SHALL have a daily spend limit in UTC days: $5 on paid keys (rais
 R-Z9. A refund SHALL be found by Stripe's receipt or payment id, not by key. Refunds are by email to the support address before 4 Dec, for unspent credit within 30 days.
 R-Z10. No MCP tool SHALL replace a key or change an email. `get_topup_link` returns a Checkout link for the person to open. Limit: 3 open links per key a day. No card is saved, so an agent can never spend a card on its own.
 R-Z11. If the email sender is not ready by 28 Nov, recovery SHALL ship as "Recovery by email is coming soon. For now, the key file is the only way back to your credit." and the rest of this section still ships.
+R-Z13. Free keys never have an email hash and never get recovery. Lost free keys are not worth recovering ($1, no paid credit).
 R-Z12. Stretch, only if R-Z1 to R-Z10 are done by 27 Nov: one pot with several named keys, each with its own limit and revocable alone; the key door makes a named key. After 4 Dec: passkeys as a second way into the key door.
 
 ## 13. Agents are customers
 
 R-G1. `/mcp`, `/x402/mcp`, `/api/*` and `/sell-your-soul.md` SHALL NOT show a bot challenge or a cookie wall.
-R-G2. Turnstile SHALL guard only the browser's free-credit button.
+R-G2. Turnstile SHALL guard only the browser's free-credit button and the free-key step of the key door (R-Y14, R-Y15). The person passes it once; nothing else shows a challenge.
 R-G3. `robots.txt` SHALL allow every crawler and point to `/llms.txt` and `/sell-your-soul.md`.
 R-G4. `/llms.txt` SHALL say what the site does, the MCP address, the x402 address and the prompt address.
 R-G5. Before launch, the founder SHALL check the zone: Bot Fight Mode off, "Block AI bots" off, no managed `robots.txt` that blocks AI crawlers.
@@ -204,13 +220,14 @@ R-G6. Abuse limits SHALL live in the Worker: rate limits, daily quotas, the free
 
 ## 14. Security and privacy
 
-R-S1. A soul key SHALL appear only in the upload reply and the `.soulkey` download. An API key SHALL appear only in the reply that creates it. Keys SHALL be stored as HMAC hashes. They SHALL NOT appear in logs, errors, URLs sent to the server, analytics or prompts.
+R-S1. A soul key SHALL appear only in the upload reply and the `.soulkey` download. An API key SHALL appear only in the reply that creates it and in the `.apikey` file the browser makes from that reply (Q-Z1, approved). Keys SHALL be stored as HMAC hashes. They SHALL NOT appear in logs, errors, URLs sent to the server, analytics or prompts.
 R-S2. The one URL that holds a key is the claim link `/key#<soul key>`. The page SHALL clear the fragment with `history.replaceState`.
 R-S3. A secret scrubber SHALL run locally in the prompt and again on the server. It SHALL catch key-shaped strings (cloud keys, API keys, private keys, JWTs, connection strings, high-entropy strings) and our own key formats.
 R-S4. Anonymous endpoints SHALL be rate-limited per IP and per key. IPs SHALL be stored only as a daily salted hash.
 R-S5. Secrets (`ANTHROPIC_API_KEY`, `KEY_PEPPER`, `IP_SALT`, `TURNSTILE_SECRET_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ADMIN_SECRET`, the wallet keys) SHALL live in Cloudflare secrets and a git-ignored `.dev.vars`.
 R-S6. Logs SHALL hold ids, counts, classes, line numbers, token counts and costs only. They SHALL NOT hold soul text, questions, context, answers, keys or matched secrets. All logging goes through `redact()`.
 R-S7. Buyer question and answer text SHALL be kept 30 days, then deleted (Q-A3). Receipts, costs and chunk ids are kept.
+R-S12. The only buyer personal data kept is `HMAC(EMAIL_PEPPER, normalised email)` on a key that has paid, used only for recovery and deleted with the key (Q-Z2, approved). The email itself is never stored or logged.
 R-S8. Delete SHALL remove the R2 objects, the D1 chunk rows, the FTS rows and the vector rows (if any) together.
 R-S9. Model text from a soul SHALL be rendered as sanitised markdown. No raw HTML, no images, no clickable links from untrusted text.
 R-S10. D1 queries SHALL use `prepare().bind()`. Every input SHALL be validated at the boundary with the shared schemas, with size caps first.
@@ -219,7 +236,7 @@ R-S11. `security.md` SHALL list these rules for Kiro itself.
 ## 15. Stack
 
 R-T1. Cloudflare end to end: one Worker (static assets plus `/api`, `/mcp`, `/x402/mcp`, `/oauth`), D1 (including FTS5), R2 (private), KV (OAuth grants), rate-limit bindings, cron triggers, Turnstile. A Queue is added only for map mode.
-R-T2. Workers AI and Vectorize are NOT used in the first build (REMOVED from draft 1: embeddings). Soul search uses D1 FTS5 over a soul card (design.md section 5.4).
+R-T2. Workers AI and Vectorize are NOT used (REMOVED from draft 1: embeddings). The founder decided (Q-S1): no embeddings anywhere. Soul search uses D1 FTS5 over a soul card (design.md section 5.4).
 R-T3. The front end is the static Felt Theatre pages served as Worker assets. No framework.
 R-T4. Anthropic is called with the existing client in `src/anthropic/client.ts`. New dependencies are kept to a minimum and listed in the README (design.md section 15).
 
@@ -231,6 +248,7 @@ R-D3. The signature moments (the soul, the drop, the summoning, the ledger plate
 R-D4. The landing page SHALL have two doors, "Sell your soul" and "Summon a soul", and SHALL be understood in 10 seconds.
 R-D5. REPLACED: the quality bar in `design-principles.md` (screenshots at 1440x900 and 390x844, no console errors, a self-critique in `design/critiques/`, a copy check against `voice.md`) applies to every page change.
 R-D6. All copy SHALL follow `voice.md`. Error text says what happened, what was kept safe, and what to do next.
+R-D7. People see the buyer's key under a fun name, with its own felt prop. A design brainstorm is choosing the name. Until it does, every UI copy place that would name the key carries the marker `BUYER-KEY-NAME` (an HTML comment in pages, a `TODO BUYER-KEY-NAME` comment in scripts and copy tables) and uses "API key" as the placeholder. Technical text (docs, MCP descriptions, errors read by agents, the `.apikey` file, code) keeps "API key" and `sak_`. A search for `BUYER-KEY-NAME` before submission lists every place to fill in.
 
 ## 17. Performance and accessibility
 
@@ -259,7 +277,7 @@ R-J2. The judge path SHALL work with no sign-up:
   1. Land and understand it in 10 seconds.
   2. "Summon a soul": ask a soul, see the answer, the chunk titles used, and the cost split.
   3. "Sell your soul": drop the provided sample soul, watch the scan, get a key.
-  4. Copy the MCP URL and a demo key into an agent and ask a question there.
+  4. Copy the MCP URL and the free key into an agent and ask a question there (the agent's person gets the key from the same browser, after Turnstile once).
 R-J3. A sample soul in the chunk format SHALL be downloadable from the site for step 3.
 R-J4. Uploads of the provided sample (matched by hash) SHALL stay private test souls. Other uploads list after a pass, as Unverified.
 
@@ -276,19 +294,26 @@ Real-money top-ups and payouts. Seller price-setting UI. Large-scale verificatio
 - M5 (by 2 Dec): buyer key safety (section 12b), demo souls, judge path end to end, tests green.
 - 3 to 4 Dec: polish, video, write-up, README, submission (no new features).
 
-## 23. Open questions (defaults kept; founder to change)
+## 23. Decisions and open questions
+
+Decided by the founder on 13 Nov:
 
 - Q3. Licence: MIT.
-- Q-A3. Buyer question text kept 30 days, then deleted. Sellers see counts and ratings only. Q-A3b: should owners also see the text of not-covered questions as a to-do list (the chunked-souls brief asks for it)? Default: counts only.
+- Q-A3. Buyer question text kept 30 days, then deleted. Q-A3b: owners see counts of not-covered questions only, never text.
+- Q-L1. Free-credit pool: $500 of ledger credit, capped in practice by the $200 monthly model cap.
+- Q-S1. No embeddings anywhere. Soul search is FTS5 over a soul card.
+- Q-Z1. Yes: buyers may download their API key as a `.apikey` file, like the soul key.
+- Q-Z2. Yes: keep a peppered hash of a paying buyer's email, for recovery only.
+- The `security.md` and `product.md` wording for Q-Z1 and Q-Z2, and for the anti-farming rules, is in design.md "Steering changes". The lead applies it.
+
+Still open (defaults kept; founder to change):
+
 - Q-B1. Two fresh throwaway base-sepolia wallets: a house wallet and a demo buyer wallet. Not yet created.
-- Q-L1. Free-credit pool: $500 of ledger credit. With Opus answers the spend cap, not the pool, is the real limit.
-- Q-S1. Does "no embeddings" extend to soul search? Default: yes. Soul search is FTS5 over a soul card.
-- Q-Z1. SECURITY CONFLICT 1. `security.md` says "An API key appears only in the reply that creates it." The `.apikey` download makes a second place (a file made in the browser from that reply). Proposed wording for the founder: "An API key appears only in the reply that creates it and in the `.apikey` file the browser makes from that reply." Default: yes. R-Z1 and R-Z2 do not ship until he answers. `security.md` is not changed by this spec.
-- Q-Z2. SECURITY CONFLICT 2. `security.md` says personal data "is never stored as found". A peppered email hash is not stored as found, but it is personal data in most laws. May we keep it, only on keys that paid, only to find them after a lost key, deleted with the key? Default: yes. R-Z3 to R-Z6 do not ship until he answers. `product.md` also needs one line: "Credit belongs to whoever holds the API key. Email recovery exists only for keys that paid."
 - Q-Z3. Does the key download block the pay button? Default: soft gate with "I'll keep the key myself".
 - Q-Z4. Daily limit on a paid key. Default: $5, raisable up to the balance. Free keys $1.
 - Q-Z5. Refunds: unspent credit for 30 days, by email with the Stripe receipt. Default: yes.
 - Q-Z6. If the sender is not ready by 28 Nov, ship without email recovery (R-Z11). Default: yes.
+- Q-N1. The buyer's key name and felt prop, from the design brainstorm. Placeholder: `BUYER-KEY-NAME` (R-D7).
 - Q-Z7. Build the stretch (R-Z12) only if the rest is done by 27 Nov. Default: yes.
 - Q-Z8. Sellers have the same lost-key problem and no email. Default: out of scope; state the limit on the owner page.
 - Q-S2. Soul-key lookups and the first answers on a brand-new soul have no cache. Accept the cold-start cost.

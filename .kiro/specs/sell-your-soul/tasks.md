@@ -1,6 +1,6 @@
 # Tasks: Sell Your Soul
 
-Status: DRAFT 1, for the lead. Date: 2026-11-13. Requirements: `requirements.md` (draft 2). Design: `design.md`. Deadline: 2026-12-04 14:00 PST.
+Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.md` (draft 2, approved). Design: `design.md`. Deadline: 2026-12-04 14:00 PST.
 
 ## How to read this file
 
@@ -10,6 +10,9 @@ Status: DRAFT 1, for the lead. Date: 2026-11-13. Requirements: `requirements.md`
 - `Props:` the numbered properties in `design.md` section 13 that the task's tests must cover. Property tests are written with the code, not later.
 - Every task ends green: `npm test` (node tests and workerd tests), `npx tsc --noEmit`, and for page tasks the quality bar in `design-principles.md` (screenshots 1440x900 and 390x844, no console errors, copy check against `voice.md`).
 - "Founder runs" marks steps that need his terminal, his Cloudflare, Anthropic or Stripe logins. Builders never run `wrangler login`, never read `.dev.vars`, and never put a secret in a file.
+- **Anti-farming (R-Y8, R-Y12 to R-Y16, design section 9b)** touches several tasks: 1.6 and 3.2 (free key mint, 1 per IP hash a day, Turnstile), 1.7 (tables), 1.9 (free balances and postings), 1.13 (funding choice), 1.14 and 1.15 (API and MCP shapes), 2.3 and 3.5 (ranking and ratings by paying buyers), 2.6 (free tastes count), 3.4 (x402 payers). Properties P43 to P47 are written by the task that owns the code.
+- **`BUYER-KEY-NAME` (R-D7).** The buyer's key will have a fun name and a felt prop, chosen in a design brainstorm. Any UI copy that names the key keeps "API key" as a placeholder and carries the marker `BUYER-KEY-NAME` (an HTML comment in pages, a `TODO BUYER-KEY-NAME` comment in scripts and copy tables). Technical text keeps "API key" and `sak_`. Task 5.7 lists every marker left.
+- **Steering changes.** The lead applies `design.md` section 17 to `security.md`, `product.md` and `voice.md` before task 1.6 starts, so builders work to the new wording. Builders do not edit the steering files.
 - Page files are in `design/round-2/landing/` (HTML, `assets/js/*.js`, `assets/css/*.css`). Backend files are under `src/`, `migrations/`, `test/worker/`.
 
 ## Parallel map
@@ -25,7 +28,7 @@ Status: DRAFT 1, for the lead. Date: 2026-11-13. Requirements: `requirements.md`
 | M2 | 2.1, 2.3, 2.5, 2.6, 2.8, 2.9 mostly independent (see each) |
 | M3 | 3.2, 3.4, 3.5 after 3.1; 3.7 any time |
 | M4 | 4.1 then 4.2 to 4.4; 4.5 and 4.6 are independent of Stripe |
-| M5 | 5.2, 5.3 in parallel; 5.4 after 5.1 and the founder's Q-Z2 answer |
+| M5 | 5.2, 5.3 in parallel; 5.4 after 5.1 and 5.2; steering applied by the lead first |
 
 ---
 
@@ -33,13 +36,13 @@ Status: DRAFT 1, for the lead. Date: 2026-11-13. Requirements: `requirements.md`
 
 Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop page and through the seller prompt. It is asked through MCP and the web chat, with free demo credit. Stripe and x402 come later.
 
-- [ ] 1.1 Tooling and test harness
+- [x] 1.1 Tooling and test harness
   - Add TypeScript (`tsc --noEmit`), Vitest with the Cloudflare workerd integration, and fast-check. Exact versions pinned. Scripts: `npm test` runs `node --test "src/**/*.test.ts"` and the workerd suite in `test/worker/`; `npm run typecheck`. A test helper applies `migrations/` to local D1 and builds a stub `AnthropicClient` (`MODEL_STUB=1`) with scripted outcomes and usage.
   - Disclose each new dependency in `README.md` (R-H1).
   - Owns: `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `test/worker/helpers/`, `README.md` (dependency list section only).
   - _Requirements: R-H1, R-X1, R-X3_
 
-- [ ] 1.2 Bindings, config and secrets template (Group A)
+- [x] 1.2 Bindings, config and secrets template (Group A)
   - Add the D1, R2, rate-limit and cron bindings and the vars of design section 1.1 to `wrangler.jsonc`, for the default environment and `preview`. Write `src/env.ts` (the `Env` type) and `src/config.ts` (parse and validate vars: models, cap, price; reject a missing secret at start with a message that names the variable, never its value).
   - Update `.dev.vars.example` with every secret name (no values). Founder runs: the `wrangler d1 create`, `r2 bucket create` commands from `docs/deploy/DEPLOY.md` section 4 for preview first, then production.
   - Owns: `wrangler.jsonc`, `src/env.ts`, `src/config.ts`, `.dev.vars.example`.
@@ -55,13 +58,13 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P18 (fence), acceptance test.
   - _Requirements: R-A2, R-A4_
 
-- [ ] 1.4 Spike: D1 batch semantics (Group A)
+- [x] 1.4 Spike: D1 batch semantics (Group A)
   - In local and remote D1 prove: a CHECK failure mid-batch rolls back everything; the seal trick; the foreign key on a missing balance; an FTS5 insert inside a batch rolls back with it; the error message strings for mapping; whether triggers work in a migration (bonus). Report in `docs/backend/spikes/S5-d1-batch.md`. 2 hours.
   - Owns: `docs/backend/spikes/S5-d1-batch.md`, `test/worker/spike-batch.test.ts`.
   - Depends: 1.1.
   - _Requirements: R-Y6_
 
-- [ ] 1.5 HTTP helpers, error table and the one logger (Group A)
+- [x] 1.5 HTTP helpers, error table and the one logger (Group A)
   - `src/http/`: JSON and NDJSON responders with the security headers from `src/index.ts`, input validators (size caps first, then shape), the error table of design section 7.3 as one typed map, with each message copied exactly. `src/log/redact.ts`: `log(event, fields)` that passes every string through the key regex and the scrubber and never logs headers, bodies or IPs. A test greps `src/` for `console.log` on request data.
   - Owns: `src/http/`, `src/log/`.
   - Depends: 1.1.
@@ -69,18 +72,18 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-S6, R-S10, R-D6_
 
 - [ ] 1.6 Keys (Group A)
-  - `src/keys/`: codec (prefix, 32 base32 characters, CRC-32 checksum, the shared regex), HMAC hash with `KEY_PEPPER` and `hash_version`, store (lookup by hash only, bad checksum answers without reading D1), the daily IP hash (`IP_SALT`), quota helper, Turnstile verify, demo mint (one batch: quota bump, balance, key row, `grant` posting through the ledger interface in 1.9; until 1.9 lands, the mint is tested against a stub).
+  - `src/keys/`: codec (prefix, 32 base32 characters, CRC-32 checksum, the shared regex), HMAC hash with `KEY_PEPPER` and `hash_version`, store (lookup by hash only, bad checksum answers without reading D1), the daily IP hash (`IP_SALT`), quota helper, Turnstile verify, and `mintFreeKey(turnstileResult)`: one batch with the quota bump (1 free key per IP hash per UTC day), the paid and free balances, the key row and the `grant` posting (`promo` to `free:key`) through the ledger interface in 1.9. It fails without a verified Turnstile result and is the only function that mints a key with free credit (the browser button and the key door in 3.2 both call it). Until 1.9 lands, the mint is tested against a stub.
   - Keys in tests are generated at runtime. No key-shaped literal anywhere.
   - Owns: `src/keys/`.
   - Depends: 1.1. The mint wiring finishes after 1.9.
-  - Props: P11, P12, P13.
-  - _Requirements: R-S1, R-S2, R-S4, R-W3, R-Y1_
+  - Props: P11, P12, P13, P45 (mint part), P46.
+  - _Requirements: R-S1, R-S2, R-S4, R-W3, R-Y1, R-Y14, R-Y15_
 
-- [ ] 1.7 Migrations 0001 and 0002
-  - Write `migrations/0001_init.sql` from design section 3 exactly, and `0002_fund_promo.sql`. Apply locally and to preview. Add a test that every CHECK and UNIQUE in the design is present.
+- [x] 1.7 Migrations 0001 and 0002
+  - Write `migrations/0001_init.sql` from design section 3 exactly, including the `free` balance kind, `escrow_free` and `promo_spent`, `free_taste`, `soul_payers`, `funding` on `answers` and the `free_tastes_count` and `paying_buyers` columns. `0002_fund_promo.sql` funds the $500 pool. Apply locally and to preview. Add a test that every CHECK and UNIQUE in the design is present, including the answers CHECK that a free answer has `seller_micro = 0`.
   - Owns: `migrations/`.
   - Depends: 1.2, 1.4.
-  - _Requirements: R-T1, R-Y6, R-Y10_
+  - _Requirements: R-T1, R-Y6, R-Y10, R-Y12, R-Y13, R-Y14_
 
 - [ ] 1.8 Model client factory, spend cap and model call log (Group B)
   - `src/answer/spend.ts`: reserve, settle, fall-back and release of design section 6.2, with `worstCaseNano` added to `src/anthropic/cost.ts`. A `model_calls` writer. A client factory from `ANTHROPIC_API_KEY`. Measure real latency of a pick and an Opus answer from a deployed preview Worker and write the numbers into the S5 note (time to first token, total time) so the 5-minute hold timeout can be confirmed.
@@ -90,13 +93,13 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-L1 to R-L5, R-A10_
 
 - [ ] 1.9 Ledger (Group B)
-  - `src/ledger/`: `split.ts`, `post.ts` (the one write primitive: posting row, entries with balance updates, seal, extra statements, one `batch()`), `service.ts` (grant, hold, capture, release; topup, x402 and rotate added later). Source grep test: no UPDATE or DELETE on `ledger_entries`, `postings`, `posting_seals`.
+  - `src/ledger/`: `split.ts`, `post.ts` (the one write primitive: posting row, entries with balance updates, seal, extra statements, one `batch()`), `service.ts` (grant; hold, capture and release for paid funding; hold, capture and release for free funding as in design 6.3 and section 9; topup, x402 and rotate added later). The free capture posts `escrow_free` to `promo_spent` and has no seller entry. The free hold bumps `free_taste` (CHECK 5) and the free release gives it back. The paid capture writes `soul_payers` with `INSERT OR IGNORE` and bumps `paying_buyers` only when a row was added. Source grep test: no UPDATE or DELETE on `ledger_entries`, `postings`, `posting_seals`.
   - Owns: `src/ledger/`.
   - Depends: 1.7.
-  - Props: P1, P2, P3, P4, P5, P6, P7.
-  - _Requirements: R-Y4 to R-Y7, R-Y10_
+  - Props: P1, P2, P3, P4, P5, P6, P7, P43, P44, P45, P47 (ledger part).
+  - _Requirements: R-Y4 to R-Y7, R-Y10, R-Y12 to R-Y14_
 
-- [ ] 1.10 Secret scrubber, injection rules (Group A)
+- [x] 1.10 Secret scrubber, injection rules (Group A)
   - `src/scrub/`: catalogue of design/doc 03 section 3.3 with keyword pre-filters, our own key prefixes, allowlist; the injection rule patterns and invisible-character handling; `scan(text)` returning verdict, classes and line numbers only. NFKC copy for scanning, original text kept. Contact-data replacement moves to 2.5.
   - Fixtures are made at runtime from generators.
   - Owns: `src/scrub/`.
@@ -111,7 +114,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P17, P18, P19, P20.
   - _Requirements: R-F2 to R-F5, R-U1 to R-U4, R-U6 to R-U9, R-U12_
 
-- [ ] 1.12 Output guards (Group C)
+- [x] 1.12 Output guards (Group C)
   - `src/answer/guards.ts`: G1 to G5, the extraction pre-check, key-shaped input refusal, a markdown sanitiser (no HTML, images, raw links). The verbatim retry rule lives in 1.13.
   - Owns: `src/answer/guards.ts`, `src/answer/guards.test.ts`.
   - Depends: 1.1.
@@ -122,22 +125,24 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - `src/answer/adapter.ts` builds a `PreparedSoul` from D1 rows. `src/answer/service.ts` runs design 6.1: replay, validate, balance read, FTS, gated pick, not-covered and needs-context free replies, hold, reserve, answer, guards with one verbatim retry, capture or release. Changes to `src/anthropic/ask.ts`: injected `ChunkSearch`, default `maxChunks` 2, `CallLog.purpose` gains `check` and `map`. Finishes inside `ctx.waitUntil` if the client drops.
   - Owns: `src/answer/adapter.ts`, `src/answer/service.ts`, `src/answer/*.test.ts` (except guards, fts, spend), `src/anthropic/ask.ts`.
   - Depends: 1.3, 1.8, 1.9, 1.11, 1.12.
-  - Props: P5, P6, P24, P25, P26, P27, P33.
-  - _Requirements: R-A1 to R-A8, R-Y7, R-I3 to R-I7_
+  - Funding choice before the hold (design 6.3): free credit first while the key has some and fewer than 5 tastes from this soul, then paid credit; `free_limit` (free, before any model call) when a free key has used its 5 on this soul and has no paid credit. The funding is fixed on the answer row. The reply carries `funding`.
+  - Props: P5, P6, P24, P25, P26, P27, P33, P43, P45 (ask part).
+  - _Requirements: R-A1 to R-A8, R-Y7, R-Y8, R-Y12, R-Y14, R-I3 to R-I7_
 
 - [ ] 1.14 REST routes and router (Group D)
-  - `src/index.ts` routes `/api/*` to `src/api/`. Build `souls.ts` (upload, card, list), `ask.ts`, `keys.ts` (demo mint, balance), `stats.ts`. Same service functions that MCP will call. Soul search here is a simple name and domain match; 2.3 replaces it with `soul_fts`.
+  - `src/index.ts` routes `/api/*` to `src/api/`. Build `souls.ts` (upload, card, list), `ask.ts`, `keys.ts` (`POST /api/keys/demo` calls `mintFreeKey` from 1.6; balance returns paid and free credit apart), `stats.ts` (paid answers and free tastes as two figures; nothing ranked by them). Soul cards and lists return `paying_buyers`, not an answer count. Same service functions that MCP will call. Soul search here is a simple name and domain match; 2.3 replaces it with `soul_fts`.
   - Owns: `src/index.ts`, `src/api/souls.ts`, `src/api/ask.ts`, `src/api/keys.ts`, `src/api/stats.ts`.
   - Depends: 1.13.
-  - Props: P13, P34 (REST shape).
-  - _Requirements: R-W2, R-U1, R-Y1_
+  - Props: P13, P34 (REST shape), P46 (REST routes mint no key without Turnstile).
+  - _Requirements: R-W2, R-U1, R-Y1, R-Y13, R-Y15_
 
 - [ ] 1.15 MCP server, header auth only (Group D)
   - `src/mcp/`: `createMcpHandler`, the four tools with the schemas and descriptions of design 8.2, annotations, server instructions, the third-party preface on soul text, idempotency key rule. Bearer API key only (the key door is 3.2). `/x402/mcp` stays 503.
   - Owns: `src/mcp/handler.ts`, `src/mcp/tools.ts`, `src/mcp/schemas.ts`, and the MCP route lines in `src/index.ts` (the lead merges, see note).
   - Depends: 1.13.
-  - Props: P13, P14, P34, P35.
-  - _Requirements: R-M1 to R-M7_
+  - `search_souls` returns `paying_buyers`, never an answer count. `get_balance` returns paid and free credit apart. `ask_soul` results carry `funding`. No tool mints a key.
+  - Props: P13, P14, P34, P35, P46 (no MCP tool mints a key).
+  - _Requirements: R-M1 to R-M7, R-Y13, R-Y15_
   - Note: 1.14 and 1.15 both touch the router. 1.14 owns the file; 1.15 delivers a handler `handleMcp(request, env, ctx)` and 1.14 mounts it.
 
 - [ ] 1.16 Drop page wired to the backend (Group E)
@@ -147,10 +152,10 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-U2, R-U9, R-Q3, R-D6_
 
 - [ ] 1.17 Summon page wired to the backend (Group E)
-  - `summon.js` and `summon.html`: soul list and card from the API, free demo key through Turnstile on the one button (dummy keys locally), summoning, answer with "Drawn from" titles and the cost split, not-covered, refused, no-credit, error states. "Demo soul" badge.
+  - `summon.js` and `summon.html`: soul list and card from the API, free key through Turnstile once on the one button (dummy keys locally; 1 free key per network a day), summoning, answer with "Drawn from" titles and the cost line (a free taste reads "Free taste: nothing goes to the soul."; a paid answer shows the 3.5¢ and 1.5¢ split), not-covered, refused, no-credit, `free_limit` and error states. Free and paid credit shown apart. "Demo soul" badge. Every line that names the key carries `BUYER-KEY-NAME` (R-D7).
   - Owns: `design/round-2/landing/summon.html`, `assets/js/summon.js`, `assets/css/summon.css`.
   - Depends: 1.14.
-  - _Requirements: R-W1 to R-W4, R-J1_
+  - _Requirements: R-W1 to R-W4, R-J1, R-Y8, R-Y14, R-D7_
 
 - [ ] 1.18 Seller prompt and sample soul in the chunk format (Group A)
   - Rewrite `prompts/sell-your-soul.md` for the chunk format (steps 8 to 11 of R-P3, caps, no frontmatter, the error list of design 7.3, upload then confirm). Rewrite `design/round-2/landing/assets/samples/test-soul.md` as a chunk-format soul that parses with 0 problems. Update the build warning in `scripts/build-site.mjs` only if the prompt path changes.
@@ -165,10 +170,10 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-H3, R-X2_
 
 - [ ] 1.20 Founder test (M1)
-  - **Web:** open the preview URL, go to Drop, drag the sample soul onto the page. Expect the checklist to run, a key file to download, a draft summary with changed chunks. Press "Confirm this version". Go to Summon, pick the soul, press the free credit button, ask a question from the sample's topic. Expect an answer in about 5 to 8 seconds, a "Drawn from" list of chunk titles, and "5¢: 3.5¢ to the soul, 1.5¢ to the house". Ask about sourdough. Expect "Not covered in this soul. Ask me directly." and "No charge".
+  - **Web:** open the preview URL, go to Drop, drag the sample soul onto the page. Expect the checklist to run, a key file to download, a draft summary with changed chunks. Press "Confirm this version". Go to Summon, pick the soul, press the free credit button, ask a question from the sample's topic. Expect an answer in about 5 to 8 seconds, a "Drawn from" list of chunk titles, and "Free taste: nothing goes to the soul." (free credit pays the seller 0¢; the 3.5¢ and 1.5¢ split shows once there is paid credit, from milestone 4). Ask the same soul 5 times, then a sixth: expect `free_limit` and no charge. Try a second free key from the same network: expect "This network has had its free keys for today." Ask about sourdough. Expect "Not covered in this soul. Ask me directly." and "No charge".
   - **Seller prompt:** paste the prompt into Claude Code in a folder of notes. Expect it to write a chunked soul and, after a yes, upload it and save a key file.
   - **MCP:** `claude mcp add --transport http sell-your-soul <preview>/mcp --header "Authorization: Bearer $SELL_YOUR_SOUL_API_KEY"` (or the same entry in Kiro's `mcp.json`) with a demo key from the web page. Ask "find a soul for X, then ask it". Expect `search_souls` then `ask_soul`, an answer and the cost line.
-  - **Check:** `GET /api/admin/spend` is not live yet; look at the Anthropic console for the spend of the test.
+  - **Check:** `GET /api/admin/spend` is not live yet; look at the Anthropic console for the spend of the test. Open the soul's owner view when it exists (2.6); until then, `wrangler d1 execute` on preview shows `free_tastes_count` up and the seller balance still 0.
 
 ---
 
@@ -188,11 +193,11 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-W5_
 
 - [ ] 2.3 Soul search on `soul_fts` and soul cards (Group F)
-  - `src/souls/search.ts`, `src/souls/card.ts` as in design 5.4. Reason line from the best chunk title. Three suggested questions on cards (seeded for demo souls). `GET /api/souls?q=` and `search_souls` use it.
-  - Owns: `src/souls/search.ts`, `src/souls/card.ts`, `src/api/souls.ts` (list and card handlers).
-  - Depends: 1.3, 1.11.
-  - Props: P20 (drafts never in search), P21, P36.
-  - _Requirements: R-M2, R-W1, R-J1_
+  - `src/souls/search.ts`, `src/souls/card.ts` as in design 5.4. Reason line from the best chunk title. Three suggested questions on cards (seeded for demo souls). `GET /api/souls?q=` and `search_souls` use it. Order and ties: Verified, then `paying_buyers`, then rating from paid answers. Results and cards return `paying_buyers`, never an answer count or a free-taste count. The ranking lives in `src/souls/ranking.ts` so a test can prove free tastes and repeat answers do not move it.
+  - Owns: `src/souls/search.ts`, `src/souls/card.ts`, `src/souls/ranking.ts`, `src/api/souls.ts` (list and card handlers).
+  - Depends: 1.3, 1.9, 1.11.
+  - Props: P20 (drafts never in search), P21, P36, P47.
+  - _Requirements: R-M2, R-W1, R-J1, R-Y13_
 
 - [ ] 2.4 Calibrate the not-covered floor and run acceptance on remote D1 (Group G)
   - Run the 15 acceptance questions and a harder set (synonyms, two-topic questions, no word overlap; 20 questions written from the sample souls) against the live pick plus FTS. Set `NOT_COVERED_FLOOR` and the soul-search floor. Log in `docs/backend/spikes/S6-pick-quality.md`. Add the acceptance test to the suite (stub model, real FTS).
@@ -208,7 +213,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-S3, R-U6, R-A5, R-A7_
 
 - [ ] 2.6 Owner page: open, versions, confirm, replace, delete (Group F)
-  - `src/api/soul-owner.ts`: `POST /api/soul/open`, `PUT /api/soul`, publish, delete. `key.js` and `key.html`: claim fragment read and cleared, counts only (answers, not covered, needs context, refused), rating, balance, "Payouts are not live yet", an email field marked "coming soon".
+  - `src/api/soul-owner.ts`: `POST /api/soul/open`, `PUT /api/soul`, publish, delete. `key.js` and `key.html`: claim fragment read and cleared, counts only (paid answers and "free tastes" as two separate counts, paying buyers, not covered, needs context, refused; never question text), rating, balance (free tastes add nothing to it), "Payouts are not live yet", an email field marked "coming soon".
   - Owns: `src/api/soul-owner.ts`, `src/souls/delete.ts`, `design/round-2/landing/key.html`, `assets/js/key.js`, `assets/css/key.css`.
   - Depends: 1.11.
   - Props: P13, P20, P21.
@@ -250,7 +255,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-M1, R-M5_
 
 - [ ] 3.2 Key door (Group H)
-  - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile, client name and redirect host, loopback warning. One $1 per key.
+  - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile (the person passes it once; the door calls `mintFreeKey` from 1.6, so 1 free key per IP hash a day and 5 answers per soul apply), client name and redirect host, loopback warning. One $1 per key. This is the only way an agent gets free credit; agents with a wallet use x402. Copy that names the key carries `BUYER-KEY-NAME`.
   - Owns: `src/mcp/door.ts`, `design/round-2/landing/authorize.html`, `assets/js/authorize.js`, `assets/css/authorize.css`, `wrangler.jsonc` (KV binding lines; coordinate with 1.2's owner).
   - Depends: 3.1.
   - Props: P14.
@@ -266,15 +271,16 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - `src/x402/hook.ts`, `/x402/mcp` with `search_souls` free and `ask_soul` as a `paidTool` at 50,000; the ledger posting; nonce and transaction uniqueness; free outcomes return `isError`. `tools/x402-bridge/bridge.mjs` (stdio, cap of 50,000 an answer, session budget). `.kiro/settings/mcp.json` entries with variable names only; the x402 entry disabled. Founder runs: two throwaway base-sepolia wallets, faucet USDC, `SYS_DEMO_WALLET_KEY` in his shell. A contract test fails if `paidTool` stops calling `registerTool` or renames its `_meta` keys.
   - Owns: `src/x402/`, `tools/x402-bridge/`, `.kiro/settings/mcp.json`, `src/ledger/service.ts` (the x402 posting function only; agreed with 1.9's owner).
   - Depends: 3.1.
-  - Props: P5, P8, P13.
-  - _Requirements: R-Y3, R-S5_
+  - The x402 posting pays the seller (it is paid money) and writes `soul_payers` with `payer_id = 'x402:' + HMAC(KEY_PEPPER, payer address)`, so a wallet counts as one paying buyer. No key is needed on this rail.
+  - Props: P5, P8, P13, P43 (x402 pays the seller), P47 (x402 payers).
+  - _Requirements: R-Y3, R-Y13, R-Y15, R-S5_
 
 - [ ] 3.5 Ratings and stats (Group H)
-  - `rate_answer` and `POST /api/answers/:id/rating`, rating averages on souls, `GET /api/stats` with real counts and the labelled seed.
+  - `rate_answer` and `POST /api/answers/:id/rating`, rating averages on souls from paid answers only (a rating of a free taste is stored and shown to its giver but changes no average), `GET /api/stats` with real counts (paid answers and free tastes as two figures) and the labelled seed.
   - Owns: `src/api/ratings.ts`, `src/api/stats.ts` (changes), their tests.
   - Depends: M2.
-  - Props: P35.
-  - _Requirements: R-M2, R-D3_
+  - Props: P35, P47 (rating part).
+  - _Requirements: R-M2, R-D3, R-Y13_
 
 - [ ] 3.6 Spend admin and the connect page (Group H)
   - `GET /api/admin/spend` with `ADMIN_SECRET` (constant-time compare). `connect.html` and `connect.js`: five client tabs with the browser's key filled in on the page, the ChatGPT plan note, the x402 panel.
@@ -283,7 +289,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-L5, R-M1_
 
 - [ ] 3.7 Kiro hooks (Group H)
-  - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes. Hooks hold no secret.
+  - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes; list every `BUYER-KEY-NAME` marker still in the pages and scripts. Hooks hold no secret.
   - Owns: `.kiro/hooks/`.
   - Depends: 1.1.
   - _Requirements: R-K2, R-H5_
@@ -291,6 +297,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 - [ ] 3.8 Founder test (M3)
   - **MCP, no header:** in claude.ai add the connector with only the URL. Expect the key door page. Choose "Use this browser's key". Ask a question in Claude. Expect the answer and the cost.
   - **x402 from Kiro:** enable the bridge, ask "What should I charge for a 3-day dusk exterior?". Expect `search_souls`, `ask_soul`, an answer, "5¢ in test USDC" and a Base Sepolia transaction link. Ask something not covered. Expect no payment.
+  - **Free credit at the door:** a second free key from the same network is refused. On the key door page, press "Get a free key" and pass Turnstile once. Ask one soul 6 times: the 6th says `free_limit`. The soul's `free_tastes_count` goes up and its seller balance stays 0. The x402 answer pays the soul 3.5¢.
   - **Spend:** `curl -H "Authorization: Bearer $ADMIN_SECRET" <preview>/api/admin/spend` shows the month's spend against $200 and the fall-back count. Set `MONTHLY_SPEND_CAP_USD` to 1, ask twice, expect the second answer to come from Haiku and the cap to hold.
 
 ---
@@ -307,11 +314,12 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - `src/stripe/checkout.ts`, `webhook.ts` (raw-body HMAC with Web Crypto, 5-minute tolerance, constant-time compare, `stripe_events` dedupe), `topups.ts`, `src/api/topups.ts`; the `topup` posting in `src/ledger/service.ts`. Credit comes from our stored pack. Refuse to start with a live key.
   - Owns: `src/stripe/` (except `payouts.ts`), `src/api/topups.ts`, `src/ledger/service.ts` (the topup function only).
   - Depends: 4.1.
-  - Props: P2, P3, P9, P13.
-  - _Requirements: R-B1 to R-B4, R-Y2_
+  - Top-ups credit the `buyer:` (paid) balance only, never the `free:` balance.
+  - Props: P2, P3, P9, P13, P44.
+  - _Requirements: R-B1 to R-B4, R-Y2, R-Y12_
 
 - [ ] 4.3 Summon: add credit (Group I)
-  - "Add credit" with packs 5, 10, 20, the test-mode line, return from Stripe with polling, the `no_credit` copy of design 7.3.
+  - "Add credit" with packs 5, 10, 20, the test-mode line, return from Stripe with polling, the `no_credit` and `free_limit` copy of design 7.3. Paid credit and free credit shown apart. Copy that names the key carries `BUYER-KEY-NAME`.
   - Owns: `assets/js/summon.js` (top-up part; same owner as 1.17), `summon.html`.
   - Depends: 4.2.
   - _Requirements: R-B1, R-Y2_
@@ -339,13 +347,14 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
 - [ ] 4.7 Founder test (M4)
   - **Top-up:** spend the demo key's credit down (or use a fresh key). Press "Add credit", choose $5, pay with a Stripe test card. Expect to come back to Summon, see "Credit added" and a balance of $5. Reload the webhook event from the Stripe dashboard: expect no second credit.
   - **Map mode:** upload a plain markdown file with no chunk headings. Expect "Waiting", then a proposed map. Approve it. Expect a key and a working soul. Nothing is saved before you approve.
+  - **Paid answers earn:** ask a soul with the paid credit (use up or skip free credit first; free credit is spent first). Expect "5¢: 3.5¢ to the soul, 1.5¢ to the house", and on the owner page one paid answer, one paying buyer and a balance of 3.5¢. Ask 5 more times: still one paying buyer. Free tastes stay a separate count and never touch the balance.
   - **Check:** the page says "Test mode: no real money moves." The owner page says "Payouts are not live yet."
 
 ---
 
 ## Milestone 5: Buyer key safety, demo content, judge path, submission (target 2 to 4 Dec)
 
-Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTITY.md`. They are recommended, pending the founder. 5.3 and 5.4 wait for his answers to Q-Z1 and Q-Z2.
+Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTITY.md`. The founder approved them on 13 Nov (Q-Z1: the key file download; Q-Z2: the peppered email hash). The new `security.md` wording is in `design.md` section 17 and is applied by the lead before 5.3 starts. Free keys get no email hash and no recovery (R-Z13). Every line that names the key carries `BUYER-KEY-NAME` (R-D7) until the brainstorm picks the name.
 
 - [ ] 5.1 Spike E1: email sender and Stripe email field
   - Send one real message from `sellyoursoul.dev` with Cloudflare email sending. Confirm that test-mode Checkout asks for an email and returns `customer_details.email`, and whether test mode sends receipts. Half a day. If not ready by 28 Nov, 5.4 and 5.5 ship the "coming soon" copy (R-Z11). Report in `docs/payments/STRIPE-PLAN.md` (append).
@@ -354,27 +363,27 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
   - _Requirements: R-Z3, R-Z11_
 
 - [ ] 5.2 Replace this key and the daily limit (Group K)
-  - `migrations/0004_buyer_keys.sql` (`daily_cap_micro`, `label`, `replaced_by`, `daily_spend`), `POST /api/keys/replace`, `GET` and `PATCH /api/keys/limits`, the rotation posting, the limit CHECK in the hold batch. Summon page: the limit line and the "Replace this key" dialog with the copy from `BUYER-IDENTITY.md` section 6.1.
+  - `migrations/0004_buyer_keys.sql` (`daily_cap_micro`, `label`, `replaced_by`, `daily_spend`), `POST /api/keys/replace`, `GET` and `PATCH /api/keys/limits`, the rotation posting, the limit CHECK in the hold batch. Summon page: the limit line and the "Replace this key" dialog with the copy from `BUYER-IDENTITY.md` section 6.1, with `BUYER-KEY-NAME` where the key is named. The rotation moves both balances (paid and free) and keeps the `free_taste` counts.
   - Owns: `migrations/0004_buyer_keys.sql`, `src/api/keys.ts` (replace and limits), `src/keys/rotate.ts`, `src/ledger/service.ts` (rotate function only), `assets/js/summon.js` (key safety part).
   - Depends: 4.2.
-  - Props: P37, P41, P42.
-  - _Requirements: R-Z7, R-Z8_
+  - Props: P37, P41, P42, P45 (a replace never resets the 5-per-soul limit).
+  - _Requirements: R-Z7, R-Z8, R-D7_
 
 - [ ] 5.3 Key file and the top-up gate (Group K)
-  - `.apikey` made in the browser, the "Download your key" step before the pay buttons unlock, "I'll keep the key myself". Waits for Q-Z1.
+  - `.apikey` made in the browser, the "Download your key" step before the pay buttons unlock, "I'll keep the key myself". Approved (Q-Z1). The file is named after the chosen buyer key name once it exists (`BUYER-KEY-NAME`); until then it is `.apikey`.
   - Owns: `assets/js/summon.js` (gate part), `assets/js/keyfile.js`.
-  - Depends: 4.3, and the founder's answer to Q-Z1.
-  - _Requirements: R-Z1, R-Z2_
+  - Depends: 4.3, and the lead's update of `security.md` (design section 17).
+  - _Requirements: R-Z1, R-Z2, R-D7_
 
 - [ ] 5.4 Email hash and recovery routes (Group L)
-  - `EMAIL_PEPPER` secret, the hash written on the first paid top-up inside the webhook batch, `recovery` and `recovery_links`, `POST /api/recover` (always 202, constant time through `waitUntil`), `POST /api/recover/use`, the one plain-text email, the 15-minute and per-address limits, `get_topup_link` on MCP. Waits for Q-Z2.
+  - `EMAIL_PEPPER` secret, the hash written on the first paid top-up inside the webhook batch, `recovery` and `recovery_links`, `POST /api/recover` (always 202, constant time through `waitUntil`), `POST /api/recover/use`, the one plain-text email, the 15-minute and per-address limits, `get_topup_link` on MCP. Approved (Q-Z2). Only paid keys get a hash (R-Z13).
   - Owns: `src/api/recover.ts`, `src/stripe/email-hash.ts`, `src/mcp/tools.ts` (`get_topup_link` only), `migrations/0004_buyer_keys.sql` (recovery tables; same owner as 5.2, agreed).
-  - Depends: 5.1, 5.2, and the founder's answer to Q-Z2.
+  - Depends: 5.1, 5.2, and the lead's update of `security.md` (design section 17).
   - Props: P37, P38, P39, P40, P42.
   - _Requirements: R-Z3 to R-Z6, R-Z9, R-Z10, R-Z11_
 
 - [ ] 5.5 Recovery pages (Group L)
-  - `/key/recover` (request page and link page) with the copy of `BUYER-IDENTITY.md` section 6.1 step 5, added to the build and the CSP. Copy check against `voice.md`: no "account", "sign in", "token", "password".
+  - `/key/recover` (request page and link page) with the copy of `BUYER-IDENTITY.md` section 6.1 step 5, added to the build and the CSP. Copy check against `voice.md`: no "account", "sign in", "token", "password". `BUYER-KEY-NAME` markers where the key is named.
   - Owns: `design/round-2/landing/recover.html`, `assets/js/recover.js`, `assets/css/recover.css`, `scripts/build-site.mjs` (page list line only).
   - Depends: 5.4.
   - _Requirements: R-Z4, R-Z5, R-D6_
@@ -387,25 +396,27 @@ Items 5.1 to 5.7 follow `design.md` section 10.5 and `docs/product/BUYER-IDENTIT
 
 - [ ] 5.7 Final demo content and the judge path end to end
   - Loads the founder's arch-viz soul and the demo souls into production (founder runs the seed script). A Playwright script runs the judge path of R-J2 on preview and on production: landing, summon a soul, drop the sample, copy the MCP URL. Screenshots at 1440x900 and 390x844 into `design/` and a self-critique in `design/critiques/`.
+  - A grep for `BUYER-KEY-NAME` lists every marker left; each is filled in with the chosen name and felt prop, or the lead decides to ship with "API key". Check that no page ranks or shows souls by an answer count.
   - Owns: `scripts/judge-path.mjs`, `design/critiques/`.
   - Depends: M4.
   - _Requirements: R-J1 to R-J4, R-H3, R-D5_
 
 - [ ] 5.8 Tests green and security review
-  - All properties P1 to P42 pass. A grep finds no key-shaped literal and no `console.log` of request data. Check every response for the key-echo property. Check CSP lists, the zone settings (R-G5), and that no secret is in the repo or in `.kiro/`.
+  - All properties P1 to P47 pass. A grep finds no key-shaped literal and no `console.log` of request data. Check every response for the key-echo property. Check CSP lists, the zone settings (R-G5), and that no secret is in the repo or in `.kiro/`.
   - Owns: `test/worker/security-sweep.test.ts`.
   - Depends: 5.7.
   - _Requirements: R-X1, R-X4, R-S1 to R-S11_
 
 - [ ] 5.9 Submission (3 to 4 Dec, no new features)
-  - README (what it is, dependencies, hackathon disclosures, the Opus cost note R-L7, the gitleaks-derived catalogue note), MIT licence file, 3-minute video script and shot list, the Kiro write-up (specs, steering, hooks, MCP, property tests), production deploy with `npm run deploy`, final smoke run.
+  - README (what it is, dependencies, hackathon disclosures, the Opus cost note R-L7, the gitleaks-derived catalogue note, the self-asking known limit R-Y16), MIT licence file, 3-minute video script and shot list, the Kiro write-up (specs, steering, hooks, MCP, property tests), production deploy with `npm run deploy`, final smoke run.
   - Owns: `README.md`, `LICENSE`, `docs/submission/`.
   - Depends: 5.8.
   - _Requirements: R-H1, R-H2, R-H4, R-H5_
 
 - [ ] 5.10 Founder test (M5, final)
-  - **Judge path:** in a clean browser, open `https://sellyoursoul.dev`. Press "Summon a soul", ask, see the answer, the chunk titles and the cost split. Press "Sell your soul", drop the sample, get a key. Copy the MCP URL and a demo key into Claude Code or Kiro and ask.
+  - **Judge path:** in a clean browser, open `https://sellyoursoul.dev`. Press "Summon a soul", ask, see the answer, the chunk titles and the cost split. Press "Sell your soul", drop the sample, get a key. Copy the MCP URL and the free key into Claude Code or Kiro and ask.
   - **Key safety:** on Summon press "Replace this key". Expect the old key to fail and the new one to hold the same credit. Add credit with a test card: expect the "Download your key" step first. Lose the key (clear storage), open `/key/recover`, type the email you paid with, open the link from the email. Expect a new key with the same credit. Type a different email. Expect the same reply and no email.
+  - **Free credit rules:** the free key gets 5 answers from one soul, then `free_limit`. The soul's owner page shows them as free tastes and the balance has not moved. A second free key from the same network is refused.
   - **Spend:** `GET /api/admin/spend` shows the month's total and the cap.
   - **Agents:** `curl https://sellyoursoul.dev/llms.txt` and `/robots.txt`. No challenge page on `/mcp`.
 

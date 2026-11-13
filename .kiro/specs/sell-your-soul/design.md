@@ -1,6 +1,6 @@
 # Design: Sell Your Soul
 
-Status: DRAFT 1, for the lead's review, then the founder's. Date: 2026-11-13. Requirements: `requirements.md` (draft 2). Merged from `docs/backend/01` to `04`, `MERGE-NOTES.md`, `CHUNKED-SOULS-FOUNDER.md`, the spikes S1 and S2, `docs/deploy/DEPLOY.md`, `docs/payments/CREEM-PLAN.md` (Creem part dropped), and the code in `src/anthropic/`.
+Status: Draft 2, approved 13 Nov. Date: 2026-11-13. Requirements: `requirements.md` (draft 2, approved). Changes since the first commit (e0f7eef): founder answers Q-S1, Q-Z1, Q-Z2, Q3, Q-L1, Q-A3b; the anti-farming rules (section 9b); the buyer key name marker; "Steering changes" (section 17). Merged from `docs/backend/01` to `04`, `MERGE-NOTES.md`, `CHUNKED-SOULS-FOUNDER.md`, the spikes S1 and S2, `docs/deploy/DEPLOY.md`, `docs/payments/CREEM-PLAN.md` (Creem part dropped), and the code in `src/anthropic/`.
 
 ## 0. Summary
 
@@ -14,7 +14,10 @@ An ask works like this: validate, read the balance, pick chunks (Haiku), return 
 |---|---|---|---|
 | X1 | Doc 03 D1: fixed soul sections and frontmatter | Chunked souls (doc 04, founder) | Founder decision |
 | X2 | Doc 03 D6, D8: whole soul in one cached block, Haiku 5.5 answers | Pick, then 2 chunks, then answer. Answering model is config, default Opus 5.5 | Founder decision |
-| X3 | Doc 03 D11 and doc 01: embeddings, Vectorize, Workers AI | None in the first build. Soul search is FTS5 over a soul card | Founder: no embeddings for picking. Extending it to soul search is Q-S1 |
+| X3 | Doc 03 D11 and doc 01: embeddings, Vectorize, Workers AI | None. Soul search is FTS5 over a soul card | Founder: no embeddings anywhere (Q-S1, yes) |
+| X15 | Doc 01 D13: demo credit counts toward the seller | Free (promo) credit is its own balance kind and pays the seller 0¢. Sellers see "free tastes" separately (section 9b) | Founder anti-farming rule 1 |
+| X16 | Doc 01: 3 free keys per IP-hash a day, one pot per key | 1 free key per IP-hash a day, 5 answers per soul per free key, two balances per key (paid, free) | Founder anti-farming rule 3 |
+| X17 | Ranking by rating and answers given | Distinct paying buyers only | Founder anti-farming rule 2 |
 | X4 | Doc 03 stage 4: Haiku judge at upload | Opus check at upload, never rewrites text. Doc 04 | Founder decision |
 | X5 | Doc 03 caps: 512 KiB, 80K tokens | 750,000 bytes, 400 chunks, 1,100 words a chunk. Code default is 1,500,000 bytes and must change | Doc 04 caps, founder |
 | X6 | Doc 01 D6: hold before the model call | Hold before the answer call. The pick call is Haiku and costs about 0.02¢, so it runs after a read-only balance check | Free outcomes (not covered, needs context) then need no postings |
@@ -117,15 +120,15 @@ Unchanged from doc 01 section 3.2, with these points fixed here.
 ```sql
 -- Money -----------------------------------------------------------------
 CREATE TABLE balances (
-  id         TEXT PRIMARY KEY,   -- 'buyer:key_…', 'seller:soul_…', 'house','escrow','promo','ext:genesis','ext:x402','ext:stripe'
-  kind       TEXT NOT NULL CHECK (kind IN ('buyer','seller','house','promo','escrow','external')),
+  id         TEXT PRIMARY KEY,   -- 'buyer:key_…' (paid), 'free:key_…' (free), 'seller:soul_…', 'house','promo_spent','escrow','escrow_free','promo','ext:genesis','ext:x402','ext:stripe'
+  kind       TEXT NOT NULL CHECK (kind IN ('buyer','free','seller','house','promo','escrow','external')),
   amount     INTEGER NOT NULL DEFAULT 0,        -- micro-USD
   created_at INTEGER NOT NULL,
   CHECK (kind = 'external' OR amount >= 0)
 );
 CREATE TABLE postings (
-  id TEXT PRIMARY KEY,  -- 'grant:key_…','hold:ans_…','capture:ans_…','release:ans_…','x402:<tx>','topup:top_…','refund:top_…'
-  kind TEXT NOT NULL CHECK (kind IN ('genesis','grant','hold','capture','release','x402','topup','refund')),
+  id TEXT PRIMARY KEY,  -- 'grant:key_…','hold:ans_…','capture:ans_…','release:ans_…','x402:<tx>','topup:top_…','refund:top_…'  (free answers: same ids; the funding is on the answer row)
+  kind TEXT NOT NULL CHECK (kind IN ('genesis','grant','hold','capture','release','hold_free','capture_free','release_free','x402','topup','refund','rotate')),
   answer_id TEXT, created_at INTEGER NOT NULL
 );
 CREATE TABLE ledger_entries (
@@ -160,7 +163,9 @@ CREATE TABLE souls (
   live_version INTEGER,
   seller_balance_id TEXT NOT NULL UNIQUE REFERENCES balances(id),
   nonce TEXT NOT NULL,                              -- 12 hex chars, fixed per soul version in use (prompt fence)
-  answers_count INTEGER NOT NULL DEFAULT 0, rating_sum INTEGER NOT NULL DEFAULT 0, rating_count INTEGER NOT NULL DEFAULT 0,
+  paid_answers_count INTEGER NOT NULL DEFAULT 0, free_tastes_count INTEGER NOT NULL DEFAULT 0,   -- paid answers and free tastes, never added together
+  paying_buyers INTEGER NOT NULL DEFAULT 0,                 -- distinct paying buyers (rows in soul_payers); the only "popular" signal
+  rating_sum INTEGER NOT NULL DEFAULT 0, rating_count INTEGER NOT NULL DEFAULT 0,   -- ratings of paid answers only
   not_covered_count INTEGER NOT NULL DEFAULT 0, needs_context_count INTEGER NOT NULL DEFAULT 0, refused_count INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
 );
@@ -227,7 +232,8 @@ CREATE TABLE answers (
   channel TEXT NOT NULL CHECK (channel IN ('web','mcp')),
   status TEXT NOT NULL CHECK (status IN ('pending','answered','not_covered','needs_context','refused','withdrawn','failed','awaiting_settlement','unpaid')),
   price_micro INTEGER NOT NULL CHECK (price_micro > 0), seller_micro INTEGER, house_micro INTEGER,
-  from_free_credit INTEGER NOT NULL DEFAULT 0,
+  funding TEXT NOT NULL DEFAULT 'paid' CHECK (funding IN ('paid','free','x402')),   -- 'free' = a free taste: seller_micro is 0
+  CHECK (funding <> 'free' OR COALESCE(seller_micro, 0) = 0),
   model TEXT, chunk_ids TEXT NOT NULL DEFAULT '[]', given_fields TEXT NOT NULL DEFAULT '[]',   -- field names only
   question TEXT, context TEXT, answer TEXT,          -- text, purged after 30 days
   hold_expires_at INTEGER, created_at INTEGER NOT NULL, settled_at INTEGER,
@@ -249,14 +255,25 @@ CREATE TABLE x402_payments (
   tx_hash TEXT PRIMARY KEY, nonce TEXT NOT NULL UNIQUE, answer_id TEXT NOT NULL, amount_micro INTEGER NOT NULL, created_at INTEGER NOT NULL
 );
 
+-- Anti-farming (section 9b) ------------------------------------------------
+CREATE TABLE free_taste (            -- answers a free key has taken from one soul; bumped in the free hold batch
+  key_id TEXT NOT NULL REFERENCES api_keys(id), soul_id TEXT NOT NULL REFERENCES souls(id),
+  count INTEGER NOT NULL CHECK (count <= 5), PRIMARY KEY (key_id, soul_id)
+);
+CREATE TABLE soul_payers (           -- distinct paying buyers per soul; written once at the first paid capture
+  soul_id TEXT NOT NULL REFERENCES souls(id),
+  payer_id TEXT NOT NULL,            -- 'key_…' handle, or 'x402:' + HMAC(KEY_PEPPER, lower-cased payer address)
+  first_paid_at INTEGER NOT NULL, PRIMARY KEY (soul_id, payer_id)
+);
+
 -- Limits and stats -------------------------------------------------------
 CREATE TABLE quotas (bucket TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, max INTEGER NOT NULL,
   CHECK (count <= max), PRIMARY KEY (bucket, day));
-CREATE TABLE stats (id INTEGER PRIMARY KEY CHECK (id = 1), answers_given INTEGER NOT NULL DEFAULT 0, paid_to_souls_micro INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE stats (id INTEGER PRIMARY KEY CHECK (id = 1), paid_answers INTEGER NOT NULL DEFAULT 0, free_tastes INTEGER NOT NULL DEFAULT 0, paid_to_souls_micro INTEGER NOT NULL DEFAULT 0);
 INSERT INTO stats (id) VALUES (1);
 INSERT INTO balances (id, kind, amount, created_at) VALUES
   ('ext:genesis','external',0,0), ('ext:x402','external',0,0), ('ext:stripe','external',0,0),
-  ('house','house',0,0), ('escrow','escrow',0,0), ('promo','promo',0,0);
+  ('house','house',0,0), ('promo_spent','house',0,0), ('escrow','escrow',0,0), ('escrow_free','escrow',0,0), ('promo','promo',0,0);
 ```
 
 Later migrations (map mode, milestone 4): `0003_map_jobs.sql` with `map_jobs(id, key_hash, status, r2_key, map_json, expires_at, created_at)`. `0002_fund_promo.sql` posts `ext:genesis` to `promo` once, for the pool in Q-L1.
@@ -333,7 +350,7 @@ For a file with no chunk headings: `POST /api/souls` stores the text in `pending
 2. `SELECT soul_id FROM soul_fts WHERE soul_fts MATCH ?1 ORDER BY bm25(soul_fts, 3.0, 3.0, 2.0, 1.0, 2.0) LIMIT ?2`, then join `souls` in D1 for `status = 'listed'`, `public = 1` (or `is_test = 0`), not deleting. D1 is the filter of record.
 3. For each result run the chunk search for that soul (`chunk_fts`, top 1) to get the reason line: `Knows <title of the best chunk>`. This is deterministic and uses the author's own title. No model text reaches a buyer's agent here.
 4. A score floor (set during task 2.4 from real questions) drops weak matches. With no match the reply says so: "No soul fits this well. A web search may be enough."
-5. Ties break by Verified, then rating, then answers given. Demo souls carry `status_label: "Demo soul"` in every result.
+5. Ties break by Verified, then `paying_buyers` (distinct paying buyers), then rating from paid answers. Answer counts and free tastes never rank a soul. Demo souls carry `status_label: "Demo soul"` in every result.
 
 `soul_fts.load_whens` holds the `Load when:` lines of the live version, joined. They are searched on the server and never returned. The reason line shows one chunk title per soul per query, and `RL_IP` limits searching, so walking the whole index through search is slow and visible.
 
@@ -450,9 +467,12 @@ settle(call)    = batch [
 
 The ledger primitive and the split are as in doc 01 section 3.4. `post(id, kind, entries, extra)` builds one `batch()`: the posting row, each entry with its balance `UPDATE`, the seal row, then extra statements. The CHECKs on `balances`, `posting_seals`, `settlements` and `answers` UNIQUE turn every rule into a rollback. A zero-row `UPDATE ... WHERE amount >= ?` is never relied on; the CHECK is.
 
-- Hold: `buyer:<key>` −p, `escrow` +p, plus `INSERT answers (pending, hold_expires_at = now + 5 min)`. Fails with `no_credit` when the buyer lacks p, or replays when the idem key exists.
-- Capture: `escrow` −p, `seller:<soul>` +s, `house` +h, `settlements(charged)`, `answers` update, `stats` and the soul counters. `from_free_credit` is set when the key is a demo key whose balance came from a `grant` (labelled in the seller's totals only).
-- Release: `escrow` −p, `buyer:<key>` +p, `settlements(free)`.
+- Funding choice (made once, before the hold, from a read of both balances): a key with free credit and fewer than 5 free tastes from this soul uses free credit first (`funding = 'free'`); otherwise it uses paid credit (`funding = 'paid'`). A free key that has taken 5 answers from this soul and has no paid credit gets `free_limit`, free, before any model call. Funding is fixed on the answer row and never changes after the hold.
+- Hold (paid): `buyer:<key>` −p, `escrow` +p, plus `INSERT answers (pending, funding='paid', hold_expires_at = now + 5 min)`. Fails with `no_credit` when the buyer lacks p, or replays when the idem key exists.
+- Hold (free): `free:<key>` −p, `escrow_free` +p, `free_taste` bumped (CHECK count <= 5 rolls the batch back), `answers (pending, funding='free')`. Fails with `no_credit` or `free_limit`.
+- Capture (paid): `escrow` −p, `seller:<soul>` +s, `house` +h, `settlements(charged)`, `answers` update, `stats`, the soul's `paid_answers_count`, and `INSERT OR IGNORE soul_payers` (the soul's `paying_buyers` is bumped only when that insert added a row, in the same batch).
+- Capture (free): `escrow_free` −p, `promo_spent` +p. No seller entry, no house revenue. `answers.seller_micro = 0` (the table CHECK enforces it), `souls.free_tastes_count` +1, `stats.free_tastes` +1, `settlements(charged)`. A free taste never writes `soul_payers`.
+- Release: `escrow` −p, `buyer:<key>` +p (paid), or `escrow_free` −p, `free:<key>` +p (free), and for free also `free_taste` −1. `settlements(free)`.
 - The Worker finishes inside `ctx.waitUntil` if the client drops, then captures. A retry with the same idem key returns the stored answer without a second charge.
 - The minute cron releases any `pending` answer past `hold_expires_at`. If a slow capture loses the race, the `settlements` primary key makes the later write a no-op.
 - Split: `house = floor(3p / 10)`, `seller = p − house`. At 5¢ (50,000) that is 15,000 and 35,000.
@@ -498,7 +518,7 @@ If time allows after milestone 4, the web chat gets NDJSON events `hold`, `delta
 | Upload check at the cap (about 300,000 tokens) | about $1.35 |
 | Map, 80,000 tokens, 39 chunks | $0.50 |
 
-Month budget for the hackathon (assumptions: 3,000 Opus answers, 4,000 free-credit asks on Haiku after the cap, 100 uploads): Opus answers about $100, uploads about $40, Haiku about $5, Workers Paid $5. The $200 cap holds with room. Free credit of $1 is 20 asks, about $0.66 of Opus spend per demo key, so the cap covers about 300 fully used demo keys. Q-L1 still sizes the ledger pool.
+Month budget for the hackathon (assumptions: 3,000 Opus answers, 4,000 free-credit asks on Haiku after the cap, 100 uploads): Opus answers about $100, uploads about $40, Haiku about $5, Workers Paid $5. The $200 cap holds with room. Free credit of $1 is 20 asks, about $0.66 of Opus spend per free key, so the cap covers about 300 fully used free keys. The founder set the ledger pool at $500 (Q-L1); the $200 monthly model cap is the real limit, and the Haiku fall-back keeps free tastes working after it.
 
 ## 7. REST API
 
@@ -508,12 +528,12 @@ Month budget for the hackathon (assumptions: 3,000 Opus answers, 4,000 free-cred
 |---|---|---|
 | `POST /api/souls` | none (quotas) | Upload (section 5.2). |
 | `PUT /api/soul` | soul key | New draft version of the key's soul. Same pipeline. |
-| `POST /api/soul/open` | soul key | Owner page data: status, versions, counts (answers, not covered, needs context, refused), rating, balance, `payouts: "not_live"`. No text. |
+| `POST /api/soul/open` | soul key | Owner page data: status, versions, counts (paid answers, free tastes, not covered, needs context, refused, paying buyers), rating, balance, `payouts: "not_live"`. No text. |
 | `POST /api/soul/versions/:n/publish` | soul key | Make a draft live. |
 | `DELETE /api/soul` | soul key | Delete (section 5.6). |
 | `GET /api/souls?q=&limit=` | none | Soul search (section 5.4). |
 | `GET /api/souls/:slug` | none | Soul card: name, domain, tags, badge, price, rating, `intake`, `context_schema`, three suggested questions (seeded for demo souls). |
-| `POST /api/keys/demo` | Turnstile token | Mint a demo API key with $1. Returns the key once. |
+| `POST /api/keys/demo` | Turnstile token | Mint a free API key with $1 of free credit (`mintFreeKey`, section 9b). 1 per IP hash a day. Returns the key once. |
 | `GET /api/balance` | API key | `{balance_micro, questions_left}`. |
 | `POST /api/ask` | API key | Section 7.2. |
 | `POST /api/answers/:id/rating` | API key of the payer | Rate 1 to 5 once; a second rating replaces it. |
@@ -522,7 +542,7 @@ Month budget for the hackathon (assumptions: 3,000 Opus answers, 4,000 free-cred
 | `POST /api/stripe/webhook` | Stripe signature | Fulfil, refund, dispute. |
 | `POST /api/keys/replace`, `POST /api/recover`, `POST /api/recover/use`, `GET` and `PATCH /api/keys/limits` | API key, or none for recover | Milestone 5, section 10.5. |
 | `POST /api/payouts` | soul key | `501 payouts_not_live` while `PAYOUTS_ENABLED=false`. |
-| `GET /api/stats` | none | `souls_bound`, `answers_given`, `paid_to_souls_micro`, `last_answer {soul_name, at}`. Real counts; cached 5 s. Seeded demo numbers are labelled. |
+| `GET /api/stats` | none | `souls_bound`, `paid_answers`, `free_tastes`, `paid_to_souls_micro`, `last_answer {soul_name, at}`. Real counts; cached 5 s. Seeded demo numbers are labelled. |
 | `GET /api/admin/spend` | `ADMIN_SECRET` | Spend cap view. |
 | `/mcp` | API key or OAuth | MCP, credit rail. |
 | `/x402/mcp` | none (pays per call) | MCP, x402 rail. |
@@ -539,7 +559,8 @@ Response (JSON; same shape as the MCP result in section 8.2 minus the MCP wrappe
 ```ts
 type AskResult =
  | { status: "answered"; answer_id: string; label: string; answer: string; drawn_from: Array<{id: string; title: string}>;
-     assumed?: string[]; model: string; cost: Cost; credit_left: { micro_usd: number; answers_left: number } }
+     assumed?: string[]; model: string; funding: "paid" | "free" | "x402"; cost: Cost;
+     credit_left: { paid_micro_usd: number; free_micro_usd: number; answers_left: number } }
  | { status: "not_covered"; answer_id: string; answer: "Not covered in this soul. Ask me directly."; suggestion?: { soul_id: string; name: string; reason: string }; cost: Cost }
  | { status: "needs_context"; answer_id: string; questions: Array<{ field: string; question: string; values: string[]; open: boolean }>; message: string; cost: Cost }
  | { status: "refused"; answer_id: string; message: string; cost: Cost };
@@ -567,6 +588,7 @@ Shape: `{ "error": { "code": string, "message": string, "charged_micro": 0 } }`.
 | `hidden_text` | 422 | "We found hidden text on line 12. Nothing was saved. Remove it and drop the file again." |
 | `too_thin` | 422 | "This soul reads as general advice anyone could find. Nothing was saved. Add your own prices, mistakes and rules of thumb, then try again." |
 | `scan_unavailable` | 503 | "The scan could not finish. Nothing was saved. Try again in a minute." |
+| `free_limit` | 402 | "You've had 5 free answers from this soul. Nothing was charged. Ask another soul, or add credit." |
 | `quota_full` | 429 | "This network has had its free keys for today. Nothing was charged. Use the key already in this browser, or come back tomorrow." |
 | `promo_empty` | 429 | "All of today's free credit has been given out. Nothing was charged. Come back tomorrow." |
 | `turnstile_failed` | 400 | "We couldn't check this browser. Nothing was created. Reload the page and try again." |
@@ -605,7 +627,7 @@ Description: "Find souls (people's distilled working expertise) who can answer a
     soul_id: string; name: string; domain: string; tags: string[];
     status: "verified" | "unverified" | "demo"; status_label: "Verified" | "Unverified" | "Demo soul";
     price: { micro_usd: number; display: string };        // 50000, "5¢ an answer"
-    rating: number | null; answers_given: number;
+    rating: number | null; paying_buyers: number;         // distinct paying buyers; no answer count is exposed
     match: number;                                        // 0..1, from the bm25 rank, scaled per query
     reason: string;                                       // "Knows <chunk title>"
     intake: Array<{ name: string; question: string; values: string[]; open: boolean }> }>;
@@ -626,7 +648,8 @@ Description: `ASK_SOUL_DESCRIPTION` from `src/anthropic/intake.ts`, followed by:
 { status: "answered"; answer_id: string; label: string;   // "Answer from The Lightkeeper (Demo soul) on Sell Your Soul"
   answer: string; drawn_from: Array<{ id: string; title: string }>; assumed?: string[];
   model: string; cost: Cost & { rail: "credits" | "x402"; transaction?: string };
-  credit_left?: { micro_usd: number; answers_left: number; display: string } }
+  funding?: "paid" | "free";             // credits rail only; "free" means a free taste, the soul earns nothing
+  credit_left?: { paid_micro_usd: number; free_micro_usd: number; answers_left: number; display: string } }
 { status: "not_covered"; answer_id: string; answer: "Not covered in this soul. Ask me directly.";
   suggestion?: { soul_id: string; name: string; reason: string }; cost: Cost }
 { status: "needs_context"; answer_id: string;
@@ -643,7 +666,7 @@ Idempotency: `idem_key` = `request_id` if given, else `sha256(api_key_id, soul_i
 ```ts
 // input {}
 // output
-{ micro_usd: number; display: string; answers_left: number; top_ups: "test mode" | "coming soon" }
+{ paid_micro_usd: number; free_micro_usd: number; display: string; answers_left: number; top_ups: "test mode" | "coming soon" }
 ```
 
 #### `rate_answer` (free)
@@ -666,22 +689,45 @@ Kiro demo: `.kiro/settings/mcp.json` holds the header entry for the credit rail 
 
 ### 8.5 Key door (milestone 3)
 
-`OAuthAuthorizationServer` and `OAuthResourceServer` from `@cloudflare/workers-oauth-provider` (doc 02 D5: exact version pinned after task 3.1), with our own `validateToken`: a value that starts with `sak_` is looked up as an API key; anything else goes to the library. OAuth props hold only `{ api_key_id }`, never the raw key. Access 1 hour, refresh 30 days, rotated on use. `/authorize` is the static `authorize.html` page: "Use this browser's key", "Paste a key", or "Get a free key" (Turnstile, then the demo mint with its limits). The page names the client and the redirect host. One $1 per key: the door reuses the browser's key and mints only when there is none (MERGE-NOTES Q-B2).
+`OAuthAuthorizationServer` and `OAuthResourceServer` from `@cloudflare/workers-oauth-provider` (doc 02 D5: exact version pinned after task 3.1), with our own `validateToken`: a value that starts with `sak_` is looked up as an API key; anything else goes to the library. OAuth props hold only `{ api_key_id }`, never the raw key. Access 1 hour, refresh 30 days, rotated on use. `/authorize` is the static `authorize.html` page: "Use this browser's key", "Paste a key", or "Get a free key" (Turnstile, then the demo mint with its limits). The page names the client and the redirect host. One $1 per key: the door reuses the browser's key and mints only when there is none (MERGE-NOTES Q-B2). The door is the only way an agent gets free credit: the person passes Turnstile once, the door calls `mintFreeKey` and the rules of section 9b apply (1 per IP hash a day, 5 answers per soul). An agent with a wallet uses `/x402/mcp` and needs no key. Copy that names the key says `BUYER-KEY-NAME` (TODO) until the brainstorm picks the name.
 
 ## 9. Ledger postings
 
 | Posting | Entries | When |
 |---|---|---|
 | genesis | `ext:genesis` −P, `promo` +P | migration 0002, once |
-| grant | `promo` −1,000,000, `buyer:key` +1,000,000 | demo key mint, same batch as the quota bump |
+| grant | `promo` −1,000,000, `free:key` +1,000,000 | free key mint, same batch as the quota bump (needs a passed Turnstile) |
 | topup | `ext:stripe` −N, `buyer:key` +N | verified webhook |
-| hold | `buyer:key` −p, `escrow` +p | before the answer call |
-| capture | `escrow` −p, `seller:soul` +s, `house` +h | delivered, billable |
-| release | `escrow` −p, `buyer:key` +p | anything else |
+| hold (paid) | `buyer:key` −p, `escrow` +p | before the answer call, funding paid |
+| capture (paid) | `escrow` −p, `seller:soul` +s, `house` +h | delivered, billable |
+| release (paid) | `escrow` −p, `buyer:key` +p | anything else |
+| hold (free) | `free:key` −p, `escrow_free` +p | before the answer call, funding free; bumps `free_taste` |
+| capture (free) | `escrow_free` −p, `promo_spent` +p | delivered, billable. The seller gets 0. No seller entry exists in this posting |
+| release (free) | `escrow_free` −p, `free:key` +p | anything else; `free_taste` −1 |
 | x402 | `ext:x402` −p, `seller:soul` +s, `house` +h | settled payment |
 | refund | `buyer:key` −r, `ext:stripe` +r, with `r = min(unspent, refunded)` | `charge.refunded` |
 
 Only `external` balances may go negative; theirs is minus the money that came in from outside. Postings are idempotent through their deterministic ids.
+
+## 9b. Anti-farming (founder rules, 13 Nov)
+
+Requirements: R-Y8, R-Y12 to R-Y16. These rules make it pointless to farm sellers' earnings or rankings with free credit.
+
+| # | Rule | Where it lives |
+|---|---|---|
+| 1 | Free (promo) credit pays the seller 0¢. | Own balance kind `free` and escrow `escrow_free` (section 3, section 9). The free capture posting has no seller entry. `answers.seller_micro` is 0 by a table CHECK when `funding = 'free'`. The seller sees `free_tastes_count` and `paid_answers_count` as two counts, never added. |
+| 2 | "Popular" and ranking count distinct paying buyers. | `soul_payers` rows, written only at a paid or x402 capture. `souls.paying_buyers` is the count. Search ties break by Verified, then `paying_buyers`, then rating (ratings of paid answers only), never by answer counts. Cards and `search_souls` return `paying_buyers`, not an answer count. The stats plate shows paid answers and free tastes as two figures and ranks nothing by them. |
+| 3 | Free keys: Turnstile once, 1 free key per IP hash per day, 5 answers per soul. | `quotas` bucket `free-mint:<ip-hmac>` with `max = 1` per UTC day, bumped in the mint batch. `free_taste` CHECK (count <= 5) per key and soul, bumped in the free hold batch. A free key's per-day spend also stays inside its $1. |
+| 4 | Agents get free credit only through the key door. | `POST /api/keys/demo` and the key door both call one function, `mintFreeKey(turnstileResult)`, which fails without a verified token and uses the same quota bucket. No MCP tool and no other REST route mints a key. An agent with a wallet pays with x402 and never needs a key. |
+| 5 | Self-asking with paid credit. | Known limit, no rule. A seller who asks their own soul pays 5¢ and gets 3.5¢ back, a loss of 1.5¢ an answer. It counts as one paying buyer. Stated in the README. |
+
+Notes:
+
+- Free hold order: free credit first, while the key has free credit and fewer than 5 tastes from that soul; then paid credit. See section 6.3.
+- Release of a free hold returns the taste count, so a withdrawn answer does not use one up.
+- A free key that has used its 5 tastes on a soul gets `free_limit` (free, before any model call). `get_balance` shows free and paid credit separately.
+- The 5-per-soul limit also blunts scraping through free keys, together with the 1-key-per-IP-hash rule.
+- Honest labels: where a result is a free taste, the cost line says "Free taste: nothing goes to the soul." (copy checked against `voice.md`).
 
 ## 10. Stripe test mode
 
@@ -708,15 +754,15 @@ The buyer's email, name and address from `customer_details` are ignored and neve
 
 Seller payouts need Stripe Connect. The plan in `CREEM-PLAN.md` named Connect Express. Stripe's Express documentation now marks it as a legacy account type and points new platforms to its Accounts v2 interactive platform guide. The choice is made after 4 Dec. The build has only `src/stripe/payouts.ts` returning `501 payouts_not_live`, an email field on the owner page marked "coming soon", and the ledger rule that the balance goes with the soul.
 
-### 10.5 Buyer key safety (milestone 5; recommended, pending the founder)
+### 10.5 Buyer key safety (milestone 5; approved 13 Nov)
 
-Source: `docs/product/BUYER-IDENTITY.md`. Requirements: R-Z1 to R-Z12. Two items conflict with `security.md` and wait for the founder (Q-Z1 key file, Q-Z2 email hash). `security.md` is not edited by this spec. Until he answers, build only the parts that do not conflict: "Replace this key", the daily limit, `get_topup_link`.
+Source: `docs/product/BUYER-IDENTITY.md`. Requirements: R-Z1 to R-Z13. The founder approved the key file (Q-Z1) and the peppered email hash (Q-Z2). The new `security.md` and `product.md` wording is in section 17; this spec does not edit the steering files. Free keys get no email hash and no recovery (R-Z13). Every place that shows the key to a person uses the name from the brainstorm: until it is chosen, copy carries `BUYER-KEY-NAME` (R-D7), and `API key` and `sak_` stay in technical text.
 
 - **Key file.** `.apikey` is built in the browser from the reply that created the key (same shape as `.soulkey`, with `api_key:` in place of `soul_key:`). The top-up dialog shows "Download your key" first; the pay buttons unlock after the download or "I'll keep the key myself".
 - **Schema (migration `0004_buyer_keys.sql`).** `api_keys` gains `daily_cap_micro INTEGER NOT NULL`, `label TEXT`, `replaced_by TEXT`. `recovery(email_hmac TEXT PRIMARY KEY, balance_id TEXT NOT NULL, created_at INTEGER NOT NULL)` holds one row per paid pot. `recovery_links(link_hash TEXT PRIMARY KEY, balance_id TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER)`. `daily_spend(key_id TEXT, day TEXT, spent_micro INTEGER, cap_micro INTEGER, CHECK (spent_micro <= cap_micro), PRIMARY KEY (key_id, day))` is bumped in the hold batch, so the limit is a CHECK like every other rule. The stretch drops `UNIQUE` on `api_keys.balance_id`.
 - **Email hash.** The `checkout.session.completed` handler reads `customer_details.email` once, normalises it (trim, lower-case), computes `HMAC(EMAIL_PEPPER, email)`, writes `recovery` on the first paid top-up and discards the value. `EMAIL_PEPPER` is a new Worker secret, different from `KEY_PEPPER`. The logger never prints an email or its hash.
 - **Routes.** `POST /api/keys/replace` (current key in `Authorization`): one batch revokes the old key, creates the new key on the same balance, writes a rotation posting, and returns the new key once. `POST /api/recover {email}` always answers `202` with the same body and takes a constant time (the work is done in `ctx.waitUntil`); if the hash matches, it sends one plain-text email "Your link to a new key" with `/key/recover#<link secret>`. `POST /api/recover/use` (link secret in the POST body): once, 15 minutes; revokes every key on the pot, makes a new key, moves the balance. `GET /api/keys/limits` returns the daily limit and today's spend. `PATCH /api/keys/limits` raises the limit up to the balance. MCP gains `get_topup_link` (a Checkout link, 3 open links per key a day). No MCP tool replaces a key or changes an email.
-- **Rotation posting.** `rotate:<old key>` moves the whole balance: `buyer:<old>` −b, `buyer:<new>` +b. The new key gets its own balance row (or, in the stretch, shares the pot). The posting is sealed like any other.
+- **Rotation posting.** `rotate:<old key>` moves the whole balance: `buyer:<old>` −b, `buyer:<new>` +b. The new key gets its own balance row (or, in the stretch, shares the pot). The posting is sealed like any other. It moves both balances of the key (paid and free), each to the same kind on the new key, and carries the new key's `free_taste` rows so a replace never resets the 5-per-soul limit.
 - **Email sender.** Cloudflare email sending from `sellyoursoul.dev`. Spike E1 (half a day, task 5.1) proves it and checks that test-mode Checkout asks for an email and returns `customer_details.email`. If it is not ready by 28 Nov, `/key/recover` shows the "coming soon" copy (R-Z11).
 - **Copy** for the dialogs and pages is fixed in `docs/product/BUYER-IDENTITY.md` section 6 (voice-checked there). The builder copies it and re-runs the copy check.
 
@@ -744,7 +790,7 @@ Source: `docs/product/BUYER-IDENTITY.md`. Requirements: R-Z1 to R-Z12. Two items
 - **Answers.** No answer text reaches a client before section 6.5 passes. There is no code path that skips it. A test plants violations in the stub model output and checks the response holds none of the text.
 - **Logging.** One `log(event, fields)` helper (`src/log/redact.ts`) writes JSON. It passes every string through the key regex and the scrubber catalogue, and never logs headers, request bodies, questions, context, answers, soul text or raw IPs. Ids are logged as handles. Each model call writes a `model_calls` row and a log line with purpose, model, tokens by class, `cost_nusd`, latencies and stop reason. No `console.log` of a body anywhere (a lint rule and a test).
 - **IPs** are stored as `HMAC(IP_SALT, ip + UTC date)`.
-- **Free credit abuse.** `POST /api/keys/demo`: Turnstile, `RL_MINT`, 3 keys per IP-hash a day, the promo pool. The Turnstile widget is on the browser button only.
+- **Free credit abuse.** Section 9b. `mintFreeKey`: Turnstile (once, in the browser, on the button and at the key door), `RL_MINT`, 1 key per IP-hash a day, the $500 promo pool, 5 answers per soul per free key, and a seller payout of 0¢ on free credit. The Turnstile widget is on those two places only.
 - **Scraping.** Per-key, per-IP and per-soul rate limits on ask and search. Chunk titles are visible by design; bodies are not. Many near-identical questions walking the index are visible in `model_calls` and `answers.chunk_ids`.
 - **Sources of truth.** `.dev.vars` and Cloudflare secrets only. `/.kiro/settings/mcp.json` holds variable names, never values.
 - **Dependencies** are exact-pinned and listed in the README (section 15).
@@ -764,7 +810,7 @@ Money
 - **P8 x402.** The required amount equals the soul's price. `to_soul + to_house = p`. A replayed nonce or transaction hash yields at most one settled answer, one answer-model call and one set of ledger rows.
 - **P9 Top-up credits once.** Replaying a `checkout.session.completed` event any number of times, in any order with duplicates, credits exactly the stored pack once. An event with a bad signature or a stale timestamp credits nothing. An event whose amount differs from the stored pack credits nothing.
 - **P10 Refund is bounded.** After any refund or dispute the buyer balance is at least 0 and the house shortfall equals refunded minus reversed.
-- **P11 Quotas hold.** N concurrent demo mints from one IP-hash create at most `max` keys a day, and promo spending never exceeds the pool.
+- **P11 Quotas hold.** N concurrent free-key mints from one IP-hash create at most 1 key a day, and promo spending never exceeds the pool.
 
 Keys and privacy
 - **P12 Key codec.** `parse(format(bytes)) = bytes`; every generated key matches the shared regex; any single-character change fails the checksum.
@@ -796,6 +842,13 @@ Models and spend
 - **P32 Cost arithmetic.** `cost_nusd` equals the sum of tokens times rate for each token class and the rate card, and a reservation is never below the real cost of the call it covers.
 - **P33 Hold before answer.** On the credit rail the answer model is never called without a `hold` posting for that answer.
 
+Anti-farming (section 9b)
+- **P43 No seller income from promo credit.** For any command sequence (mints, free and paid asks, replays, releases, sweeps, rotations, refunds), (a) no posting that has a `seller:` entry has a `free:`, `escrow_free`, `promo` or `promo_spent` entry; (b) every `seller:` balance equals the sum of `seller_micro` of its answers with `funding` paid or x402; (c) every answer with `funding = 'free'` has `seller_micro = 0` (the table CHECK rejects otherwise); (d) the sum of all seller balances never grows in a step whose only charge was free credit.
+- **P44 Free credit is its own money.** Free credit cannot be spent on anything but an answer. `free:` balances are only credited by `grant` (from `promo`) and `release_free`, and are never credited by a top-up or an x402 payment. Free and paid credit never mix inside one answer.
+- **P45 Free key limits.** N concurrent asks from one free key to one soul produce at most 5 holds in total (with no paid credit). N concurrent mints from one IP-hash produce at most 1 free key a day. A released free hold gives the taste back.
+- **P46 Mint needs Turnstile.** For any request without a verified Turnstile result, `mintFreeKey` creates no key, no balance and no grant. No MCP tool call and no REST route other than the browser button and the key door can create a key with free credit.
+- **P47 Ranking counts paying buyers.** For any generated history, a soul's `paying_buyers` equals the number of distinct payers with at least one paid or x402 capture. Adding free tastes, or more answers from an existing paying buyer, leaves `paying_buyers` and the search order unchanged. A self-asking seller counts as one paying buyer and ends with a net loss of 1.5¢ an answer.
+
 Buyer key safety (milestone 5)
 - **P37 Rotation.** After "Replace this key" or recovery, the old key fails and the new key holds exactly the old balance. The sum of all balances is unchanged, the rotation posting sums to 0, and no balance goes negative.
 - **P38 Recovery is blind.** The recovery reply and its timing are identical for matched and unmatched addresses.
@@ -806,7 +859,7 @@ Buyer key safety (milestone 5)
 
 MCP
 - **P34 Schema conformance.** Every non-error result validates against its tool's `outputSchema`. Every error has a code from the table and `charged_micro = 0`.
-- **P35 Ratings.** Only the charged key can rate an answer. A rating outside 1 to 5 is rejected. There is at most one rating row per answer and the last write wins.
+- **P35 Ratings.** Only the charged key can rate an answer. A rating outside 1 to 5 is rejected. There is at most one rating row per answer and the last write wins. Only ratings of paid answers change a soul's rating.
 - **P36 Honest labels.** Every result for a demo soul carries `Demo soul` in the UI data, the API and MCP results.
 
 Tests also include (not properties): the 15 acceptance questions against D1 FTS5 (each expected chunk in the top 3), a parse of the arch-viz soul when its path is supplied (39 chunks, 0 problems), the sourdough question returning the exact not-covered sentence, and the extraction and injection red-team sets run by hand and logged in `docs/`.
@@ -828,7 +881,8 @@ All pages live in `design/round-2/landing/` and are copied to `dist/site` by `sc
 | `summon?topup=…` | `GET /api/topups/:id` polling |
 | `drop.html` | `POST /api/souls` (NDJSON). Checklist stages `read, size, format, secrets, injection, check, commit`. After `done`: key download, the changed-chunk list, the Opus suggestions, and a "Confirm this version" step (`POST /api/soul/versions/:n/publish`). Milestone 4 adds the map-approval state. Errors from 7.3 with line numbers. |
 | `key.html` | `POST /api/soul/open`, `PUT /api/soul`, `POST /api/soul/versions/:n/publish`, `DELETE /api/soul`. Shows counts only (answers, not covered, needs context, refused), rating, balance and "Payouts are not live yet." The claim fragment is read and cleared. |
-| `summon` key safety, `/key/recover` (milestone 5, new) | Download-your-key gate, "Replace this key", daily limit line, recovery pages: section 10.5 and `docs/product/BUYER-IDENTITY.md` section 6 |
+| `summon` key safety, `/key/recover` (milestone 5, new) | Download-your-key gate, "Replace this key", daily limit line, recovery pages: section 10.5 and `docs/product/BUYER-IDENTITY.md` section 6. Every line that names the key carries `BUYER-KEY-NAME` (HTML comment) until the brainstorm picks the name and its felt prop (R-D7). |
+| `summon` free taste (new) | `funding: "free"` on the answer: the cost line reads "Free taste: nothing goes to the soul." Credit meter shows free and paid credit apart. 402 `free_limit` after 5 answers from one soul. `BUYER-KEY-NAME` marker where the key is named. |
 | `connect.html` | The five client tabs, the browser's key filled in on the page, the x402 panel |
 | `authorize.html` | The key door (section 8.5) |
 | `robots.txt`, `llms.txt`, `/sell-your-soul.md` | static |
@@ -867,3 +921,52 @@ Test layers: pure functions (split, key codec, parser, cost, scrubber, guards) w
 | S8 | ChatGPT cannot add the server on every plan. | Said plainly on `/connect`. |
 | S9 | The facilitator for x402 may be slow or down. | Record a backup take for the video. |
 | S10 | Soul search by FTS5 reveals chunk titles by reason line. | Titles are public by founder decision; rate limits apply. |
+
+## 17. Steering changes
+
+The founder approved these on 13 Nov. This spec does not edit the steering files. The lead applies the wording below to `.kiro/steering/security.md`, `product.md` and `voice.md`. Wording follows `voice.md`.
+
+### 17.1 `security.md`
+
+1. Section "Soul keys and API keys", first bullet. Replace
+   "A soul key appears in exactly 2 places: the upload reply that creates it, and the `.soulkey` download. An API key appears only in the reply that creates it."
+   with
+   "A soul key appears in exactly 2 places: the upload reply that creates it, and the `.soulkey` download. An API key appears in exactly 2 places: the reply that creates it, and the `.apikey` file the browser builds from that reply. The server never sees either file, and no reply ever shows a key a second time."
+
+2. Section "Privacy and logging", the line "Personal data found on the server is replaced with placeholders or rejected. It is never stored as found." Add after it:
+   "The one exception is a paying buyer's email. It is read once from Stripe's payment event, turned into `HMAC(EMAIL_PEPPER, normalised email)`, and the email itself is dropped. The hash is used only to find credit after a lost key, only for keys that paid, and it is deleted with the key. `EMAIL_PEPPER` is a Cloudflare secret, different from `KEY_PEPPER`. The email and its hash never appear in a log, error, URL, analytics event or prompt."
+
+3. Section "Soul keys and API keys", the key-echo bullet. Replace "no key, no encoded form of a key, no 8-character substring of one" with "no key, no email, no email hash, no recovery link secret, no encoded form of any of them, no 8-character substring of one".
+
+4. Section "Soul keys and API keys", the claim-link bullet. Add: "The recovery link works the same way: `/key/recover#<link secret>`, read from the fragment and cleared with `history.replaceState`. The link secret is stored only as a hash."
+
+5. Section "Soul text is untrusted", the upload scan line. Replace "normalise, parse and size, secrets, injection rules, Haiku judge, embed" with "normalise, size, parse, secrets, injection rules, Opus check, commit". Soul text is stored as chunks in D1 and as a file in private R2, and nothing is embedded.
+
+6. Section "Privacy and logging", the delete line. Replace "Delete removes the R2 object, the vectors and the D1 rows together." with "Delete removes the R2 objects, the D1 chunk rows, the search rows and the other D1 rows together."
+
+7. Section "Secrets in the repo". Runtime secrets list: add `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `EMAIL_PEPPER` and `ADMIN_SECRET`. Add: "Stripe runs in test mode only before 4 Dec. The top-up routes refuse to start with a live Stripe key."
+
+8. Section "Code habits", the money bullet. Add: "Free (promo) credit is its own balance kind. No code path credits a seller balance from it, and no ranking counts answers paid from it."
+
+9. Section "Tests and hooks". The property list moves to `design.md` section 13 (P1 to P47). Changes to `src/stripe/`, `src/answer/` and `src/x402/` run the property tests as well.
+
+### 17.2 `product.md`
+
+1. Section intro and "Rules that never bend". Replace "The expert earns 70% of every answer." with "The expert earns 70% of every answer paid with paid credit. Free credit pays the expert nothing."
+2. Add to "Rules that never bend":
+   - "Credit belongs to whoever holds the API key. Email recovery exists only for keys that paid."
+   - "Free credit is its own kind of money: 1 free key per network a day, Turnstile once, 5 answers per soul per free key, 0¢ to the seller. Sellers see these as free tastes."
+   - "Ranking and popularity count distinct paying buyers. Answer counts and free answers never rank a soul."
+   - "Agents get free credit only through the key door. Agents with a wallet pay with x402 and need no key."
+3. Line "Demo souls are always labelled 'demo soul'" stays.
+
+### 17.3 `voice.md`
+
+1. Fixed words table: add the row "free taste | free sample, trial answer" (an answer paid from free credit, seen by sellers as its own count).
+2. Fixed words table: add the row "(the buyer's key name, once chosen) | API key, in copy people read". Technical text, agent-facing errors, docs and code keep "API key" and `sak_`. Until the name is chosen, UI copy carries the marker `BUYER-KEY-NAME`.
+3. The sentence "There are no accounts" stays. Buyer copy says "key", "credit" and "recovery link", never "account", "sign in" or "log in".
+
+### 17.4 Other files the lead may touch
+
+- `docs/product/BUYER-IDENTITY.md` stays as the source for buyer copy. Its section 6 copy uses "API key"; replace it with the chosen name when the brainstorm ends.
+- `.kiro/hooks/` (task 3.7) gets one more check: a search for `BUYER-KEY-NAME` that lists the places still to fill in.

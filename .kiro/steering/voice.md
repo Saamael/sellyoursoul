@@ -51,6 +51,10 @@ Example: "We found something that looks like an API key. Nothing was saved. Remo
 | the house (us) | the platform |
 | answer | response, output |
 | Verified, Unverified, Demo soul | trusted, beta, sample |
+| free taste (an answer paid from free credit; sellers see these as their own count) | free sample, trial answer |
+| the buyer's key name, once chosen (until then UI copy carries the marker `BUYER-KEY-NAME`) | API key, in copy people read. Technical text, agent-facing errors, docs and code keep "API key" and `sak_` |
+
+- Buyer copy says "key", "credit" and "recovery link".
 
 - There are no accounts. Never write "sign in", "log in", "sign up", "account" or "user", not even to say they don't exist ("No accounts" counts). Say what to do instead: "The key file is the only way in."
 - These rules cover our own product words. A soul's trade words, in its trade name or its answers, are fine: "incident response", "user research", "a separate account".
