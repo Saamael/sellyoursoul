@@ -50,7 +50,7 @@ export function prepareSoul(raw: string, name = "this soul", overlay: Record<str
 }
 
 export interface CallLog {
-  purpose: "pick" | "answer";
+  purpose: "pick" | "answer" | "check" | "map";
   model: string;
   cost_nano: number;
   ms: number;
@@ -66,8 +66,11 @@ export interface AskDeps {
   nonce: string;
   /** When the buyer's client supports form elicitation, the server may ask for the missing fields in the same call. */
   elicit?: (req: ElicitRequest) => Promise<ElicitResult>;
+  /** Chunks loaded for the answer. Default 2 (R-A3). */
   maxChunks?: number;
   effort?: "low" | "medium" | "high";
+  /** Word search over the live version, injected (for example `FtsChunkSearch` bound to a soul and version). Default: the in-process scorer. */
+  chunkSearch?: (question: string, k: number) => Promise<Hit[]>;
 }
 
 export type AskReply =
@@ -113,7 +116,7 @@ export async function ask(soul: PreparedSoul, input: { question: string; context
   const ctx = validateContext(input.context, soul.fields);
   const inf = inferFromQuestion(q, soul.fields, ctx.given);
   let given = inf.given;
-  const hits: Hit[] = search(soul.docs, q, 5);
+  const hits: Hit[] = deps.chunkSearch ? await deps.chunkSearch(q, 5) : search(soul.docs, q, 5);
 
   // 1. pick, and decide whether the answer depends on a field that is missing
   let pickText: string;
@@ -151,7 +154,7 @@ export async function ask(soul: PreparedSoul, input: { question: string; context
   if (missingNeeded.length > 0) return { ...needsContextReply(soul.fields, missingNeeded), calls };
 
   // 4. answer
-  const maxChunks = deps.maxChunks ?? 3;
+  const maxChunks = deps.maxChunks ?? 2;
   const merged = mergePicks(modelIds.slice(0, maxChunks), hits, maxChunks);
   const linked = modelIds.filter((id) => !modelIds.slice(0, 3).includes(id));
   const ids = [...merged.ids, ...linked.filter((id) => !merged.ids.includes(id))];

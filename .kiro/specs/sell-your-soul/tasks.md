@@ -124,7 +124,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P22, P23, P25 (guard part), P28.
   - _Requirements: R-A7, R-A8, R-A9, R-A11, R-S9_
 
-- [ ] 1.13 Answer service (Group C)
+- [x] 1.13 Answer service (Group C)
   - `src/answer/adapter.ts` builds a `PreparedSoul` from D1 rows. `src/answer/service.ts` runs design 6.1: replay, validate (`screenInput`), balance read, FTS (`FtsChunkSearch`), gated pick, not-covered and needs-context free replies, funding choice (`chooseFunding`) and hold (`hold`), reserve and call through `guardedCall` in `src/answer/spend.ts`, guards (`guardAnswer`) with one verbatim retry, capture or release (`capture`, `release`). `capture` is called with an `extra` list built by a `captureExtras(answer)` hook that returns an empty list now; tasks 2.10 and 3.5 register the `payer_souls` and rating-signal rows there, so this task does not change when routing is wired. Changes to `src/anthropic/ask.ts`: injected `ChunkSearch`, default `maxChunks` 2, `CallLog.purpose` gains `check` and `map`. Finishes inside `ctx.waitUntil` if the client drops.
   - Owns: `src/answer/adapter.ts`, `src/answer/service.ts`, `src/answer/*.test.ts` (except guards, fts, spend), `src/anthropic/ask.ts`.
   - Depends: 1.3, 1.8, 1.9, 1.11, 1.12.
