@@ -1,0 +1,40 @@
+/* The key door for agents. Builds on key.css (the door room); this sheet adds the request and the choice. */
+
+.page-authorize .doorway { cursor: default; }
+.page-authorize .doorway .kd-room .felt-ghost { width: 74%; left: 13%; bottom: 4%; }
+.page-authorize .doorway .kd-room .fg-glow { left: 12%; top: 66%; }
+
+/* the agent waits at the door: a visitor's card on a thread */
+.visitor { position: absolute; top: 0; left: calc(50% + 160px); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; z-index: 3; }
+.visitor .thread-line { height: 96px; background: rgba(251, 241, 225, .5); }
+.visitor-tag { position: relative; display: block; max-width: 180px; margin-top: -2px; padding: 16px 18px 14px; text-align: center; background: var(--cream); color: var(--ink); font: 400 30px/1 var(--display); border-radius: 14px 18px 13px 16px; box-shadow: 0 5px 0 #c7ad86, 0 12px 18px rgba(8, 3, 16, .45); rotate: 4deg; overflow-wrap: anywhere; }
+.visitor-tag::before { content: ""; position: absolute; inset: 5px; border: 2px dashed rgba(42, 27, 61, .32); border-radius: 10px 14px 9px 12px; pointer-events: none; }
+.visitor-tag::after { content: ""; position: absolute; left: 50%; top: 5px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; border: 2.5px solid var(--brass); background: var(--night-deep); }
+body[data-state="approved"] .visitor { opacity: 0; transition: opacity .6s .5s; }
+
+.auth-copy .title { font-size: clamp(52px, 5.2vw, 84px); }
+.request { margin: 0 0 18px; padding: 20px 24px 18px; }
+.request p { margin: 0; }
+.req-who { font-size: 20px; }
+.req-who b { font: 400 30px/1 var(--display); color: var(--amber); }
+.req-back { margin-top: 6px !important; color: var(--lilac-text); }
+.req-back code { color: #ffe1a6; }
+#loopback { margin: 0 0 18px; }
+#loopback code { color: #ffe1a6; }
+#choose { display: grid; gap: 14px; }
+.paste-box { display: grid; gap: 8px; }
+.paste-box input { font-family: var(--mono); letter-spacing: .12em; }
+.link-button.inline { display: inline; padding: 0; min-height: 0; font-size: inherit; }
+.page-authorize .key-status { margin: 0; min-height: 1.5em; }
+.decide { margin-top: 6px; }
+.once { margin: 6px 0 12px; }
+#done .patch-row { margin-top: 8px; }
+h1[tabindex="-1"]:focus { outline: none; }
+
+@media (max-width: 899px) {
+  .visitor { left: calc(50% + 86px); }
+  .visitor .thread-line { height: 54px; }
+  .visitor-tag { font-size: 22px; padding: 12px 12px 10px; max-width: 110px; }
+  .auth-copy .title { font-size: 46px; }
+  .req-who { font-size: 18px; }
+}

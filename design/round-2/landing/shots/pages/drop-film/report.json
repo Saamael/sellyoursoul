@@ -1,0 +1,120 @@
+{
+  "folder": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing",
+  "when": "2026-11-13T14:01:12.587Z",
+  "browser": "chrome --ignore-gpu-blocklist --enable-gpu-rasterization",
+  "webgl": {
+    "version": 2,
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 Laptop GPU (0x00002717) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "stills": [
+    {
+      "page": "drop",
+      "viewport": "desktop",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\drop-film\\drop-desktop.png"
+      ],
+      "title": "Sell your soul: drop soul.md",
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "pageHeight": 1058,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 2,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 9927,
+        "stylesheet": 59931,
+        "image": 529614,
+        "font": 66936,
+        "script": 46185,
+        "other": 659
+      },
+      "requests": 16
+    },
+    {
+      "page": "drop",
+      "viewport": "phone",
+      "reduced": false,
+      "files": [
+        "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\drop-film\\drop-phone.png"
+      ],
+      "title": "Sell your soul: drop soul.md",
+      "overflowX": false,
+      "scrollWidth": 390,
+      "pageHeight": 1445,
+      "fontsLoaded": [
+        "Jolly Lodger 400 normal",
+        "Nunito 400 normal",
+        "Nunito 700 normal",
+        "Nunito 800 normal"
+      ],
+      "fontsFailed": [],
+      "canvases": 2,
+      "reducedMotion": false,
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 9927,
+        "stylesheet": 59931,
+        "image": 529614,
+        "font": 66936,
+        "script": 46185,
+        "other": 659
+      },
+      "requests": 16
+    }
+  ],
+  "films": [
+    {
+      "page": "drop",
+      "demo": true,
+      "sheet": "C:\\Users\\turch\\workspace\\sell-your-soul\\design\\round-2\\landing\\shots\\pages\\drop-film\\film-drop.png",
+      "frames": [
+        239,
+        1195,
+        2171,
+        3113,
+        4072,
+        5020,
+        5961,
+        6884,
+        7816,
+        8750,
+        9726,
+        10695,
+        11675,
+        12678,
+        13643,
+        14615
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "bytes": {
+        "document": 9927,
+        "stylesheet": 59931,
+        "image": 529614,
+        "font": 66936,
+        "script": 46185,
+        "other": 659,
+        "fetch": 0
+      },
+      "requests": 17
+    }
+  ],
+  "videos": [],
+  "skipped": []
+}

@@ -646,10 +646,10 @@ code { font-size: .92em; }
 .once-mask { letter-spacing: .2em; color: var(--lilac-text); }
 
 /* ---------- a stand-in for a third-party widget (Turnstile) ---------- */
-.standin { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 14px 16px 12px 15px; border: 2.4px dashed rgba(251, 241, 225, .4); color: var(--lilac-text); font-size: 15px; font-weight: 700; }
-.on-cream .standin, .cream .standin { border-color: rgba(42, 27, 61, .35); color: var(--muted-ink); }
-.standin i { width: 26px; height: 26px; flex: none; border-radius: 6px; border: 2.4px solid currentColor; }
-.standin.is-ok i { background: var(--mint); border-color: var(--mint); }
+.felt-standin { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-radius: 14px 16px 12px 15px; border: 2.4px dashed rgba(251, 241, 225, .4); color: var(--lilac-text); font-size: 15px; font-weight: 700; }
+.on-cream .felt-standin, .cream .felt-standin { border-color: rgba(42, 27, 61, .35); color: var(--muted-ink); }
+.felt-standin i { width: 26px; height: 26px; flex: none; border-radius: 6px; border: 2.4px solid currentColor; }
+.felt-standin.is-ok i { background: var(--mint); border-color: var(--mint); }
 
 /* ---------- choice cards (pick one) ---------- */
 .choices { display: grid; gap: 12px; border: 0; margin: 0; padding: 0; }
@@ -667,3 +667,23 @@ code { font-size: .92em; }
   .kd-slab { transition: none; }
   .garland li { rotate: none !important; }
 }
+
+/* ---------- Phase B+: shared with the landing ---------- */
+
+/* A one-line URL or key with its Copy patch (from landing.css .mcp). A night strip on cream;
+   a deeper strip on night. */
+.copy-line {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 12px 22px; background: var(--night); color: var(--cream);
+  border-radius: 20px 24px 18px 22px; box-shadow: 0 6px 0 #160d22; width: fit-content; max-width: 100%; position: relative;
+}
+.copy-line::before { content: ""; position: absolute; inset: 6px; border: 2px dashed rgba(246, 181, 68, .45); border-radius: 15px 19px 13px 17px; pointer-events: none; }
+.copy-line code { font-family: var(--mono); font-size: clamp(15px, 1.6vw, 19px); color: #fff3d6; word-break: break-all; }
+.night .copy-line, .on-night .copy-line { background: var(--night-deep); box-shadow: 0 6px 0 #0d0716; }
+.night .on-cream .copy-line, .cream .on-cream .copy-line { background: var(--night); box-shadow: 0 6px 0 #160d22; }
+.copy-line.is-wide { width: 100%; }
+.copy-line.is-wide code { flex: 1 1 14em; }
+
+/* A small badge that fits on one line beside "5¢ an answer" in a tag about 190 px wide. */
+.badge.badge-sm { gap: 4px; padding: 2px 7px 3px; font-size: 12px; line-height: 1.2; letter-spacing: 0; rotate: -1.5deg; }
+.badge.badge-sm::before { width: 5px; height: 5px; }
+.badge.badge-sm.unverified { padding: 0 5px 1px; border-width: 1.5px; }

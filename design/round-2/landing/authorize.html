@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let your agent in: Sell Your Soul</title>
+<meta name="description" content="Your agent is asking to use your Sell Your Soul key. Let it in or turn it away.">
+<meta name="theme-color" content="#2a1b3d">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/felt.css">
+<link rel="stylesheet" href="assets/css/key.css">
+<link rel="stylesheet" href="assets/css/authorize.css">
+</head>
+<body class="page-key page-authorize" data-state="idle">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="wave-c" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 80C220 140 440 20 720 40s520 110 720-10V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 98c220 60 440-60 720-40s520 110 720-10"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 100 100">
+    <path d="M50 6l12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 38l32-2z" fill="#f6b544"/>
+    <path d="M50 18l8.5 21.5 22.5 1.5-17.5 14 6.3 22.5L50 64.6 30.2 77.5l6.3-22.5L19 41l22.5-1.5z" fill="none" stroke="#fff1cc" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" opacity=".9"/>
+  </symbol>
+  <symbol id="lantern" viewBox="0 0 64 64">
+    <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+    <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+    <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Sell Your Soul, home"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="summon.html">Summon</a>
+      <a href="index.html#sell">Sell</a>
+      <a href="key.html">Your soul</a>
+      <a href="connect.html">For agents</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="keyroom night">
+  <div class="scenery" aria-hidden="true">
+    <div class="hang-star s1" style="--len:90px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
+    <div class="hang-star s2" style="--len:46px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
+  </div>
+
+  <div class="keyroom-grid">
+    <div class="door-stage">
+      <div class="keydrop doorway has-slab" id="door" data-state="idle" aria-hidden="true">
+        <img class="kd-closed" src="assets/img/prop-soul-door.webp" width="820" height="1045" alt="" decoding="async" fetchpriority="high">
+        <img class="kd-frame" src="assets/img/prop-soul-door-open.webp" width="820" height="1045" alt="" decoding="async">
+        <div class="kd-room">
+          <figure class="felt-ghost" id="house-ghost" data-noeyes="assets/img/ghost.webp">
+            <div class="fg-shadow"></div>
+            <div class="fg-body"><div class="fg-glow"></div><img src="assets/img/ghost-eyes.webp" width="1100" height="1184" alt="" decoding="async"><canvas class="fg-eyes"></canvas></div>
+          </figure>
+        </div>
+        <div class="kd-hang">
+          <img class="kd-slab" style="--z:5" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:4" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:3" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:2" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:1" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-leaf" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+        </div>
+        <span class="kd-glow"></span>
+        <span class="kd-sill"></span>
+      </div>
+      <div class="visitor" aria-hidden="true">
+        <span class="thread-line"></span>
+        <span class="visitor-tag" id="visitor-tag">Claude</span>
+      </div>
+    </div>
+
+    <div class="key-copy auth-copy">
+      <!-- the request: who asks, where it sends you back -->
+      <section id="ask" aria-labelledby="ask-title">
+        <h1 class="title" id="ask-title" tabindex="-1">Let your agent <em>through the door</em>?</h1>
+        <div class="request panel panel-night">
+          <p class="req-who"><b id="req-client">Claude</b> wants to ask souls with your credit, at 5¢ an answer.</p>
+          <p class="req-back">When you choose, it sends you back to <code id="req-host">claude.ai</code>.</p>
+        </div>
+        <div id="loopback" hidden class="banner on-night warn">
+          <span class="banner-mark" aria-hidden="true">!</span>
+          <div class="banner-body">
+            <p class="banner-title">This agent runs on your own computer.</p>
+            <p>It sends you back to <code id="loop-host">127.0.0.1</code>, an address on this computer. Let it in only if you started it yourself, just now.</p>
+          </div>
+        </div>
+
+        <form id="choose" novalidate>
+          <fieldset class="choices" id="choices">
+            <legend>Which key should it use?</legend>
+            <label class="choice" id="choice-browser"><input type="radio" name="k" value="browser" checked><b id="browser-label">Use this key ($0.85 left)</b><span>The free key already in this browser, from Summon.</span></label>
+            <label class="choice"><input type="radio" name="k" value="paste" id="k-paste"><b>Paste a different key</b><span>An API key from another browser or agent.</span></label>
+          </fieldset>
+          <div class="paste-box" id="paste-box">
+            <label class="field" for="paste"><span class="field-label">Your API key</span></label>
+            <span class="felt-input on-night"><input type="password" id="paste" name="paste" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="auth-status"></span>
+            <p class="field-note">No key yet? <button class="link-button inline" type="button" id="get-key">Get a free key</button>, with $1 of credit: 20 questions.</p>
+            <div class="felt-standin" id="turnstile" hidden><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check goes here (Cloudflare Turnstile).</span></div>
+          </div>
+          <p class="key-status" id="auth-status" role="status" aria-live="polite"></p>
+          <div id="auth-banner"></div>
+          <div class="patch-row decide">
+            <button class="patch patch-coral" type="submit" id="let-in"><span>Let it in</span></button>
+            <button class="patch patch-cream patch-sm" type="button" id="turn-away"><span>Turn it away</span></button>
+          </div>
+        </form>
+      </section>
+
+      <!-- a new key, shown once -->
+      <section id="minted" aria-labelledby="minted-title" hidden>
+        <h1 class="title title-md" id="minted-title" tabindex="-1">Here is <em>your key</em>.</h1>
+        <p class="lede">It has $1 of free credit: 20 questions. Save it now if you want to use it in other agents. We show it once.</p>
+        <div class="codeblock once">
+          <div class="code-head"><span class="code-name">Your API key</span><button class="patch patch-cream patch-xs" type="button" id="minted-copy" aria-describedby="minted-status"><span>Copy</span></button></div>
+          <code class="once-key" id="minted-key"></code>
+          <p class="copy-status" id="minted-status" role="status" aria-live="polite"></p>
+        </div>
+        <p class="field-note">We keep a copy in this browser too, so Summon and Connect can use it.</p>
+        <div class="patch-row decide">
+          <button class="patch patch-coral" type="button" id="minted-let-in"><span>Let it in</span></button>
+          <button class="patch patch-cream patch-sm" type="button" id="minted-turn-away"><span>Turn it away</span></button>
+        </div>
+      </section>
+
+      <!-- endings: approved, denied, expired -->
+      <section id="done" aria-labelledby="done-title" hidden>
+        <h1 class="title title-md" id="done-title" tabindex="-1"></h1>
+        <p class="lede" id="done-lede"></p>
+        <p class="lede" id="done-next"></p>
+        <div class="patch-row" id="done-links"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="footbar cream">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap foot-row">
+    <span class="brand-small">Sell Your Soul</span>
+    <span>Built with Kiro for Kiroween 2026.</span>
+    <span>Prototype: demo keys, and payouts are not live yet.</span>
+  </div>
+</footer>
+
+<script src="assets/js/felt.js" defer></script>
+<script src="assets/js/authorize.js" defer></script>
+</body>
+</html>

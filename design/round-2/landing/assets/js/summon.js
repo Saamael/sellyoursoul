@@ -155,17 +155,20 @@
     results.hidden = false;
     const list = el('ul', { class: 'hooks', 'aria-label': 'Souls that fit' });
     found.forEach(({ soul: s, match }, i) => {
-      const swingEl = el('span', { class: 'hooked-swing' },
-        el('span', { class: 'thread-line', style: `--len:${[34, 18, 44][i]}px` }),
-        el('img', { src: s.art, width: s.w, height: s.h, alt: '', decoding: 'async' }),
+      // The soul itself comes down on its hook, a felt ghost with code eyes, its tag tied on below (like the rail).
+      const fig = el('figure', { class: 'felt-ghost hooked-ghost', 'data-noeyes': s.noeyes },
+        el('div', { class: 'fg-body' }, el('img', { src: s.art, width: s.w, height: s.h, alt: '', decoding: 'async' }), el('canvas', { class: 'fg-eyes' })));
+      const swingEl = el('span', { class: 'hooked-swing', style: `--ax:${s.ax};--ay:${s.ay}` },
+        el('span', { class: 'thread-line', style: `--len:${[34, 14, 46][i]}px` }),
+        fig,
         el('span', { class: 'rtag' },
-          el('b', { text: s.name }), el('span', { class: 'trade', text: s.trade }), badge(s),
+          el('b', { text: s.name }), badge(s),
           el('span', { class: 'why', text: s.fit }),
-          el('span', { class: 'match', text: `${Math.round(match * 100)}% match` }),
-          el('span', { class: 'go', 'aria-hidden': 'true', text: `Ask ${s.short} →` })));
-      const a = el('a', { href: `summon.html?soul=${s.slug}`, 'aria-label': `${s.name}, ${s.trade}, ${D.BADGE[s.badge]}. ${s.fit} Ask for 5¢.`, onclick: () => setPending(text) },
+          el('span', { class: 'go', 'aria-hidden': 'true', text: 'Ask for 5¢' })));
+      const a = el('a', { href: `summon.html?soul=${s.slug}`, 'aria-label': `${s.name}, ${s.trade}, ${D.BADGE[s.badge]}, ${Math.round(match * 100)}% match. ${s.fit} Ask for 5¢.`, onclick: () => setPending(text) },
         el('span', { class: 'ring', 'aria-hidden': 'true' }), swingEl);
       list.append(el('li', { class: 'hooked' }, a));
+      F.ghost(fig, { eyes: s.eyeList, float: false, firstBlink: 900 + i * 700 });
       const go = () => F.swing(swingEl, { hit: a, k: 0.9 + i * 0.2, period: 2 + i * 0.3 });
       if (animate && !F.still()) { swingEl.style.translate = '0 -420px'; setTimeout(() => F.lower(swingEl, { from: 420, period: 1 + i * 0.12, zeta: 0.5, onSettle: go }), i * 140); }
       else go();
@@ -323,6 +326,7 @@
     setErr('');
     if (!soul) { renderResults(text, true); return; }
     if (credit < M.PRICE) { showNoCredit(); return; }
+    if (!fixed && F.browserKey) F.browserKey.ensure();   // the first ask gets this browser its free key (01 §4), for Connect and the key door
     const r = force ? { kind: force, answer: D.route(soul, text).answer || soul.canned[0] } : D.route(soul, text);
     if (r.kind === 'answer' && !r.answer) r.answer = soul.canned[0];
     busy = true;

@@ -23,6 +23,8 @@
   F.ghost($('seller-ghost'), { eyes: lk ? lk.eyeList : undefined, float: true, lift: 0.018 });
   F.swing($('hung-key'), { k: 1.1, period: 2.3, hit: door });
   document.querySelectorAll('.hang-star').forEach((s, i) => F.swing(s, { k: 1.4 + i * 0.5, period: 1.8 + i * 0.4 }));
+  const garland = $('garland');
+  garland.querySelectorAll('li').forEach((li, i) => F.swing(li, { k: 0.7 + i * 0.15, period: 1.5 + i * 0.2 }));
 
   /* ---------- states ---------- */
   const DOOR = { idle: 'idle', dragging: 'dragging', checking: 'checking', 'wrong-key': 'error', open: 'done', delete: 'done', deleted: 'done' };
@@ -36,14 +38,17 @@
     closed.hidden = !['idle', 'dragging', 'checking', 'wrong-key'].includes(s);
     opened.hidden = !['open', 'delete'].includes(s);
     deleted.hidden = s !== 'deleted';
+    garland.hidden = !['open', 'delete'].includes(s);
     status.textContent = STATUS[s] || '';
     bannerBox.replaceChildren();
     if (s === 'wrong-key') {
-      const file = why === 'file';
-      const title = file ? 'That file isn’t a soul key.' : 'That key doesn’t fit.';
+      const file = why === 'file', api = why === 'api';
+      const title = file ? 'That file isn’t a soul key.' : api ? 'That’s an API key, not a soul key.' : 'That key doesn’t fit.';
       const body = file
         ? 'Nothing was saved. Choose the .soulkey file the drop page gave you, then try again.'
-        : 'It doesn’t open any soul here, and nothing was changed. Check it’s the .soulkey file the drop page gave you, then try again.';
+        : api
+          ? 'API keys let agents ask souls. Nothing was changed. Your soul key starts with ssk_ and came in your .soulkey file.'
+          : 'It doesn’t open any soul here, and nothing was changed. Check it’s the .soulkey file the drop page gave you, then try again.';
       bannerBox.append(F.el('div', { class: 'banner is-error on-night' },
         F.el('span', { class: 'banner-mark', 'aria-hidden': 'true', text: '×' }),
         F.el('div', { class: 'banner-body' }, F.el('p', { class: 'banner-title', text: title }), F.el('p', { text: body }))));
@@ -67,19 +72,21 @@
     }
   }
 
-  /* ---------- checking a key (shape only, in this demo) ---------- */
-  const SHAPE = /^ssk_[A-Za-z0-9_-]{16,80}$/;
+  /* ---------- checking a key: format and checksum (Felt.keys, the same check on every page) ----------
+     The demo has no server, so a well-formed soul key with a good checksum opens the demo soul. */
   async function tryKey(read) {
     if (state === 'checking') return;
     setState('checking');
     const [text] = await Promise.all([read().catch(() => ''), wait(900)]);
-    const ok = SHAPE.test(String(text).trim());
-    if (ok) openDoor(); else setState('wrong-key', 'key');
+    const ok = F.keys.isSoulKey(text);
+    if (ok) openDoor(); else setState('wrong-key', F.keys.isApiKey(text) ? 'api' : 'key');
   }
+  // A .soulkey file: only its `soul_key:` line is read (01 §3.2). Comments and other lines are ignored.
+  const fromFile = (txt) => { const m = /^\s*soul_key:\s*(\S+)\s*$/m.exec(txt); return m ? m[1] : ''; };
   function tryFile(file) {
     if (!file) return;
     if (!/\.soulkey$/i.test(file.name) || file.size > 4096) { setState('wrong-key', 'file'); keyFile.value = ''; return; }
-    tryKey(async () => (await file.text()).split(/\r?\n/).map((l) => l.trim()).find(Boolean) || '').finally(() => { keyFile.value = ''; });
+    tryKey(async () => fromFile(await file.text())).finally(() => { keyFile.value = ''; });
   }
   keyFile.addEventListener('change', () => tryFile(keyFile.files[0]));
   pasteForm.addEventListener('submit', (e) => {
@@ -159,8 +166,21 @@
     keyFile.focus();
   });
 
+  /* ---------- the claim link: key.html#<soul key> ----------
+     Browsers never send the part after '#'. Read it once, clear it from the address bar, then check it. */
+  const readHash = () => {
+    if (location.hash.length < 2) return '';
+    let v = '';
+    try { v = decodeURIComponent(location.hash.slice(1)); } catch { v = ''; }
+    history.replaceState(null, '', location.pathname + location.search);
+    return v;
+  };
+  const claimed = readHash();
+  addEventListener('hashchange', () => { const v = readHash(); if (v && !closed.hidden) tryKey(async () => v); });
+
   /* ---------- fixed states for review ---------- */
-  if (fixed) {
+  if (claimed && !fixed) { setState('idle'); tryKey(async () => claimed); }
+  else if (fixed) {
     setState(STATE === 'delete' ? 'open' : STATE, 'key');
     if (STATE === 'delete') { setState('delete'); dialog.showModal(); }
   } else setState('idle');

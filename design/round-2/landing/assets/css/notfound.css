@@ -1,0 +1,21 @@
+/* 404: one ghost, one line, the way back. */
+.lost { position: relative; isolation: isolate; overflow: clip; padding: 40px clamp(18px, 4vw, 56px) 60px;
+  background: radial-gradient(45% 50% at 30% 55%, rgba(246, 181, 68, .12), transparent 70%), radial-gradient(70% 55% at 22% 8%, #3a2654 0%, transparent 70%), var(--night); }
+.lost::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: var(--grain); background-size: 180px; mix-blend-mode: overlay; opacity: .2; }
+.scenery { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.hang-star { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
+.hang-star .thread-line { height: var(--len); background: rgba(251, 241, 225, .3); }
+.hang-star svg { width: 30px; height: 30px; margin-top: -2px; }
+.hang-star.s1 { left: 6%; } .hang-star.s2 { right: 7%; } .hang-star.s3 { left: 46%; }
+.lost-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); align-items: center; max-width: 1180px; margin: 0 auto; min-height: min(calc(100svh - 190px), 660px); }
+.lost-ghost { width: min(100%, 400px); justify-self: center; }
+.lost-ghost .fg-shadow { bottom: -8%; }
+.code404 { font: 400 40px/1 var(--display); color: var(--lilac-text); letter-spacing: .08em; }
+.lost-copy .title { font-size: clamp(58px, 6vw, 100px); }
+.lost-copy .lede { max-width: 28em; }
+@media (max-width: 899px) {
+  .lost { padding: 20px 16px 40px; }
+  .lost-grid { grid-template-columns: 1fr; gap: 10px; min-height: 0; }
+  .lost-ghost { width: 200px; }
+  .lost-copy .title { font-size: 54px; }
+}

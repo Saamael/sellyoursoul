@@ -23,6 +23,10 @@ const JOBS = [
   { name: 'prop-soul-door', width: 820, q: 0.86 },
   { name: 'prop-soul-door-open', width: 820, q: 0.86, cropFrom: 'prop-soul-door' },
   { name: 'prop-soul-door-leaf', width: 820, q: 0.86, cropFrom: 'prop-soul-door' },   // same box: the leaf sits exactly in the frame
+  // drop.html: the sealed jar is the larger shape (lid and ruffle), so the open body takes its box and they cross-fade to the pixel
+  { name: 'prop-jar-sealed', width: 760, q: 0.86 },
+  { name: 'prop-jar-body', width: 760, q: 0.86, cropFrom: 'prop-jar-sealed' },
+  { name: 'prop-jar-lid', width: 520, q: 0.86 },
 ];
 const OWNED = new Set(JOBS.map((j) => j.name + '.webp'));
 

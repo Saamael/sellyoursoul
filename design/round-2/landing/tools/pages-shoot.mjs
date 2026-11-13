@@ -23,6 +23,9 @@ const wantChecks = argv.includes('--checks');
 
 const SUMMON = ['search', 'browse', 'chosen', 'summoning', 'answer', 'not-covered', 'refused', 'no-credit', 'error'];
 const KEY = ['idle', 'dragging', 'checking', 'wrong-key', 'open', 'delete', 'deleted'];
+const DROP = ['idle', 'dragging', 'reading', 'scanning', 'sealing', 'key', 'too-large', 'not-a-soul', 'secrets', 'names', 'thin', 'hidden-orders', 'rate-limited', 'network'];
+const CONNECT = ['has-key', 'shown', 'no-key', 'minting', 'mint-failed', 'has-key&tab=claude-code', 'has-key&tab=chatgpt', 'has-key&tab=kiro', 'has-key&tab=cursor'];
+const AUTH = ['idle-browser-key', 'idle-no-key', 'minting', 'key-shown-once', 'wrong-key', 'approved', 'denied', 'expired-request', 'rate-limited'];
 const SHOTS = [
   { name: 'system', url: 'system.html', full: true },
   ...SUMMON.map((s) => ({ name: `summon-${s}`, url: `summon.html?soul=the-lightkeeper&state=${s}` })),
@@ -32,9 +35,18 @@ const SHOTS = [
   { name: 'summon-live', url: 'summon.html' },
   ...KEY.map((s) => ({ name: `key-${s}`, url: `key.html?state=${s}` })),
   { name: 'key-live', url: 'key.html' },
+  ...DROP.map((s) => ({ name: `drop-${s}`, url: `drop.html?state=${s}` })),
+  { name: 'drop-key-own', url: 'drop.html?state=key&test=0' },
+  { name: 'drop-live', url: 'drop.html' },
+  ...CONNECT.map((s) => ({ name: `connect-${s.replace(/[=&]/g, '-')}`, url: `connect.html?state=${s}` })),
+  { name: 'connect-live', url: 'connect.html' },
+  ...AUTH.map((s) => ({ name: `authorize-${s}`, url: `authorize.html?state=${s}` })),
+  { name: 'authorize-loopback', url: 'authorize.html?state=idle-browser-key&client=Claude%20Code&redirect=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback' },
+  { name: 'authorize-live', url: 'authorize.html' },
+  { name: '404', url: '404.html' },
 ].filter((s) => !only || s.name.includes(only));
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8' };
 function serve(dir) {
   const server = http.createServer(async (req, res) => {
     try {
@@ -211,7 +223,7 @@ async function checks(browser, base) {
     keyOrder.push(await page.evaluate(() => { const a = document.activeElement; return `${a.tagName}:${(a.getAttribute('aria-label') || a.textContent || a.placeholder || a.type || '').trim().slice(0, 30)}`; }));
   }
   note('key: tab order', true, keyOrder.join(' | '));
-  const fake = 'ssk_' + Array.from({ length: 24 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+  const fake = await page.evaluate(() => window.Felt.keys.mint('soul'));
   await page.fill('#paste', 'not-a-key');
   await page.click('#paste-go');
   await page.waitForTimeout(1400);
@@ -239,6 +251,120 @@ async function checks(browser, base) {
   await page.waitForTimeout(1400);
   const dropLive = await page.evaluate(() => document.getElementById('felt-live').textContent);
   note('key: file picker result is announced', /isn’t a soul key|doesn’t open/.test(dropLive), dropLive);
+
+  // One key check everywhere: case, spaces and hyphens are ignored; a bad checksum fails; the alphabet has no I, L, O, U.
+  await page.goto(`${base}/key.html`, { waitUntil: 'load' });
+  const kc = await page.evaluate(() => {
+    const K = window.Felt.keys, k = K.mint('soul'), body = k.slice(4);
+    const messy = 'SSK_' + body.toLowerCase().replace(/(.{5})/g, '$1- ').trim();
+    const bad = k.slice(0, -1) + (k.at(-1) === '0' ? '1' : '0');
+    return { ok: K.isSoulKey(k), messy: K.isSoulKey(messy), bad: K.isSoulKey(bad), api: K.isApiKey(K.mint('api')), len: k.length, alpha: !/[ILOU]/.test(body) };
+  });
+  note('keys: one check (format, checksum, normalising)', kc.ok && kc.messy && !kc.bad && kc.api && kc.len === 42 && kc.alpha, JSON.stringify(kc));
+
+  // Claim link: key.html#<key> opens the door and clears the fragment.
+  const claimKey = await page.evaluate(() => window.Felt.keys.mint('soul'));
+  await page.goto('about:blank');
+  await page.goto(`${base}/key.html#${claimKey}`, { waitUntil: 'load' });
+  await page.waitForTimeout(1800);
+  const cl = await page.evaluate((k) => ({ state: document.body.dataset.state, hash: location.hash, echoed: document.body.innerHTML.includes(k.slice(4, 12)) }), claimKey);
+  note('key: claim link opens the door and clears the #key', cl.state === 'open' && cl.hash === '' && !cl.echoed, JSON.stringify(cl));
+
+  // Drop: keyboard order, the test soul end to end, the key shown once and never in a URL.
+  await page.goto(`${base}/drop.html`, { waitUntil: 'load' });
+  const dropOrder = [];
+  for (let i = 0; i < 10; i++) {
+    await page.keyboard.press('Tab');
+    dropOrder.push(await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a.closest('.patch') || a); return { t: `${a.tagName}:${(a.getAttribute('aria-label') || a.textContent || a.type || '').trim().slice(0, 28)}`, ring: cs.outlineStyle !== 'none' }; }));
+  }
+  note('drop: tab order', true, dropOrder.map((o) => o.t).join(' | '));
+  note('drop: focus ring on every stop', dropOrder.filter((o) => !/^BODY/.test(o.t)).every((o) => o.ring), dropOrder.filter((o) => !o.ring).map((o) => o.t).join(', '));
+  const reqs = [];
+  page.on('request', (r) => reqs.push(r.url()));
+  await page.focus('#use-test');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /scan has started/.test(document.getElementById('felt-live').textContent), null, { timeout: 5000 });
+  const scanLive = await page.evaluate(() => document.getElementById('felt-live').textContent);
+  await page.waitForFunction(() => document.body.dataset.state === 'key', null, { timeout: 20000 });
+  await page.waitForTimeout(400);
+  const dk = await page.evaluate(() => ({
+    live: document.getElementById('felt-live').textContent,
+    masked: !/ssk_[0-9A-Z]{10}/.test(document.getElementById('claim').textContent),
+    test: !document.getElementById('test-note').hidden,
+    steps: [...document.querySelectorAll('#scan li')].map((l) => l.dataset.step).join(','),
+  }));
+  note('drop: test soul passes every stage', dk.steps === 'passed,passed,passed,passed,passed,passed', dk.steps);
+  note('drop: the scan and the key are announced', /scan has started/.test(scanLive) && /shown once/.test(dk.live), `${scanLive} / ${dk.live.slice(0, 80)}`);
+  note('drop: test soul says it stays private', dk.test);
+  note('drop: claim link is hidden until Show', dk.masked);
+  await page.click('#show-link');
+  const shownLink = await page.evaluate(() => document.getElementById('claim').textContent);
+  note('drop: claim link has the key after #', /key\.html#ssk_[0-9A-HJKMNP-TV-Z]{38}$/.test(shownLink), shownLink.replace(/#.*/, '#(key)'));
+  const leak = reqs.filter((u) => /ssk_|sak_/i.test(u));
+  note('drop: no request carries a key', leak.length === 0, leak.length ? `${leak.length} requests` : '');
+
+  // A soul file with a secret fails at Secrets, by class and line, without the secret.
+  await page.goto(`${base}/drop.html`, { waitUntil: 'load' });
+  const secret = await page.evaluate(() => window.Felt.keys.mint('api'));
+  const sample = (await (await fetch(`${base}/assets/samples/test-soul.md`)).text()).replace('## Rules of thumb', `## Rules of thumb\n\nMy setup uses ${secret} for renders.`);
+  const lineNo = sample.split('\n').findIndex((l) => l.includes(secret)) + 1;
+  await page.setInputFiles('#soul-file', { name: 'soul.md', mimeType: 'text/markdown', buffer: Buffer.from(sample) });
+  await page.waitForFunction(() => document.body.dataset.state === 'secrets' && /Nothing was saved/.test(document.getElementById('felt-live').textContent), null, { timeout: 15000 });
+  const sf = await page.evaluate((s) => ({ live: document.getElementById('felt-live').textContent, echoed: document.body.innerHTML.includes(s.slice(4, 12)) }), secret);
+  note('drop: secrets fail by class and line, never the secret', new RegExp(`line ${lineNo}\\b`).test(sf.live) && /Nothing was saved/.test(sf.live) && !sf.echoed, sf.live);
+
+  // Connect: key masked by default, only in the DOM after Show; tabs move with the arrow keys.
+  await page.goto(`${base}/connect.html?state=has-key`, { waitUntil: 'load' });
+  const cm = await page.evaluate(() => ({ masked: /•/.test(document.getElementById('key-val').textContent), inDom: /sak_[0-9A-Z]{20}/.test(document.body.innerHTML) }));
+  note('connect: key masked by default', cm.masked && !cm.inDom, JSON.stringify(cm));
+  await page.focus('#t-claude');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const tabNow = await page.evaluate(() => ({ sel: document.querySelector('[role=tab][aria-selected=true]').textContent, focus: document.activeElement.textContent, panel: !document.getElementById('p-chatgpt').hidden }));
+  note('connect: arrow keys move between tabs', tabNow.sel === 'ChatGPT' && tabNow.panel, JSON.stringify(tabNow));
+  const codeKeys = await page.evaluate(() => [...document.querySelectorAll('pre')].map((p) => p.textContent).join('\n'));
+  note('connect: code names the key by variable, never in a URL', /SELL_YOUR_SOUL_API_KEY/.test(codeKeys) && !/sak_[0-9A-Z]/.test(codeKeys) && !/mcp\?/.test(codeKeys));
+  await page.goto(`${base}/connect.html`, { waitUntil: 'load' });
+  await page.click('#mint');
+  await page.waitForFunction(() => !document.getElementById('has-key').hidden && /free key is ready/.test(document.getElementById('felt-live').textContent), null, { timeout: 5000 });
+  const minted = await page.evaluate(() => ({ live: document.getElementById('felt-live').textContent, stored: Boolean(window.Felt.browserKey.get()) }));
+  note('connect: free key minted, kept in this browser, announced', minted.stored && /free key is ready/.test(minted.live), minted.live);
+
+  // Authorize: names the agent and its return address; wrong key; the browser key lets it in.
+  await page.goto(`${base}/authorize.html?client=Claude%20Code&redirect=${encodeURIComponent('http://127.0.0.1:33418/cb')}`, { waitUntil: 'load' });
+  const az = await page.evaluate(() => ({ who: document.getElementById('req-client').textContent, host: document.getElementById('req-host').textContent, loop: !document.getElementById('loopback').hidden, browser: !document.getElementById('choice-browser').hidden }));
+  note('authorize: names the agent and the address it sends you back to', az.who === 'Claude Code' && az.host === '127.0.0.1:33418' && az.loop, JSON.stringify(az));
+  await page.fill('#paste', 'not-a-key');
+  await page.click('#let-in');
+  await page.waitForTimeout(1000);
+  const aw = await page.evaluate(() => ({ state: document.body.dataset.state, live: document.getElementById('felt-live').textContent, field: document.getElementById('paste').value }));
+  note('authorize: wrong key is announced and the field is cleared', aw.state === 'wrong-key' && /couldn’t find that API key/.test(aw.live) && aw.field === '', aw.live);
+  // This browser's key: a context that keeps localStorage, as a real browser does.
+  const ctx2 = await browser.newContext({ ...VP.desktop });
+  const p2 = await ctx2.newPage();
+  const log2 = watch(p2);
+  await p2.goto(`${base}/connect.html`, { waitUntil: 'load' });
+  await p2.evaluate(() => window.Felt.browserKey.ensure());
+  await p2.goto(`${base}/authorize.html?client=Claude&redirect=${encodeURIComponent('https://claude.ai/api/mcp/auth_callback')}`, { waitUntil: 'load' });
+  const hasBrowser = await p2.evaluate(() => !document.getElementById('choice-browser').hidden && document.getElementById('browser-label').textContent);
+  note('authorize: offers this browser�s key', Boolean(hasBrowser), String(hasBrowser));
+  await p2.focus('#let-in');
+  await p2.keyboard.press('Enter');
+  await p2.waitForFunction(() => /close this tab/.test(document.getElementById('felt-live').textContent), null, { timeout: 5000 }).catch(() => {});
+  const ap = await p2.evaluate(() => ({ state: document.body.dataset.state, live: document.getElementById('felt-live').textContent }));
+  if (log2.errors.length) log.errors.push(...log2.errors);
+  await ctx2.close();
+  note('authorize: Let it in approves with this browser’s key', ap.state === 'approved' && /close this tab/.test(ap.live), ap.live);
+  await page.goto(`${base}/authorize.html?client=ChatGPT&redirect=${encodeURIComponent('https://chatgpt.com/cb')}`, { waitUntil: 'load' });
+  await page.click('#turn-away');
+  await page.waitForTimeout(200);
+  const dn = await page.evaluate(() => document.getElementById('felt-live').textContent);
+  note('authorize: Turn it away is announced', /didn’t get a key/.test(dn), dn);
+
+  // 404: one main action and keyboard reach.
+  await page.goto(`${base}/404.html`, { waitUntil: 'load' });
+  const nf = await page.evaluate(() => ({ coral: document.querySelectorAll('main .patch-coral').length, links: [...document.querySelectorAll('main a')].map((a) => a.textContent.trim()) }));
+  note('404: one way back, one coral button', nf.coral === 1 && nf.links.length === 3, nf.links.join(' | '));
 
   note('no console errors during checks', log.errors.length === 0, log.errors.join(' | '));
   note('no failed requests during checks', log.failed.length === 0, log.failed.join(' | '));

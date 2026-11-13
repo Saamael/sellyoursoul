@@ -19,9 +19,9 @@
 }
 
 /* ---------- the door: FLORA renders in the shared .keydrop component ---------- */
-.door-stage { position: relative; display: grid; place-items: center; padding: 50px 0 40px; align-self: start; }
+.door-stage { --dw: min(32vw, 440px); --pad: 50px; position: relative; display: grid; place-items: center; padding: 50px 0 40px; align-self: start; }
 @media (min-width: 900px) { .door-stage { position: sticky; top: 10px; } }
-.doorway { --dw: min(32vw, 440px); width: var(--dw); cursor: pointer; }
+.doorway { width: var(--dw); cursor: pointer; }
 .doorway .kd-room .felt-ghost { position: absolute; width: 96%; left: 2%; bottom: 3%; }
 .doorway .kd-room .fg-shadow { bottom: -3%; }
 .doorway.is-open .kd-room .felt-ghost { animation: ghost-in 1s .45s var(--soft) both; }
@@ -30,7 +30,7 @@ body[data-state="deleted"] .doorway .kd-room .felt-ghost { animation: ghost-out 
 @keyframes ghost-out { to { opacity: 0; translate: 0 -30%; } }
 body[data-state="open"] .doorway, body[data-state="delete"] .doorway, body[data-state="deleted"] .doorway { cursor: default; }
 /* the felt key, hanging by the door */
-.hung-key { position: absolute; top: 0; left: calc(50% + var(--dw, 360px) / 2 - 10px); width: clamp(96px, 10vw, 150px); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; transition: opacity .5s; z-index: 3; }
+.hung-key { position: absolute; top: 0; left: calc(50% + 170px); width: clamp(96px, 10vw, 150px); display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; transition: opacity .5s; z-index: 3; }
 .hung-key .thread-line { height: 70px; background: rgba(251, 241, 225, .45); }
 .hung-key img { width: 100%; height: auto; margin-top: -6%; filter: drop-shadow(0 12px 14px rgba(8, 3, 16, .5)); transition: transform .5s var(--squish), filter .3s; }
 body[data-state="dragging"] .hung-key img { transform: scale(1.08) rotate(-8deg); filter: drop-shadow(0 0 18px rgba(246, 181, 68, .7)); }
@@ -53,12 +53,6 @@ body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[dat
 .soul-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 18px; }
 .soul-name { margin: 0; font: 400 42px/1 var(--display); }
 .soul-trade { flex-basis: 100%; margin: 0; color: var(--lilac-text); }
-.stats { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.stats li { position: relative; display: grid; gap: 2px; padding: 16px 16px 14px; border-radius: 18px 22px 16px 20px; background: var(--night-soft); box-shadow: 0 5px 0 var(--night-deep); }
-.stats li::before { content: ""; position: absolute; inset: 6px; border: 2px dashed rgba(251, 241, 225, .2); border-radius: 13px 17px 11px 15px; pointer-events: none; }
-.stats b { font: 400 46px/1 var(--display); color: var(--amber); }
-.stats .earned b { color: var(--mint); }
-.stats span { font-size: 15px; font-weight: 700; color: var(--lilac-text); }
 .payout { margin-top: 18px; }
 .block-part { margin-top: 36px; }
 .block-part .dropzone { margin-top: 6px; }
@@ -68,15 +62,24 @@ body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[dat
   .keyroom { padding: 16px 16px 30px; }
   .keyroom-grid { grid-template-columns: 1fr; gap: 6px; min-height: 0; }
   .door-stage { padding: 30px 0 18px; }
-  .doorway { --dw: 220px; }
-  .hung-key { width: 84px; left: calc(50% + 110px - 14px); }
+  .door-stage { --dw: 264px; --pad: 30px; }
+  .hung-key { width: 80px; left: calc(50% + 92px); }
   .hung-key .thread-line { height: 40px; }
   .key-copy { padding: 6px 0; }
   .key-copy .title { font-size: 50px; }
   .key-copy .title-md { font-size: 44px; }
-  .stats { gap: 8px; }
-  .stats li { padding: 12px 10px; }
-  .stats b { font-size: 34px; }
-  .stats span { font-size: 13px; }
   .paste-row .patch { width: 100%; }
+}
+
+/* ---------- the garland: stats as felt tags strung across the door frame ---------- */
+.door-stage .garland { left: 50%; top: var(--pad); width: var(--dw); height: calc(var(--dw) * 1.2744); translate: -50% 0; z-index: 4; font-size: 15px; }
+.door-stage .garland-thread { top: 6.5%; height: 8%; }
+.door-stage .garland li { animation: tag-in .8s var(--squish) both; }
+.door-stage .garland li:nth-child(2) { animation-delay: .9s; } .door-stage .garland li:nth-child(1) { animation-delay: .75s; } .door-stage .garland li:nth-child(3) { animation-delay: 1.05s; }
+@keyframes tag-in { from { opacity: 0; translate: -50% -40px; } }
+@media (max-width: 899px) {
+  .door-stage .garland { font-size: 12px; }
+  .door-stage .garland .stat-tag { min-width: 0; padding: 7px 7px 8px; width: 84px; }
+  .door-stage .garland .stat-tag b { font-size: 25px; margin-top: 9px; }
+  .door-stage .garland .stat-tag span { font-size: 12px; }
 }

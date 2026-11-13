@@ -85,6 +85,23 @@ Reduced motion: every component has a still state under `prefers-reduced-motion`
 
 `EyeRig`, `Blinker`, `ghost`, `swing` (damped pendulum), `lower` (damped spring for the answer card), `loop` (the one `requestAnimationFrame` loop), `announce`, `toast`, `copyText`, `tabs`, `params`, `el`, `still()` (true under reduced motion).
 
+Added in phase B:
+
+- `keys`: the one key check, used on every page. `keys.normalise(s)` drops spaces and hyphens and ignores case. `keys.kind(s)` returns `'soul'`, `'api'` or `null`, after the format from 01 §3.2 (`ssk_` or `sak_`, 32 random and 6 checksum characters in Crockford base32, no I, L, O or U, 42 in all) and the checksum (top 30 bits of CRC-32 over prefix and body). `keys.isSoulKey`, `keys.isApiKey`. `keys.mint('soul' | 'api')` makes a demo key in the browser. Keys are never written into a file.
+- `browserKey`: the free API key kept in this browser (`localStorage` `sys-demo-api-key-v1`, credit in `sys-demo-credit-v1`, in micro-dollars). `get()`, `set(k)`, `credit()`, `ensure()` (mints one on the first live ask).
+- `usd(micro)`: formats integer micro-dollars as `$0.85`.
+
+## Phase B components
+
+| Component | Classes | Use | States |
+|---|---|---|---|
+| Key shown once | `.codeblock.once`, `.once-key`, `.once-mask` | A new soul key (claim link) or API key. | Masked until Show (`aria-pressed`), copied. The key exists only in the DOM after Show, and never in markup. |
+| Stand-in | `.felt-standin`, `.is-ok`, `.is-busy` | Where a third-party widget (Turnstile) will go. | Waiting, checking (spool turns), passed. Not `.standin`: the landing uses that name for missing soul art. |
+| Pick one | `fieldset.choices`, `label.choice` | Which key an agent should use (authorize.html). | Checked (amber dot), focus ring on the radio. |
+| Stat garland | `.garland`, `.garland-thread`, `.stat-tag`, `.stat-tag.mint` | Owner numbers hung across the door frame (key.html). | Swings via `Felt.swing`; still under reduced motion. |
+| Thick door | `.keydrop.has-slab`, `.kd-slab` | The door on key.html and authorize.html. | 5 darkened leaf copies in `translateZ` give the leaf an edge; it swings to -66deg with shading. |
+| Jar | `#jar`, `.jar-body`, `.jar-lid`, `.jar-sealed`, `.jar-soul` (drop.css) | The drop on drop.html. | Open, dragging, scanning, sealing (soul rises in, lid lands, sealed render fades in), sealed. `data-frames` and `data-count` on `#jar` swap the CSS motion for a stop-motion frame player. |
+
 ## What the landing should import later
 
 `felt.css` was copied from `landing.css` and extended, so the landing can switch to it without a visual change if it:

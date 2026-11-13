@@ -51,6 +51,14 @@
       this.c.width = this.w; this.c.height = this.h;
       this.cssW = r.width;
     }
+    // Size the canvas from known CSS pixels, with no layout read. Use it when the art is
+    // rotated or transformed, because then the bounding box is the wrong size.
+    setSize(cssW, cssH) {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      this.w = Math.max(1, Math.round(cssW * dpr)); this.h = Math.max(1, Math.round(cssH * dpr));
+      this.c.width = this.w; this.c.height = this.h;
+      this.cssW = cssW;
+    }
     draw() {
       const { x, w, h } = this;
       x.clearRect(0, 0, w, h);

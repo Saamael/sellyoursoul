@@ -61,7 +61,7 @@
   <div class="keyroom-grid">
     <!-- the door: the drop zone for the key file -->
     <div class="door-stage">
-      <div class="keydrop doorway" id="door" data-state="idle" aria-hidden="true">
+      <div class="keydrop doorway has-slab" id="door" data-state="idle" aria-hidden="true">
         <img class="kd-closed" src="assets/img/prop-soul-door.webp" width="820" height="1045" alt="" decoding="async" fetchpriority="high">
         <img class="kd-frame" src="assets/img/prop-soul-door-open.webp" width="820" height="1045" alt="" decoding="async">
         <div class="kd-room">
@@ -70,9 +70,24 @@
             <div class="fg-body"><img src="assets/img/soul-lightkeeper.webp" width="560" height="529" alt="" decoding="async"><canvas class="fg-eyes"></canvas></div>
           </figure>
         </div>
-        <div class="kd-hang"><img class="kd-leaf" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async"></div>
+        <div class="kd-hang">
+          <img class="kd-slab" style="--z:5" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:4" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:3" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:2" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-slab" style="--z:1" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+          <img class="kd-leaf" src="assets/img/prop-soul-door-leaf.webp" width="820" height="1045" alt="" decoding="async">
+        </div>
         <span class="kd-glow"></span>
         <span class="kd-sill"></span>
+      </div>
+      <div class="garland" id="garland" hidden>
+        <svg class="garland-thread" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 2 Q50 22 94 2"/></svg>
+        <ul aria-label="Your soul in numbers">
+          <li style="--x:22%;--y:7.5%;--len:16px;--r:-3deg"><span class="stat-tag"><b>412</b><span>answers given</span></span></li>
+          <li style="--x:50%;--y:11%;--len:20px;--r:1.5deg"><span class="stat-tag"><b>4.9</b><span>average rating</span></span></li>
+          <li style="--x:78%;--y:7.5%;--len:16px;--r:2.5deg"><span class="stat-tag mint"><b>$14.42</b><span>your 70%, earned</span></span></li>
+        </ul>
       </div>
       <div class="hung-key" id="hung-key" aria-hidden="true">
         <span class="thread-line"></span>
@@ -118,12 +133,6 @@
           <span class="badge verified badge-lg">Verified</span>
           <p class="soul-trade">Architectural visualisation</p>
         </div>
-
-        <ul class="stats">
-          <li><b>412</b><span>answers given</span></li>
-          <li><b>4.9</b><span>average rating</span></li>
-          <li class="earned"><b>$14.42</b><span>earned, your 70%</span></li>
-        </ul>
 
         <div class="banner on-night">
           <span class="banner-mark" aria-hidden="true">$</span>

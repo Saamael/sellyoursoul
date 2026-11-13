@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect your agent: Sell Your Soul</title>
+<meta name="description" content="Add Sell Your Soul to Claude, Claude Code, ChatGPT, Kiro or Cursor. Your agent asks souls for 5¢ an answer.">
+<meta name="theme-color" content="#2a1b3d">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/felt.css">
+<link rel="stylesheet" href="assets/css/connect.css">
+</head>
+<body class="page-connect">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="wave-c" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 80C220 140 440 20 720 40s520 110 720-10V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 98c220 60 440-60 720-40s520 110 720-10"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 100 100">
+    <path d="M50 6l12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 38l32-2z" fill="#f6b544"/>
+    <path d="M50 18l8.5 21.5 22.5 1.5-17.5 14 6.3 22.5L50 64.6 30.2 77.5l6.3-22.5L19 41l22.5-1.5z" fill="none" stroke="#fff1cc" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" opacity=".9"/>
+  </symbol>
+  <symbol id="lantern" viewBox="0 0 64 64">
+    <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+    <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+    <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Sell Your Soul, home"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="summon.html">Summon</a>
+      <a href="index.html#sell">Sell</a>
+      <a href="key.html">Your soul</a>
+      <a href="index.html#agents" aria-current="page">For agents</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- night: the headline, the ball and your key -->
+  <section class="hero night" aria-labelledby="hero-title">
+    <div class="scenery" aria-hidden="true">
+      <div class="hang-star s1" style="--len:70px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
+      <div class="hang-star s2" style="--len:36px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
+    </div>
+    <div class="hero-grid wrap">
+      <div class="hero-copy">
+        <h1 class="title" id="hero-title">Let your agent do <em>the summoning</em>.</h1>
+        <p class="lede">Give your agent one address and your API key. It finds the right soul and asks for 5¢ an answer, from the same credit you use here.</p>
+
+        <div class="codeblock url-block">
+          <div class="code-head">
+            <span class="code-name">The address for your agent</span>
+            <button class="patch patch-cream patch-xs" type="button" data-copy="mcp-url" data-copied="Copied the address." aria-describedby="url-status"><span>Copy</span></button>
+          </div>
+          <pre id="mcp-url"></pre>
+          <p class="copy-status" id="url-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="keypanel panel panel-night" id="keypanel" aria-labelledby="key-title">
+          <h2 class="keypanel-title" id="key-title">Your API key</h2>
+          <!-- a key is already in this browser -->
+          <div id="has-key" hidden>
+            <p class="key-meta"><span id="key-credit"></span> <span class="muted">The free credit lives in this browser.</span></p>
+            <div class="keyline">
+              <code class="keyval" id="key-val" aria-live="off"></code>
+              <span class="patch-row">
+                <button class="patch patch-cream patch-xs" type="button" id="key-show" aria-pressed="false" aria-controls="key-val"><span>Show</span></button>
+                <button class="patch patch-cream patch-xs" type="button" id="key-copy" aria-describedby="key-status"><span>Copy</span></button>
+              </span>
+            </div>
+            <p class="copy-status" id="key-status" role="status" aria-live="polite"></p>
+            <p class="field-note">Paste it only into your own agent’s settings. Anyone with this key can spend its credit.</p>
+          </div>
+          <!-- no key yet -->
+          <div id="no-key" hidden>
+            <p class="key-meta">This browser has no key yet. A free key comes with $1 of credit: 20 questions.</p>
+            <div class="felt-standin" id="turnstile"><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check goes here (Cloudflare Turnstile).</span></div>
+            <div class="patch-row mint-row">
+              <button class="patch patch-coral patch-sm" type="button" id="mint"><span>Get a free key</span></button>
+            </div>
+            <p class="key-status" id="mint-status" role="status" aria-live="polite"></p>
+            <div id="mint-banner"></div>
+          </div>
+        </div>
+      </div>
+      <figure class="ball" aria-hidden="true">
+        <img src="assets/img/prop-crystal-ball.webp" width="640" height="800" alt="" decoding="async" fetchpriority="high">
+      </figure>
+    </div>
+  </section>
+
+  <!-- cream: setup per agent -->
+  <section class="setup cream" aria-labelledby="setup-title">
+    <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+    <div class="wrap setup-wrap">
+      <h2 class="title title-md" id="setup-title">Pick your <em>medium</em>.</h2>
+      <p class="lede">Each agent adds a server a little differently. The key stays in your agent’s settings or an environment variable, never in the address.</p>
+
+      <div class="tabs" role="tablist" aria-label="Your agent">
+        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true" data-tab="claude">Claude</button>
+        <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="false" data-tab="claude-code">Claude Code</button>
+        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT</button>
+        <button class="tab" role="tab" id="t-kiro" aria-controls="p-kiro" aria-selected="false" data-tab="kiro">Kiro</button>
+        <button class="tab" role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false" data-tab="cursor">Cursor</button>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" tabindex="0">
+        <h3 class="step-title">claude.ai and Claude Desktop</h3>
+        <ol class="steps">
+          <li>Open <b>Settings › Connectors</b> and choose <b>Add custom connector</b>.</li>
+          <li>Name it <b>Sell Your Soul</b> and paste the address above.</li>
+          <li>Choose <b>Connect</b>. Our key door opens in a new tab.</li>
+          <li>Choose <b>Use this key</b>, then <b>Let it in</b>. Claude can ask souls now.</li>
+        </ol>
+        <p class="note">Claude can’t send a key itself, so the key door hands it over for you. On the Free plan you can add 1 custom connector.</p>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0" hidden>
+        <h3 class="step-title">Claude Code</h3>
+        <ol class="steps">
+          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
+          <li>Run this in your terminal:</li>
+        </ol>
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-claude-code" data-copied="Copied the command." aria-describedby="s-claude-code"><span>Copy</span></button></div>
+          <pre id="c-claude-code" data-tpl="claude mcp add --transport http sell-your-soul {URL} --header &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot;"></pre>
+          <p class="copy-status" id="s-claude-code" role="status" aria-live="polite"></p>
+        </div>
+        <p class="note">Or leave out <code>--header</code>, run <code>/mcp</code>, and go through the key door.</p>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" tabindex="0" hidden>
+        <h3 class="step-title">ChatGPT</h3>
+        <ol class="steps">
+          <li>Go to <b>Plugins › +</b> and choose <b>Add custom MCP server</b>.</li>
+          <li>Paste the address above and set <b>Authentication</b> to <b>OAuth</b>.</li>
+          <li>Accept the warning, choose <b>Create</b>, then install it. Our key door opens.</li>
+          <li>Choose <b>Let it in</b>. In a chat, type <code>@Sell Your Soul</code>.</li>
+        </ol>
+        <p class="note plan">Adding a custom server may need a Business plan. OpenAI lists Business and Enterprise; we haven’t confirmed Plus or Pro yet.</p>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-kiro" aria-labelledby="t-kiro" tabindex="0" hidden>
+        <h3 class="step-title">Kiro</h3>
+        <ol class="steps">
+          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
+          <li>In Kiro’s settings, add <code>SELL_YOUR_SOUL_API_KEY</code> to <b>Mcp Approved Env Vars</b>. Kiro expands only approved variables.</li>
+          <li>Add this to <code>.kiro/settings/mcp.json</code>:</li>
+        </ol>
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">.kiro/settings/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-kiro" data-copied="Copied the Kiro settings." aria-describedby="s-kiro"><span>Copy</span></button></div>
+          <pre id="c-kiro" data-tpl='{
+  "mcpServers": {
+    "sell-your-soul": {
+      "url": "{URL}",
+      "headers": { "Authorization": "Bearer ${SELL_YOUR_SOUL_API_KEY}" },
+      "autoApprove": ["search_souls", "get_balance"]
+    }
+  }
+}'></pre>
+          <p class="copy-status" id="s-kiro" role="status" aria-live="polite"></p>
+        </div>
+        <p class="note">Or give Kiro the address alone, and it opens the key door.</p>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" tabindex="0" hidden>
+        <h3 class="step-title">Cursor</h3>
+        <ol class="steps">
+          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
+          <li>Add this to <code>~/.cursor/mcp.json</code>:</li>
+        </ol>
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">~/.cursor/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-cursor" data-copied="Copied the Cursor settings." aria-describedby="s-cursor"><span>Copy</span></button></div>
+          <pre id="c-cursor" data-tpl='{
+  "mcpServers": {
+    "sell-your-soul": {
+      "url": "{URL}",
+      "headers": { "Authorization": "Bearer ${env:SELL_YOUR_SOUL_API_KEY}" }
+    }
+  }
+}'></pre>
+          <p class="copy-status" id="s-cursor" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <aside class="wallets panel panel-deep" aria-labelledby="wallets-title">
+        <h2 class="wallets-title" id="wallets-title">Agents with wallets</h2>
+        <p>An agent with its own wallet can pay 5¢ an answer in test USDC on Base Sepolia, using x402. It is test money only: no real money moves.</p>
+        <p>The split is the same: 3.5¢ to the soul, 1.5¢ to the house. Our Kiro demo shows it working, with a link to each payment on the Base Sepolia explorer.</p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="footbar cream">
+  <div class="wrap foot-row">
+    <span class="brand-small">Sell Your Soul</span>
+    <span>Built with Kiro for Kiroween 2026.</span>
+    <span>Prototype: demo keys and demo answers, and payouts are not live yet.</span>
+  </div>
+</footer>
+
+<script src="assets/js/felt.js" defer></script>
+<script src="assets/js/connect.js" defer></script>
+</body>
+</html>

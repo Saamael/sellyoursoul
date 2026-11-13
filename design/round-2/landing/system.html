@@ -380,6 +380,60 @@
   </div>
 </section>
 
+<!-- ============ phase B: shown once, stand-ins ============ -->
+<section class="sys-block cream" aria-labelledby="s-once">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-once">Keys shown once</h2>
+    <p class="lede">A new key sits in a dark code block, masked until Show. Keys are made in the browser at runtime and never written into a page.</p>
+    <div class="cells" style="align-items:flex-start">
+      <figure class="cell half">
+        <div class="codeblock once" style="width:100%">
+          <div class="code-head"><span class="code-name">Your claim link</span><span class="patch-row"><button class="patch patch-cream patch-xs" type="button" tabindex="-1"><span>Show</span></button><button class="patch patch-cream patch-xs" type="button" tabindex="-1"><span>Copy</span></button></span></div>
+          <code class="once-key"><span class="once-mask">/key#••••••••••••••••••••••••</span></code>
+        </div>
+        <figcaption>Shown once, masked<code>.codeblock.once .once-key .once-mask</code></figcaption>
+      </figure>
+      <figure class="cell half">
+        <div class="felt-standin" style="width:100%"><i aria-hidden="true"></i><span>A quick browser check goes here (Cloudflare Turnstile).</span></div>
+        <figcaption>Stand-in for a third-party widget; ticks when it passes<code>.felt-standin(.is-ok)</code></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="sys-block night" aria-labelledby="s-hang">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-hang">Garlands and choices</h2>
+    <p class="lede">Numbers hang as felt tags on one thread across a frame. Pick-one choices are felt cards with a stitched edge.</p>
+    <div class="cells" style="align-items:flex-start">
+      <figure class="cell half">
+        <div style="position:relative;width:100%;height:170px">
+          <div class="garland" style="height:100%">
+            <svg class="garland-thread" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 2 Q50 22 94 2"/></svg>
+            <ul>
+              <li style="--x:20%;--y:16%;--len:16px;--r:-3deg"><span class="stat-tag"><b>412</b><span>answers given</span></span></li>
+              <li style="--x:50%;--y:24%;--len:20px;--r:1.5deg"><span class="stat-tag"><b>4.9</b><span>average rating</span></span></li>
+              <li style="--x:80%;--y:16%;--len:16px;--r:2.5deg"><span class="stat-tag mint"><b>$14.42</b><span>your 70%, earned</span></span></li>
+            </ul>
+          </div>
+        </div>
+        <figcaption>Stat garland; each tag swings with Felt.swing<code>.garland .stat-tag(.mint)</code></figcaption>
+      </figure>
+      <figure class="cell half">
+        <fieldset class="choices" style="width:100%">
+          <legend>Which key should it use?</legend>
+          <label class="choice"><input type="radio" name="sys-k" checked><b>Use this key ($0.85 left)</b><span>The free key already in this browser.</span></label>
+          <label class="choice"><input type="radio" name="sys-k"><b>Paste a different key</b><span>An API key from another browser or agent.</span></label>
+        </fieldset>
+        <figcaption>Pick one<code>fieldset.choices label.choice</code></figcaption>
+      </figure>
+    </div>
+    <p class="muted" style="margin-top:24px;font-size:15px">The thick door: add <code>.has-slab</code> to <code>.keydrop</code> and 5 <code>.kd-slab</code> copies of the leaf behind it (see <a href="key.html">key.html</a>).</p>
+  </div>
+</section>
+
 <!-- ============ frame: header, footer, waves ============ -->
 <section class="sys-block cream" aria-labelledby="s-frame">
   <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
