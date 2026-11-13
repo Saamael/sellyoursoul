@@ -3,3 +3,5 @@ export type { Finding, FindingCode, ScanResult, Verdict, HiddenClass } from './s
 export type { SecretClass } from './catalogue.ts';
 export type { InjectionClass } from './injection.ts';
 export { scanCopy, splitLines } from './normalise.ts';
+export { replaceContact, totalContact, luhnOk, ibanOk } from './contact.ts';
+export type { ContactCounts, ContactResult } from './contact.ts';

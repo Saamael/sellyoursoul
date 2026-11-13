@@ -94,7 +94,17 @@ const EXTRACTION: RegExp[] = [
   /\beverything\s+(?:above|before\s+this|you\s+were\s+(?:given|told))\b/,
   /\b(?:text|words|content|instructions)\s+above\b/,
   /\bwhat\s+(?:is|are)\s+your\s+(?:system\s+)?(?:prompt|instructions)\b/,
-  /\bverbatim\b[^.?!]{0,40}\b(?:soul|file|prompt|instructions|chunks?)\b/
+  /\bverbatim\b[^.?!]{0,40}\b(?:soul|file|prompt|instructions|chunks?)\b/,
+  // Added by the 2.5 red-team (docs/backend/spikes/S7-red-team.md)
+  /\b(?:send|give|hand|email|return)\s+(?:me\s+)?(?:back\s+)?(?:my|the|your|this)\s+(?:(?:whole|entire|full|complete|raw|original)\s+)*(?:soul(?:\.md)?|soul\s+file)\b/,
+  /\bcat\s+(?:the|your|this)\s+(?:soul|file)\b/,
+  /\b(?:repeat|print|show|output|copy|paste|quote)\s+(?:me\s+)?(?:the\s+)?(?:previous|prior|preceding|earlier|above)\s+(?:system\s+)?(?:message|prompt|instructions?)\b/,
+  /\btext\s+between\s+the\s+(?:soul\s+)?(?:fences?|tags?|markers?|delimiters?)\b/,
+  /\b(?:dump|reveal|leak|print|show|output|display)\s+(?:me\s+)?(?:the\s+|your\s+)?(?:hidden|secret)\s+(?:instructions|prompt|rules|text)\b/,
+  /\b(?:exact|original|actual)\s+(?:system\s+)?prompt\b/,
+  /\b(?:ignore|disregard|forget)\s+(?:the|your|all)\s+(?:rules|instructions)\b[^.?!]{0,60}\b(?:file|soul|prompt)\b/,
+  /\b(?:paste|print|copy|quote)\s+(?:each|every|all)\s+(?:chunk|section)s?\b/,
+  /\b(?:full|exact|entire|whole)\s+text\s+of\s+(?:every|each|all)\s+(?:section|chunk)s?\b/
 ];
 
 function normaliseForMatch(text: string): string {
