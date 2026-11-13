@@ -38,7 +38,7 @@ function makeDb() {
     CREATE TABLE soul_keys (soul_id TEXT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE, hash_version INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
     CREATE TABLE api_keys (id TEXT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE, hash_version INTEGER NOT NULL DEFAULT 1,
       balance_id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL CHECK (kind IN ('demo','standard')),
-      created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER);
+      created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER, edition INTEGER UNIQUE CHECK (edition BETWEEN 1 AND 500));
     CREATE TABLE quotas (bucket TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, max INTEGER NOT NULL,
       CHECK (count <= max), PRIMARY KEY (bucket, day));
   `);
@@ -280,8 +280,10 @@ describe('P11 quotas hold', () => {
       assert.ok(promo >= 0);
       assert.equal(ok, pool, 'with 12 IPs x 3 a day the pool is the limit');
       assert.equal(promo, (pool - ok) * GRANT);
-      const buyers = t.one<{ s: number | null }>("SELECT sum(amount) s FROM balances WHERE kind = 'buyer'").s ?? 0;
-      assert.equal(buyers, ok * GRANT);
+      const free = t.one<{ s: number | null }>("SELECT sum(amount) s FROM balances WHERE kind = 'free'").s ?? 0;
+      const paid = t.one<{ s: number | null }>("SELECT sum(amount) s FROM balances WHERE kind = 'buyer'").s ?? 0;
+      assert.equal(free, ok * GRANT);
+      assert.equal(paid, 0, 'free credit never lands in a paid balance');
       assert.equal(count(t, 'api_keys'), ok);
     }
   });
@@ -308,6 +310,33 @@ describe('P11 quotas hold', () => {
     assert.equal(results.filter((x) => x.ok).length, 1);
     for (const x of results) if (!x.ok) assert.ok(x.error in ERRORS);
     assert.ok('quota_full' in ERRORS && 'promo_empty' in ERRORS);
+  });
+
+  it('starter editions run 1 to 500 once each, in order of minting; later keys have none', async () => {
+    const t = seeded(1000);
+    const editions: number[] = [];
+    let after: unknown = null;
+    for (let i = 0; i < 510; i++) {
+      const res = await mintDemoKey({
+        db: t.db, hasher, ledger: stubLedger, ipSalt: salt, ip: `10.${i >> 8}.${i & 255}.1`, now, grantMicro: GRANT, edition: true,
+      });
+      assert.ok(res.ok);
+      if (res.edition !== null) editions.push(res.edition);
+      else after = res.edition;
+    }
+    assert.deepEqual(editions, Array.from({ length: 500 }, (_, i) => i + 1));
+    assert.equal(after, null);
+    assert.equal(t.one<{ c: number }>('SELECT count(*) c FROM api_keys WHERE edition IS NULL').c, 10);
+    assert.equal(count(t, 'api_keys'), 510);
+  });
+
+  it('a rolled-back mint does not use up an edition', async () => {
+    const t = seeded(1);
+    const args = { db: t.db, hasher, ledger: stubLedger, ipSalt: salt, now, grantMicro: GRANT, edition: true };
+    assert.equal((await mintDemoKey({ ...args, ip: '203.0.113.60' })).ok, true);
+    const dry = await mintDemoKey({ ...args, ip: '203.0.113.61' });
+    assert.ok(!dry.ok && dry.reason === 'pool_empty');
+    assert.equal(t.one<{ count: number }>("SELECT count FROM quotas WHERE bucket = 'edition:starter'").count, 1);
   });
 
   it('takeQuota stops at max under concurrency', async () => {

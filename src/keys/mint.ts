@@ -1,8 +1,9 @@
-// Demo mint: one batch of quota bump, buyer balance, key row and a `grant` posting.
+// Demo mint: one batch of quota bump, the paid balance `buyer:<keyId>`, the free balance
+// `free:<keyId>`, the key row and a `grant` posting that credits the FREE balance only
+// (design section 9, P44). Free credit never lands in the paid balance.
 //
-// The grant posting belongs to the ledger (task 1.9). Until it lands, callers pass
-// a `GrantLedger`; tests pass a stub. Wiring the real ledger is one line in the
-// route (task 1.11): `mintDemoKey({ ..., ledger: realLedger })`.
+// The route passes the real ledger: `mintDemoKey({ ..., ledger: grantLedger })` with
+// `grantLedger` from src/ledger/service.ts. Tests may pass a stub.
 
 import { generateKey, newHandle } from './codec.ts';
 import type { Db, Stmt } from './db.ts';
@@ -30,13 +31,31 @@ export interface MintArgs {
   maxPerDay?: number;
   /** Free credit in micro-USD. */
   grantMicro: number;
+  /**
+   * Give the key an edition number (1 to 500, from a counter in `quotas`). Off by default:
+   * it needs the `api_keys.edition` column, which migration 0001 does not have yet.
+   */
+  edition?: boolean;
 }
 
 /** Approved spec: 1 free key per IP hash per day. */
 export const DEMO_KEYS_PER_IP_PER_DAY = 1;
+/** Starter keys are numbered 1 to this. Later keys still mint, with no edition. */
+export const EDITION_MAX = 500;
 
 export type MintResult =
-  | { ok: true; keyId: string; balanceId: string; apiKey: string }
+  | {
+      ok: true;
+      keyId: string;
+      /** Where the grant landed: `free:<keyId>`. Same as `freeBalanceId`. */
+      balanceId: string;
+      freeBalanceId: string;
+      /** `buyer:<keyId>`, the paid balance. It starts at 0 and is also `api_keys.balance_id`. */
+      paidBalanceId: string;
+      apiKey: string;
+      /** 1 to 500 when `edition` is on and the counter has not run out, otherwise null. */
+      edition: number | null;
+    }
   // `error` is the row of the table in src/http/errors.ts.
   | { ok: false; reason: 'limit_reached'; error: 'quota_full' }
   | { ok: false; reason: 'pool_empty'; error: 'promo_empty' };
@@ -47,18 +66,22 @@ export type MintResult =
  */
 export async function mintDemoKey(a: MintArgs): Promise<MintResult> {
   const keyId = newHandle('key');
-  const balanceId = `buyer:${keyId}`;
+  const paidBalanceId = `buyer:${keyId}`;
+  const freeBalanceId = `free:${keyId}`;
   const apiKey = generateKey('sak');
   const nowMs = a.now.getTime();
   const ipHash = await hashIp(a.ipSalt, a.ip, a.now);
-  const insertKey = await apiKeyInsert(a.db, a.hasher, { keyId, balanceId, kind: 'demo', canonicalKey: apiKey, now: nowMs });
+  const insertKey = await apiKeyInsert(a.db, a.hasher, { keyId, balanceId: paidBalanceId, kind: 'demo', canonicalKey: apiKey, now: nowMs });
   const max = a.maxPerDay ?? DEMO_KEYS_PER_IP_PER_DAY;
   const bucket = `mint:${ipHash}`;
   const statements: Stmt[] = [
     quotaBump(a.db, bucket, a.now, max),
-    a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'buyer', 0, ?)").bind(balanceId, nowMs),
+    a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'buyer', 0, ?)").bind(paidBalanceId, nowMs),
+    a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'free', 0, ?)").bind(freeBalanceId, nowMs),
     insertKey,
-    ...a.ledger.grantStatements({ db: a.db, keyId, balanceId, amountMicro: a.grantMicro, now: nowMs }),
+    ...(a.edition ? editionStatements(a.db, keyId) : []),
+    // The grant goes to the free balance. Never to buyer:<keyId> (P44).
+    ...a.ledger.grantStatements({ db: a.db, keyId, balanceId: freeBalanceId, amountMicro: a.grantMicro, now: nowMs }),
   ];
   try {
     await a.db.batch(statements);
@@ -74,5 +97,33 @@ export async function mintDemoKey(a: MintArgs): Promise<MintResult> {
     if (!pool || pool.amount < a.grantMicro) return { ok: false, reason: 'pool_empty', error: 'promo_empty' };
     throw new Error('Demo mint failed for a reason that is neither the daily limit nor the promo pool.');
   }
-  return { ok: true, keyId, balanceId, apiKey };
+  let edition: number | null = null;
+  if (a.edition) {
+    const row = await a.db.prepare('SELECT edition FROM api_keys WHERE id = ?').bind(keyId).first<{ edition: number | null }>();
+    edition = row?.edition ?? null;
+  }
+  return { ok: true, keyId, balanceId: freeBalanceId, freeBalanceId, paidBalanceId, apiKey, edition };
+}
+
+const EDITION_BUCKET = 'edition:starter';
+const EDITION_DAY = 'all';
+
+/**
+ * Two statements, run right after the key row exists. The counter is a `quotas` row with
+ * max 500. The first statement bumps it only while count < max; the second reads
+ * `changes()` of that bump, so a key gets a number only when the bump really happened,
+ * and two concurrent mints never share one. Once 500 are out, keys still mint with no edition.
+ */
+function editionStatements(db: Db, keyId: string): Stmt[] {
+  return [
+    db
+      .prepare(
+        'INSERT INTO quotas (bucket, day, count, max) VALUES (?, ?, 1, ?) ' +
+          'ON CONFLICT (bucket, day) DO UPDATE SET count = count + 1 WHERE count < max',
+      )
+      .bind(EDITION_BUCKET, EDITION_DAY, EDITION_MAX),
+    db
+      .prepare('UPDATE api_keys SET edition = (SELECT count FROM quotas WHERE bucket = ? AND day = ?) WHERE id = ? AND changes() = 1')
+      .bind(EDITION_BUCKET, EDITION_DAY, keyId),
+  ];
 }
