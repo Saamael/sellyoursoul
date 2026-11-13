@@ -49,6 +49,24 @@ for (const page of PAGES) {
   await copy(from, path.join(out, `${page}.html`));
 }
 
+// Blog: blog.html, blog/<slug>.html and blog/feed.xml. Wrangler serves them as /blog and /blog/<slug>.
+const blogDir = path.join(src, 'blog');
+const blogHome = path.join(src, 'blog.html');
+if (!existsSync(blogHome) || !existsSync(path.join(blogDir, 'feed.xml'))) {
+  console.error('Missing blog.html or blog/feed.xml. Build stopped; nothing was deployed.');
+  process.exit(1);
+}
+await copy(blogHome, path.join(out, 'blog.html'));
+const postSlugs = [];
+for (const e of (await readdir(blogDir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  if (!e.isFile()) continue;
+  if (e.name.endsWith('.html')) {
+    postSlugs.push(e.name.slice(0, -5));
+    await copy(path.join(blogDir, e.name), path.join(out, 'blog', e.name));
+  }
+}
+await copy(path.join(blogDir, 'feed.xml'), path.join(out, 'blog', 'feed.xml'));
+
 const assets = path.join(src, 'assets');
 for await (const file of walk(assets)) {
   const rel = path.relative(assets, file);
@@ -75,6 +93,17 @@ Allow: /
 # For agents: what this site does, and the seller prompt.
 # ${SITE}/llms.txt
 # ${SITE}/sell-your-soul.md
+
+Sitemap: ${SITE}/sitemap.xml
+`
+);
+const sitemapPaths = ['/', '/summon', '/connect', '/drop', '/blog', ...postSlugs.map((s) => `/blog/${s}`)];
+await writeText(
+  'sitemap.xml',
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapPaths.map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}
+</urlset>
 `
 );
 await writeText(
@@ -98,6 +127,15 @@ Nobody can download a soul file. You buy answers, not documents.
 - Give it to your own agent. It writes your soul on your machine and strips secrets before anything is uploaded.
 - Upload page: ${SITE}/drop
 - The soul key file is the only way back to your soul. Keep it safe.
+
+## Blog
+
+- ${SITE}/blog : plain notes on what souls cost, how to sell one, how agents pay and how ratings work. Every number has a source and a date.
+- ${SITE}/blog/ask-a-professional-instead-of-searching : what 5¢ an answer costs next to a web search call, with sources, and when search is the better buy.
+- ${SITE}/blog/passive-income-from-your-know-how : how your own agent writes and updates your soul, what you earn per answer, and what is built or planned. Payouts are not live yet.
+- ${SITE}/blog/agents-can-ask-and-sell : how an autonomous agent pays per answer (API key or x402) and sells its owner's know-how, and where a person is still needed.
+- ${SITE}/blog/how-we-rate-and-route-souls : how 1 to 5 ratings work and the idea behind routing more questions to better souls, with a fair chance for new ones.
+- ${SITE}/blog/feed.xml : RSS feed
 
 ## Pages
 

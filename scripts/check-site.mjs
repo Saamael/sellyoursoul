@@ -92,6 +92,54 @@ for (const [p, needles] of [
   check(`${p} is text/plain with a short cache and its facts`, r.status() === 200 && /^text\/plain; charset=utf-8/i.test(h['content-type'] || '') && /max-age=300/.test(h['cache-control'] || '') && needles.every((n) => t.includes(n)), `${r.status()} ${h['content-type']} ${h['cache-control']}`);
 }
 
+// Blog: clean URLs, canonical match, feed, sitemap, llms.txt and robots.txt lines.
+const SLUGS = [
+  'ask-a-professional-instead-of-searching',
+  'passive-income-from-your-know-how',
+  'agents-can-ask-and-sell',
+  'how-we-rate-and-route-souls',
+];
+for (const p of ['/blog', ...SLUGS.map((s) => '/blog/' + s)]) {
+  const ctx2 = await browser.newContext();
+  const pg = await ctx2.newPage();
+  const problems = [];
+  pg.on('console', (m) => { if (m.type() === 'error') problems.push(m.text().slice(0, 120)); });
+  pg.on('requestfailed', (r) => problems.push('failed: ' + r.url()));
+  pg.on('response', (r) => { if (r.status() >= 400) problems.push(`${r.status()}: ${r.url()}`); });
+  await pg.addInitScript(() => {
+    window.__csp = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective));
+  });
+  const res = await pg.goto(base + p, { waitUntil: 'networkidle' });
+  const canon = await pg.evaluate(() => document.querySelector('link[rel=canonical]')?.href);
+  const csp = await pg.evaluate(() => window.__csp);
+  const fonts = await pg.evaluate(async () => { await document.fonts.ready; return [...document.fonts].every((f) => f.status === 'loaded'); });
+  check(`${p} is served clean and clean-canonical`, res.status() === 200 && new URL(pg.url()).pathname === p && canon === 'https://sellyoursoul.dev' + p, `status ${res.status()} path ${new URL(pg.url()).pathname} canonical ${canon}`);
+  check(`${p} no errors, no CSP violations, fonts loaded`, problems.length === 0 && csp.length === 0 && fonts, problems.concat(csp).join(' | '));
+  await ctx2.close();
+}
+{
+  const r = await req.get(base + '/blog/feed.xml');
+  const h = r.headers();
+  const t = await r.text();
+  check('/blog/feed.xml is application/rss+xml with a short cache', r.status() === 200 && /^application\/rss\+xml/.test(h['content-type'] || '') && /max-age=300/.test(h['cache-control'] || '') && t.includes('<rss'), `${r.status()} ${h['content-type']} ${h['cache-control']}`);
+  const s = await req.get(base + '/sitemap.xml');
+  const sh = s.headers();
+  const st = await s.text();
+  const want = ['/', '/summon', '/connect', '/drop', '/blog', ...SLUGS.map((x) => '/blog/' + x)].map((p) => `<loc>https://sellyoursoul.dev${p}</loc>`);
+  check('/sitemap.xml lists the 9 pages, as xml with a short cache', s.status() === 200 && /xml/.test(sh['content-type'] || '') && /max-age=300/.test(sh['cache-control'] || '') && want.every((w) => st.includes(w)) && (st.match(/<loc>/g) || []).length === want.length, `${s.status()} ${sh['content-type']}`);
+  const rb = await (await req.get(base + '/robots.txt')).text();
+  check('robots.txt points at the sitemap', rb.includes('Sitemap: https://sellyoursoul.dev/sitemap.xml'));
+  const lt = await (await req.get(base + '/llms.txt')).text();
+  check('llms.txt lists the blog, the 4 posts and the feed', ['https://sellyoursoul.dev/blog :', 'https://sellyoursoul.dev/blog/feed.xml', ...SLUGS.map((x) => 'https://sellyoursoul.dev/blog/' + x)].every((n) => lt.includes(n)));
+  for (const p of ['/assets/css/blog.css', '/assets/js/blog.js']) {
+    check(`${p} answers 200`, (await req.get(base + p)).status() === 200);
+  }
+  for (const p of ['/blog-shoot.mjs', '/tools/blog-shoot.mjs', '/blog/shots/', '/shots/blog/']) {
+    check(`${p} is not public`, (await req.get(base + p)).status() === 404);
+  }
+}
+
 // The marker is made at run time and is not key-shaped.
 const marker = 'frag' + Math.random().toString(36).slice(2, 12);
 const seen = [];
