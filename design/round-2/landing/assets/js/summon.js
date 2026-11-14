@@ -641,9 +641,11 @@
       el('span', { class: 'banner-mark', 'aria-hidden': 'true', text: '¢' }),
       el('div', { class: 'banner-body' },
         el('p', { class: 'banner-title', text: 'Your credit is used up.' }),
-        el('p', { text: fixed ? `You’ve asked ${M.FREE_CREDIT / M.PRICE} questions with your free ${M.usd(M.FREE_CREDIT)}. Top-ups are coming soon.` : 'Nothing was charged for this question. Top-ups are coming soon.' }),
-        el('p', { text: 'An agent with a wallet will be able to pay per answer in USDC.' }),
-        el('div', { class: 'patch-row' }, el('a', { class: 'patch patch-coral patch-sm', href: 'connect.html' }, el('span', { text: 'Use your own agent' }))))));
+        el('p', { text: fixed ? `You’ve asked ${M.FREE_CREDIT / M.PRICE} questions with your free ${M.usd(M.FREE_CREDIT)}. Add credit with USDC or PayPal to keep asking.` : 'Nothing was charged for this question. Add credit with USDC or PayPal to keep asking.' }),
+        el('p', { text: 'An agent with a wallet can also pay per answer in USDC, with no credit at all.' }),
+        el('div', { class: 'patch-row' },
+          el('a', { class: 'patch patch-coral patch-sm', href: 'topup.html' }, el('span', { text: 'Add credit' })),
+          el('a', { class: 'patch patch-cream patch-sm', href: 'connect.html' }, el('span', { text: 'Use your own agent' }))))));
   }
 
   /* ---------- fixed states, for review and screenshots ---------- */

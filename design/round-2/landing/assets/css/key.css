@@ -65,7 +65,15 @@ body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[dat
 .soul-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 18px; }
 .soul-name { margin: 0; font: 400 42px/1 var(--display); }
 .soul-trade { flex-basis: 100%; margin: 0; color: var(--lilac-text); }
-.payout { margin-top: 18px; }
+.payout { margin-top: 6px; display: grid; gap: 8px; }
+.payout input { font-family: var(--mono); }
+.payout-form .patch-row { margin-top: 12px; }
+.ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.ledger > div { padding: 12px 14px; border-radius: 14px 16px 12px 15px; background: rgba(251, 241, 225, .07); }
+.ledger dt { font-size: 14px; color: var(--lilac-text); }
+.ledger dd { margin: 4px 0 0; font: 400 32px/1 var(--display); color: var(--amber); }
+.blockers { margin: 10px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.blockers:empty { display: none; }
 .block-part { margin-top: 36px; }
 .block-part .dropzone { margin-top: 6px; }
 .block-part .muted { margin: 0 0 14px; }

@@ -145,3 +145,13 @@ export function methodStatus(cfg: PaymentsConfig, m: TopupMethod): { ok: true } 
   if (m === 'usdc_transfer' && !cfg.topups.rpcUrl) return { ok: false, reason: 'no_rpc_url' };
   return { ok: true };
 }
+
+export type TopUpsState = 'live' | 'test mode' | 'coming soon';
+
+/** What pages and agents are told about top-ups: the methods that can run now, and whether they use test money. */
+export function topUpsOpen(cfg: PaymentsConfig): { state: TopUpsState; methods: TopupMethod[] } {
+  const methods = (['usdc_signed', 'usdc_transfer', 'paypal'] as const).filter((m) => methodStatus(cfg, m).ok);
+  if (methods.length === 0) return { state: 'coming soon', methods: [] };
+  const test = methods.every((m) => (m === 'paypal' ? cfg.paypal.on && cfg.paypal.env === 'sandbox' : cfg.x402.on && cfg.x402.network.testnet));
+  return { state: test ? 'test mode' : 'live', methods };
+}

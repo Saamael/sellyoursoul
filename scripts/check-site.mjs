@@ -16,7 +16,7 @@ async function launch() {
   throw new Error('No browser found. Run: npx playwright install chromium');
 }
 const browser = await launch();
-const pages = ['/', '/summon', '/key', '/drop', '/connect', '/authorize', '/404.html'];
+const pages = ['/', '/summon', '/key', '/topup', '/drop', '/connect', '/authorize', '/404.html'];
 
 for (const p of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -59,8 +59,16 @@ const missing = await req.get(base + '/no-such-page');
 check('missing path is 404 with the 404 page', missing.status() === 404 && (await missing.text()).includes('<html'), `status ${missing.status()}`);
 
 const jsonOk = (r, h, body) => h['cache-control'] === 'no-store' && (h['content-type'] || '').includes('application/json') && !!body && !!h['content-security-policy'] && h['referrer-policy'] === 'no-referrer' && h['x-content-type-options'] === 'nosniff';
-// Not built yet: the key door (task 3.2) and x402 (Phase C). Unknown API paths answer 503 too.
-for (const p of ['/api/x', '/x402/mcp', '/oauth/token', '/.well-known/oauth-authorization-server']) {
+// The x402 wallet door takes MCP over POST only; a GET is refused with JSON and nothing charged.
+{
+  const r = await req.get(base + '/x402/mcp');
+  const h = r.headers();
+  let body = {};
+  try { body = await r.json(); } catch {}
+  check('/x402/mcp refuses GET with 405 JSON, no-store, headers', r.status() === 405 && jsonOk(r, h, body.error));
+}
+// Not built yet: OAuth. Unknown API paths answer 503 too.
+for (const p of ['/api/x', '/oauth/token', '/.well-known/oauth-authorization-server']) {
   const r = await req.get(base + p);
   const h = r.headers();
   let body = {};
@@ -87,7 +95,7 @@ for (const p of ['/system.html', '/system', '/shots/', '/assets/css/system.css',
   check(`${p} is not public`, r.status() === 404 && t.includes('<html'), `status ${r.status()}`);
 }
 
-for (const p of ['/drop', '/key', '/assets/samples/test-soul.md']) {
+for (const p of ['/drop', '/key', '/topup', '/assets/samples/test-soul.md']) {
   const r = await req.get(base + p);
   check(`${p} answers 200`, r.status() === 200, r.headers()['content-type'] || '');
 }

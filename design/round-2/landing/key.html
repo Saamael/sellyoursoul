@@ -88,7 +88,7 @@
         <svg class="garland-thread" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 2 Q50 22 94 2"/></svg>
         <ul aria-label="Your soul in numbers">
           <li style="--x:22%;--y:7.5%;--len:16px;--r:-3deg"><span class="stat-tag"><b>0</b><span>paid answers</span></span></li>
-          <li style="--x:50%;--y:11%;--len:20px;--r:1.5deg"><span class="stat-tag"><b>New</b><span>no ratings yet</span></span></li>
+          <li style="--x:50%;--y:11%;--len:20px;--r:1.5deg"><span class="stat-tag"><b>$0.00</b><span>still held</span></span></li>
           <li style="--x:78%;--y:7.5%;--len:16px;--r:2.5deg"><span class="stat-tag mint"><b>$0.00</b><span>earned so&nbsp;far</span></span></li>
         </ul>
       </div>
@@ -132,31 +132,41 @@
       <section id="opened" aria-labelledby="open-title" hidden>
         <h1 class="title title-md" id="open-title" tabindex="-1">Welcome back to <em>your haunt</em>.</h1>
         <div class="soul-head">
-          <p class="soul-name">The Lightkeeper</p>
-          <span class="badge unverified badge-lg">Unverified</span>
-          <p class="soul-trade">Architectural visualisation</p>
+          <p class="soul-name" id="soul-name">The Lightkeeper</p>
+          <p class="soul-trade" id="soul-slug"></p>
         </div>
 
-        <div class="banner on-night">
-          <span class="banner-mark" aria-hidden="true">$</span>
-          <div class="banner-body">
-            <p class="banner-title">Payouts are not live yet.</p>
-            <p>Your balance stays here until they are. 3.5¢ of every 5¢ answer is yours.</p>
-          </div>
-        </div>
+        <section class="block-part earnings" aria-labelledby="earn-title">
+          <h2 class="title title-sm" id="earn-title">What you’ve earned</h2>
+          <dl class="ledger">
+            <div><dt>On your balance</dt><dd id="e-balance">$0.00</dd></div>
+            <div><dt>Still held</dt><dd id="e-held">$0.00</dd></div>
+            <div><dt>Ready to pay out</dt><dd id="e-available">$0.00</dd></div>
+            <div><dt>Paid out so far</dt><dd id="e-paid">$0.00</dd></div>
+          </dl>
+          <p class="field-note" id="e-rule">3.5¢ of every 5¢ answer is yours. Each answer’s earnings wait 30 days, then go out monthly in USDC on Base.</p>
+          <ul class="blockers" id="e-blockers"></ul>
+        </section>
 
-        <label class="field payout">
-          <span class="field-label">Payout email <span class="soon">Coming soon</span></span>
-          <span class="felt-input on-night"><input type="email" disabled placeholder="you@example.com" aria-describedby="payout-note"></span>
-          <span class="field-note" id="payout-note">We’ll ask for it before your first payout.</span>
-        </label>
+        <section class="block-part" aria-labelledby="payout-title">
+          <h2 class="title title-sm" id="payout-title">Where we pay you</h2>
+          <form class="payout-form" id="payout-form" autocomplete="off" novalidate>
+            <label class="field payout" for="payout-address">
+              <span class="field-label">Your USDC address on Base</span>
+              <span class="felt-input on-night"><input type="text" id="payout-address" inputmode="text" autocapitalize="off" spellcheck="false" maxlength="42" placeholder="0x…" aria-describedby="payout-note"></span>
+              <span class="field-note" id="payout-note">A wallet you control, like Coinbase Wallet or MetaMask, or an exchange deposit address that takes USDC on Base. For your safety, a new address gets paid only after 7 days.</span>
+            </label>
+            <div class="patch-row"><button class="patch patch-ink patch-sm" type="submit" id="payout-save"><span>Save address</span></button></div>
+            <p class="key-status" id="payout-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
 
         <section class="block-part" aria-labelledby="replace-title">
           <h2 class="title title-sm" id="replace-title">Replace your soul</h2>
           <div class="dropzone on-night" id="replace" data-state="idle">
             <svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg>
             <p class="dz-title">Drop a new <code>soul.md</code></p>
-            <p class="dz-sub">It goes through the same scan. Answers, rating and balance stay.</p>
+            <p class="dz-sub">It goes through the same scan. Answers and earnings stay.</p>
             <span class="patch patch-cream patch-sm"><input type="file" id="replace-file" accept=".md,text/markdown" aria-describedby="replace-status"><span>Choose soul.md</span></span>
             <p class="dz-status" id="replace-status" role="status" aria-live="polite"></p>
           </div>
@@ -165,8 +175,9 @@
         <section class="block-part" aria-labelledby="delete-title">
           <h2 class="title title-sm" id="delete-title">Delete your soul</h2>
           <p class="muted">This removes the soul file and its place in soul search. It can’t be undone.</p>
+          <p class="field-note" id="delete-soon">Deleting from this page is coming soon.</p>
           <div class="patch-row">
-            <button class="patch patch-danger patch-sm" type="button" id="delete-open"><span>Delete your soul</span></button>
+            <button class="patch patch-danger patch-sm" type="button" id="delete-open" disabled aria-describedby="delete-soon"><span>Delete your soul</span></button>
             <button class="link-button" type="button" id="close-door">Close the door</button>
           </div>
           <p class="field-note">We don’t keep your key in this browser. Close the door when you’re done.</p>
@@ -205,12 +216,13 @@
   <div class="wrap foot-row">
     <span class="brand-small">Sell Your Soul</span>
     <span>Built with Kiro for Kiroween 2026.</span>
-    <span>Prototype: demo data, and payouts are not live yet.</span>
+    <span>Earnings go out monthly in USDC on Base.</span>
   </div>
 </footer>
 
 <script src="assets/js/felt.js" defer></script>
 <script src="assets/js/souls-data.js" defer></script>
+<script src="assets/js/api.js" defer></script>
 <script src="assets/js/key.js" defer></script>
 </body>
 </html>

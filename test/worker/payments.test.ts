@@ -438,6 +438,13 @@ describe("USDC top-ups", () => {
     expect(small.json.error).toMatchObject({ code: "invalid_input", field: "amount_cents", min_cents: 500 });
   });
 
+  it("GET /api/site tells the pages which ways to add credit are open, USDC first, and whether it is test money", async () => {
+    const live = await call("GET", "/api/site", undefined, { env: makeEnv({ ...TOPUPS, PAYPAL_CLIENT_ID: "c", PAYPAL_CLIENT_SECRET: "s", PAYPAL_ENV: "live" }) });
+    expect(live.json.top_ups).toEqual({ state: "live", methods: ["usdc_signed", "usdc_transfer", "paypal"], network: { caip2: "eip155:8453", chain_id: 8453, label: "Base", testnet: false }, min_cents: 500, max_cents: 50000 });
+    const test = await call("GET", "/api/site", undefined, { env: makeEnv({ ...TOPUPS, X402_NETWORK: "base-sepolia", TOPUP_TESTNET_OK: "true" }) });
+    expect(test.json.top_ups).toMatchObject({ state: "test mode", methods: ["usdc_signed", "usdc_transfer"], network: { testnet: true } });
+  });
+
   it("signed: the wallet signs the exact amount, the facilitator settles it, and the key is credited once", async () => {
     const { apiKey, keyId } = await seedKey();
     const e = makeEnv(TOPUPS);
@@ -543,6 +550,8 @@ describe("PayPal top-ups", () => {
     const t = await call("POST", "/api/topups", { method: "paypal", amount_cents: 1500 }, { env: e, headers: bearer(apiKey) });
     expect(t.res.status, t.text).toBe(201);
     expect(t.json.approve_url).toMatch(/^https:\/\/www\.sandbox\.paypal\.com\//);
+    const unit = (fakeFetch as unknown as { orders: Map<string, any> }).orders.get(paypalState.lastOrder);
+    expect(unit.custom_id).toBe(t.json.topup_id);
     const c = await call("POST", `/api/topups/${t.json.topup_id}/capture`, undefined, { env: e, headers: bearer(apiKey) });
     expect(c.res.status, c.text).toBe(200);
     expect(c.json).toMatchObject({ status: "paid", credited_micro: 15_000_000 });
