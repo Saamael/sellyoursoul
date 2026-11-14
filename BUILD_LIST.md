@@ -86,6 +86,10 @@ Drafts are being written separately as a Claude Doc. This phase turns them into 
 
 ## 6. Phase D: payments in (top-ups)
 
+Status, 14 Nov: replaced by `PAYMENTS.md`. The founder chose USDC first (x402-signed or plain
+transfer) and PayPal second; Creem and Stripe are out. Built and tested, off until the settings in
+PAYMENTS.md section 9 are set. The pages (D7, D8) are still to do. The rest of this section is history.
+
 Decision so far: not Stripe. Creem (merchant of record) is the likely pick for buyer top-ups, so it
 also handles VAT and sales tax. `docs/payments/CREEM-PLAN.md` already has the full design; this
 phase builds it behind a provider interface so a "no" from Creem means a new adapter, not a rewrite.
@@ -118,11 +122,14 @@ the provider) and frozen keys. No credit ever lives in the browser after B2.
 
 ### 6.3 Migration numbering
 
-`0001` to `0003` exist. `tasks.md` 2.10 reserves `0004_ratings_routing.sql`. Payments takes `0005`,
-payouts `0006`, seller recovery and agreement fields `0007`. CREEM-PLAN's `0003_payments.sql` name
-is out of date.
+`0001` to `0004` exist. Payments and payouts took `0004_payments.sql` (one migration, 14 Nov), so
+ratings routing (`tasks.md` 2.10) and seller recovery and agreement fields take the next free numbers.
 
 ## 7. Phase E: payouts to sellers
+
+Status, 14 Nov: earnings, the 30-day hold, the 7-day address wait, tax-form gate, founder report,
+`scripts/payouts.ts` (sanctions screen) and onchain-checked payout records are built (PAYMENTS.md
+flow D). The owner page (E3) is still to do. Minimum payout is US$10.
 
 Plan: the LLC pays sellers directly, most likely USDC on Base, monthly. Creem cannot pay third
 parties. Built so that a bank or PayPal rail can be added later.
@@ -152,6 +159,9 @@ Today a lost soul key means a lost soul, and once payouts exist it also means lo
 | F3 | A recovered key resets the payout address wait (7 days), so a thief with a stolen key cannot redirect money quickly | `src/api/soul-owner.ts` | S |
 
 ## 9. Phase G: x402 on Base mainnet
+
+Status, 14 Nov: built (REST `/api/x402/ask` and MCP `/x402/mcp`). Switches to mainnet with
+`X402_NETWORK=base` once the CDP key and the real `HOUSE_WALLET` are set (PAYMENTS.md section 9).
 
 Tasks 3.1 and 3.4, then: `HOUSE_WALLET` set to the LLC's public address, the facilitator switched
 from Base Sepolia to Base mainnet, the same 3.5¢ and 1.5¢ split posted to the ledger, and the
