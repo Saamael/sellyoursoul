@@ -138,8 +138,8 @@ export async function postTopup(r: Req): Promise<Response> {
       const order = await pp.createOrder({
         topupId: t.id,
         amountMicro,
-        returnUrl: `${siteUrl}/?topup=${t.id}&paypal=return`,
-        cancelUrl: `${siteUrl}/?topup=${t.id}&paypal=cancel`,
+        returnUrl: `${siteUrl}/topup?topup=${t.id}&paypal=return`,
+        cancelUrl: `${siteUrl}/topup?topup=${t.id}&paypal=cancel`,
       });
       await db.prepare('UPDATE credit_topups SET provider_ref = ? WHERE id = ?').bind(order.orderId, t.id).run();
       return json({ ...topupView(t, cfg, siteUrl), approve_url: order.approveUrl }, 201);

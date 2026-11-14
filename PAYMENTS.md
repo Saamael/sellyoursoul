@@ -89,7 +89,7 @@ Test USDC never buys real credit in production. Top-ups on testnet run only wher
 PayPal Orders v2, server side (`src/payments/paypal.ts`).
 
 1. Create: `POST /api/topups` with `method: "paypal"`. We create a PayPal order with the top-up id as `custom_id` and return `approve_url`. Valid for 3 hours.
-2. The person approves on PayPal and comes back to `/?topup=<id>&paypal=return` (or `&paypal=cancel`).
+2. The person approves on PayPal and comes back to `/topup?topup=<id>&paypal=return` (or `&paypal=cancel`).
 3. Capture: the page calls `POST /api/topups/:id/capture`. Credited when PayPal says `COMPLETED` in USD for the right amount. A different amount goes to review.
 4. Webhook backup: `POST /api/webhooks/paypal` receives `PAYMENT.CAPTURE.COMPLETED` too, so a person who closes the tab still gets credit. Every webhook is verified with PayPal's `verify-webhook-signature` and handled once (by event id).
 
@@ -191,12 +191,14 @@ In this order. Nothing here needs a code change.
 9. Exchange account for cash-out (section 6).
 10. Before the first payout: ask an accountant about W-9/W-8BEN collection, 1099 reporting for US sellers, and paying sellers in USDC. Then set `PAYOUTS_ENABLED` to `true`.
 
-## 10. For the pages (not built in this change)
+## 10. The pages
 
-- Top-up: offer USDC first (signed if a wallet is connected, otherwise the transfer screen with the exact amount, a copy button and the warning "Base network only"), PayPal second.
-- PayPal return: the page at `/?topup=<id>&paypal=return` calls `POST /api/topups/<id>/capture` and shows the new balance; `&paypal=cancel` says nothing was charged.
-- Sellers: an earnings card from `GET /api/soul/earnings`, a payout address form, and the blockers in plain words.
-- Connect page: change "test USDC" to real USDC on Base when `X402_NETWORK=base`.
+- **Add credit** (`/topup`, `topup.html` and `assets/js/topup.js`): reads `top_ups` from `GET /api/site` and shows only the ways that are open, USDC first. "USDC from a wallet in this browser" signs an EIP-3009 authorization (`assets/js/pay.js` builds it; the server checks every field again). "USDC from any wallet or exchange" shows the exact amount, the address, a copy button, the Base-only warning and a box for the transaction hash. PayPal goes to PayPal's own page. When top-ups are off, the page says so and offers nothing to pay.
+- **PayPal return**: PayPal sends the buyer back to `/topup?topup=<id>&paypal=return`. The page drops the query from the address bar and calls `POST /api/topups/<id>/capture`, then shows the new balance. `&paypal=cancel` says nothing was charged. A buyer who closes the tab on PayPal is not charged: the order is only captured when the page comes back.
+- **Out of credit** (Summon): the banner links to Add credit.
+- **Sellers** (`/key`): the soul key opens the door through `GET /api/soul/earnings` and stays only in the page's memory. It shows the balance, what is still held, what is ready to pay out and what was paid, the blockers in plain words, and a form for the USDC address on Base (`PUT /api/soul/payout-method`). Replacing the soul uses `PUT /api/soul` and publishes the new version. Deleting has no route yet, so the button stays disabled.
+- **Connect**: names the x402 door and links to Add credit.
+- Still to do: collecting tax forms. Sellers are anonymous, so there is no way to reach them yet; decide with an accountant before `PAYOUTS_ENABLED=true`.
 
 ## 11. Where it lives
 

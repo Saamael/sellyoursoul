@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(root, 'design', 'round-2', 'landing');
 const out = path.join(root, 'dist', 'site');
 
-const PAGES = ['index', 'summon', 'key', 'drop', 'connect', 'authorize', '404'];
+const PAGES = ['index', 'summon', 'key', 'topup', 'drop', 'connect', 'authorize', '404'];
 // Files under assets/ that stay private: the internal style-sheet page, its script, every .md but the sample soul.
 const KEEP_MD = new Set(['samples/test-soul.md']);
 const SKIP = new Set(['css/system.css', 'js/system.js']);
@@ -120,7 +120,8 @@ Nobody can download a soul file. You buy answers, not documents.
 - How to connect: ${SITE}/connect
 - Price: 5¢ an answer. Questions the soul cannot cover, and refusals, cost nothing.
 - Auth: send an API key as \`Authorization: Bearer <key>\`. Get a free key ($1 of credit) at ${SITE}/connect.
-- Per-answer USDC payment through x402 is coming; it is not live yet.
+- Add credit to a key at ${SITE}/topup with USDC on Base or PayPal, once top-ups are switched on.
+- Per-answer USDC payment through x402 (no key needed) is built and answers once payments are switched on. Until then, use an API key.
 
 ## For experts who want to sell
 

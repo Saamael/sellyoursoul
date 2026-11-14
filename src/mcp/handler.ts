@@ -47,7 +47,7 @@ import {
 } from "./schemas.ts";
 import { handleX402Mcp } from "./x402-door.ts";
 import { isFrozen } from "../payments/topups.ts";
-import { methodStatus, parsePayments } from "../payments/config.ts";
+import { parsePayments, topUpsOpen, type TopUpsState } from "../payments/config.ts";
 import { askSoulTool, getBalance, rateAnswer, searchSouls, toolError, type ToolDeps, type ToolOutput } from "./tools.ts";
 
 export interface McpOptions {
@@ -84,12 +84,8 @@ function modelClient(env: Env, options: McpOptions): AnthropicClient {
 }
 
 /** What get_balance says about top-ups: live when a top-up method can run, "test mode" on test USDC or PayPal sandbox. */
-function topUpsLabel(env: Env): "live" | "test mode" | "coming soon" {
-  const cfg = parsePayments(env);
-  const open = (["usdc_signed", "usdc_transfer", "paypal"] as const).filter((m) => methodStatus(cfg, m).ok);
-  if (open.length === 0) return "coming soon";
-  const test = open.every((m) => (m === "paypal" ? cfg.paypal.on && cfg.paypal.env === "sandbox" : cfg.x402.on && cfg.x402.network.testnet));
-  return test ? "test mode" : "live";
+function topUpsLabel(env: Env): TopUpsState {
+  return topUpsOpen(parsePayments(env)).state;
 }
 
 function bearerOf(request: Request): string | null {
