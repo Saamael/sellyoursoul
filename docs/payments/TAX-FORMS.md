@@ -62,7 +62,22 @@ The page asks for an email at first payout, and the accountant sends the forms. 
 
 ## Recommendation
 
-Start with **A**. It keeps us anonymous by default, keeps SSNs off our servers, and costs about $100 a year at the volume we can expect. Use **D** by hand if a payout is due before A is built. Revisit **C** if we pass a few hundred paid sellers a year or EU sellers become a large share.
+**For the test: leave payouts off.** This is the simplest option because it needs nothing built. `PAYOUTS_ENABLED` is already `false`. Every paid answer still credits the seller's balance. The soul page already says "Payouts aren't open yet. Your earnings are counted from your first paid answer and wait for you here." No seller is asked for details and no tax form is needed, because nobody is paid. The founder agreed on 14 Nov that the aim now is to test the product, and that payouts can come later.
+
+**When the first real payout is near: option A** (our own USDC payouts, TaxBandits forms and the sanctions check). Use **D** by hand if one is due before A is built.
+
+### How the payout setups compare (read 14 Nov 2026)
+
+| Setup | What we build | What the founder runs each month | Cost at 10 / 100 paid sellers a year | Pays in USDC? | Fits anonymous sellers who add details only at payout? |
+|---|---|---|---|---|---|
+| **Payouts off (the test)** | Nothing | Nothing | $0 / $0 | Not yet | Yes: no details are asked at all |
+| **A. Own payouts + TaxBandits + sanctions check** | About a day: Get paid step, webhook, a few columns | Run `scripts/payouts.ts`, send USDC from the LLC wallet, record the hashes | About $10 / about $110 (forms, checks, a few 1099s) | Yes, already built | Yes |
+| **Stripe Connect, stablecoin payouts** | Stripe onboarding links and transfers; Stripe does ID checks, tax forms and 1099s | Fund the Stripe balance, approve transfers | Stripe's Connect fees; not checked | Yes, but in **private preview**, for US platforms only, to individuals in about 65 listed countries (Georgia, India and others are not on it) | Yes: the seller opens a Stripe account at payout |
+| **Trolley** | Their payee portal and API | Fund and approve payout batches | Tax module $2,399 a year, plus $2 a tax statement and per-payout fees | No crypto on its pricing page | Yes |
+| **Tipalti** | Their payee portal and API | Fund and approve batches | From €249 a month, plus fees by quote | No crypto on its pricing page | Yes |
+| **Request Finance** | Little: batch USDC payments from their app | Upload and send batches | From $66 a month (up to $20,000 a month in volume) | Yes | Pays out only; no tax forms or ID checks on its pricing page, so A's forms are still needed |
+
+Stripe's stablecoin payouts would be the least work once they're generally available, if most sellers live in the listed countries. Recheck that before building A.
 
 ## Questions for the accountant before `PAYOUTS_ENABLED=true`
 
@@ -79,3 +94,7 @@ Start with **A**. It keeps us anonymous by default, keeps SSNs off our servers, 
 - $2,000 threshold from 2026 and backup withholding: https://blog.taxbandits.com/?p=11889 and https://www.westerncpe.com/taxbyte/form-1099-reporting-thresholds-change-under-the-one-big-beautiful-bill-act/
 - Foreign contractors and W-8BEN: https://www.taxesforexpats.com/articles/foreign-business/form-1099-for-foreign-contractors.html
 - Trolley Tax: https://trolley.com/tax-tools
+- Trolley pricing: https://trolley.com/pricing
+- Tipalti pricing: https://tipalti.com/en-eu/pricing/
+- Stripe stablecoin payouts for Connect: https://docs.stripe.com/connect/stablecoin-payouts
+- Request Finance pricing: https://www.request.finance/post/introducing-request-finances-new-pricing
