@@ -72,7 +72,8 @@ function watch(page) {
   const log = { errors: [], failed: [] };
   page.on('console', (m) => { if (m.type() === 'error') log.errors.push(m.text().slice(0, 240)); });
   page.on('pageerror', (e) => log.errors.push(String(e.message || e).slice(0, 240)));
-  page.on('requestfailed', (r) => log.failed.push(`${r.url()} (${r.failure()?.errorText})`));
+  // A clip's frames (anim.js, connect.html's ball) are fetched ahead; leaving the page cancels them (ERR_ABORTED). That is not a failure.
+  page.on('requestfailed', (r) => { const why = r.failure()?.errorText || ''; if (/ERR_ABORTED/.test(why) && /\/assets\/img\/anim\//.test(r.url())) return; log.failed.push(`${r.url()} (${why})`); });
   page.on('response', (r) => { if (r.status() >= 400) log.failed.push(`${r.url()} (HTTP ${r.status()})`); });
   return log;
 }
@@ -384,6 +385,38 @@ async function checks(browser, base) {
     return { canvas: c.width, want: Math.round(c.parentElement.offsetWidth * dpr), bbox: Math.round(r.width * dpr), fn: typeof window.Felt.EyeRig.prototype.setSize };
   });
   note('EyeRig.setSize sizes rotated art from its CSS box', rig.fn === 'function' && rig.canvas === rig.want && rig.bbox !== rig.want, JSON.stringify(rig));
+  // The summoning candle (task 1.22): the level comes from the data, credit changes are read out,
+  // the top-bar button is a 44 px target with the amber ring, the flame and tag move only with motion on.
+  const cv = await page.evaluate(() => {
+    const m = [...document.querySelectorAll('.candle-meter')];
+    return { levels: m.map((x) => x.dataset.level).join(','), tags: m.filter((x) => !x.querySelector('.candle-tag').hidden).map((x) => x.querySelector('.candle-tag-text').textContent),
+      key: /sak_|ssk_/.test(document.querySelector('#s-candle').closest('section').innerHTML + document.querySelector('#s-candle-2').closest('section').innerHTML) };
+  });
+  note('candle: each meter shows the level it was given', cv.levels === 'full,half,stub,stub,full,stub,full' && cv.tags.join('|') === 'Starter No. 88|Starter No. 88|Starter No. 88' && !cv.key, JSON.stringify(cv));
+  for (let i = 0; i < 9; i++) await page.click('#candle-spend');
+  await page.waitForTimeout(200);
+  const run = await page.evaluate(() => ({ level: document.getElementById('candle-live').dataset.level, live: document.getElementById('felt-live').textContent }));
+  await page.click('#candle-refill');
+  await page.waitForTimeout(200);
+  const refill = await page.evaluate(() => ({ level: document.getElementById('candle-live').dataset.level, live: document.getElementById('felt-live').textContent }));
+  note('candle: credit changes are announced, and the level follows the reply', run.level === 'half' && run.live === '11 answers left on this API key.' && refill.level === 'full' && refill.live === 'Credit added. Your candle is full again.', `${run.level}: ${run.live} / ${refill.level}: ${refill.live}`);
+  const flick = await page.evaluate(async () => { const f = document.querySelector('#candle-live .candle-layer.is-on .candle-flame'); const a = f.style.transform; await new Promise((r) => setTimeout(r, 300)); return { a, b: f.style.transform }; });
+  note('candle: the flame flickers in the page loop', flick.a !== flick.b && /scale/.test(flick.b), JSON.stringify(flick));
+  await page.locator('.candle-bar').first().focus();
+  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab');
+  const bar = await page.evaluate(() => { const b = document.activeElement, r = b.getBoundingClientRect(), cs = getComputedStyle(b); return { cls: b.className, h: Math.round(r.height), w: Math.round(r.width), ring: cs.outlineStyle !== 'none' && /246, 181, 68|f6b544/i.test(cs.outlineColor), label: b.getAttribute('aria-label') }; });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  const opened = await page.evaluate(() => !!document.querySelector('.toast'));
+  note('candle: the top-bar candle is a 44 px button with the amber ring, and opens by keyboard', bar.cls === 'candle-bar' && bar.h >= 44 && bar.w >= 44 && bar.ring && /API key/.test(bar.label) && opened, JSON.stringify(bar));
+  const still = await browser.newContext({ ...VP.desktop, reducedMotion: 'reduce' });
+  const sp = await still.newPage();
+  await sp.goto(`${base}/system.html`, { waitUntil: 'load' });
+  await sp.waitForTimeout(500);
+  const st = await sp.evaluate(() => ({ flame: [...document.querySelectorAll('.candle-flame')].map((f) => f.style.transform).join(''), tag: [...document.querySelectorAll('.candle-tag')].map((t) => t.style.rotate).join(''), level: document.querySelector('.candle-meter[data-level]').dataset.level }));
+  await still.close();
+  note('candle: still under reduced motion (flame and tag)', st.flame === '' && st.tag === '', JSON.stringify(st));
+
   await page.waitForLoadState('networkidle');
   await page.goto(`${base}/connect.html`, { waitUntil: 'networkidle' });
   const line = await page.evaluate(() => { const l = document.querySelector('.url-block .copy-line'); return { url: l.querySelector('code').textContent, btn: !!l.querySelector('[data-copy="mcp-url"]') }; });

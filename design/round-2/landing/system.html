@@ -11,6 +11,7 @@
 <link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/felt.css">
+<link rel="stylesheet" href="assets/css/candle.css">
 <link rel="stylesheet" href="assets/css/system.css">
 </head>
 <body>
@@ -445,6 +446,55 @@
   </div>
 </section>
 
+<!-- ============ the summoning candle (task 1.22) ============ -->
+<section class="sys-block cream" aria-labelledby="s-candle">
+  <svg class="wave" aria-hidden="true"><use href="#wave-a"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-candle">The summoning candle</h2>
+    <p class="lede">The buyer’s API key, seen as a felt candle that burns down with credit. The server sends the level; the page only shows it. Only the flame moves.</p>
+    <div class="candle-matrix">
+      <figure class="cell candle-cell"><div data-candle="meter" data-fake='{"paid_micro_usd":0,"free_micro_usd":850000,"answers_left":17,"candle":{"level":"full","percent":85}}'></div><figcaption>Full, above 60%<code>candle.level = "full"</code></figcaption></figure>
+      <figure class="cell candle-cell"><div data-candle="meter" data-fake='{"paid_micro_usd":0,"free_micro_usd":400000,"answers_left":8,"candle":{"level":"half","percent":40}}'></div><figcaption>Half, 20% to 60%<code>candle.level = "half"</code></figcaption></figure>
+      <figure class="cell candle-cell"><div data-candle="meter" data-fake='{"paid_micro_usd":0,"free_micro_usd":150000,"answers_left":3,"candle":{"level":"stub","percent":15}}'></div><figcaption>Low credit: a stub, 3 answers<code>candle.level = "stub"</code></figcaption></figure>
+      <figure class="cell candle-cell"><div data-candle="meter" data-fake='{"paid_micro_usd":0,"free_micro_usd":0,"answers_left":0,"candle":{"level":"stub","percent":0}}'></div><figcaption>Stub, no credit left<code>answers_left = 0</code></figcaption></figure>
+      <figure class="cell candle-cell"><div data-candle="meter" data-claimed data-fake='{"paid_micro_usd":0,"free_micro_usd":1000000,"answers_left":20,"candle":{"level":"full","percent":100},"edition":88}'></div><figcaption>Starter tag, just claimed<code>edition = 88</code></figcaption></figure>
+      <figure class="cell candle-cell"><div data-candle="meter" data-topups data-fake='{"paid_micro_usd":100000,"free_micro_usd":50000,"answers_left":3,"candle":{"level":"stub","percent":12},"edition":88}'></div><figcaption>Low credit once top-ups are live (milestone 4): paid and free apart<code>{ topups: true }</code></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sys-block night" aria-labelledby="s-candle-2">
+  <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
+  <div class="wrap">
+    <h2 class="title title-md" id="s-candle-2">Candle: top bar, free keys, a live run</h2>
+    <p class="lede">The small candle sits next to the credit in the top bar. The starter count is the real number from the server.</p>
+    <div class="cells" style="align-items:flex-start">
+      <figure class="cell"><span style="display:flex;gap:10px;flex-wrap:wrap"><span data-candle="bar" data-fake='{"paid_micro_usd":0,"free_micro_usd":850000,"answers_left":17,"candle":{"level":"full","percent":85}}'></span><span data-candle="bar" data-fake='{"paid_micro_usd":0,"free_micro_usd":400000,"answers_left":8,"candle":{"level":"half","percent":40}}'></span><span data-candle="bar" data-fake='{"paid_micro_usd":0,"free_micro_usd":50000,"answers_left":1,"candle":{"level":"stub","percent":5}}'></span></span><figcaption>Top bar, 44 px target; opens the candle panel<code>[data-candle="bar"]</code></figcaption></figure>
+      <figure class="cell"><img src="assets/img/prop-buyer-candle-ghost-hero.webp" width="720" height="718" alt="" decoding="async" loading="lazy" style="width:200px;height:auto"><figcaption>Hero, for connect and the key door; no tag<code>prop-buyer-candle-ghost-hero</code></figcaption></figure>
+    </div>
+    <div class="cells candle-pools" style="margin-top:28px;align-items:flex-start">
+      <figure class="cell"><div data-candle="pool" data-fake='{"pool":{"free_keys_left":412,"total":500}}'></div><figcaption>Many left<code>free_keys_left = 412</code></figcaption></figure>
+      <figure class="cell"><div data-candle="pool" data-fake='{"pool":{"free_keys_left":37,"total":500}}'></div><figcaption>Under 50<code>free_keys_left = 37</code></figcaption></figure>
+      <figure class="cell"><div data-candle="pool" data-fake='{"pool":{"free_keys_left":1,"total":500}}'></div><figcaption>One left<code>free_keys_left = 1</code></figcaption></figure>
+    </div>
+    <div class="cells" style="margin-top:28px;align-items:flex-start">
+      <figure class="cell half"><div class="panel panel-night" style="width:100%"><div data-candle="pool" data-fake='{"pool":{"free_keys_left":0,"total":500}}'></div></div><figcaption>Pool empty today: top-ups and wallets are not live, so no button<code>free_keys_left = 0</code></figcaption></figure>
+      <figure class="cell half"><div class="panel panel-night" style="width:100%"><div data-candle="pool" data-wallets data-fake='{"pool":{"free_keys_left":0,"total":500}}'></div></div><figcaption>Pool empty, wallets live, before milestone 4: no Add button<code>{ wallets: true }</code></figcaption></figure>
+      <figure class="cell half"><div class="panel panel-night" style="width:100%"><div data-candle="pool" data-topups data-wallets data-fake='{"pool":{"free_keys_left":0,"total":500}}'></div></div><figcaption>Pool empty, top-ups and wallets live: Add $5 is the one coral button<code>{ topups: true, wallets: true }</code></figcaption></figure>
+    </div>
+    <figure class="cell wide" style="margin-top:28px">
+      <div class="candle-run panel panel-night" style="width:100%">
+        <div data-candle="meter" id="candle-live" data-intro data-fake='{"paid_micro_usd":0,"free_micro_usd":1000000,"answers_left":20,"candle":{"level":"full","percent":100},"edition":88}'></div>
+        <div class="patch-row" style="margin-top:18px">
+          <button class="patch patch-cream patch-sm" type="button" id="candle-spend"><span>Spend 5¢</span></button>
+          <button class="patch patch-ink patch-sm" type="button" id="candle-refill"><span>Add $1</span></button>
+        </div>
+      </div>
+      <figcaption>A live run with fake server replies: each one carries the level, so the page never works it out. Changes are read out.<code>Candle.update(state)</code></figcaption>
+    </figure>
+  </div>
+</section>
+
 <!-- ============ frame: header, footer, waves ============ -->
 <section class="sys-block cream" aria-labelledby="s-frame">
   <svg class="wave" aria-hidden="true"><use href="#wave-b"/></svg>
@@ -489,6 +539,7 @@
 </footer>
 
 <script src="assets/js/felt.js" defer></script>
+<script src="assets/js/candle.js" defer></script>
 <script src="assets/js/system.js" defer></script>
 </body>
 </html>

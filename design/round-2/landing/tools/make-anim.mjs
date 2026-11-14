@@ -72,6 +72,7 @@ const CLIPS = {
     // Enter or Space sends the ghost down into the clouds and up again.
     hover: false,
     live: 'ball-rest.json',
+    rig: 'ball-rig.json',          // after the rise the whole ghost moves as one felt puppet (anim.js)
     label: 'Dip the ghost',
     // Rise: 9 to 49 (the ghost rises 11 to 16, floats and blinks 17 to 42, settles 43 to 49).
     // Dip: from 49 down the rise in reverse (13, 12, 11, 10), a beat at 9, then the whole rise again.
@@ -375,9 +376,9 @@ const summary = {
   perFrame: Object.fromEntries(Object.keys(r.raw).map((n) => [n, { raw: r.raw[n].map(round2), resid: r.resid[n].map(round2) }])),
 };
 if (!probe) {
-  // Clear the old frames, but keep files made by other tools (rest-*.png from make-ball-rest.py).
+  // Clear the old frames, but keep files made by other tools (rest-* from make-ball-rest.py, rig-* from make-ball-rig.py).
   fs.mkdirSync(out, { recursive: true });
-  for (const f of fs.readdirSync(out)) if (!/^rest-/.test(f)) fs.rmSync(path.join(out, f));
+  for (const f of fs.readdirSync(out)) if (!/^(rest|rig)-/.test(f)) fs.rmSync(path.join(out, f));
   if (!C.plateImage) fs.writeFileSync(path.join(out, 'plate.webp'), Buffer.from(r.plate.b64, 'base64'));
   if (r.still) fs.writeFileSync(path.join(out, 'still.webp'), Buffer.from(r.still.b64, 'base64'));
   fs.writeFileSync(path.join(out, 'mask.png'), maskPng);
@@ -391,6 +392,11 @@ if (!probe) {
     const L = JSON.parse(fs.readFileSync(path.join(here, C.live), 'utf8'));
     for (const f of [L.patch, L.sprite]) if (!fs.existsSync(path.join(out, f))) { console.error(`${f} is missing: run tools/make-ball-rest.py`); process.exit(1); }
     manifest.live = { frame: C.plate, patch: L.patch, sprite: L.sprite, box: L.box, split: L.split, eyes: L.eyes };
+  }
+  if (C.rig) {                                        // the felt-puppet rig at rest, from tools/ball-rig.json
+    const { note, ...G } = JSON.parse(fs.readFileSync(path.join(here, C.rig), 'utf8'));
+    for (const f of [G.bg, G.core, G.matte, G.front, G.ext]) if (!fs.existsSync(path.join(out, f))) { console.error(`${f} is missing: run tools/make-ball-rig.py`); process.exit(1); }
+    manifest.rig = G;
   }
   fs.writeFileSync(path.join(out, 'anim.json'), JSON.stringify(manifest));
   fs.writeFileSync(path.join(here, '..', 'shots', `anim-mask-${name}.png`), Buffer.from(r.maskPng, 'base64'));

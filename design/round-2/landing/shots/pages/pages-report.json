@@ -1,54 +1,261 @@
 {
-  "when": "2026-11-13T20:53:05.121Z",
-  "shots": [
+  "when": "2026-11-13T21:08:35.945Z",
+  "shots": [],
+  "checks": [
     {
-      "name": "system",
-      "vp": "desktop",
-      "reduced": false,
-      "file": "shots\\pages\\states\\system-desktop.png",
-      "overflowX": false,
-      "scrollWidth": 1440,
-      "fontsFailed": [],
-      "fontsLoaded": 4,
-      "errors": [],
-      "failed": []
+      "name": "summon: tab order",
+      "ok": true,
+      "detail": "A:Skip to content | A:Sell Your Soul, home | A:Summon | A:Sell | A:Your soul | A:For agents | BUTTON:Ask for 5¢: A client wants a dusk exteri | BUTTON:Ask for 5¢: How many revision rounds sho | BUTTON:Ask for 5¢: Corona or V-Ray for interior | A:Summon someone else | TEXTAREA:Ask about interior and dusk lighting… | BUTTON:Ask for 5¢ | BODY:Skip to content\n\n\n  \n    Sell Your Soul\n | A:Skip to content"
     },
     {
-      "name": "system",
-      "vp": "desktop",
-      "reduced": true,
-      "file": "shots\\pages\\reduced\\system-desktop.png",
-      "overflowX": false,
-      "scrollWidth": 1440,
-      "fontsFailed": [],
-      "fontsLoaded": 4,
-      "errors": [],
-      "failed": []
+      "name": "summon: focus ring on every stop",
+      "ok": true,
+      "detail": ""
     },
     {
-      "name": "system",
-      "vp": "phone",
-      "reduced": false,
-      "file": "shots\\pages\\states\\system-phone.png",
-      "overflowX": false,
-      "scrollWidth": 390,
-      "fontsFailed": [],
-      "fontsLoaded": 4,
-      "errors": [],
-      "failed": []
+      "name": "summon: ask box shows the ring on its felt panel",
+      "ok": true,
+      "detail": ""
     },
     {
-      "name": "system",
-      "vp": "phone",
-      "reduced": true,
-      "file": "shots\\pages\\reduced\\system-phone.png",
-      "overflowX": false,
-      "scrollWidth": 390,
-      "fontsFailed": [],
-      "fontsLoaded": 4,
-      "errors": [],
-      "failed": []
+      "name": "summon: Shift+Enter makes a new line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "summon: Enter asks",
+      "ok": true,
+      "detail": "card dropped 673 ms after Enter"
+    },
+    {
+      "name": "summon: first words within 300 ms of the drop",
+      "ok": true,
+      "detail": "125 ms"
+    },
+    {
+      "name": "summon: live region announces the answer",
+      "ok": true,
+      "detail": "The Lightkeeper answered. Two, and name them. Round one is for camera and composition; round two is for materials and li"
+    },
+    {
+      "name": "summon: credit charged in integer steps",
+      "ok": true,
+      "detail": "$0.95 of free credit: 19 questions"
+    },
+    {
+      "name": "summon: empty question shows an error",
+      "ok": true,
+      "detail": "Write a question first, then ask."
+    },
+    {
+      "name": "summon: soul-file request is refused, no charge",
+      "ok": true,
+      "detail": "{\"head\":\"Answers only\",\"meter\":\"$0.90 of free credit: 18 questions\"}"
+    },
+    {
+      "name": "summon: soul search lowers 3 souls",
+      "ok": true,
+      "detail": "{\"n\":3,\"first\":\"Bevel\",\"live\":\"Soul search found 3 souls: Bevel, The Lightkeeper, Golden Hour.\"}"
+    },
+    {
+      "name": "key: tab order",
+      "ok": true,
+      "detail": "A:Skip to content | A:Sell Your Soul, home | A:Summon | A:Sell | A:Your soul | A:For agents | INPUT:file | INPUT:password | BUTTON:Open the door"
+    },
+    {
+      "name": "key: the key flies into the lock, and a wrong key springs back to its thread",
+      "ok": true,
+      "detail": "{\"flying\":true,\"moved\":true,\"home\":true}"
+    },
+    {
+      "name": "key: wrong key is announced",
+      "ok": true,
+      "detail": "That key doesn’t fit. It doesn’t open any soul here, and nothing was changed. Check it’s the .soulkey file the drop page gave you, then try again."
+    },
+    {
+      "name": "key: right key opens the door",
+      "ok": true,
+      "detail": "The door is open. The Lightkeeper, verified. 412 answers given, rated 4.9, $14.42 earned. Payouts are not live yet."
+    },
+    {
+      "name": "key: the key is never shown back",
+      "ok": true,
+      "detail": "field=\"\""
+    },
+    {
+      "name": "key: delete dialog focuses the safe choice",
+      "ok": true,
+      "detail": "Keep my soul"
+    },
+    {
+      "name": "key: Escape closes the dialog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "key: file picker result is announced",
+      "ok": true,
+      "detail": "That file isn’t a soul key. Nothing was saved. Choose the .soulkey file the drop page gave you, then try again."
+    },
+    {
+      "name": "keys: one check (format, checksum, normalising)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"messy\":true,\"bad\":false,\"api\":true,\"len\":42,\"alpha\":true}"
+    },
+    {
+      "name": "key: claim link opens the door and clears the #key",
+      "ok": true,
+      "detail": "{\"state\":\"open\",\"hash\":\"\",\"echoed\":false}"
+    },
+    {
+      "name": "drop: tab order",
+      "ok": true,
+      "detail": "A:Skip to content | A:Sell Your Soul, home | A:Summon | A:Sell | A:Your soul | A:For agents | INPUT:file | BUTTON:Use the test soul | A:Download the test soul | BODY:Skip to content\n\n\n  \n    Sel"
+    },
+    {
+      "name": "drop: focus ring on every stop",
+      "ok": true,
+      "detail": "BODY:Skip to content\n\n\n  \n    Sel"
+    },
+    {
+      "name": "drop: the jar gets a name tag with the soul’s name",
+      "ok": true,
+      "detail": "The Night Window"
+    },
+    {
+      "name": "drop: test soul passes every stage",
+      "ok": true,
+      "detail": "passed,passed,passed,passed,passed,passed"
+    },
+    {
+      "name": "drop: the scan and the key are announced",
+      "ok": true,
+      "detail": "The scan has started. / Your soul is in the jar. Save your soul key now: it is shown once. Use Download "
+    },
+    {
+      "name": "drop: test soul says it stays private",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "drop: claim link is hidden until Show",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "drop: claim link has the key after #",
+      "ok": true,
+      "detail": "http://127.0.0.1:59747/key.html#(key)"
+    },
+    {
+      "name": "drop: no request carries a key",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "drop: secrets fail by class and line, never the secret",
+      "ok": true,
+      "detail": "We found something that looks like an API key. It is on line 7. Nothing was saved. Remove it and drop the file again. If it was real, replace it with a new one where you got it."
+    },
+    {
+      "name": "connect: key masked by default",
+      "ok": true,
+      "detail": "{\"masked\":true,\"inDom\":false}"
+    },
+    {
+      "name": "connect: arrow keys move between tabs",
+      "ok": true,
+      "detail": "{\"sel\":\"ChatGPT\",\"focus\":\"ChatGPT\",\"panel\":true}"
+    },
+    {
+      "name": "connect: code names the key by variable, never in a URL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "connect: free key minted, kept in this browser, announced",
+      "ok": true,
+      "detail": "Your free key is ready: $1.00 of credit, 20 questions. It is hidden. Use Show or Copy."
+    },
+    {
+      "name": "authorize: names the agent and the address it sends you back to",
+      "ok": true,
+      "detail": "{\"who\":\"Claude Code\",\"host\":\"127.0.0.1:33418\",\"loop\":true,\"browser\":false}"
+    },
+    {
+      "name": "authorize: wrong key is announced and the field is cleared",
+      "ok": true,
+      "detail": "We couldn’t find that API key. Nothing was charged. Check it and paste it again."
+    },
+    {
+      "name": "authorize: offers this browser�s key",
+      "ok": true,
+      "detail": "Use this key ($1.00 left)"
+    },
+    {
+      "name": "authorize: Let it in approves with this browser’s key",
+      "ok": true,
+      "detail": "Claude is through the door. Your agent can ask now. You can close this tab."
+    },
+    {
+      "name": "authorize: Turn it away is announced",
+      "ok": true,
+      "detail": "Turned away at the door. ChatGPT didn’t get a key, and nothing was shared. You can close this tab."
+    },
+    {
+      "name": "badge-sm: price and badge fit one line in a 190 px tag",
+      "ok": true,
+      "detail": "[{\"tag\":190,\"w\":163,\"room\":170,\"oneLine\":true},{\"tag\":190,\"w\":166,\"room\":170,\"oneLine\":true},{\"tag\":190,\"w\":163,\"room\":170,\"oneLine\":true},{\"tag\":190,\"w\":166,\"room\":170,\"oneLine\":true}]"
+    },
+    {
+      "name": "EyeRig.setSize sizes rotated art from its CSS box",
+      "ok": true,
+      "detail": "{\"canvas\":150,\"want\":150,\"bbox\":185,\"fn\":\"function\"}"
+    },
+    {
+      "name": "candle: each meter shows the level it was given",
+      "ok": true,
+      "detail": "{\"levels\":\"full,half,stub,stub,full,stub,full\",\"tags\":[\"Starter No. 88\",\"Starter No. 88\",\"Starter No. 88\"],\"key\":false}"
+    },
+    {
+      "name": "candle: credit changes are announced, and the level follows the reply",
+      "ok": true,
+      "detail": "half: 11 answers left on this API key. / full: Credit added. Your candle is full again."
+    },
+    {
+      "name": "candle: the flame flickers in the page loop",
+      "ok": true,
+      "detail": "{\"a\":\"scale(1.037, 0.994) skewX(-3deg)\",\"b\":\"scale(1.025, 1.024) skewX(-2.8deg)\"}"
+    },
+    {
+      "name": "candle: the top-bar candle is a 44 px button with the amber ring, and opens by keyboard",
+      "ok": true,
+      "detail": "{\"cls\":\"candle-bar\",\"h\":44,\"w\":104,\"ring\":true,\"label\":\"Your candle, your API key: $0.85 left, 17 answers. Open your candle.\"}"
+    },
+    {
+      "name": "candle: still under reduced motion (flame and tag)",
+      "ok": true,
+      "detail": "{\"flame\":\"\",\"tag\":\"\",\"level\":\"full\"}"
+    },
+    {
+      "name": "connect: the address uses .copy-line with its Copy patch",
+      "ok": true,
+      "detail": "https://sellyoursoul.dev/mcp"
+    },
+    {
+      "name": "404: one way back, one coral button",
+      "ok": true,
+      "detail": "Summon a soul | Sell your soul | Go to the home page"
+    },
+    {
+      "name": "no console errors during checks",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no failed requests during checks",
+      "ok": true,
+      "detail": ""
     }
-  ],
-  "checks": []
+  ]
 }

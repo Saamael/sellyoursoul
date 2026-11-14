@@ -27,6 +27,15 @@ const JOBS = [
   { name: 'prop-jar-sealed', width: 760, q: 0.86 },
   { name: 'prop-jar-body', width: 760, q: 0.86, cropFrom: 'prop-jar-sealed' },
   { name: 'prop-jar-lid', width: 520, q: 0.86 },
+  // the summoning candle (task 1.20): the full candle is the tallest shape, so half and empty take its box
+  // and the three cross-fade to the pixel; the edition-tag anchor (the handle ring) is then the same on each.
+  { name: 'prop-buyer-candle-full', width: 560, q: 0.84 },
+  { name: 'prop-buyer-candle-half', width: 560, q: 0.84, cropFrom: 'prop-buyer-candle-full' },
+  { name: 'prop-buyer-candle-empty', width: 560, q: 0.84, cropFrom: 'prop-buyer-candle-full' },
+  { name: 'prop-buyer-candle-full-sm', width: 96, q: 0.9 },
+  { name: 'prop-buyer-candle-half-sm', width: 96, q: 0.9, cropFrom: 'prop-buyer-candle-full-sm' },
+  { name: 'prop-buyer-candle-empty-sm', width: 96, q: 0.9, cropFrom: 'prop-buyer-candle-full-sm' },
+  { name: 'prop-buyer-candle-ghost-hero', width: 720, q: 0.84 },
 ];
 const OWNED = new Set(JOBS.map((j) => j.name + '.webp'));
 

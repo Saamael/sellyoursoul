@@ -31,5 +31,23 @@
     if (img.complete) draw(); else img.addEventListener('load', draw, { once: true });
     addEventListener('resize', draw);
   }
+  // The summoning candle: every cell is fed fake server data { candle: { level, percent }, edition, ... }.
+  if (window.Candle) {
+    document.querySelectorAll('[data-candle]').forEach((n) => {
+      const h = window.Candle.mount(n, JSON.parse(n.dataset.fake || '{}'), { topups: n.hasAttribute('data-topups'), wallets: n.hasAttribute('data-wallets'), claimed: n.hasAttribute('data-claimed'), intro: n.hasAttribute('data-intro') });
+      n.addEventListener('candle:open', () => { const m = document.getElementById('candle-live'); m.scrollIntoView({ block: 'center' }); window.Felt.toast('The candle panel opens here.'); });
+      n.addEventListener('candle:topup', () => window.Felt.toast('Top-ups are coming soon.'));
+      if (n.id === 'candle-live') {
+        // A stand-in for the server (src/keys/edition.ts decides the level there); the page only shows its reply.
+        let bal = 1_000_000;
+        const reply = () => {
+          const pct = Math.round((bal / 1_000_000) * 100);
+          return { paid_micro_usd: 0, free_micro_usd: bal, answers_left: Math.floor(bal / 50_000), edition: 88, candle: { level: pct > 60 ? 'full' : pct >= 20 ? 'half' : 'stub', percent: pct } };
+        };
+        document.getElementById('candle-spend').addEventListener('click', () => { if (bal >= 50_000) { bal -= 50_000; h.update(reply()); } });
+        document.getElementById('candle-refill').addEventListener('click', () => { bal = 1_000_000; h.update(reply()); });
+      }
+    });
+  }
   document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => window.Felt.toast('Thanks. Your note goes to The Lightkeeper.', { ok: true })));
 })();

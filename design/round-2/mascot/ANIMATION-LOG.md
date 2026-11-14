@@ -201,3 +201,55 @@ Checks (on the reversed frames):
 Nothing.
 
 ANIMATION 2 DONE
+
+# Candle: web assets and the edition-tag anchor (task 1.20)
+
+Date: 2026-11-14. No new FLORA spend. No clip: the candle is three stills, and the only motion is the code flicker in `assets/js/candle.js`.
+
+## Files
+
+Made by `design/round-2/landing/tools/pages-images.mjs` from the cut-outs in `mascot/cutout/`, written to `landing/assets/img/`:
+
+| File | Size | Weight |
+|---|---|---|
+| `prop-buyer-candle-full.webp` | 560x642 | 36 KB |
+| `prop-buyer-candle-half.webp` | 560x642 | 33 KB |
+| `prop-buyer-candle-empty.webp` | 560x642 | 24 KB |
+| `prop-buyer-candle-full-sm.webp` | 96x110 | 4 KB |
+| `prop-buyer-candle-half-sm.webp` | 96x110 | 4 KB |
+| `prop-buyer-candle-empty-sm.webp` | 96x110 | 3 KB |
+| `prop-buyer-candle-ghost-hero.webp` | 720x718 | 52 KB |
+
+`scripts/check-site.mjs` has no size rule today. The largest candle file is 52 KB.
+
+## One shared box
+
+- The full candle is the tallest shape, so half and empty take its crop box. In the 2048 px frame the box is x 533 to 1705, y 313 to 1657 (1172x1344, alpha above 24, 25 px margin).
+- The three small renders share the box of the small full candle: x 17 to 237, y 1 to 253 in the 256 px frame.
+- The hero has its own box: x 277 to 1637, y 329 to 1685.
+- So a swap between full, half and empty never shifts the layout, and one anchor serves all three.
+
+## Edition-tag anchor
+
+The thread hangs from the bottom of the handle ring.
+
+| Render | Anchor in the 560x642 web frame | In the 2048 px frame |
+|---|---|---|
+| full | 84.1% across, 85.5% down | 1519, 1462 px (74.2% across, 71.4% down) |
+| half | 84.1% across, 85.5% down | the same |
+| empty | 84.1% across, 85.5% down | the same |
+
+- `BUYER-KEY.md` gives about 75% across and 67% down, which is the middle of the ring. The thread starts at the bottom of the ring instead, 4 points lower, so it does not cross the ring's hole.
+- Checked by eye on each render at 1440x900 and 390x844 in `system.html`: the thread meets the ring on all three, and the tag does not cover the holder.
+- The value lives in `.candle-tag` in `assets/css/candle.css`.
+
+## Flame boxes
+
+Share of the web frame, from the `FLAME` table in `candle.js`. The empty render has a wick and no flame.
+
+| Render | Box (x0, y0, x1, y1) | Pivot |
+|---|---|---|
+| full | 33, 1.5, 49.5, 22.5 | 41.4, 21.8 |
+| half | 33, 18.5, 47.5, 36.5 | 40.8, 35.8 |
+
+CANDLE ASSETS DONE

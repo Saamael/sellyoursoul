@@ -59,3 +59,8 @@
 .sys-tilt { position: relative; width: 150px; rotate: -14deg; }
 .sys-tilt img { display: block; width: 100%; height: auto; }
 .sys-tilt canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* the candle state matrix */
+.candle-matrix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 34px 40px; }
+.candle-cell { align-items: stretch; padding-bottom: 50px; }
+.candle-pools { gap: 30px 50px; }

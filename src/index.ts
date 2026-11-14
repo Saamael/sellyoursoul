@@ -11,6 +11,7 @@ import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.
 import { listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
 import { stats } from './api/stats.ts';
+import { postDemoSoul } from './api/admin.ts';
 import { containsKeyShaped } from './answer/guards.ts';
 
 export type { ApiDeps } from './api/keys.ts';
@@ -18,7 +19,7 @@ export type { ApiDeps } from './api/keys.ts';
 // Keep in step with scripts/_headers (static pages) and src/http/respond.ts (every JSON reply).
 const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
   'Permissions-Policy':
@@ -61,6 +62,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/balance', handler: balance },
   { method: 'POST', path: '/api/ask', handler: postAsk },
   { method: 'GET', path: '/api/stats', handler: stats },
+  { method: 'POST', path: '/api/admin/demo-souls', handler: postDemoSoul },
 ];
 
 /** Designed in design 7.1 but not built yet, on a path that a built route shares. They keep the 503. */

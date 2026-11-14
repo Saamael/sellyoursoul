@@ -148,13 +148,13 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-M1 to R-M7, R-Y13, R-Y15_
   - Note: 1.14 and 1.15 both touch the router. 1.14 owns the file; 1.15 delivers a handler `handleMcp(request, env, ctx)` and 1.14 mounts it.
 
-- [ ] 1.16 Drop page wired to the backend (Group E)
+- [x] 1.16 Drop page wired to the backend (Group E)
   - `drop.js` and `drop.html`: `POST /api/souls` with NDJSON, checklist stages, errors from design 7.3 with line numbers, key download built in the browser, claim link, "Confirm this version" button, changed-chunk list. Live region for scan states. Drop zone and file picker.
   - Owns: `design/round-2/landing/drop.html`, `assets/js/drop.js`, `assets/css/drop.css`.
   - Depends: 1.14.
   - _Requirements: R-U2, R-U9, R-Q3, R-D6_
 
-- [ ] 1.17 Summon page wired to the backend (Group E)
+- [x] 1.17 Summon page wired to the backend (Group E)
   - `summon.js` and `summon.html`: soul list and card from the API, free key through Turnstile once on the one button (dummy keys locally; 1 free key per network a day), summoning, answer with "Drawn from" titles and the cost line (a free taste reads "Free taste: nothing goes to the soul."; a paid answer shows the 3.5¢ and 1.5¢ split), not-covered, refused, no-credit, `free_limit` and error states. Free and paid credit shown apart. "Demo soul" badge.
   - Candle (design 9d): the credit meter is the candle component from 1.22 (three renders cross-fading by the server's `candle.level`, "$ left" beside it, flame flicker, live region), the headline "Keep your candle *lit*." with "Your candle is your API key. Its height is your credit, 5¢ an answer.", the starter edition tag "Starter No. N" on starter keys, the live "N free keys left" line from `GET /api/pool` (with the under-50, one-left and pool-empty states; before M4 the pool-empty body says "Top-ups are coming soon." and has no "Add $5" button), the low-credit and empty lines, and "You hold free key No. N. It starts with $1." on first claim. The page keeps one coral button.
   - Owns: `design/round-2/landing/summon.html`, `assets/js/summon.js`, `assets/css/summon.css`.
@@ -167,13 +167,13 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: 1.1.
   - _Requirements: R-P1 to R-P6, R-F2, R-J3_
 
-- [ ] 1.19 Deploy to preview and smoke test
+- [x] 1.19 Deploy to preview and smoke test
   - Founder runs the secrets (`ANTHROPIC_API_KEY`, `KEY_PEPPER`, `IP_SALT`, `TURNSTILE_SECRET_KEY`, `ADMIN_SECRET`) and `npm run deploy:preview`. `scripts/smoke.mjs`: upload the sample, publish, ask over REST and over MCP with a minted demo key, check "No charge" on a not-covered question. Fix whatever it finds.
   - Owns: `scripts/smoke.mjs`.
   - Depends: 1.15, 1.16, 1.17, 1.18, 1.21, 1.22.
   - _Requirements: R-H3, R-X2_
 
-- [ ] 1.20 Candle art as web assets (Group A)
+- [x] 1.20 Candle art as web assets (Group A)
   - Convert the committed cut-outs in `design/round-2/mascot/cutout/` to `.webp` in `design/round-2/landing/assets/img/`: `prop-buyer-candle-full`, `-half`, `-empty`, their `-sm` versions (one shared box, so a swap never shifts the layout) and `prop-buyer-candle-ghost-hero`. Same frame size for the three states, so the edition-tag anchor (about 75% across, 67% down in the 2048 px frame) is the same on each; record the anchor per render in `design/round-2/mascot/ANIMATION-LOG.md`. Each file under the size limit of the asset check (`scripts/check-site.mjs`). No new FLORA spend.
   - Owns: `design/round-2/landing/assets/img/prop-buyer-candle-*.webp`, `design/round-2/mascot/ANIMATION-LOG.md` (append).
   - Depends: 1.1.
@@ -189,7 +189,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Props: P61, P62, P63, P11, P45 (mint part).
   - _Requirements: R-Y20, R-Y21, R-Y22, R-Y14_
 
-- [ ] 1.22 Candle component (Group E)
+- [x] 1.22 Candle component (Group E)
   - `assets/js/candle.js` and `assets/css/candle.css`, as in design section 9d: the meter with the three renders cross-fading by `candle.level` (the server decides the level; the page never computes it), the "$ left" and answers-left text, the flame flicker (joins the page's one rAF loop; still under reduced motion, which shows the full candle), a polite live region ("3 answers left on this API key.", "Credit added. Your candle is full again.", "This API key has no credit left. Nothing was charged."), the edition tag on a thread (cream felt, coral stitched edge, text in code, damped pendulum, still hit area), the small top-bar version, the starter count line and the pool-empty state, all with the copy of `BUYER-KEY.md`. Exposes `Candle.mount(el, state)` and `Candle.update(state)`; pages pass the data from `GET /api/balance` and `GET /api/pool`.
   - Check: 1440x900 and 390x844 screenshots of full, half, stub, a starter tag, pool empty and low credit; no console errors; contrast and a 44 px target for the top-bar button; a keyboard path; copy against `voice.md` (no "account", no puns on money buttons). Self-critique in `design/critiques/candle.md`.
   - Owns: `design/round-2/landing/assets/js/candle.js`, `design/round-2/landing/assets/css/candle.css`, `design/round-2/landing/system.html` (the component entry in the design system page, with the state matrix), `design/critiques/candle.md`.

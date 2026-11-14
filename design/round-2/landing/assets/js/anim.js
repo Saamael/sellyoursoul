@@ -42,7 +42,7 @@
     };
     let M = null, ctx = null, ready = false, near = false, in60 = false, onScreen = false, armed = true;
     const blobs = new Map(), bmp = new Map(), busy = new Set();
-    let shown = 0, drawn = null, play = null, pending = null, lastEnd = -1e9;
+    let shown = 0, drawn = null, play = null, pending = null, pendingAt = 0, lastEnd = -1e9;
 
     const key = (n) => (n === M.plateFrame ? 'plate' : M.files[n]);
     const planOf = (story) => M.play[story].flatMap((s) => M.seq[s]);
@@ -109,25 +109,52 @@
       }
     }
 
-    /* ---------- live eyes at rest (the ball: "live" in anim.json) ----------
-       At the rest frame the painted eyes are replaced by code eyes that follow the pointer and blink.
-       The rig is a Felt.EyeRig whose canvas is the eye box at the clip's own pixel size (setSize, no
-       layout read); its draw() lays the eyeless patch (the still with its eyes filled from the face's
-       felt) and then the painted eyes themselves (the still's pixels under a feathered mask), moved for
-       the gaze and squashed for a blink. It is copied into the clip canvas, so at gaze 0 the picture is
-       the still to within a level, and the eyes keep the dome's haze. Drawn only when the eyes move. */
+    /* ---------- the felt puppet at rest (the ball: "live" and "rig" in anim.json) ----------
+       After a performance ends on the rest frame, the whole ghost moves as one felt puppet, made of the
+       clip's own pixels (tools/make-ball-rig.py), redrawn only inside the rig box and the glass:
+         background  the clouds behind the ghost (clip frame 8, colour-matched to the still) in its core;
+         ghost       the still's ghost (its eyes filled from the face's felt, and a hidden lower body below
+                     the cut edge), cut out with a feathered matte; it floats, sways, leans and turns toward
+                     the pointer, and perks up on hover. The canvas is cut by the matte (destination-out) and
+                     the ghost added (lighter), so with no motion the picture is the still;
+         eyes        a Felt.EyeRig subclass: the still's painted eyes, moved for the gaze and squashed for a
+                     blink, drawn on the ghost in the same transform;
+         front       the still's front clouds, redrawn over the ghost through their own matte.
+       The motion is capped so no point of the cut edge moves further than the hidden body reaches (no gap
+       above the front clouds). A poke settles the puppet (and the gaze) to rest before the dip starts, and
+       the puppet starts again from rest when the rise ends, so neither hand-over jumps. Drawn only when
+       something moved; reduced motion and no JS: the still. */
     let live = null;
-    class BallRig extends F.EyeRig {
-      // EyeRig sizes the canvas it is given, so it gets a spare one; it then draws straight into the clip
-      // canvas, offset to the eye box (bitmaps into the clip's own canvas: no extra canvas to upload).
-      constructor(L, patch, sprite, target) { super(document.createElement('canvas'), L.eyes); this.L = L; this.patch = patch; this.sprite = sprite; this.x = target; }
-      setSize(w, h) { this.w = w; this.h = h; this.cssW = w; }   // clip px, not CSS px; nothing to resize
-      draw() {
+    const DEG = Math.PI / 180, TAU = Math.PI * 2;
+    // In clip px (640 x 800; on a 320 px desktop ball, 2 clip px = 1 CSS px). Periods in s, angles in degrees.
+    const RIG = { float: 4, floatT: 3.6, sway: 1.4, swayT: 5.3, leanX: 6, leanY: 2, leanRot: 3, leanT: 1.1, leanZ: 0.8,
+      perk: 10, perkMs: 450, perkT: 0.8, perkZ: 0.5, rampIn: 1.4, rampOut: 0.35 };
+    class Puppet extends F.EyeRig {
+      // EyeRig sizes the canvas it is given, so it gets a spare one; the puppet draws into the clip canvas.
+      constructor(L, G, parts, target) { super(document.createElement('canvas'), L.eyes); Object.assign(this, parts); this.L = L; this.G = G; this.x = target; }
+      setSize(w, h) { this.w = w; this.h = h; this.cssW = w; }   // the eye box, clip px; nothing to resize
+      draw(pose, probe) {
+        const x = this.x, R = this.G.box, [dcx, dcy, dr] = this.G.dome, [px, py] = this.G.pivot;
+        x.save();
+        x.beginPath(); x.arc(dcx, dcy, dr, 0, TAU); x.clip();   // nothing outside the glass is touched
+        x.clearRect(R.x, R.y, R.w, R.h);
+        x.drawImage(this.bg, R.x, R.y);
+        if (probe) x.drawImage(this.probe, R.x, R.y);          // tests: the background in magenta
+        const c = Math.cos(pose.rot * DEG), s = Math.sin(pose.rot * DEG);
+        x.setTransform(c, s, -s, c, px + pose.dx - (c * px - s * py), py + pose.dy - (s * px + c * py));
+        x.globalCompositeOperation = 'destination-out'; x.drawImage(this.matte, R.x, R.y);
+        x.globalCompositeOperation = 'lighter'; x.drawImage(this.ghost, R.x, R.y);
+        x.globalCompositeOperation = 'source-over';
+        this.drawEyes();
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.globalCompositeOperation = 'destination-out'; x.drawImage(this.frontMatte, R.x, R.y);
+        x.globalCompositeOperation = 'lighter'; x.drawImage(this.front, R.x, R.y);
+        x.restore();
+      }
+      drawEyes() {
         const { x, w, h, L } = this;
         x.save();
         x.translate(L.box.x, L.box.y);
-        x.clearRect(0, 0, w, h);
-        x.drawImage(this.patch, 0, 0);
         const b = this.blink, lid = Math.min(1, Math.max(0, (b - 0.55) / 0.45));
         L.eyes.forEach((e, i) => {
           const sx = i ? L.split : 0, sw = i ? w - L.split : L.split;
@@ -157,17 +184,38 @@
       }
     }
     async function setupLive() {
-      const L = M.live;
-      const [patch, sprite] = await Promise.all([L.patch, L.sprite].map((f) => get(dir + f).then((r) => {
-        if (!r.ok) throw new Error(`live eyes ${f}: ${r.status}`);
+      const L = M.live, G = M.rig;
+      const files = [L.patch, L.sprite, G.bg, G.core, G.matte, G.front, G.ext];
+      const [patch, sprite, bgImg, core, matte, frontMatte, ext] = await Promise.all(files.map((f) => get(dir + f).then((r) => {
+        if (!r.ok) throw new Error(`puppet layer ${f}: ${r.status}`);
         return r.blob();
       }).then((b) => createImageBitmap(b))));
-      const rig = new BallRig(L, patch, sprite, ctx);
+      const R = G.box, plate = bmp.get('plate');
+      const layer = (fn) => { const c = new OffscreenCanvas(R.w, R.h), x = c.getContext('2d'); x.drawImage(plate, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); fn(x); return c; };
+      const bg = layer((x) => { x.globalCompositeOperation = 'destination-out'; x.drawImage(core, 0, 0); x.globalCompositeOperation = 'lighter'; x.drawImage(bgImg, 0, 0); });
+      const ghost = layer((x) => { x.drawImage(patch, L.box.x - R.x, L.box.y - R.y); x.drawImage(ext, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(matte, 0, 0); });
+      const front = layer((x) => { x.globalCompositeOperation = 'destination-in'; x.drawImage(frontMatte, 0, 0); });
+      const probe = new OffscreenCanvas(R.w, R.h), px = probe.getContext('2d');
+      px.drawImage(core, 0, 0); px.globalCompositeOperation = 'source-in'; px.fillStyle = '#ff00ff'; px.fillRect(0, 0, R.w, R.h);
+      const rig = new Puppet(L, G, { sprite, bg, ghost, matte, front, frontMatte, probe }, ctx);
       rig.setSize(L.box.w, L.box.h);
-      live = { L, rig, on: false, blink: new F.Blinker(800 + Math.random() * 2400, 2500, 3000), drawn: {}, last: 0,
-        glance: { next: 0, x: 0, y: 0 } };
-      stats.live = { on: false, onAt: null, blinks: 0, firstBlinkAt: null, draws: 0, gx: 0, gy: 0, maxMs: 0 };
+      live = { L, G, rig, on: false, blink: new F.Blinker(800 + Math.random() * 2400, 2500, 3000), drawn: {}, last: 0,
+        glance: { next: 0, x: 0, y: 0 }, perkUntil: 0 };
+      stats.live = { on: false, onAt: null, blinks: 0, firstBlinkAt: null, draws: 0, gx: 0, gy: 0, maxMs: 0, perks: 0 };
+      stats.rig = { dx: 0, dy: 0, rot: 0, disp: 0, maxDisp: 0, capped: 0, settled: false, settles: 0, cap: G.cap_px, pivot: G.pivot };
     }
+    const perk = () => { if (live && live.on && !pending && !play) { live.perkUntil = performance.now() + RIG.perkMs; stats.live.perks++; } };
+    // How far a pose moves the cut edge (the furthest contact point), clip px.
+    const reach = (p) => {
+      const c = Math.cos(p.rot * DEG), s = Math.sin(p.rot * DEG), [px, py] = live.G.pivot;
+      let m = 0;
+      for (const [x, y] of live.G.contact) {
+        const qx = px + p.dx + c * (x - px) - s * (y - py), qy = py + p.dy + s * (x - px) + c * (y - py);
+        m = Math.max(m, Math.hypot(qx - x, qy - y));
+      }
+      return m;
+    };
+    const spring = (o, k, target, T, z, dt) => { const w = TAU / T; o[k + 'v'] += (w * w * (target - o[k]) - 2 * z * w * o[k + 'v']) * dt; o[k] += o[k + 'v'] * dt; };
     const redo = () => { if (live) live.dirty = true; };
     addEventListener('scroll', redo, { passive: true });
     addEventListener('resize', redo);
@@ -175,28 +223,31 @@
     addEventListener('pointermove', (e) => { ptype = e.pointerType; }, { passive: true });
     addEventListener('pointerdown', (e) => { ptype = e.pointerType; }, { passive: true });
     function liveEyes(now) {
-      // Live after a performance has ended on the rest frame; they stay on while a poke is pending and
-      // through its first frame (the rest frame), and go when the ghost starts down.
+      // Live after a performance has ended on the rest frame; it stays on while a poke is pending (settling
+      // to rest) and through the poke's first frame (the rest frame), and goes when the ghost starts down.
       const want = !!live && drawn !== null && shown === live.L.frame && stats.perfs.length > 0 &&
         (live.on ? !play || play.i === 0 : !play && !pending);
-      const S = stats.live;
-      if (!want) { if (live && live.on) { live.on = false; S.on = false; } return; }   // the next frame draw covers them
+      const S = stats.live, Q = stats.rig;
+      if (!want) { if (live && live.on) { live.on = false; S.on = false; } return; }   // the next frame draw covers it
       const t0 = performance.now(), rig = live.rig;
       const dt = Math.min(0.05, live.last ? (now - live.last) / 1000 : 0); live.last = now;
-      if (!live.on) {                          // the hand-over: the code eyes start exactly where the painted ones are
+      if (!live.on) {                          // the hand-over: the puppet starts at rest, eyes where the painted ones are
         live.on = true; S.on = true; S.onAt = S.onAt ?? Math.round(now);
         rig.gx = rig.gy = 0; rig.blink = 0; live.drawn = {};
+        Object.assign(live, { t: 0, ramp: 0, lx: 0, lxv: 0, ly: 0, lyv: 0, p: 0, pv: 0, settled: false });
         live.blink = new F.Blinker(800 + Math.random() * 2400, 2500, 3000);
       }
       if (!onScreen) return;
+      const settling = !!pending;
       if (!live.rect || live.dirty) { live.rect = el.getBoundingClientRect(); live.dirty = false; }   // read again only after a scroll or resize
       const r = live.rect;
       const ex = r.left + ((live.L.eyes[0].cx + live.L.eyes[1].cx) / 2) * r.width, ey = r.top + live.L.eyes[0].cy * r.height;
       const P = F.pointer;
       let tx, ty;
-      if (P.t > 0 && (ptype === 'mouse' || ptype === 'pen' || now - P.t < 4000)) {
-        const dx = P.x - ex, dy = P.y - ey, len = Math.hypot(dx, dy) || 1, reach = Math.min(1, len / (r.width * 1.1));
-        tx = (dx / len) * reach; ty = (dy / len) * reach;
+      if (settling) { tx = 0; ty = 0; }
+      else if (P.t > 0 && (ptype === 'mouse' || ptype === 'pen' || now - P.t < 4000)) {
+        const dx = P.x - ex, dy = P.y - ey, len = Math.hypot(dx, dy) || 1, rr = Math.min(1, len / (r.width * 1.1));
+        tx = (dx / len) * rr; ty = (dy / len) * rr;
       } else {
         const g = live.glance;
         if (now > g.next) {
@@ -206,16 +257,34 @@
         }
         tx = g.x; ty = g.y;
       }
-      const kk = 1 - Math.pow(0.0009, dt);
+      const kk = 1 - Math.pow(settling ? 0.00001 : 0.0009, dt);
       rig.gx += (tx - rig.gx) * kk; rig.gy += (ty - rig.gy) * kk;
-      const b = live.blink.value(now);
+      const b = settling ? 0 : live.blink.value(now);
       if (b > 0 && !(rig.blink > 0)) { S.blinks++; if (S.firstBlinkAt == null) S.firstBlinkAt = Math.round(now - S.onAt); }
       rig.blink = b;
-      const d = live.drawn;
-      if (d.gx === undefined || Math.abs(d.gx - rig.gx) > 0.003 || Math.abs(d.gy - rig.gy) > 0.003 || d.b !== rig.blink) {
-        rig.draw();
-        d.gx = rig.gx; d.gy = rig.gy; d.b = rig.blink; S.draws++;
+      // The puppet: lean and turn follow the gaze (damped), perk on hover, float and sway, all eased in.
+      spring(live, 'lx', settling ? 0 : rig.gx, RIG.leanT, RIG.leanZ, dt);
+      spring(live, 'ly', settling ? 0 : rig.gy, RIG.leanT, RIG.leanZ, dt);
+      spring(live, 'p', !settling && now < live.perkUntil ? 1 : 0, RIG.perkT, RIG.perkZ, dt);
+      live.ramp = Math.min(1, Math.max(0, live.ramp + (settling ? -dt / RIG.rampOut : dt / RIG.rampIn)));
+      const rs = live.ramp * live.ramp * (3 - 2 * live.ramp);
+      live.t += dt;
+      const fl = Math.sin(TAU * live.t / RIG.floatT), sw = Math.sin(TAU * live.t / RIG.swayT + 1.1);
+      let pose = { dx: rs * RIG.leanX * live.lx, dy: rs * (-RIG.float * fl + RIG.leanY * live.ly) - RIG.perk * live.p, rot: rs * (RIG.sway * sw + RIG.leanRot * live.lx) };
+      const force = stats.rigForce;            // tests: a fixed pose (and gaze), capped like any other
+      if (force) { pose = { dx: force.dx || 0, dy: force.dy || 0, rot: force.rot || 0 }; if ('gx' in force) { rig.gx = force.gx; rig.gy = force.gy; } }
+      let disp = reach(pose);
+      if (disp > live.G.cap_px) { const k = live.G.cap_px / disp; pose = { dx: pose.dx * k, dy: pose.dy * k, rot: pose.rot * k }; Q.capped++; disp = reach(pose); }
+      live.settled = settling && rs < 0.002 && Math.abs(live.p) < 0.02 && Math.abs(live.pv) < 0.2 && Math.hypot(rig.gx, rig.gy) < 0.01;
+      if (live.settled && !Q.settled) Q.settles++;
+      Q.settled = live.settled;
+      const d = live.drawn, probe = !!(force && force.probe);
+      if (d.dx === undefined || Math.abs(d.dx - pose.dx) > 0.08 || Math.abs(d.dy - pose.dy) > 0.08 || Math.abs(d.rot - pose.rot) > 0.015 ||
+          Math.abs(d.gx - rig.gx) > 0.003 || Math.abs(d.gy - rig.gy) > 0.003 || d.b !== rig.blink || d.probe !== probe) {
+        rig.draw(pose, probe);
+        Object.assign(d, pose, { gx: rig.gx, gy: rig.gy, b: rig.blink, probe }); S.draws++;
       }
+      Q.dx = +pose.dx.toFixed(2); Q.dy = +pose.dy.toFixed(2); Q.rot = +pose.rot.toFixed(3); Q.disp = +disp.toFixed(2); Q.maxDisp = Math.max(Q.maxDisp, Q.disp);
       S.gx = +rig.gx.toFixed(3); S.gy = +rig.gy.toFixed(3); S.blink = rig.blink;
       const ms = performance.now() - t0; if (ms > S.maxMs && stats.n > 30) S.maxMs = +ms.toFixed(2);
       S.n = (S.n || 0) + 1; S.sumMs = (S.sumMs || 0) + ms; if (ms > 2) S.over2 = (S.over2 || 0) + 1;
@@ -255,16 +324,16 @@
         if (!alt) return false;
         story = alt;
       }
-      pending = story;
+      pending = story; pendingAt = performance.now();
       return true;
     }
     const poke = () => { stats.pokes++; if (!trigger('poke', 'poke')) stats.pokesIgnored++; };
     // Hover and focus poke only clips without live eyes ("hover": false): for those, the eyes are the
     // hover reaction, and a click, a tap, Enter or Space plays the poke.
     const hoverPokes = () => !M || M.hover !== false;
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && hoverPokes()) poke(); });
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { if (hoverPokes()) poke(); else perk(); } });   // the puppet perks up
     el.addEventListener('click', poke);
-    el.addEventListener('focus', () => { if (el.matches(':focus-visible') && hoverPokes()) poke(); });
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) { if (hoverPokes()) poke(); else perk(); } });
     el.addEventListener('keydown', (e) => { if (ready && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); poke(); } });
 
     new IntersectionObserver(([en]) => {
@@ -290,6 +359,8 @@
         const plan = planOf(pending);
         let ok = true;
         for (let k = 0; k < Math.min(START, plan.length); k++) if (!bmp.has(key(plan[k]))) { ok = false; break; }
+        // A puppet at rest settles first (at most 900 ms), so the dip starts from the still: no jump.
+        if (ok && live && live.on && !live.settled && now - pendingAt < 900) ok = false;
         if (ok) {
           play = { story: pending, plan, i: 0, due: now + STEP, shownAt: now, t0: now, late: false, stalls: 0, maxBeyond: 0, seq: [0] };
           pending = null; stats.started++;
