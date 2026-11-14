@@ -35,3 +35,19 @@ design/**/shots/pages/states/
 design/**/shots/pages/reduced/
 design/**/shots/anim-film/
 design/**/shots/pages/landing-check/
+
+# Promo: briefs, concepts, team notes, studio source and tools are versioned.
+# Media and fonts stay local (about 630 MB), and so do the signed upload slots (they hold a signature).
+promo/**/*.mp4
+promo/**/*.mov
+promo/**/*.webm
+promo/**/*.gif
+promo/**/*.png
+promo/**/*.jpg
+promo/**/*.jpeg
+promo/**/*.webp
+promo/**/*.mp3
+promo/**/*.wav
+promo/**/*.ttf
+promo/**/*.woff2
+promo/gen/upload/

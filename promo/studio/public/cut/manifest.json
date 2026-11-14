@@ -1,0 +1,839 @@
+{
+ "house-ghost": {
+  "file": "cut/house-ghost.png",
+  "w": 1903,
+  "h": 2048,
+  "srcBox": [
+   720,
+   622,
+   3311,
+   3410
+  ],
+  "srcSize": [
+   4096,
+   4096
+  ],
+  "noeyes": "cut/house-ghost-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.29862,
+    "cy": 0.33061,
+    "rx": 0.03358,
+    "ry": 0.06008,
+    "rot": 6.34
+   },
+   {
+    "cx": 0.51563,
+    "cy": 0.33614,
+    "rx": 0.04959,
+    "ry": 0.06277,
+    "rot": 7.35
+   }
+  ]
+ },
+ "prop-buyer-candle-empty": {
+  "file": "cut/prop-buyer-candle-empty.png",
+  "w": 1211,
+  "h": 672,
+  "srcBox": [
+   515,
+   1001,
+   1726,
+   1673
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-buyer-candle-full": {
+  "file": "cut/prop-buyer-candle-full.png",
+  "w": 1206,
+  "h": 1378,
+  "srcBox": [
+   516,
+   297,
+   1722,
+   1675
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-buyer-candle-ghost-hero": {
+  "file": "cut/prop-buyer-candle-ghost-hero.png",
+  "w": 1394,
+  "h": 1389,
+  "srcBox": [
+   260,
+   313,
+   1654,
+   1702
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-buyer-candle-half": {
+  "file": "cut/prop-buyer-candle-half.png",
+  "w": 1209,
+  "h": 1123,
+  "srcBox": [
+   515,
+   551,
+   1724,
+   1674
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-crystal-ball-felt-a": {
+  "file": "cut/prop-crystal-ball-felt-a.png",
+  "w": 1044,
+  "h": 1381,
+  "srcBox": [
+   505,
+   359,
+   1549,
+   1740
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-crystal-ball-felt-b": {
+  "file": "cut/prop-crystal-ball-felt-b.png",
+  "w": 1148,
+  "h": 1430,
+  "srcBox": [
+   449,
+   299,
+   1597,
+   1729
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-crystal-ball-felt-c": {
+  "file": "cut/prop-crystal-ball-felt-c.png",
+  "w": 1288,
+  "h": 1334,
+  "srcBox": [
+   359,
+   405,
+   1647,
+   1739
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-crystal-ball-felt-d": {
+  "file": "cut/prop-crystal-ball-felt-d.png",
+  "w": 1054,
+  "h": 1477,
+  "srcBox": [
+   495,
+   258,
+   1549,
+   1735
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-crystal-ball": {
+  "file": "cut/prop-crystal-ball.png",
+  "w": 1090,
+  "h": 1399,
+  "srcBox": [
+   479,
+   336,
+   1569,
+   1735
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-jar-body": {
+  "file": "cut/prop-jar-body.png",
+  "w": 909,
+  "h": 1310,
+  "srcBox": [
+   578,
+   377,
+   1487,
+   1687
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-jar-lid": {
+  "file": "cut/prop-jar-lid.png",
+  "w": 1086,
+  "h": 910,
+  "srcBox": [
+   499,
+   553,
+   1585,
+   1463
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-jar-sealed": {
+  "file": "cut/prop-jar-sealed.png",
+  "w": 906,
+  "h": 1372,
+  "srcBox": [
+   581,
+   314,
+   1487,
+   1686
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-skeleton-closet": {
+  "file": "cut/prop-skeleton-closet.png",
+  "w": 1159,
+  "h": 1498,
+  "srcBox": [
+   421,
+   239,
+   1580,
+   1737
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/prop-skeleton-closet-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.61385,
+    "cy": 0.42376,
+    "rx": 0.03322,
+    "ry": 0.03104,
+    "rot": -9.57
+   },
+   {
+    "cx": 0.75031,
+    "cy": 0.41079,
+    "rx": 0.03322,
+    "ry": 0.03204,
+    "rot": -10.66
+   }
+  ]
+ },
+ "prop-soul-door-leaf": {
+  "file": "cut/prop-soul-door-leaf.png",
+  "w": 786,
+  "h": 1106,
+  "srcBox": [
+   621,
+   459,
+   1407,
+   1565
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-soul-door-open": {
+  "file": "cut/prop-soul-door-open.png",
+  "w": 1069,
+  "h": 1360,
+  "srcBox": [
+   502,
+   341,
+   1571,
+   1701
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-soul-door": {
+  "file": "cut/prop-soul-door.png",
+  "w": 1071,
+  "h": 1356,
+  "srcBox": [
+   502,
+   343,
+   1573,
+   1699
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-soul-jar-open": {
+  "file": "cut/prop-soul-jar-open.png",
+  "w": 977,
+  "h": 1365,
+  "srcBox": [
+   580,
+   321,
+   1557,
+   1686
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-soul-jar-sealed": {
+  "file": "cut/prop-soul-jar-sealed.png",
+  "w": 882,
+  "h": 1215,
+  "srcBox": [
+   579,
+   471,
+   1461,
+   1686
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-soul-key": {
+  "file": "cut/prop-soul-key.png",
+  "w": 1251,
+  "h": 1437,
+  "srcBox": [
+   289,
+   259,
+   1540,
+   1696
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "prop-soul-paper": {
+  "file": "cut/prop-soul-paper.png",
+  "w": 1174,
+  "h": 1471,
+  "srcBox": [
+   482,
+   261,
+   1656,
+   1732
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "soul-bevel": {
+  "file": "cut/soul-bevel.png",
+  "w": 1193,
+  "h": 1559,
+  "srcBox": [
+   463,
+   145,
+   1656,
+   1704
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-bevel-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.23799,
+    "cy": 0.40237,
+    "rx": 0.03604,
+    "ry": 0.05388,
+    "rot": 5.7
+   },
+   {
+    "cx": 0.47252,
+    "cy": 0.40581,
+    "rx": 0.05407,
+    "ry": 0.05613,
+    "rot": 4.18
+   }
+  ]
+ },
+ "soul-easing": {
+  "file": "cut/soul-easing.png",
+  "w": 1700,
+  "h": 1610,
+  "srcBox": [
+   209,
+   97,
+   1909,
+   1707
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-easing-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.3219,
+    "cy": 0.41967,
+    "rx": 0.02618,
+    "ry": 0.05217,
+    "rot": 5.91
+   },
+   {
+    "cx": 0.49065,
+    "cy": 0.4233,
+    "rx": 0.03853,
+    "ry": 0.05435,
+    "rot": 4.66
+   }
+  ]
+ },
+ "soul-funnel-keeper": {
+  "file": "cut/soul-funnel-keeper.png",
+  "w": 1403,
+  "h": 1393,
+  "srcBox": [
+   252,
+   311,
+   1655,
+   1704
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-funnel-keeper-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.35279,
+    "cy": 0.33091,
+    "rx": 0.031,
+    "ry": 0.0603,
+    "rot": 6.22
+   },
+   {
+    "cx": 0.55246,
+    "cy": 0.33531,
+    "rx": 0.04633,
+    "ry": 0.06246,
+    "rot": 3.86
+   }
+  ]
+ },
+ "soul-golden-hour": {
+  "file": "cut/soul-golden-hour.png",
+  "w": 1177,
+  "h": 1486,
+  "srcBox": [
+   477,
+   217,
+   1654,
+   1703
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-golden-hour-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.22929,
+    "cy": 0.37351,
+    "rx": 0.03611,
+    "ry": 0.05686,
+    "rot": 5.59
+   },
+   {
+    "cx": 0.46725,
+    "cy": 0.37736,
+    "rx": 0.05523,
+    "ry": 0.05821,
+    "rot": 4.23
+   }
+  ]
+ },
+ "soul-grain": {
+  "file": "cut/soul-grain.png",
+  "w": 1359,
+  "h": 1389,
+  "srcBox": [
+   296,
+   314,
+   1655,
+   1703
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-grain-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.33199,
+    "cy": 0.33001,
+    "rx": 0.03201,
+    "ry": 0.06084,
+    "rot": 5.97
+   },
+   {
+    "cx": 0.53788,
+    "cy": 0.33368,
+    "rx": 0.04709,
+    "ry": 0.06335,
+    "rot": 4.19
+   }
+  ]
+ },
+ "soul-green-thumb": {
+  "file": "cut/soul-green-thumb.png",
+  "w": 1188,
+  "h": 1482,
+  "srcBox": [
+   467,
+   222,
+   1655,
+   1704
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-green-thumb-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.23557,
+    "cy": 0.37114,
+    "rx": 0.03577,
+    "ry": 0.05668,
+    "rot": 5.64
+   },
+   {
+    "cx": 0.47127,
+    "cy": 0.37485,
+    "rx": 0.05429,
+    "ry": 0.0587,
+    "rot": 4.34
+   }
+  ]
+ },
+ "soul-kerning": {
+  "file": "cut/soul-kerning.png",
+  "w": 1445,
+  "h": 1393,
+  "srcBox": [
+   210,
+   312,
+   1655,
+   1705
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-kerning-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.37139,
+    "cy": 0.33023,
+    "rx": 0.0301,
+    "ry": 0.06066,
+    "rot": 6.31
+   },
+   {
+    "cx": 0.56526,
+    "cy": 0.33439,
+    "rx": 0.04464,
+    "ry": 0.06246,
+    "rot": 3.77
+   }
+  ]
+ },
+ "soul-lightkeeper-wave-noeyes": {
+  "file": "cut/soul-lightkeeper-wave-noeyes.png",
+  "w": 1222,
+  "h": 1392,
+  "srcBox": [
+   457,
+   311,
+   1679,
+   1703
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ]
+ },
+ "soul-lightkeeper": {
+  "file": "cut/soul-lightkeeper.png",
+  "w": 1200,
+  "h": 1390,
+  "srcBox": [
+   455,
+   312,
+   1655,
+   1702
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-lightkeeper-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.243,
+    "cy": 0.33125,
+    "rx": 0.03583,
+    "ry": 0.06115,
+    "rot": 6.1
+   },
+   {
+    "cx": 0.47671,
+    "cy": 0.33525,
+    "rx": 0.05375,
+    "ry": 0.06259,
+    "rot": 4.02
+   }
+  ]
+ },
+ "soul-low-end": {
+  "file": "cut/soul-low-end.png",
+  "w": 1202,
+  "h": 1452,
+  "srcBox": [
+   454,
+   253,
+   1656,
+   1705
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-low-end-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.24376,
+    "cy": 0.3575,
+    "rx": 0.03619,
+    "ry": 0.05854,
+    "rot": 6.1
+   },
+   {
+    "cx": 0.47666,
+    "cy": 0.36143,
+    "rx": 0.05366,
+    "ry": 0.05992,
+    "rot": 4.18
+   }
+  ]
+ },
+ "soul-mise-en-place": {
+  "file": "cut/soul-mise-en-place.png",
+  "w": 1203,
+  "h": 1577,
+  "srcBox": [
+   453,
+   127,
+   1656,
+   1704
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-mise-en-place-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.24436,
+    "cy": 0.40907,
+    "rx": 0.03533,
+    "ry": 0.0539,
+    "rot": 5.86
+   },
+   {
+    "cx": 0.47703,
+    "cy": 0.41275,
+    "rx": 0.05362,
+    "ry": 0.05549,
+    "rot": 4.1
+   }
+  ]
+ },
+ "soul-quiet-ledger": {
+  "file": "cut/soul-quiet-ledger.png",
+  "w": 1224,
+  "h": 1393,
+  "srcBox": [
+   432,
+   312,
+   1656,
+   1705
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-quiet-ledger-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.25721,
+    "cy": 0.32976,
+    "rx": 0.03513,
+    "ry": 0.06102,
+    "rot": 6.6
+   },
+   {
+    "cx": 0.48565,
+    "cy": 0.33348,
+    "rx": 0.0527,
+    "ry": 0.06281,
+    "rot": 2.62
+   }
+  ]
+ },
+ "soul-root-cause": {
+  "file": "cut/soul-root-cause.png",
+  "w": 1280,
+  "h": 1389,
+  "srcBox": [
+   375,
+   314,
+   1655,
+   1703
+  ],
+  "srcSize": [
+   2048,
+   2048
+  ],
+  "noeyes": "cut/soul-root-cause-noeyes.png",
+  "eyes": [
+   {
+    "cx": 0.29038,
+    "cy": 0.32998,
+    "rx": 0.03398,
+    "ry": 0.06084,
+    "rot": 6.43
+   },
+   {
+    "cx": 0.50937,
+    "cy": 0.33398,
+    "rx": 0.05078,
+    "ry": 0.06263,
+    "rot": 3.91
+   }
+  ]
+ },
+ "plain-ghost": {
+  "file": "cut/plain-ghost.png",
+  "noeyes": "cut/plain-ghost-noeyes.png",
+  "w": 2048,
+  "h": 2003,
+  "srcBox": [
+   562,
+   624,
+   3412,
+   3411
+  ],
+  "srcSize": [
+   4096,
+   4096
+  ],
+  "eyes": [
+   {
+    "cx": 0.32692,
+    "cy": 0.33001,
+    "rx": 0.03053,
+    "ry": 0.0601,
+    "rot": 6.34
+   },
+   {
+    "cx": 0.52421,
+    "cy": 0.33554,
+    "rx": 0.04508,
+    "ry": 0.06279,
+    "rot": 7.35
+   }
+  ]
+ },
+ "plain-ghost-shrug": {
+  "file": "cut/plain-ghost-shrug.png",
+  "noeyes": "cut/plain-ghost-shrug-noeyes.png",
+  "w": 2048,
+  "h": 2003,
+  "srcBox": [
+   562,
+   624,
+   3412,
+   3411
+  ],
+  "srcSize": [
+   4096,
+   4096
+  ],
+  "eyes": [
+   {
+    "cx": 0.32692,
+    "cy": 0.33001,
+    "rx": 0.03053,
+    "ry": 0.0601,
+    "rot": 6.34
+   },
+   {
+    "cx": 0.52421,
+    "cy": 0.33554,
+    "rx": 0.04508,
+    "ry": 0.06279,
+    "rot": 7.35
+   }
+  ]
+ },
+ "prop-seam-ripper": {
+  "file": "cut/prop-seam-ripper.png",
+  "w": 1069,
+  "h": 1442
+ },
+ "prop-needle": {
+  "file": "cut/prop-needle.png",
+  "w": 1110,
+  "h": 1372
+ },
+ "prop-hook": {
+  "file": "cut/prop-hook.png",
+  "w": 946,
+  "h": 1600
+ },
+ "prop-scissors": {
+  "file": "cut/prop-scissors.png",
+  "w": 1308,
+  "h": 1500
+ },
+ "prop-blank-page": {
+  "file": "cut/prop-blank-page.png",
+  "w": 1134,
+  "h": 1432
+ }
+}
