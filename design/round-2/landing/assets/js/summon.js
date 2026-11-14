@@ -128,14 +128,12 @@
       return;
     }
     const sp = soul.tools.length > 1 ? soul.tools.slice(0, -1).join(', ') + ' and ' + soul.tools.at(-1) : soul.tools[0];
-    const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    star.setAttribute('aria-hidden', 'true'); star.innerHTML = '<use href="#star"/>';
     intro.append(
       el('div', { class: 'badge-row' }, badge(soul), el('span', { class: 'price-tag', text: '5¢ an answer' })),
       el('h1', { class: 'title' }, `${soul.name} is `, el('em', { text: 'listening' }), '.'),
       el('p', { class: 'facts' }, el('b', { text: soul.trade }), `. ${soul.years} years. ${sp}.`),
       el('p', { class: 'lede', text: `This soul covers ${soul.covers}.` }),
-      el('p', { class: 'rating' }, star, `${soul.rating} from ${soul.answers.toLocaleString('en-GB')} answers`),
+      el('p', { class: 'rating', text: 'New soul: no ratings yet.' }),
       el('div', { class: 'try' },
         el('p', { class: 'label-sm', id: 'try-label', text: 'Try asking' }),
         el('ul', { class: 'slips', 'aria-labelledby': 'try-label' },

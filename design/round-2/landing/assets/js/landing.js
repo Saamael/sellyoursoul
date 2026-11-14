@@ -106,45 +106,40 @@
     more.textContent = open ? 'Fold it back up' : 'Show the whole prompt';
   });
 
-  /* ---------- the ledger ticks (demo numbers, integer micro-dollars) ---------- */
+  /* ---------- the ledger: real figures from GET /api/stats, hidden until there are some ---------- */
+  // No demo numbers. The section stays hidden if the API is not live, fails, or has nothing paid yet.
+  const ledger = document.getElementById('ledger');
   const nAnswers = document.querySelector('[data-count="answers"]');
   const nPaid = document.querySelector('[data-count="paid"]');
   const nSouls = document.querySelector('[data-count="souls"]');
+  const last = ledger && ledger.querySelector('.last');
   const ago = document.querySelector('[data-last-ago]');
   const who = document.querySelector('[data-who]');
-  const what = document.querySelector('[data-what]');
   const money = window.SoulsData && window.SoulsData.money;
-  const agoText = (s) => (s === 0 ? 'just now' : s === 1 ? '1 second ago' : `${s} seconds ago`);
-  const RECENT = [
-    ['The Lightkeeper', 'dusk lighting'], ['Bevel', 'game prop topology'], ['The Funnel Keeper', 'onboarding emails'],
-    ['Quiet Ledger', 'EU cross-border VAT'], ['Easing', 'UI timing'], ['The Lightkeeper', 'rush-job pricing'],
-  ];
-  const state = { answers: 1906, paid: 66_710_000, souls: 37, ago: 12, i: 0 };
-  const PER_ANSWER_TO_SOUL = money ? money.split().soul : 35_000;   // 3.5¢ of a 5¢ answer
-  const NF = new Intl.NumberFormat('en-GB');   // made once: toLocaleString('en-GB') builds a new formatter each call
-  const fmtInt = (n) => NF.format(n);
+  const NF = new Intl.NumberFormat('en-GB');
   const fmtUsd = money ? money.usd : (micro) => '$' + (Math.floor(micro / 10_000) / 100).toFixed(2);
-  // The number pops (Web Animations, so no forced layout: restarting a CSS class cost a whole-page reflow
-  // that held the clips' frames at 4x CPU). Each step eases like the felt squish.
-  const SQUISH = 'cubic-bezier(.3, 1.6, .5, 1)';
-  const POP = [{ transform: 'scale(1)', easing: SQUISH }, { transform: 'scale(1.14) rotate(-3deg)', offset: 0.4, easing: SQUISH }, { transform: 'scale(1)' }];
-  const pop = (el) => { if (!still()) el.animate(POP, { duration: 500 }); };
-  function tick() {
-    state.answers += 1;
-    state.paid += PER_ANSWER_TO_SOUL;
-    nAnswers.textContent = fmtInt(state.answers); pop(nAnswers);
-    nPaid.textContent = fmtUsd(state.paid); pop(nPaid);
-    if (Math.random() < 0.08) { state.souls += 1; nSouls.textContent = fmtInt(state.souls); pop(nSouls); }
-    state.i = (state.i + 1) % RECENT.length;
-    who.textContent = RECENT[state.i][0];
-    what.textContent = RECENT[state.i][1];
-    state.ago = 0;
-    ago.textContent = agoText(0);
-    schedule();
-  }
-  function schedule() { setTimeout(tick, demo ? 1500 + Math.random() * 1000 : 4000 + Math.random() * 5000); }
-  if (nAnswers && nPaid && ago && who && what) {
-    schedule();
-    setInterval(() => { state.ago += 1; ago.textContent = agoText(state.ago); }, 1000);
+  const agoText = (ms) => {
+    const s = Math.max(0, Math.round(ms / 1000));
+    if (s < 60) return s <= 1 ? 'just now' : `${s} seconds ago`;
+    const m = Math.round(s / 60); if (m < 60) return m === 1 ? '1 minute ago' : `${m} minutes ago`;
+    const h = Math.round(m / 60); if (h < 48) return h === 1 ? '1 hour ago' : `${h} hours ago`;
+    return `${Math.round(h / 24)} days ago`;
+  };
+  if (ledger && nAnswers && nPaid && nSouls) {
+    fetch('/api/stats', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !Number.isFinite(d.paid_answers) || d.paid_answers < 1) return;
+        nSouls.textContent = NF.format(d.souls_bound || 0);
+        nAnswers.textContent = NF.format(d.paid_answers);
+        nPaid.textContent = fmtUsd(d.paid_to_souls_micro || 0);
+        if (last && ago && who && d.last_answer && Number.isFinite(d.last_answer.at)) {
+          who.textContent = d.last_answer.soul_name;
+          ago.textContent = agoText(Date.now() - d.last_answer.at);
+          last.hidden = false;
+        }
+        ledger.hidden = false;
+      })
+      .catch(() => { /* not live yet: the section stays hidden */ });
   }
 })();

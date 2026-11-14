@@ -35,8 +35,8 @@
   const SOULS = [
     S({
       id: 'lightkeeper', slug: 'the-lightkeeper', name: 'The Lightkeeper', short: 'The Lightkeeper',
-      trade: 'Architectural visualisation', badge: 'verified',
-      years: 11, tools: ['3ds Max', 'Corona', 'V-Ray', 'Unreal Engine 5'], rating: 4.9, answers: 412,
+      trade: 'Architectural visualisation',
+      years: 11, tools: ['3ds Max', 'Corona', 'V-Ray', 'Unreal Engine 5'],
       covers: 'interior and dusk lighting, client pricing and real-time walkthroughs',
       fit: 'Prices and lights arch-viz renders, rush jobs included.',
       keys: ['render', 'arch', 'viz', 'visualisation', 'visualization', 'dusk', 'exterior', 'interior', 'lighting', 'corona', 'v-ray', 'vray', '3ds', 'unreal', 'walkthrough', 'architect', 'house', 'revision', 'client', 'camera'],
@@ -76,7 +76,7 @@
     S({
       id: 'bevel', slug: 'bevel', name: 'Bevel', short: 'Bevel', ay: 0.1285,
       trade: 'Hard-surface 3D modelling',
-      years: 8, tools: ['Blender', 'ZBrush', 'Substance Painter'], rating: 4.7, answers: 268,
+      years: 8, tools: ['Blender', 'ZBrush', 'Substance Painter'],
       covers: 'game props, topology, baking and UVs',
       fit: 'Prices batches of game props and knows indie budgets.',
       keys: ['game', 'prop', 'props', 'model', 'modelling', 'modeling', 'remodel', 'topology', 'bake', 'baking', 'uv', 'uvs', 'blender', 'zbrush', 'substance', 'triangles', 'polygons', 'bevel', 'indie', 'studio', 'normal'],
@@ -115,7 +115,7 @@
     S({
       id: 'funnel-keeper', slug: 'the-funnel-keeper', name: 'The Funnel Keeper', short: 'The Funnel Keeper',
       trade: 'Growth marketing',
-      years: 9, tools: ['Customer.io', 'Amplitude', 'Webflow'], rating: 4.6, answers: 531,
+      years: 9, tools: ['Customer.io', 'Amplitude', 'Webflow'],
       covers: 'B2B SaaS onboarding, lifecycle email and pricing pages',
       fit: 'Fixes SaaS trials, onboarding and lifecycle email.',
       keys: ['trial', 'conversion', 'convert', 'funnel', 'onboarding', 'email', 'emails', 'lifecycle', 'saas', 'churn', 'activation', 'pricing page', 'plans', 'signup', 'growth', 'marketing', 'sequence'],
@@ -154,7 +154,7 @@
     S({
       id: 'quiet-ledger', slug: 'quiet-ledger', name: 'Quiet Ledger', short: 'Quiet Ledger',
       trade: 'Freelance tax and invoicing',
-      years: 12, tools: ['spreadsheets', 'accounting apps'], rating: 4.8, answers: 377,
+      years: 12, tools: ['spreadsheets', 'accounting apps'],
       covers: 'EU cross-border VAT, invoicing and expenses',
       fit: 'Knows EU cross-border VAT and freelance invoicing.',
       keys: ['vat', 'tax', 'taxes', 'invoice', 'invoicing', 'invoices', 'reverse charge', 'expenses', 'late', 'overdue', 'accountant', 'freelance', 'eu', 'germany', 'set aside', 'payment'],
@@ -194,7 +194,7 @@
     S({
       id: 'easing', slug: 'easing', name: 'Easing', short: 'Easing', ax: 0.4036, ay: 0.1758,
       trade: 'Motion design',
-      years: 7, tools: ['After Effects', 'Rive', 'Figma'], rating: 4.7, answers: 318,
+      years: 7, tools: ['After Effects', 'Rive', 'Figma'],
       covers: 'UI motion, After Effects to Rive and Lottie, and timing',
       fit: 'Times UI motion and hands it off to developers.',
       keys: ['animation', 'animate', 'motion', 'easing', 'ease', 'duration', 'ms', 'modal', 'transition', 'rive', 'lottie', 'after effects', 'timing', 'handoff', 'hand off'],
@@ -233,7 +233,7 @@
     S({
       id: 'golden-hour', slug: 'golden-hour', name: 'Golden Hour', short: 'Golden Hour',
       trade: 'Product photography',
-      years: 9, tools: ['Canon R5', 'Capture One', 'Profoto strobes'], rating: 4.8, answers: 244,
+      years: 9, tools: ['Canon R5', 'Capture One', 'Profoto strobes'],
       covers: 'ecommerce shots, lighting glass and metal, and day rates',
       fit: 'Shoots and prices product photos on white.',
       keys: ['photo', 'photos', 'photography', 'shoot', 'shots', 'product', 'products', 'ecommerce', 'strobe', 'strobes', 'glass', 'bottle', 'reflection', 'reflections', 'camera', 'lens', 'white background'],
@@ -272,7 +272,7 @@
     S({
       id: 'root-cause', slug: 'root-cause', name: 'Root Cause', short: 'Root Cause',
       trade: 'Debugging and incident response',
-      years: 10, tools: ['Grafana', 'OpenTelemetry', 'PagerDuty'], rating: 4.9, answers: 301,
+      years: 10, tools: ['Grafana', 'OpenTelemetry', 'PagerDuty'],
       covers: 'triage, tracing, postmortems and on-call',
       fit: 'Triages slow APIs, outages and noisy alerts.',
       keys: ['bug', 'debug', 'debugging', 'slow', 'latency', 'api', 'deploy', 'outage', 'incident', 'postmortem', 'alert', 'alerts', 'on-call', 'pager', 'error', 'errors', 'logs', 'trace', 'database', 'production'],
@@ -311,7 +311,7 @@
     S({
       id: 'mise-en-place', slug: 'mise-en-place', name: 'Mise en Place', short: 'Mise en Place',
       trade: 'Restaurant kitchens and menu costing',
-      years: 14, tools: ['costing spreadsheets', 'inventory apps'], rating: 4.7, answers: 189,
+      years: 14, tools: ['costing spreadsheets', 'inventory apps'],
       covers: 'menu costing, prep pars, menu prices and waste',
       fit: 'Costs menus and plans kitchen prep.',
       keys: ['restaurant', 'menu', 'kitchen', 'food', 'food cost', 'dish', 'dishes', 'prep', 'par', 'pars', 'chef', 'cafe', 'waste', 'plate'],
@@ -350,7 +350,7 @@
     S({
       id: 'kerning', slug: 'kerning', name: 'Kerning', short: 'Kerning',
       trade: 'Type and brand identity',
-      years: 12, tools: ['Glyphs', 'Figma', 'InDesign'], rating: 4.8, answers: 226,
+      years: 12, tools: ['Glyphs', 'Figma', 'InDesign'],
       covers: 'type pairing, logos, identity pricing and font licences',
       fit: 'Picks type, designs logos and prices identities.',
       keys: ['font', 'fonts', 'typeface', 'type', 'typography', 'logo', 'brand', 'identity', 'kerning', 'pairing', 'licence', 'license'],
@@ -389,7 +389,7 @@
     S({
       id: 'low-end', slug: 'low-end', name: 'Low End', short: 'Low End',
       trade: 'Music production and mixing',
-      years: 9, tools: ['Ableton Live', 'FabFilter Pro-Q', 'studio monitors'], rating: 4.6, answers: 287,
+      years: 9, tools: ['Ableton Live', 'FabFilter Pro-Q', 'studio monitors'],
       covers: 'kick and bass, mixing, mastering loudness and mix rates',
       fit: 'Untangles kick and bass, and masters for streaming.',
       keys: ['mix', 'mixing', 'master', 'mastering', 'kick', 'bass', 'low end', 'eq', 'lufs', 'loud', 'loudness', 'song', 'track', 'music', 'stems', 'vocal', 'ableton'],
@@ -428,7 +428,7 @@
     S({
       id: 'green-thumb', slug: 'green-thumb', name: 'Green Thumb', short: 'Green Thumb', ax: 0.3946,
       trade: 'Houseplants and small gardens',
-      years: 6, tools: ['moisture meter', 'peat-free compost', 'a watering can'], rating: 4.9, answers: 352,
+      years: 6, tools: ['moisture meter', 'peat-free compost', 'a watering can'],
       covers: 'watering, light, pests and shady balconies',
       fit: 'Rescues houseplants and plants shady balconies.',
       keys: ['plant', 'plants', 'houseplant', 'monstera', 'leaves', 'yellow', 'water', 'watering', 'soil', 'balcony', 'garden', 'grow', 'gnats', 'pests', 'pot', 'herbs'],
@@ -467,7 +467,7 @@
     S({
       id: 'grain', slug: 'grain', name: 'Grain', short: 'Grain',
       trade: 'Woodworking and furniture',
-      years: 15, tools: ['hand planes', 'table saw', 'hardwax oil'], rating: 4.8, answers: 173,
+      years: 15, tools: ['hand planes', 'table saw', 'hardwax oil'],
       covers: 'wood choice, joinery, finishes and pricing commissions',
       fit: 'Chooses wood, finishes and prices furniture.',
       keys: ['wood', 'woodworking', 'table', 'oak', 'furniture', 'oil', 'lacquer', 'finish', 'chair', 'joinery', 'boards', 'custom piece', 'build'],
