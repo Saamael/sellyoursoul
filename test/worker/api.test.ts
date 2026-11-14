@@ -44,8 +44,7 @@ const BASE_ENV = {
   PRICE_MICRO: "50000",
   PAYOUTS_ENABLED: "false",
   MAP_MODE: "off",
-  HOUSE_WALLET: "test-house",
-  STRIPE_API_VERSION: "test"
+  HOUSE_WALLET: "test-house"
 };
 
 function fakeRl(max = 1_000_000): RateLimit & { calls: string[] } {
@@ -302,7 +301,6 @@ describe("router", () => {
     for (const [m, p] of [
       ["POST", "/api/soul/open"],
       ["DELETE", "/api/soul"],
-      ["POST", "/api/topups"],
       ["GET", "/oauth/authorize"],
       ["GET", "/.well-known/oauth-authorization-server"]
     ] as const) {
@@ -313,12 +311,15 @@ describe("router", () => {
     }
   });
 
-  it("mounts MCP: no key is 401 wrong_key before any tool runs, and /x402/mcp stays 503", async () => {
+  it("mounts MCP: no key is 401 wrong_key before any tool runs, and /x402/mcp is 503 payments_off until a wallet is set", async () => {
     const a = await call("POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(a.res.status).toBe(401);
     expect(a.json.error.code).toBe("wrong_key");
     const b = await call("POST", "/x402/mcp", {});
     expect(b.res.status).toBe(503);
+    expect(b.json.error.code).toBe("payments_off");
+    const c = await call("POST", "/api/topups", { method: "paypal", amount_cents: 1000 });
+    expect(c.res.status).toBe(401);
   });
 
   it("answers 405 with Allow for a known path and the wrong method", async () => {

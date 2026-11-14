@@ -6,8 +6,17 @@ IP_SALT=
 TURNSTILE_SECRET_KEY=
 # Public, but set per host: the Turnstile widget's site key. Can be a var or a secret.
 TURNSTILE_SITE_KEY=
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
+# Founder-only routes (payout report, recording payouts, resolving top-ups). At least 32 random characters.
 ADMIN_SECRET=
+# Payments (PAYMENTS.md). Coinbase Developer Platform API key for the x402 facilitator (needed on mainnet).
+CDP_API_KEY_ID=
+CDP_API_KEY_SECRET=
+# PayPal REST app (sandbox first). The webhook id comes from the app's webhook settings.
+PAYPAL_CLIENT_ID=
+PAYPAL_CLIENT_SECRET=
+PAYPAL_WEBHOOK_ID=
+# Not secret, but set per environment: a Base JSON-RPC endpoint (Coinbase CDP node or another provider).
+# Needed for plain USDC transfers and for recording payouts. It may hold an API key in its path, so keep it a secret.
+BASE_RPC_URL=
 # Local only: 1 makes the Worker use the scripted stub instead of calling Anthropic.
 MODEL_STUB=

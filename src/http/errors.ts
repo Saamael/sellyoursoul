@@ -146,6 +146,43 @@ export const ERRORS = {
     status: 405,
     message: 'That address does not take this kind of request. Nothing was changed. Check the method and try again.',
   },
+  // Added by the payments work (PAYMENTS.md).
+  payment_required: {
+    status: 402,
+    message: 'This answer is paid in USDC on Base. Nothing was charged. Sign the payment in the PAYMENT-REQUIRED header and send it again.',
+  },
+  payment_invalid: {
+    status: 402,
+    message: 'That payment did not check out. Nothing was charged. Sign a fresh payment for the amount and address in PAYMENT-REQUIRED.',
+  },
+  payment_failed: {
+    status: 402,
+    message: "The payment didn’t go through, so the answer was held back. Nothing was charged. Check the wallet’s USDC and try again.",
+  },
+  payments_off: {
+    status: 503,
+    message: 'Paying with a wallet is switched off right now. Nothing was charged. Use an API key, or try again later.',
+  },
+  topup_not_found: {
+    status: 404,
+    message: "We couldn’t find that top-up for this key. Nothing was charged. Check the top-up id.",
+  },
+  topup_closed: {
+    status: 409,
+    message: 'This top-up is already closed. Nothing was charged twice. Start a new top-up if you want more credit.',
+  },
+  transfer_not_found: {
+    status: 409,
+    message: "We couldn’t find a matching USDC transfer on Base yet. Nothing was charged. Wait for a few confirmations, then check the network and the exact amount.",
+  },
+  key_frozen: {
+    status: 403,
+    message: 'Paid credit on this key is on hold while a payment dispute is open. Nothing was charged. Write to support to sort it out.',
+  },
+  admin_only: {
+    status: 401,
+    message: 'This address is for the founder only. Nothing was changed.',
+  },
   server_error: {
     status: 500,
     message: 'Something went wrong on our side. Nothing was charged. Try again in a moment.',

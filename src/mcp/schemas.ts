@@ -202,7 +202,7 @@ export const GetBalanceOutput = z.object({
   free_micro_usd: z.number().int().nonnegative(),
   display: z.string(),
   answers_left: z.number().int().nonnegative(),
-  top_ups: z.enum(["test mode", "coming soon"])
+  top_ups: z.enum(["live", "test mode", "coming soon"])
 });
 
 export const RateAnswerOutput = z.object({
