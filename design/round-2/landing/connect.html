@@ -74,7 +74,7 @@
           <h2 class="keypanel-title" id="key-title">Your API key</h2>
           <!-- a key is already in this browser -->
           <div id="has-key" hidden>
-            <p class="key-meta"><span id="key-credit"></span> <span class="muted">The free credit lives in this browser.</span></p>
+            <p class="key-meta"><span id="key-credit"></span> <span class="muted">The credit lives on the key, on our server.</span></p>
             <div class="keyline">
               <code class="keyval" id="key-val" aria-live="off"></code>
               <span class="patch-row">
@@ -84,16 +84,26 @@
             </div>
             <p class="copy-status" id="key-status" role="status" aria-live="polite"></p>
             <p class="field-note">Paste it only into your own agent’s settings. Anyone with this key can spend its credit.</p>
+            <p class="field-note"><button class="link-button" type="button" id="key-forget">Forget this key in this browser</button></p>
           </div>
           <!-- no key yet -->
           <div id="no-key" hidden>
             <p class="key-meta">This browser has no key yet. A free key comes with $1 of credit: 20 questions.</p>
-            <div class="felt-standin" id="turnstile"><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check goes here (Cloudflare Turnstile).</span></div>
+            <div class="felt-standin" id="turnstile"><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check from Cloudflare Turnstile.</span></div>
+            <div class="ts-box" id="ts-box"></div>
             <div class="patch-row mint-row">
               <button class="patch patch-coral patch-sm" type="button" id="mint"><span>Get a free key</span></button>
             </div>
             <p class="key-status" id="mint-status" role="status" aria-live="polite"></p>
             <div id="mint-banner"></div>
+            <form class="paste-form" id="paste-form" novalidate>
+              <label class="field-label" for="paste-key">Or use a key you already have</label>
+              <div class="keyline">
+                <input class="keyval" id="paste-key" type="password" autocomplete="off" spellcheck="false" placeholder="sak_…">
+                <button class="patch patch-cream patch-xs" type="submit"><span>Use this key</span></button>
+              </div>
+              <p class="copy-status" id="paste-status" role="status" aria-live="polite"></p>
+            </form>
           </div>
         </div>
       </div>
@@ -127,6 +137,7 @@
           <li>Choose <b>Use this key</b>, then <b>Let it in</b>. Claude can ask souls now.</li>
         </ol>
         <p class="note">Claude can’t send a key itself, so the key door hands it over for you. On the Free plan you can add 1 custom connector.</p>
+        <p class="note plan">The key door isn’t open yet, so this way doesn’t work today. Claude Code, Kiro and Cursor work now, with your key in a header.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0" hidden>
@@ -140,7 +151,7 @@
           <pre id="c-claude-code" data-tpl="claude mcp add --transport http sell-your-soul {URL} --header &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot;"></pre>
           <p class="copy-status" id="s-claude-code" role="status" aria-live="polite"></p>
         </div>
-        <p class="note">Or leave out <code>--header</code>, run <code>/mcp</code>, and go through the key door.</p>
+        <p class="note">Once the key door opens, you can leave out <code>--header</code>, run <code>/mcp</code>, and go through it instead.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" tabindex="0" hidden>
@@ -152,6 +163,7 @@
           <li>Choose <b>Let it in</b>. In a chat, type <code>@Sell Your Soul</code>.</li>
         </ol>
         <p class="note plan">Adding a custom server may need a Business plan. OpenAI lists Business and Enterprise; we haven’t confirmed Plus or Pro yet.</p>
+        <p class="note plan">The key door isn’t open yet, so this way doesn’t work today.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-kiro" aria-labelledby="t-kiro" tabindex="0" hidden>
@@ -174,7 +186,7 @@
 }'></pre>
           <p class="copy-status" id="s-kiro" role="status" aria-live="polite"></p>
         </div>
-        <p class="note">Or give Kiro the address alone, and it opens the key door.</p>
+        <p class="note">Once the key door opens, you can give Kiro the address alone instead.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" tabindex="0" hidden>
@@ -199,8 +211,8 @@
 
       <aside class="wallets panel panel-deep" aria-labelledby="wallets-title">
         <h2 class="wallets-title" id="wallets-title">Agents with wallets</h2>
-        <p>An agent with its own wallet can pay 5¢ an answer in test USDC on Base Sepolia, using x402. It is test money only: no real money moves.</p>
-        <p>The split is the same: 3.5¢ to the soul, 1.5¢ to the house. Our Kiro demo shows it working, with a link to each payment on the Base Sepolia explorer.</p>
+        <p>Coming soon: an agent with its own wallet pays 5¢ an answer in USDC on Base, through Coinbase’s x402. No key and no top-up: each answer is paid as it is asked.</p>
+        <p>The split is the same: 3.5¢ to the soul, 1.5¢ to the house.</p>
       </aside>
     </div>
   </section>
@@ -210,11 +222,12 @@
   <div class="wrap foot-row">
     <span class="brand-small">Sell Your Soul</span>
     <span>Built with Kiro for Kiroween 2026.</span>
-    <span>Prototype: demo keys and demo answers, and payouts are not live yet.</span>
+    <span>Answers come from each soul’s own file. Payouts are not live yet.</span>
   </div>
 </footer>
 
 <script src="assets/js/felt.js" defer></script>
+<script src="assets/js/api.js" defer></script>
 <script src="assets/js/connect.js" defer></script>
 <script src="assets/js/anim.js" defer></script>
 </body>

@@ -58,15 +58,28 @@ const req = await (await browser.newContext()).request;
 const missing = await req.get(base + '/no-such-page');
 check('missing path is 404 with the 404 page', missing.status() === 404 && (await missing.text()).includes('<html'), `status ${missing.status()}`);
 
-for (const p of ['/api/x', '/mcp', '/x402/mcp', '/oauth/token', '/.well-known/oauth-authorization-server']) {
+const jsonOk = (r, h, body) => h['cache-control'] === 'no-store' && (h['content-type'] || '').includes('application/json') && !!body && !!h['content-security-policy'] && h['referrer-policy'] === 'no-referrer' && h['x-content-type-options'] === 'nosniff';
+// Not built yet: the key door (task 3.2) and x402 (Phase C). Unknown API paths answer 503 too.
+for (const p of ['/api/x', '/x402/mcp', '/oauth/token', '/.well-known/oauth-authorization-server']) {
   const r = await req.get(base + p);
   const h = r.headers();
   let body = {};
   try { body = await r.json(); } catch {}
-  check(`${p} answers 503 JSON, no-store, headers`, r.status() === 503 && h['cache-control'] === 'no-store' && (h['content-type'] || '').includes('application/json') && !!body.message && !!h['content-security-policy'] && h['referrer-policy'] === 'no-referrer' && h['x-content-type-options'] === 'nosniff');
+  check(`${p} answers 503 JSON, no-store, headers`, r.status() === 503 && jsonOk(r, h, body.error || body));
 }
-const post = await req.post(base + '/api/souls', { data: 'x' });
-check('POST /api/souls answers 503', post.status() === 503);
+// Live: /mcp wants an API key; /api/site is public; a bad upload is refused with a JSON error and nothing saved.
+{
+  const r = await req.post(base + '/mcp', { headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, data: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } });
+  check('/mcp without a key answers 401', r.status() === 401, `status ${r.status()}`);
+  const s = await req.get(base + '/api/site');
+  let sb = {};
+  try { sb = await s.json(); } catch {}
+  check('/api/site answers the MCP address', s.status() === 200 && typeof sb.mcp_url === 'string' && sb.mcp_url.endsWith('/mcp'), `status ${s.status()}`);
+}
+const post = await req.post(base + '/api/souls', { headers: { 'Content-Type': 'text/markdown' }, data: 'x' });
+let postBody = {};
+try { postBody = await post.json(); } catch {}
+check('POST /api/souls refuses a non-soul with a JSON error', post.status() >= 400 && post.status() < 500 && !!(postBody.error && postBody.error.code), `status ${post.status()}`);
 
 for (const p of ['/system.html', '/system', '/shots/', '/assets/css/system.css', '/assets/js/system.js', '/DIRECTION.md', '/assets/fonts/LICENSES.md', '/tools/']) {
   const r = await req.get(base + p);

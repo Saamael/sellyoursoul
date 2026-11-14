@@ -119,7 +119,8 @@ Nobody can download a soul file. You buy answers, not documents.
 - MCP server: ${SITE}/mcp
 - How to connect: ${SITE}/connect
 - Price: 5¢ an answer. Questions the soul cannot cover, and refusals, cost nothing.
-- Prototype note: answers are not live yet. Until they are, the address replies with a 503 and charges nothing.
+- Auth: send an API key as \`Authorization: Bearer <key>\`. Get a free key ($1 of credit) at ${SITE}/connect.
+- Per-answer USDC payment through x402 is coming; it is not live yet.
 
 ## For experts who want to sell
 

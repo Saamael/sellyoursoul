@@ -21,6 +21,7 @@ import { containsKeyShaped } from '../answer/guards.ts';
 import { lookupSoulKey } from '../keys/store.ts';
 import { log } from '../log/redact.ts';
 import { publishWithKey } from '../souls/publish.ts';
+import { findSouls } from '../mcp/tools.ts';
 import { handleUpload, uploadSlot, type UploadDeps } from '../souls/upload.ts';
 import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
 
@@ -162,7 +163,10 @@ export async function listSouls(r: Req): Promise<Response> {
     limit = Number(limitRaw);
   }
   const tokens = q.trim() === '' ? [] : queryTokens(q).slice(0, MAX_TOKENS);
-  if (q.trim() !== '' && tokens.length === 0) return json({ souls: [], note: 'No soul fits this well. A web search may be enough.' });
+  if (q.trim() !== '' && tokens.length === 0) return json({ souls: [], note: NO_FIT });
+  // A question or a problem: the same word search as MCP search_souls (chunk and soul FTS, best match first),
+  // with the slug added so a page can link to each soul. An empty q lists souls by paying buyers.
+  if (q.trim() !== '') return json(await searchByQuestion(r.env.DB, q, limit));
 
   // Fixed SQL fragments only; every word goes in through bind().
   const match = tokens.map((_, i) => `${TEXT_COLUMNS} LIKE ?${i + 2}`).join(' AND ');
@@ -173,7 +177,36 @@ export async function listSouls(r: Req): Promise<Response> {
     .bind(limit, ...tokens.map((t) => `%${t}%`))
     .all<SoulRow>();
   const souls = rows.results.map(publicSoul);
-  return json(souls.length > 0 ? { souls } : { souls, note: 'No soul fits this well. A web search may be enough.' });
+  return json(souls.length > 0 ? { souls } : { souls, note: NO_FIT });
+}
+
+const NO_FIT = 'No soul fits this well. A web search may be enough.';
+
+async function searchByQuestion(db: D1Database, q: string, limit: number) {
+  const found = await findSouls(db, q, limit);
+  if (found.length === 0) return { souls: [], note: NO_FIT };
+  const rows = await db
+    .prepare(`SELECT id, slug FROM souls WHERE id IN (${found.map(() => '?').join(', ')})`)
+    .bind(...found.map((f) => f.soul_id))
+    .all<{ id: string; slug: string }>();
+  const slugOf = new Map(rows.results.map((x) => [x.id, x.slug]));
+  const souls = found
+    .filter((f) => slugOf.has(f.soul_id))
+    .map((f) => ({
+      soul_id: f.soul_id,
+      slug: slugOf.get(f.soul_id)!,
+      name: f.name,
+      domain: f.domain,
+      tags: f.tags,
+      status_label: f.status_label,
+      price_micro: f.price.micro_usd,
+      rating: f.rating,
+      rating_count: f.rating_count,
+      paying_buyers: f.paying_buyers,
+      match: f.match,
+      reason: f.reason,
+    }));
+  return souls.length > 0 ? { souls } : { souls, note: NO_FIT };
 }
 
 function decodeSafe(s: string): string {
@@ -245,7 +278,7 @@ export async function suggestSoul(db: D1Database, search: FtsChunkSearch, questi
       .bind(s.id, s.version, hit.id)
       .first<{ title: string }>();
     if (!t) continue;
-    return { soul_id: s.id, name: s.name ?? s.slug, reason: `Knows ${t.title}` };
+    return { soul_id: s.id, slug: s.slug, name: s.name ?? s.slug, reason: `Knows ${t.title}` };
   }
   log('suggest_none', { tokens: tokens.length });
   return undefined;

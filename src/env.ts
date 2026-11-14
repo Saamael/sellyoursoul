@@ -33,6 +33,9 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   ADMIN_SECRET?: string;
 
+  // Public, not secret: the Turnstile site key the pages show (GET /api/site). Set it as a var or a secret.
+  TURNSTILE_SITE_KEY?: string;
+
   // Local and test only
   MODEL_STUB?: string;
 }

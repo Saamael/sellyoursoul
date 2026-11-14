@@ -138,3 +138,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .jar, .paper, .jar-halo, .jar-sealed, .jar-body { transition: none; }
   .jar.is-sewing .jar-tag, .jar.is-sewing .jar-tag-card::before, .jar.is-sewing .jar-tag-name { animation: none; }
 }
+
+.confirm-box { margin-top: 18px; }
+.confirm-box .patch-row { margin-top: 8px; }
+.problems { margin: 8px 0 0; padding-left: 1.2em; }
