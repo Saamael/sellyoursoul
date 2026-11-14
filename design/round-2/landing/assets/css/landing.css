@@ -63,7 +63,7 @@ html { scroll-behavior: smooth; }
 .hero-title { grid-area: title; margin: 0; font: 400 clamp(64px, 19vw, 96px)/.86 var(--display); position: relative; z-index: 1; }
 .hero-title span { display: block; }
 .hero-title .l1 { color: var(--cream); text-shadow: 0 5px 0 #130a1d; transform: rotate(-2deg); }
-.hero-title .l2 { color: var(--amber); font-size: .66em; margin-top: .14em; text-shadow: 0 4px 0 #130a1d; transform: rotate(1.5deg); }
+.hero-title .l2 { color: var(--amber); font-size: .56em; text-wrap: balance; margin-top: .14em; text-shadow: 0 4px 0 #130a1d; transform: rotate(1.5deg); }
 .hero-lede { grid-area: lede; margin: 4px 0 22px; max-width: 24em; font-size: 18px; font-weight: 700; color: var(--cream); text-wrap: balance; }
 .doors { grid-area: doors; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 18px; }
 
@@ -82,7 +82,7 @@ html { scroll-behavior: smooth; }
     grid-template-areas: "title ghost" "lede ghost" "doors ghost";
     justify-items: start; text-align: left; align-items: center; column-gap: 2vw;
   }
-  .hero-title { font-size: clamp(110px, 10.4vw, 168px); align-self: end; }
+  .hero-title { font-size: clamp(110px, 10.4vw, 144px); align-self: end; }
   .hero-title .l1 { transform-origin: left; }
   .hero-lede { font-size: clamp(20px, 1.6vw, 24px); max-width: 21em; margin: 26px 0 32px; text-wrap: pretty; }
   .doors { justify-content: flex-start; gap: 22px; }
