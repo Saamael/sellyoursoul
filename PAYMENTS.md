@@ -189,7 +189,7 @@ In this order. Nothing here needs a code change.
 7. Turn on USDC top-ups: set `TOPUPS_ENABLED` to `true`, deploy.
 8. PayPal: open a PayPal Business account for the LLC (with its EIN), create a REST app at developer.paypal.com, add a webhook to `https://sellyoursoul.dev/api/webhooks/paypal` for `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED` and `CUSTOMER.DISPUTE.CREATED`. Set the three `PAYPAL_*` secrets; try in sandbox, then `PAYPAL_ENV=live`.
 9. Exchange account for cash-out (section 6).
-10. Before the first payout: ask an accountant about W-9/W-8BEN collection, 1099 reporting for US sellers, and paying sellers in USDC. Then set `PAYOUTS_ENABLED` to `true`.
+10. Before the first payout: settle the questions in `docs/payments/TAX-FORMS.md` with an accountant and pick how tax forms are collected. Then set `PAYOUTS_ENABLED` to `true`.
 
 ## 10. The pages
 
@@ -198,7 +198,7 @@ In this order. Nothing here needs a code change.
 - **Out of credit** (Summon): the banner links to Add credit.
 - **Sellers** (`/key`): the soul key opens the door through `GET /api/soul/earnings` and stays only in the page's memory. It shows the balance, what is still held, what is ready to pay out and what was paid, the blockers in plain words, and a form for the USDC address on Base (`PUT /api/soul/payout-method`). Replacing the soul uses `PUT /api/soul` and publishes the new version. Deleting has no route yet, so the button stays disabled.
 - **Connect**: names the x402 door and links to Add credit.
-- Still to do: collecting tax forms. Sellers are anonymous, so there is no way to reach them yet; decide with an accountant before `PAYOUTS_ENABLED=true`.
+- Still to do: collecting tax forms at first payout. Options, costs and questions for the accountant are in `docs/payments/TAX-FORMS.md` (proposal, not built).
 
 ## 11. Where it lives
 
