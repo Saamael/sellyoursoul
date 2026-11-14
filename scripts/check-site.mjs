@@ -22,10 +22,12 @@ for (const p of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const problems = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push('console: ' + m.text().slice(0, 140)); });
+  // The home ledger asks GET /api/stats and hides itself when that fails, so a failed stats call is not a page fault.
+  const statsCall = (u) => new URL(u, base).pathname === '/api/stats';
+  page.on('console', (m) => { if (m.type() === 'error' && !statsCall(m.location().url || base)) problems.push('console: ' + m.text().slice(0, 140)); });
   page.on('pageerror', (e) => problems.push('pageerror: ' + e.message.slice(0, 140)));
   page.on('requestfailed', (r) => problems.push('failed: ' + r.url()));
-  page.on('response', (r) => { if (r.status() >= 400 && p !== '/404.html') problems.push(`${r.status()}: ${r.url()}`); });
+  page.on('response', (r) => { if (r.status() >= 400 && p !== '/404.html' && !statsCall(r.url())) problems.push(`${r.status()}: ${r.url()}`); });
   await page.addInitScript(() => {
     window.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));
@@ -42,6 +44,11 @@ for (const p of pages) {
   check(`${p} fonts loaded`, fonts.length > 0 && fonts.every((f) => f.endsWith(':loaded')), fonts.join(' '));
   check(`${p} no console errors or failed requests`, problems.length === 0, problems.join(' | '));
   check(`${p} no CSP violations`, csp.length === 0, csp.join(' | '));
+  const nav = await page.evaluate(() => ({
+    blog: !!document.querySelector('nav[aria-label="Main"] a[href="blog.html"]'),
+    feed: !!document.querySelector('link[rel="alternate"][type="application/rss+xml"][href="/blog/feed.xml"]'),
+  }));
+  check(`${p} has the Blog nav link and the feed link`, nav.blog && nav.feed, JSON.stringify(nav));
   const hdr = res.headers();
   check(`${p} security headers`, !!hdr['content-security-policy'] && hdr['referrer-policy'] === 'no-referrer' && hdr['x-content-type-options'] === 'nosniff' && !!hdr['permissions-policy'] && hdr['cross-origin-opener-policy'] === 'same-origin');
   await ctx.close();

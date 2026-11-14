@@ -201,3 +201,24 @@ Checks (on the reversed frames):
 Nothing.
 
 ANIMATION 2 DONE
+
+
+## Candle web assets (task 1.20, 2026-11-14)
+
+Made by `landing/tools/make-candle.py` from the committed cut-outs in `cutout/`. No new FLORA spend.
+Full, half and empty share one crop box (union of their alpha bounds plus 1.5%), so a cross-fade never
+shifts the layout. The -sm versions keep their shared 256 px frame. Saturated violet pulled to plum with
+the `plum.js` rule. WebP quality 82.
+
+Edition-tag anchor: 75% across and 67% down in the 2048 px frame (the ring handle), given below as a
+fraction of each web image (x, y). It is the same on the three states because they share the box.
+
+| File | Size | kB | Tag anchor (x, y) |
+|---|---|---|---|
+| `prop-buyer-candle-full.webp` | 640x730 | 40 | 0.8497, 0.7851 |
+| `prop-buyer-candle-full-sm.webp` | 256x256 | 10 | - |
+| `prop-buyer-candle-half.webp` | 640x730 | 37 | 0.8497, 0.7851 |
+| `prop-buyer-candle-half-sm.webp` | 256x256 | 9 | - |
+| `prop-buyer-candle-empty.webp` | 640x730 | 28 | 0.8497, 0.7851 |
+| `prop-buyer-candle-empty-sm.webp` | 256x256 | 7 | - |
+| `prop-buyer-candle-ghost-hero.webp` | 720x718 | 49 | - |

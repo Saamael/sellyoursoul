@@ -163,7 +163,7 @@
     // The soul's ghost leans out to say hello as the light reaches it, then settles.
     if (!F.still()) { setTimeout(() => { sellerGhost.leanTo = -12; }, 900); setTimeout(() => { sellerGhost.leanTo = 0; }, 1900); }
     $('open-title').focus({ preventScroll: true });
-    F.announce('The door is open. The Lightkeeper, verified. 412 answers given, rated 4.9, $14.42 earned. Payouts are not live yet.');
+    F.announce('The door is open. The Lightkeeper, unverified. No paid answers or ratings yet, $0.00 earned. Payouts are not live yet.');
   }
 
   /* ---------- drag and drop anywhere on the page ---------- */
