@@ -1,6 +1,6 @@
 # Tax forms from anonymous sellers: proposal
 
-Status: proposal only, nothing built. Written 14 Nov 2026. Prices were read on the providers' own pages that day and can change.
+Status: proposal only, nothing built. The flow follows the founder's rule (14 Nov): sellers stay anonymous with their key and add their details only when they want to be paid. Written 14 Nov 2026. Prices were read on the providers' own pages that day and can change.
 
 ## The problem
 
@@ -13,13 +13,17 @@ We only need the form from sellers we're about to pay. Most souls will never rea
 
 ## The flow, whichever option we pick
 
-1. A seller opens their soul page (`/key`). While nothing is ready to pay out, the page only says that a tax form will be needed before the first payout. That's how it reads today.
-2. Once the soul has money ready to pay out and payouts are switched on, the page shows an **Add your tax form** step next to the payout address.
-3. The seller picks "I'm a US person" (W-9) or "I'm not" (W-8BEN), then fills in and e-signs the form.
-4. The server records only the status: form type, received or rejected, the country, whether there's a treaty claim, and the date. It never keeps the TIN. The `tax_profiles` table already has the form type, status and date, and the payout run already refuses a soul whose form isn't marked received (`no_tax_form`).
-5. `PUT /api/admin/tax/:soul_id` stays as the founder's manual override.
+The rule is simple: a seller stays anonymous with nothing but their soul key, and gives their details only when they ask to be paid.
 
-Asking only at first payout keeps the store anonymous for everyone else, and it means we only ever store the identities of people we actually pay.
+1. **Anonymous by default.** The soul page (`/key`) shows earnings and takes a USDC payout address, as it does today. It asks for no name, email or country.
+2. **"Get paid" starts it.** When the seller presses **Get paid** (shown once something is ready to pay out and payouts are switched on), the page opens the first-payout step. Nothing is collected before that press.
+3. **Tax form.** The seller picks "I'm a US person" (W-9) or "I'm not" (W-8BEN), then fills in and e-signs the form.
+4. **Sanctions check.** The name and country from the form are screened against the OFAC lists. The payout address already gets screened. A hit, or a country under sanctions, marks the payout for the founder to review, and nothing is sent.
+5. **Hold until both pass.** The payout stays held until the form is received and the check is clear. The page tells the seller which of the two is still open, in plain words. The payout run already refuses a soul without a received form (`no_tax_form`). A new `sanctions_pending` / `sanctions_hit` blocker would sit beside it.
+6. **We keep status, not identity.** The server records the form type, received or rejected, the country, whether there's a treaty claim, the sanctions result and the dates. It never keeps the TIN. `tax_profiles` already holds the form type, status and date.
+7. **Once is enough.** Later payouts reuse the form until it expires (a W-8BEN after about three years) or the seller says their details changed. `PUT /api/admin/tax/:soul_id` stays as the founder's manual override.
+
+So we only ever hold the identities of people we actually pay, and only from the moment they asked.
 
 ## Options
 
@@ -27,7 +31,7 @@ Asking only at first payout keeps the store anonymous for everyone else, and it 
 
 The seller fills in the form on the provider's hosted page or iframe. The provider keeps the signed form and the TIN, and calls our webhook when the form is submitted. Its webhook can leave out the raw TIN. The API supports a persistent link with our own reference on it (`?payeeref=`), for marketplaces where payees have no account with us.
 
-- **What we'd build:** one route that hands the seller a link tagged with an opaque reference (a random token, not the soul id), a webhook route (`/api/webhooks/tax`) that checks the provider's signature and writes `tax_profiles`, one step on `/key`, and a few columns (`country`, `treaty`, `tin_match`, `provider_ref`). About a day of work plus tests.
+- **What we'd build:** a **Get paid** route that hands the seller a link tagged with an opaque reference (a random token, not the soul id); a webhook route (`/api/webhooks/tax`) that checks the provider's signature and writes `tax_profiles` with the form and the sanctions result from the provider's verification bundle; the first-payout step on `/key`; and a few columns (`country`, `treaty`, `tin_match`, `sanctions`, `provider_ref`). About a day of work plus tests.
 - **Cost (from taxbandits.com/pricing):**
   - Form requests: first 10 free, then $0.35 each.
   - Verification bundle: $0.50 a form (TIN check, OFAC sanctions check, treaty calculation). TIN matching alone is $0.35.
