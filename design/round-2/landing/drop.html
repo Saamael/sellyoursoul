@@ -95,7 +95,7 @@
         <div class="dropzone on-night" id="zone" data-state="idle">
           <svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg>
           <p class="dz-title" id="zone-title">Drop <code>soul.md</code> on the jar</p>
-          <p class="dz-sub" id="zone-sub">Or choose it here. Markdown, up to 512 KB.</p>
+          <p class="dz-sub" id="zone-sub">Or choose it here. Markdown, up to 750 KB.</p>
           <span class="patch patch-coral patch-sm"><input type="file" id="soul-file" accept=".md,text/markdown,text/plain" aria-describedby="zone-status"><span>Choose soul.md</span></span>
           <p class="dz-status" id="zone-status" role="status" aria-live="polite"></p>
         </div>
@@ -115,7 +115,7 @@
         <p class="file-line" id="file-line"></p>
         <div id="scan-banner"></div>
         <ol class="scan on-night" id="scan" aria-label="The scan"></ol>
-        <p class="field-note proto">This prototype scans in your browser. The real scan runs on our server and keeps nothing that fails.</p>
+        <p class="field-note">The scan runs on our server. A file that fails is not kept.</p>
       </section>
 
       <!-- the key, shown once -->
@@ -136,6 +136,14 @@
           <button class="patch patch-coral" type="button" id="download-key"><span>Download your key</span></button>
         </div>
         <p class="dl-status" id="dl-status" role="status" aria-live="polite"></p>
+
+        <div class="confirm-box" id="confirm-box" hidden>
+          <p class="field-note" id="confirm-note"></p>
+          <div class="patch-row">
+            <button class="patch patch-cream patch-sm" type="button" id="confirm"><span>Confirm this version</span></button>
+          </div>
+          <p class="copy-status" id="confirm-status" role="status" aria-live="polite"></p>
+        </div>
 
         <div class="codeblock claim">
           <div class="code-head">
@@ -164,11 +172,12 @@
   <div class="wrap foot-row">
     <span class="brand-small">Sell Your Soul</span>
     <span>Built with Kiro for Kiroween 2026.</span>
-    <span>Prototype: the scan runs in your browser, and payouts are not live yet.</span>
+    <span>The scan runs on our server. Payouts are not live yet.</span>
   </div>
 </footer>
 
 <script src="assets/js/felt.js" defer></script>
+<script src="assets/js/api.js" defer></script>
 <script src="assets/js/drop.js" defer></script>
 </body>
 </html>

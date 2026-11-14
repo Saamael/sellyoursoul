@@ -131,7 +131,7 @@
   async function mint() {
     setState('minting');
     await wait(1200);
-    mintedKey = F.browserKey.get() || F.browserKey.ensure();
+    mintedKey = F.browserKey.get() || F.keys.mint('api');   // the key door (task 3.2) is not wired yet: a look-alike, never stored
     browserKey = mintedKey;
     showMinted();
   }

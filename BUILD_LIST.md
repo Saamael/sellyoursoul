@@ -71,6 +71,8 @@ This is the existing Milestone 1, unchanged except where noted.
 | B7 | 2.4 Calibrate the not-covered floor on remote D1 | so an off-topic question is free, which the live site gets wrong today | M |
 | B8 | 2.9 demo souls through the real pipeline, labelled "Demo soul" | replaces `souls-data.js` as the source of soul cards | S |
 
+Status, 14 Nov: B2, B3 and B4 are done in code (summon, drop and connect call the API; `GET /api/site` gives the pages the MCP address and the public Turnstile site key; the page key checksum now matches `src/keys/codec.ts`). The connect page says plainly that the Claude and ChatGPT connector steps wait for the key door (3.2), and the x402 copy says "coming: USDC on Base through Coinbase x402". Still open: B1, B5 to B8, the key page (`key.js` still shows demo numbers), and the key door. B5 now also needs `TURNSTILE_SITE_KEY`.
+
 ## 5. Phase C: legal and support pages
 
 Drafts are being written separately as a Claude Doc. This phase turns them into pages.

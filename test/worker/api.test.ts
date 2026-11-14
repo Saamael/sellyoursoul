@@ -675,6 +675,35 @@ describe("GET /api/souls and /api/souls/:slug", () => {
   });
 });
 
+describe("GET /api/site", () => {
+  it("gives the pages the MCP address and price, and switches free keys on only with both Turnstile keys", async () => {
+    const off = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: undefined }) });
+    expect(off.res.status).toBe(200);
+    expect(off.json).toEqual({ mcp_url: "https://example.test/mcp", price_micro: 50_000, turnstile_site_key: null, free_keys: false });
+    const on = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: "1x00000000000000000000AA" }) });
+    expect(on.json).toMatchObject({ turnstile_site_key: "1x00000000000000000000AA", free_keys: true });
+    const noSecret = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: "1x00000000000000000000AA", TURNSTILE_SECRET_KEY: undefined }) });
+    expect(noSecret.json.free_keys).toBe(false);
+    const odd = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: "<script>" }) });
+    expect(odd.json).toMatchObject({ turnstile_site_key: null, free_keys: false });
+    expect(odd.text.includes(PASS_SECRET)).toBe(false);
+  });
+});
+
+describe("GET /api/souls?q= as a question", () => {
+  it("finds a soul by what a question is about, with its slug, and says so when nothing fits", async () => {
+    const u = await liveSoul("Search Velvet Parlour");
+    const hit = await call("GET", "/api/souls?q=" + encodeURIComponent("why does my velvet sofa look like plastic in renders"));
+    expect(hit.res.status).toBe(200);
+    const found = hit.json.souls.find((s: any) => s.soul_id === u.soulId);
+    expect(found).toBeTruthy();
+    expect(found.slug).toBe(u.slug);
+    const miss = await call("GET", "/api/souls?q=" + encodeURIComponent("zygomorphic quokka tariffs"));
+    expect(miss.res.status).toBe(200);
+    expect(miss.json.souls).toEqual([]);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // Ask
 // ---------------------------------------------------------------------------------------------------------------

@@ -11,6 +11,7 @@ import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.
 import { listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
 import { stats } from './api/stats.ts';
+import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
 
 export type { ApiDeps } from './api/keys.ts';
@@ -61,6 +62,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/balance', handler: balance },
   { method: 'POST', path: '/api/ask', handler: postAsk },
   { method: 'GET', path: '/api/stats', handler: stats },
+  { method: 'GET', path: '/api/site', handler: site },
 ];
 
 /** Designed in design 7.1 but not built yet, on a path that a built route shares. They keep the 503. */

@@ -4,6 +4,8 @@ ANTHROPIC_API_KEY=
 KEY_PEPPER=
 IP_SALT=
 TURNSTILE_SECRET_KEY=
+# Public, but set per host: the Turnstile widget's site key. Can be a var or a secret.
+TURNSTILE_SITE_KEY=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 ADMIN_SECRET=

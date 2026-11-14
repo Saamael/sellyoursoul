@@ -105,6 +105,8 @@ export interface CreditLeft {
 
 export interface Suggestion {
   soul_id: string;
+  /** The soul's public slug, so a page can link to it. */
+  slug?: string;
   name: string;
   reason: string;
 }

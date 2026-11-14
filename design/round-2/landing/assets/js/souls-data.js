@@ -554,5 +554,7 @@
   window.SoulsData = {
     SOULS, BADGE, money, search, route,
     bySlug: (slug) => SOULS.find((s) => s.slug === slug) || null,
+    // A soul from the server has its own slug (with a suffix); its art is found by name.
+    byName: (name) => { const n = String(name || '').trim().toLowerCase(); return SOULS.find((s) => s.name.toLowerCase() === n) || null; },
   };
 })();
