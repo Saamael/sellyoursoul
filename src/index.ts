@@ -10,6 +10,10 @@ import { postAsk } from './api/ask.ts';
 import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
 import { listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
+import { handleX402Mcp } from './mcp/x402-door.ts';
+import { postX402Ask } from './api/x402.ts';
+import { adminPayoutReport, adminRecordPayout, adminResolveTopup, adminSetTax, getEarnings, putPayoutMethod } from './api/earnings.ts';
+import { captureTopup, claimTopup, getTopupRoute, payTopup, paypalWebhook, postTopup } from './api/topups.ts';
 import { stats } from './api/stats.ts';
 import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
@@ -61,6 +65,19 @@ export const ROUTES: readonly Route[] = [
   { method: 'POST', path: '/api/keys/demo', handler: mintDemo },
   { method: 'GET', path: '/api/balance', handler: balance },
   { method: 'POST', path: '/api/ask', handler: postAsk },
+  { method: 'POST', path: '/api/x402/ask', handler: postX402Ask },
+  { method: 'POST', path: '/api/topups', handler: postTopup },
+  { method: 'GET', path: '/api/topups/:id', handler: getTopupRoute },
+  { method: 'POST', path: '/api/topups/:id/pay', handler: payTopup },
+  { method: 'POST', path: '/api/topups/:id/claim', handler: claimTopup },
+  { method: 'POST', path: '/api/topups/:id/capture', handler: captureTopup },
+  { method: 'POST', path: '/api/webhooks/paypal', handler: paypalWebhook },
+  { method: 'GET', path: '/api/soul/earnings', handler: getEarnings },
+  { method: 'PUT', path: '/api/soul/payout-method', handler: putPayoutMethod },
+  { method: 'GET', path: '/api/admin/payouts/report', handler: adminPayoutReport },
+  { method: 'POST', path: '/api/admin/payouts', handler: adminRecordPayout },
+  { method: 'PUT', path: '/api/admin/tax/:soul_id', handler: adminSetTax },
+  { method: 'POST', path: '/api/admin/topups/:id/resolve', handler: adminResolveTopup },
   { method: 'GET', path: '/api/stats', handler: stats },
   { method: 'GET', path: '/api/site', handler: site },
 ];
@@ -104,8 +121,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, deps: Ap
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
 
-  // MCP (task 1.15). /x402/mcp is answered 503 by the handler itself.
+  // MCP (task 1.15). /x402/mcp is the x402 wallet door, routed on by the handler.
   if (path === '/mcp' || path.startsWith('/mcp/') || path === '/x402/mcp' || path.startsWith('/x402/mcp/')) {
+    if (path === '/x402/mcp' || path.startsWith('/x402/mcp/')) return handleX402Mcp(request, env, ctx, deps);
     return handleMcp(request, env, ctx, deps.client ? { client: deps.client, now: deps.now } : {});
   }
 

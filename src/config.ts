@@ -16,7 +16,6 @@ export interface Config {
   payoutsEnabled: boolean;
   mapMode: boolean;
   houseWallet: string;
-  stripeApiVersion: string;
   modelStub: boolean;
 }
 
@@ -88,7 +87,6 @@ export function parseConfig(env: Partial<Env>): Config {
   if (mapRaw !== "" && mapRaw !== "on" && mapRaw !== "off") bad.push("MAP_MODE");
 
   const houseWallet = text("HOUSE_WALLET");
-  const stripeApiVersion = text("STRIPE_API_VERSION");
 
   if (missing.length > 0) throw new ConfigError(missing, "missing var");
   if (bad.length > 0) throw new ConfigError(bad, "value has the wrong shape for");
@@ -104,7 +102,6 @@ export function parseConfig(env: Partial<Env>): Config {
     payoutsEnabled,
     mapMode: mapRaw === "on",
     houseWallet,
-    stripeApiVersion,
     modelStub: env.MODEL_STUB === "1"
   };
 }
@@ -121,10 +118,4 @@ export function requireSecrets(env: Partial<Env>, names: readonly SecretName[]):
     return typeof v !== "string" || v.length === 0;
   });
   if (missing.length > 0) throw new ConfigError(missing, "missing secret");
-}
-
-/** Whether the Stripe key is a live key. Top-up routes refuse to start with one (design 10). */
-export function stripeKeyIsLive(env: Partial<Env>): boolean {
-  const k = env.STRIPE_SECRET_KEY;
-  return typeof k === "string" && (k.startsWith("sk_live_") || k.startsWith("rk_live_"));
 }

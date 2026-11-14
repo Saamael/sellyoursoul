@@ -23,6 +23,8 @@ import { verifyTurnstile } from '../keys/turnstile.ts';
 import { buyerBalanceId, freeBalanceId, grantLedger } from '../ledger/service.ts';
 import { log } from '../log/redact.ts';
 import { poolHandler } from './pool.ts';
+import type { Facilitator } from '../payments/x402.ts';
+import { isFrozen } from '../payments/topups.ts';
 
 /** Seams for tests and local runs. In production none is set. */
 export interface ApiDeps {
@@ -33,6 +35,8 @@ export interface ApiDeps {
   /** Fetch used for the Turnstile siteverify call. */
   fetchImpl?: typeof fetch;
   now?: () => number;
+  /** x402 facilitator used instead of the HTTP one (tests). */
+  facilitator?: Facilitator;
 }
 
 export interface Req {
@@ -92,6 +96,8 @@ export async function authApiKey(r: Req): Promise<Auth> {
   if (!key) return { ok: false, response: errorResponse('wrong_key') };
   const found = await lookupApiKey(dbOf(r.env), hasherOf(r.env), key);
   if (!found.found) return { ok: false, response: errorResponse('wrong_key') };
+  // A key on hold after a payment dispute or a refund it already spent runs nothing (PAYMENTS.md, refunds).
+  if (await isFrozen(dbOf(r.env), found.keyId)) return { ok: false, response: errorResponse('key_frozen') };
   return { ok: true, keyId: found.keyId, balanceId: found.balanceId };
 }
 

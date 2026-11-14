@@ -1,0 +1,278 @@
+// Pay per answer with x402 (agents with a wallet, no API key). REST: POST /api/x402/ask. MCP: /x402/mcp ask_soul.
+//
+// Order, and why:
+//   1. The soul's price sets the requirement (5¢ by default). No payment: answer 402 with PAYMENT-REQUIRED.
+//   2. Local checks, then the facilitator's read-only /verify. Nothing has moved yet.
+//   3. The payer gets a shadow key (`key_x402_<handle>`), which can never be used as a bearer key. A provisional credit
+//      of the price (`x402_in`) lets the normal answer service run unchanged: hold, guards, capture or release.
+//   4. Only a delivered, billable answer is settled (/settle). Not covered, needs context, refused and failed answers
+//      are never settled, so an off-topic question costs nothing, and the provisional credit is voided (`x402_void`).
+//   5. If settlement fails after the answer was captured, the capture is reversed and the text is held back.
+//
+// Mainnet: the credit is paid credit; the seller earns 70% as with any paid answer.
+// Testnet: the credit is free credit; the answer counts as a free taste, the seller earns nothing, and a wallet gets
+// at most 5 answers per soul. Test USDC never becomes seller earnings.
+//
+// One row in x402_settlements per nonce is the lock: only the request that inserts it calls /settle.
+
+import type { AskReply, AskSoulResult } from '../answer/service.ts';
+import type { Db, Stmt } from '../keys/db.ts';
+import { buyerBalanceId, freeBalanceId } from '../ledger/service.ts';
+import { commit, postStatements } from '../ledger/post.ts';
+import { log } from '../log/redact.ts';
+import type { UsdcNetwork } from './chains.ts';
+import {
+  checkPayload,
+  payerHandle,
+  paymentRequired,
+  requirementsFor,
+  settlementResponse,
+  type Facilitator,
+  type PaymentRequired,
+  type Resource,
+  type SettlementResponse,
+} from './x402.ts';
+
+export interface X402AskDeps {
+  db: D1Database;
+  facilitator: Facilitator;
+  network: UsdcNetwork;
+  payTo: string;
+  pepper: string;
+  now: () => number;
+  /** Runs the answer service for the shadow key. `newId` must be passed to askSoul so we know which answers we made. */
+  ask: (a: { keyId: string; idemKey: string; newId: () => string }) => Promise<AskSoulResult>;
+  /** How long a twin request waits for another request's settlement. */
+  waitMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface X402AskInput {
+  soulId: string;
+  /** The decoded PaymentPayload, or null when the request carried none. */
+  payment: unknown | null;
+  resource: Resource;
+}
+
+export type PaidReply = Omit<Extract<AskReply, { status: 'answered' }>, 'credit_left' | 'funding'> & { funding: 'x402' };
+export type X402Reply = Exclude<AskReply, { status: 'answered' }> | PaidReply;
+
+export type X402AskResult =
+  | { kind: 'payment_required'; required: PaymentRequired; code: 'payment_required' | 'payment_invalid' | 'payment_failed' }
+  | { kind: 'error'; code: string; http: number; message: string }
+  | { kind: 'reply'; reply: X402Reply; settlement?: SettlementResponse };
+
+export const shadowKeyId = (handle: string) => `key_x402_${handle.slice(0, 24)}`;
+export const idemOf = (nonce: string) => `x4${nonce.slice(2, 64)}`;
+
+interface SoulPrice {
+  price_micro: number;
+}
+
+async function soulPrice(db: D1Database, soulId: string): Promise<number | null> {
+  const row = await db
+    .prepare("SELECT price_micro FROM souls WHERE id = ? AND status = 'listed' AND live_version IS NOT NULL")
+    .bind(soulId)
+    .first<SoulPrice>();
+  return row?.price_micro ?? null;
+}
+
+async function ensureShadowKey(db: D1Database, keyId: string, handle: string, now: number): Promise<void> {
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO balances (id, kind, amount, created_at) VALUES (?, 'buyer', 0, ?)").bind(buyerBalanceId(keyId), now),
+    db.prepare("INSERT OR IGNORE INTO balances (id, kind, amount, created_at) VALUES (?, 'free', 0, ?)").bind(freeBalanceId(keyId), now),
+    // key_hash is not the shape of any real key hash, so no bearer key can ever resolve to this row.
+    db
+      .prepare("INSERT OR IGNORE INTO api_keys (id, key_hash, hash_version, balance_id, kind, created_at, candle_ref_micro) VALUES (?, ?, 0, ?, 'standard', ?, 0)")
+      .bind(keyId, `x402:${handle}`, buyerBalanceId(keyId), now),
+  ]);
+}
+
+interface SettlementRow {
+  status: 'settling' | 'settled' | 'pending' | 'failed';
+  tx_hash: string | null;
+  network: string;
+  ref_id: string;
+}
+
+const readSettlement = (db: D1Database, nonce: string) =>
+  db.prepare('SELECT status, tx_hash, network, ref_id FROM x402_settlements WHERE nonce = ?').bind(nonce).first<SettlementRow>();
+
+function asPaid(reply: AskReply): X402Reply {
+  if (reply.status !== 'answered') return reply;
+  const { credit_left: _c, funding: _f, ...rest } = reply;
+  void _c;
+  void _f;
+  return { ...rest, funding: 'x402' };
+}
+
+export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise<X402AskResult> {
+  const { db } = deps;
+  const price = await soulPrice(db, input.soulId);
+  if (price === null) return { kind: 'error', code: 'soul_unavailable', http: 404, message: "This soul isn’t taking questions right now. Nothing was charged. Try another soul." };
+  const req = requirementsFor(deps.network, deps.payTo, price);
+  const required = (error: string) => paymentRequired(error, input.resource, [req]);
+
+  if (input.payment === null) return { kind: 'payment_required', code: 'payment_required', required: required('PAYMENT-SIGNATURE header is required') };
+  const nowSec = Math.floor(deps.now() / 1000);
+  const local = checkPayload(input.payment, req, nowSec);
+  if (!local.ok) return { kind: 'payment_required', code: 'payment_invalid', required: required(local.reason) };
+
+  const handle = await payerHandle(deps.pepper, deps.network.caip2, local.payer);
+  const keyId = shadowKeyId(handle);
+  const idemKey = idemOf(local.nonce);
+  const testnet = deps.network.testnet;
+
+  // A nonce already settled or settling: replay, never a second charge.
+  const prior = await readSettlement(db, local.nonce);
+  if (prior && prior.status === 'failed') return { kind: 'payment_required', code: 'payment_failed', required: required('this payment failed before; sign a new one') };
+
+  // A nonce with a row was verified before (and may be spent on chain by now), so it is not verified again.
+  if (!prior) {
+    const v = await deps.facilitator.verify(local.payload, req);
+    if (!v.isValid) return { kind: 'payment_required', code: 'payment_invalid', required: required(v.invalidReason) };
+  }
+
+  const now = deps.now();
+  await ensureShadowKey(db, keyId, handle, now);
+
+  const existing = await db.prepare('SELECT id FROM answers WHERE api_key_id = ? AND idem_key = ?').bind(keyId, idemKey).first<{ id: string }>();
+  let creditId: string | null = null;
+  const target = testnet ? freeBalanceId(keyId) : buyerBalanceId(keyId);
+  if (!existing) {
+    creditId = `x402in:${local.nonce}:${crypto.randomUUID().slice(0, 8)}`;
+    const credited = await commit(
+      db as unknown as Db,
+      postStatements({ db: db as unknown as Db, id: creditId, kind: 'x402_in', entries: [{ balanceId: 'ext:x402', amount: -price }, { balanceId: target, amount: price }], now }),
+    );
+    if (!credited.ok) {
+      log('x402.credit_failed', { reason: credited.reason });
+      return { kind: 'error', code: 'answer_failed', http: 502, message: "The soul couldn’t answer just now. Nothing was charged. Ask again in a moment." };
+    }
+  }
+
+  const voidCredit = async () => {
+    if (!creditId) return;
+    const r = await commit(
+      db as unknown as Db,
+      postStatements({ db: db as unknown as Db, id: `x402void:${creditId.slice(7)}`, kind: 'x402_void', entries: [{ balanceId: target, amount: -price }, { balanceId: 'ext:x402', amount: price }], now: deps.now() }),
+    );
+    if (!r.ok) log('x402.void_failed', { reason: r.reason });
+  };
+
+  const made = new Set<string>();
+  const newId = () => {
+    const id = `ans_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
+    made.add(id);
+    return id;
+  };
+  let result: AskSoulResult;
+  try {
+    result = await deps.ask({ keyId, idemKey, newId });
+  } catch (e) {
+    await voidCredit();
+    throw e;
+  }
+
+  if (!result.ok) {
+    await voidCredit();
+    const e = result.error;
+    if (e.code === 'free_limit' && testnet) {
+      return { kind: 'error', code: 'free_limit', http: 402, message: 'On test USDC a wallet gets 5 answers from each soul. Nothing was charged. Ask another soul.' };
+    }
+    return { kind: 'error', code: e.code, http: e.http, message: e.message };
+  }
+
+  const reply = result.reply;
+  const createdHere = made.has(reply.answer_id);
+  if (reply.status !== 'answered') {
+    // Free outcome: nothing is settled. Our provisional credit was released back by the service, so it is voided.
+    await voidCredit();
+    return { kind: 'reply', reply };
+  }
+  // Answered. If this call did not make the answer (a twin or a retry made it), our credit was not used.
+  if (!createdHere) await voidCredit();
+
+  // Take the settlement lock, or follow whoever holds it.
+  const lock = await db
+    .prepare("INSERT OR IGNORE INTO x402_settlements (nonce, network, payer_handle, purpose, ref_id, amount_micro, status, created_at) VALUES (?, ?, ?, 'answer', ?, ?, 'settling', ?)")
+    .bind(local.nonce, deps.network.caip2, handle, reply.answer_id, price, deps.now())
+    .run();
+  if ((lock.meta?.changes ?? 0) === 0) {
+    const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    let row = await readSettlement(db, local.nonce);
+    for (let i = 0; row && row.status === 'settling' && i < Math.ceil((deps.waitMs ?? 15_000) / 250); i++) {
+      await sleep(250);
+      row = await readSettlement(db, local.nonce);
+    }
+    if (row && (row.status === 'settled' || row.status === 'pending') && row.tx_hash && row.ref_id === reply.answer_id) {
+      return { kind: 'reply', reply: asPaid(reply), settlement: settlementResponse({ transaction: row.tx_hash, network: row.network, payer: local.payer }) };
+    }
+    if (row && row.status === 'failed') return { kind: 'payment_required', code: 'payment_failed', required: required('settlement failed') };
+    return { kind: 'error', code: 'in_progress', http: 409, message: 'Your first try of this question is still running. Nothing was charged twice. Ask again in a moment.' };
+  }
+
+  const s = await deps.facilitator.settle(local.payload, req);
+  if (s.status === 'settled' || s.status === 'pending') {
+    await db.batch([
+      db.prepare('UPDATE x402_settlements SET status = ?, tx_hash = ?, settled_at = ? WHERE nonce = ?').bind(s.status, s.transaction, deps.now(), local.nonce),
+      db.prepare("UPDATE answers SET payer = 'x402' WHERE id = ?").bind(reply.answer_id),
+    ]);
+    log('x402.settled', { purpose: 'answer', status: s.status, network: deps.network.caip2 });
+    return { kind: 'reply', reply: asPaid(reply), settlement: settlementResponse({ transaction: s.transaction, network: s.network, payer: s.payer }) };
+  }
+
+  // Settlement failed after the capture: reverse it and hold the text back.
+  await reverseCapture(db, reply.answer_id, deps.now());
+  await db.prepare("UPDATE x402_settlements SET status = 'failed', error = ? WHERE nonce = ?").bind(s.errorReason, local.nonce).run();
+  log('x402.settle_failed', { reason: s.errorReason });
+  return { kind: 'payment_required', code: 'payment_failed', required: required(s.errorReason) };
+}
+
+interface CapturedRow {
+  soul_id: string;
+  funding: 'paid' | 'free' | 'x402';
+  price_micro: number;
+  seller_micro: number | null;
+  house_micro: number | null;
+  status: string;
+}
+
+/** Undo a capture whose x402 payment never settled. The answer becomes `unpaid` and its text is dropped. */
+export async function reverseCapture(db: D1Database, answerId: string, now: number): Promise<boolean> {
+  const a = await db
+    .prepare('SELECT soul_id, funding, price_micro, seller_micro, house_micro, status FROM answers WHERE id = ?')
+    .bind(answerId)
+    .first<CapturedRow>();
+  if (!a || a.status !== 'answered') return false;
+  const d = db as unknown as Db;
+  const extra: Stmt[] = [
+    d.prepare("UPDATE answers SET status = 'unpaid', answer = NULL WHERE id = ? AND status = 'answered'").bind(answerId),
+  ];
+  let entries;
+  if (a.funding === 'free') {
+    entries = [
+      { balanceId: 'promo_spent', amount: -a.price_micro },
+      { balanceId: 'ext:x402', amount: a.price_micro },
+    ];
+    extra.push(
+      d.prepare('UPDATE stats SET free_tastes = MAX(free_tastes - 1, 0) WHERE id = 1'),
+      d.prepare('UPDATE souls SET free_tastes_count = MAX(free_tastes_count - 1, 0) WHERE id = ?').bind(a.soul_id),
+    );
+  } else {
+    const seller = await db.prepare('SELECT seller_balance_id FROM souls WHERE id = ?').bind(a.soul_id).first<{ seller_balance_id: string }>();
+    if (!seller) return false;
+    const s = a.seller_micro ?? 0;
+    const h = a.house_micro ?? 0;
+    entries = [{ balanceId: 'ext:x402', amount: s + h }];
+    if (s > 0) entries.push({ balanceId: seller.seller_balance_id, amount: -s });
+    if (h > 0) entries.push({ balanceId: 'house', amount: -h });
+    extra.push(
+      d.prepare('UPDATE stats SET paid_answers = MAX(paid_answers - 1, 0), paid_to_souls_micro = MAX(paid_to_souls_micro - ?, 0) WHERE id = 1').bind(s),
+      d.prepare('UPDATE souls SET paid_answers_count = MAX(paid_answers_count - 1, 0) WHERE id = ?').bind(a.soul_id),
+    );
+  }
+  const r = await commit(d, postStatements({ db: d, id: `x402void:capture:${answerId}`, kind: 'x402_void', answerId, entries, now, extra }));
+  if (!r.ok) log('x402.reverse_failed', { reason: r.reason });
+  return r.ok;
+}

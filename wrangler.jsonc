@@ -71,7 +71,14 @@
     "PAYOUTS_ENABLED": "false",
     "MAP_MODE": "off",
     "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
-    "STRIPE_API_VERSION": "2026-10-28.endive"
+    // Payments (PAYMENTS.md). Everything stays off until HOUSE_WALLET is a real 0x address.
+    // base-sepolia is test USDC; switch to "base" only after CDP_API_KEY_ID and CDP_API_KEY_SECRET are set.
+    "X402_NETWORK": "base-sepolia",
+    "TOPUPS_ENABLED": "false",
+    "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
+    "PAYPAL_ENV": "sandbox",
+    "PAYOUT_HOLD_DAYS": "30",
+    "PAYOUT_MIN_MICRO": "10000000"
   },
 
   "env": {
@@ -112,7 +119,14 @@
         "PAYOUTS_ENABLED": "false",
         "MAP_MODE": "off",
         "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
-        "STRIPE_API_VERSION": "2026-10-28.endive"
+        "X402_NETWORK": "base-sepolia",
+        "TOPUPS_ENABLED": "false",
+        "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
+        // Preview only: test USDC may buy (preview) credit. Production never sets this.
+        "TOPUP_TESTNET_OK": "true",
+        "PAYPAL_ENV": "sandbox",
+        "PAYOUT_HOLD_DAYS": "30",
+        "PAYOUT_MIN_MICRO": "10000000"
       }
     }
   }
