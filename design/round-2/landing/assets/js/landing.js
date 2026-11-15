@@ -131,7 +131,7 @@
   });
 
   /* ---------- the ledger: the deal until there is a paid answer, then real figures from GET /api/stats ---------- */
-  // No made-up numbers. Until the first paid answer (or if the API fails) the graves show the terms: 5¢, 70%, $1 free.
+  // No made-up numbers. Until the first paid answer (or if the API fails) the graves show the terms: 5¢, 70%, 20 answers free.
   const ledger = document.getElementById('ledger');
   const nAnswers = document.querySelector('[data-count="answers"]');
   const nPaid = document.querySelector('[data-count="paid"]');
@@ -193,8 +193,8 @@
       const use = 'Use it to summon an expert soul, or hand it to your agent.';
       if (bal && A && Number.isSafeInteger(bal.answers_left)) {
         if (Number.isInteger(bal.edition)) edition = bal.edition;
-        const q = bal.answers_left, sum = (bal.paid_micro_usd || 0) + (bal.free_micro_usd || 0);
-        fcSub.textContent = `It holds ${A.usd(sum)}: ${q} ${q === 1 ? 'answer' : 'answers'}. ${use}`;
+        const q = bal.answers_left;
+        fcSub.textContent = `It holds ${q} ${q === 1 ? 'answer' : 'answers'}. ${use}`;
       } else fcSub.textContent = use;
     };
     const unlit = () => {
@@ -230,6 +230,62 @@
         fcGo.removeAttribute('aria-disabled');
       }
     });
+    // The key itself, for a password manager. It goes to the clipboard and nowhere on the page.
+    const fcCopyKey = document.getElementById('fc-copy-key');
+    if (A && F && fcCopyKey) fcCopyKey.addEventListener('click', async () => {
+      const k = A.key.get();
+      const ok = k ? await F.copyText(k) : false;
+      fcStatus.textContent = ok ? 'The key is copied. Paste it somewhere only you can read, such as a password manager.'
+        : k ? 'Copy did not work here. Save the key file instead.' : 'This browser holds no key any more. Reload the page.';
+    });
+
+    // A candle saved earlier comes back from its file or from the key itself. The key is checked with
+    // GET /api/balance before this browser keeps it, and it is never written into the page.
+    const backOpen = document.getElementById('fc-back-open'), backForm = document.getElementById('fc-back-form');
+    const fcFile = document.getElementById('fc-file'), fcFileBtn = document.getElementById('fc-file-btn'), fcPaste = document.getElementById('fc-paste');
+    if (A && F && backOpen && backForm && fcFile && fcFileBtn && fcPaste) {
+      const bringBack = async (text) => {
+        if (busy) return;
+        const found = (String(text).match(/sak_[0-9A-Za-z]{38}/g) || []).map((k) => F.keys.normalise(k)).find((k) => F.keys.isApiKey(k));
+        if (!found) { fcStatus.textContent = 'No API key was found there. Nothing was sent. A key starts with sak_.'; return; }
+        busy = true;
+        fcStatus.textContent = 'Checking your key…';
+        try {
+          const bal = await A.request('GET', '/api/balance', { headers: { Authorization: `Bearer ${found}` } });
+          A.key.set(found);
+          fcStatus.textContent = '';
+          backForm.hidden = true;
+          lit(bal);
+          F.announce('Your candle is back in this browser.');
+        } catch (err) {
+          fcStatus.textContent = err && err.code === 'wrong_key' ? 'That key didn’t open anything here. Nothing was charged. Check that it came from this site.'
+            : (err && err.message) || 'We couldn’t check that key just now. Nothing was charged. Try again in a moment.';
+        } finally { busy = false; }
+      };
+      backOpen.addEventListener('click', () => {
+        const open = backForm.hidden;
+        backForm.hidden = !open;
+        backOpen.setAttribute('aria-expanded', String(open));
+        if (open) fcFileBtn.focus();
+      });
+      fcFileBtn.addEventListener('click', () => fcFile.click());
+      fcFile.addEventListener('change', async () => {
+        const file = fcFile.files && fcFile.files[0];
+        fcFile.value = '';
+        if (!file) return;
+        if (file.size > 20_000) { fcStatus.textContent = 'That file is too large to be a key file. Nothing was sent.'; return; }
+        let text = '';
+        try { text = await file.text(); } catch { fcStatus.textContent = 'That file couldn’t be read. Nothing was sent.'; return; }
+        bringBack(text);
+      });
+      backForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v = fcPaste.value;
+        fcPaste.value = '';
+        bringBack(v);
+      });
+    }
+
     if (A && fcSave) fcSave.addEventListener('click', () => {
       fcStatus.textContent = A.saveKeyFile(edition)
         ? 'Your browser is saving summoning-candle.apikey. Keep it somewhere safe.'

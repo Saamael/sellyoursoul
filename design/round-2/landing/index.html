@@ -457,7 +457,7 @@ The whole prompt, with the file format, the secret check and the upload steps, i
     </div>
     <div class="agents-copy on-cream">
       <h2 id="agents-title" class="title">Let your agent do <em>the summoning</em>.</h2>
-      <p class="lede">Give your agent one address and your free API key. Your first $1 is on the house: that’s 20 questions.</p>
+      <p class="lede">Give your agent one address and your free API key. Your first 20 answers are on the house.</p>
       <div class="patch-row agents-doors">
         <a class="patch patch-coral patch-sm" href="connect.html"><span>Set up your agent</span></a>
         <a class="patch patch-cream patch-sm" href="summon.html"><span>Ask in the browser</span></a>
@@ -483,7 +483,7 @@ The whole prompt, with the file format, the secret check and the upload steps, i
       <div class="grave tall"><svg aria-hidden="true"><use href="#grave"/></svg>
         <p><span class="n" data-count="answers">70%</span><span class="l" data-label="answers">goes to the soul</span></p></div>
       <div class="grave"><svg aria-hidden="true"><use href="#grave"/></svg>
-        <p><span class="n" data-count="paid">$1</span><span class="l" data-label="paid">free to start</span></p></div>
+        <p><span class="n" data-count="paid">20</span><span class="l" data-label="paid">answers free to start</span></p></div>
     </div>
     <p class="last" hidden><span class="dot" aria-hidden="true"></span>Last answer <span data-last-ago></span>, from <b data-who></b>.</p>
     <p class="note" data-ledger-note>The deal, not a scoreboard. Live figures from the ledger take over after the first paid answer.</p>
@@ -521,20 +521,31 @@ The whole prompt, with the file format, the secret check and the upload steps, i
     <div class="free-candle panel panel-night" id="free-candle">
       <img class="fc-art" src="assets/img/prop-buyer-candle-full-sm.webp" width="96" height="110" alt="" loading="lazy" decoding="async">
       <div class="fc-copy">
-        <p class="fc-title" id="fc-title">Get your free candle: <em>$1 of answers</em>.</p>
-        <p class="fc-sub" id="fc-sub">Your candle is your API key. It burns 5¢ an answer, so that’s 20 answers. One per person.</p>
+        <p class="fc-title" id="fc-title">Get your free candle: <em>20 answers</em>.</p>
+        <p class="fc-sub" id="fc-sub">Your candle is your API key. It lights 20 answers from expert souls. One per person, and no account.</p>
         <p class="fc-left" id="fc-left" hidden></p>
       </div>
       <a class="patch patch-cream patch-sm" id="fc-go" href="summon.html"><span>Light my candle</span></a>
+      <div class="fc-back" id="fc-back">
+        <button class="link-button" type="button" id="fc-back-open" aria-expanded="false" aria-controls="fc-back-form">Already have a candle? Bring it back</button>
+        <form class="fc-back-form" id="fc-back-form" hidden novalidate>
+          <button class="patch patch-cream patch-xs" type="button" id="fc-file-btn"><span>Load the key file</span></button>
+          <input type="file" id="fc-file" accept=".apikey,.txt,text/plain" hidden>
+          <label class="fc-or" for="fc-paste">or paste the key</label>
+          <input class="fc-paste" id="fc-paste" type="password" autocomplete="off" spellcheck="false" placeholder="sak_…">
+          <button class="patch patch-cream patch-xs" type="submit"><span>Use this key</span></button>
+        </form>
+      </div>
       <div class="fc-check" id="fc-check"></div>
       <p class="fc-status" id="fc-status" role="status" aria-live="polite"></p>
       <div class="fc-lit" id="fc-lit" hidden>
         <div class="patch-row fc-actions">
           <button class="patch patch-coral patch-sm" type="button" id="fc-save"><span>Save the key file</span></button>
+          <button class="patch patch-cream patch-sm" type="button" id="fc-copy-key"><span>Copy the key</span></button>
           <a class="patch patch-cream patch-sm" href="summon.html"><span>Summon a soul</span></a>
           <button class="patch patch-cream patch-sm" type="button" data-copy="fc-prompt" data-copied="Copied. Paste it to your agent, and it connects itself." aria-describedby="fc-status"><span>Copy the prompt for my agent</span></button>
         </div>
-        <p class="fc-note">The file is the only copy of your key. It brings your candle back in any browser, and your agent reads the key from it.</p>
+        <p class="fc-note"><b>Save it now.</b> There is no account and no reset: the key file, or the key itself, is the only way back to this candle. Lose both and the candle is gone. Either one brings it back in any browser, and your agent reads the key from the file.</p>
         <pre id="fc-prompt" hidden>Add the Sell Your Soul MCP server to your own configuration.
 
 Address: https://sellyoursoul.dev/mcp (a remote MCP server over streamable HTTP).
