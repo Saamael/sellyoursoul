@@ -34,6 +34,10 @@
 #mint-banner:not(:empty) { margin-top: 10px; }
 
 /* ---------- setup ---------- */
+/* the install prompt: prose in a code block, so it wraps */
+.install-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.install-note { margin: 10px 0 26px; }
+
 .setup { position: relative; padding: 40px 0 20px; }
 .setup-wrap { max-width: 980px; }
 .setup .lede { max-width: 40em; }

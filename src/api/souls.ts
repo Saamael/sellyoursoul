@@ -25,7 +25,7 @@ import { log } from '../log/redact.ts';
 import { publishWithKey } from '../souls/publish.ts';
 import { deleteWithKey } from '../souls/delete.ts';
 import { LOOK_CONTENT_TYPE, LOOK_MAX_BYTES, lookUrl, readLook, storeLook } from '../souls/look.ts';
-import { findSouls } from '../mcp/tools.ts';
+import { findSouls, ratingOf } from '../mcp/tools.ts';
 import { handleUpload, uploadSlot, uploadSlotBack, type UploadDeps } from '../souls/upload.ts';
 import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
 
@@ -214,7 +214,8 @@ function publicSoul(s: SoulRow) {
     tags: tagsOf(s.tags),
     status_label: statusLabelOf(s),
     price_micro: s.price_micro,
-    rating: s.rating_count > 0 ? Math.round((s.rating_sum / s.rating_count) * 10) / 10 : null,
+    // The same rule as search: shown once 3 buyers have rated, averaged per buyer. rating_count is buyers who rated.
+    rating: ratingOf(s),
     rating_count: s.rating_count,
     paying_buyers: s.paying_buyers,
     // The soul's own picture, or null: pages then show the house ghost.

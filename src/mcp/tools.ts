@@ -144,7 +144,7 @@ const SOUL_FTS_WEIGHTS = "3.0, 3.0, 2.0, 1.0, 2.0";
 const MAX_CANDIDATES = 60;
 /** A soul found by name, domain or tags only (no chunk matched) is shown, but below any chunk match. */
 const NAME_ONLY_MATCH = 0.2;
-/** Fewer distinct paying buyers than this and the rating is not shown (design 8.2). */
+/** Fewer buyers than this have rated and the rating is not shown (design 8.2). One rule for search, the card and the pages. */
 export const MIN_RATING_BUYERS = 3;
 
 function list(text: string | null | undefined): string[] {
@@ -171,9 +171,16 @@ function fields(text: string): IntakeField[] {
 
 const plain = (s: string, max: number) => s.replace(/[\u0000-\u001f\u007f<>`]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+/**
+ * A soul's rating, or null until enough buyers have rated.
+ * `rating_count` is the number of distinct buyers who rated, and `rating_sum` is the sum of each buyer's own
+ * average, so one buyer counts once however many answers they rate (see rateAnswer). A buyer who rated has
+ * paid, so the count can never be above paying_buyers; both are checked.
+ */
 export function ratingOf(row: { paying_buyers: number; rating_sum: number; rating_count: number }): number | null {
-  if (row.paying_buyers < MIN_RATING_BUYERS || row.rating_count < 1) return null;
-  return Math.round((row.rating_sum / row.rating_count) * 10) / 10;
+  if (row.rating_count < MIN_RATING_BUYERS || row.paying_buyers < MIN_RATING_BUYERS) return null;
+  const mean = row.rating_sum / row.rating_count;
+  return Math.round(Math.min(5, Math.max(1, mean)) * 10) / 10;
 }
 
 /**
@@ -251,7 +258,7 @@ export async function findSouls(db: D1Database, question: string, limit: number,
       status_label: label,
       price: { micro_usd: s.price_micro, display: `${cents(s.price_micro)} an answer` },
       rating: ratingOf(s),
-      rating_count: s.paying_buyers,
+      rating_count: s.rating_count,           // buyers who rated, not answers
       paying_buyers: s.paying_buyers,
       match: Math.round(matchScore * 100) / 100,
       reason: title ? `Knows ${plain(title, 80)}` : `Knows ${plain(s.domain ?? "", 60) || name}`,
@@ -271,7 +278,7 @@ export async function searchSouls(deps: ToolDeps, input: { question: string; lim
   }
   const lines = souls.map((s, i) => {
     const setup = s.intake.length ? ` Needs: ${s.intake.map((f) => f.name).join(", ")}.` : "";
-    const rating = s.rating === null ? "no rating yet" : `rated ${s.rating} by ${s.paying_buyers} paying buyers`;
+    const rating = s.rating === null ? "no rating yet" : `rated ${s.rating} by ${s.rating_count} of its ${s.paying_buyers} paying buyers`;
     return `${i + 1}. ${s.name} (${s.status_label}), ${s.price.display}, ${rating}. ${s.reason}. soul_id: ${s.soul_id}.${setup}`;
   });
   return { structured: { souls }, text: `${THIRD_PARTY_PREFACE}\n\n${lines.join("\n")}`, isError: false };
@@ -462,6 +469,10 @@ export async function rateAnswer(deps: ToolDeps, input: { answer_id: string; rat
   }
 
   // One row per answer, the last write wins. Only paid answers (or x402) count toward the soul's rating.
+  // The soul's figures are counted per buyer: each buyer's ratings are averaged first, then the buyers are
+  // averaged. So a buyer who rates 50 answers weighs the same as a buyer who rates one, and nobody can move a
+  // soul's rating by buying and rating in bulk. rating_sum holds the sum of the buyers' averages (it can be a
+  // fraction), rating_count the number of buyers who rated.
   await deps.db.batch([
     deps.db
       .prepare(
@@ -472,11 +483,15 @@ export async function rateAnswer(deps: ToolDeps, input: { answer_id: string; rat
     deps.db
       .prepare(
         `UPDATE souls SET
-           rating_sum = (SELECT COALESCE(SUM(r.score), 0) FROM ratings r JOIN answers x ON x.id = r.answer_id
-                          WHERE x.soul_id = souls.id AND x.funding IN ('paid', 'x402') AND x.status = 'answered'),
-           rating_count = (SELECT COUNT(*) FROM ratings r JOIN answers x ON x.id = r.answer_id
-                          WHERE x.soul_id = souls.id AND x.funding IN ('paid', 'x402') AND x.status = 'answered')
-         WHERE id = ?`
+           rating_sum = (SELECT COALESCE(SUM(per_buyer.mean), 0) FROM (
+                           SELECT AVG(r.score) AS mean FROM ratings r JOIN answers x ON x.id = r.answer_id
+                            WHERE x.soul_id = ?1 AND x.funding IN ('paid', 'x402') AND x.status = 'answered'
+                            GROUP BY COALESCE(x.api_key_id, x.id)) AS per_buyer),
+           rating_count = (SELECT COUNT(*) FROM (
+                           SELECT 1 FROM ratings r JOIN answers x ON x.id = r.answer_id
+                            WHERE x.soul_id = ?1 AND x.funding IN ('paid', 'x402') AND x.status = 'answered'
+                            GROUP BY COALESCE(x.api_key_id, x.id)) AS raters)
+         WHERE id = ?1`
       )
       .bind(a.soul_id)
   ]);

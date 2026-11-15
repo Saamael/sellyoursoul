@@ -568,7 +568,34 @@ describe("P35: rate_answer", () => {
     expect(soul).toEqual({ rating_count: 1, rating_sum: 3 });
   });
 
-  it("the rating shows once 3 distinct buyers have paid, and ratings close after 30 days", async () => {
+  it("the rating is the mean of the buyers, not of the answers: one buyer rating many answers counts once", async () => {
+    const soulId = await seedSoul();
+    const bulk = await seedKey({ paid: 1_000_000 });
+    const fans = [await seedKey({ paid: 1_000_000 }), await seedKey({ paid: 1_000_000 })];
+    // one buyer pays for 4 answers and rates each of them 1
+    for (let i = 0; i < 4; i++) {
+      const id = AskSoulResult.parse((await tool("ask_soul", { soul_id: soulId, question: `${QUESTION} take ${i}`, context: { app: "Blender" } }, bulk.key)).sc).answer_id;
+      await tool("rate_answer", { answer_id: id, rating: 1 }, bulk.key);
+    }
+    // two buyers rate one answer each with 5
+    let last: number | null = null;
+    for (const f of fans) {
+      const r = await tool("rate_answer", { answer_id: await paidAnswer(soulId, f), rating: 5 }, f.key);
+      last = RateAnswerOutput.parse(r.sc).soul_rating_now;
+    }
+    // (1 + 5 + 5) / 3 buyers = 3.7. Counted per answer it would be (1+1+1+1+5+5) / 6 = 2.3.
+    expect(last).toBe(3.7);
+    const soul = (await rowsOf<{ rating_count: number; rating_sum: number }>("SELECT rating_count, rating_sum FROM souls WHERE id = ?", soulId))[0]!;
+    expect(soul).toEqual({ rating_count: 3, rating_sum: 11 });
+    // the bulk buyer changes their mind on one answer: their own average moves, they still count once
+    const again = AskSoulResult.parse((await tool("ask_soul", { soul_id: soulId, question: `${QUESTION} take 9`, context: { app: "Blender" } }, bulk.key)).sc).answer_id;
+    const r = await tool("rate_answer", { answer_id: again, rating: 5 }, bulk.key);
+    expect(RateAnswerOutput.parse(r.sc).soul_rating_now).toBe(3.9); // ((1+1+1+1+5)/5 + 5 + 5) / 3
+    const found = await tool("search_souls", { question: QUESTION, limit: 10 }, bulk.key);
+    expect(SearchSoulsOutput.parse(found.sc).souls.find((s) => s.soul_id === soulId)).toMatchObject({ rating: 3.9, rating_count: 3, paying_buyers: 3 });
+  });
+
+  it("the rating shows once 3 distinct buyers have rated, and ratings close after 30 days", async () => {
     const soulId = await seedSoul();
     const buyers = [await seedKey({ paid: 1_000_000 }), await seedKey({ paid: 1_000_000 }), await seedKey({ paid: 1_000_000 })];
     const answers: string[] = [];
@@ -578,8 +605,8 @@ describe("P35: rate_answer", () => {
       const r = await tool("rate_answer", { answer_id: answers[i]!, rating: [5, 4, 3][i]! }, b.key);
       seen.push(RateAnswerOutput.parse(r.sc).soul_rating_now);
     }
-    // The rating shows once 3 distinct buyers have paid, whoever has rated; the mean runs over the ratings given.
-    expect(seen).toEqual([5, 4.5, 4]);
+    // All 3 have paid, but the rating stays hidden until the third of them has rated.
+    expect(seen).toEqual([null, null, 4]);
     const found = await tool("search_souls", { question: QUESTION, limit: 10 }, buyers[0]!.key);
     const row = SearchSoulsOutput.parse(found.sc).souls.find((s) => s.soul_id === soulId)!;
     expect(row).toMatchObject({ rating: 4, paying_buyers: 3, rating_count: 3 });

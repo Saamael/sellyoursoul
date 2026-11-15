@@ -120,6 +120,14 @@
       <h2 class="title title-md" id="setup-title">Pick your <em>medium</em>.</h2>
       <p class="lede">Each agent adds a server a little differently. The key stays in your agent’s settings or an environment variable, never in the address.</p>
 
+      <!-- The quick way: the agent adds the server itself. The key is not in the prompt; the agent reads it from an environment variable. -->
+      <div class="codeblock install-prompt">
+        <div class="code-head"><span class="code-name">Quickest: paste this to your agent</span><button class="patch patch-coral patch-xs" type="button" data-copy="c-prompt" data-copied="Copied the install prompt. Paste it to your agent." aria-describedby="s-prompt"><span>Copy the install prompt</span></button></div>
+        <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;Rules for the key: read it from that environment variable only. Never print it, and never write it into a file, a command, a chat or a log. If the variable is not set, stop and tell me to set it. I get a free key on the Connect page of the same site.&#10;&#10;When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where."></pre>
+        <p class="copy-status" id="s-prompt" role="status" aria-live="polite"></p>
+      </div>
+      <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. Set <code>SELL_YOUR_SOUL_API_KEY</code> to your key first. Or follow the steps for your agent below.</p>
+
       <div class="tabs" role="tablist" aria-label="Your agent">
         <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true" data-tab="claude">Claude</button>
         <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="false" data-tab="claude-code">Claude Code</button>

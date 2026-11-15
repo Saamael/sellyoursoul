@@ -410,7 +410,7 @@
       const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       star.setAttribute('aria-hidden', 'true');
       const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#star'); star.append(use);
-      kids.push(el('p', { class: 'rating' }, star, `${soul.rating} from ${pl(soul.ratingCount, 'rating')}`));
+      kids.push(el('p', { class: 'rating' }, star, `${soul.rating} from ${pl(soul.ratingCount, 'buyer')}`));
     }
     const tryBox = el('div', { class: 'try' });
     if (soul.suggestions.length) {

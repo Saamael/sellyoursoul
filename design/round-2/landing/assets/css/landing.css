@@ -362,6 +362,9 @@ html { scroll-behavior: smooth; }
 .vows li:nth-child(2) h3 { color: var(--coral-ink); }
 .vows p { margin: 0; font-size: 18px; color: var(--muted-ink); max-width: 22em; }
 
+/* the two ways in, under the agents lede: set up an agent, or ask in the browser */
+.agents-doors { margin: 4px 0 18px; }
+
 /* ---------- the last call, before the shared footer ---------- */
 .cta { text-align: center; padding-bottom: clamp(50px, 6vw, 90px); }
 .cta .doors { justify-content: center; }

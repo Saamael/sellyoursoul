@@ -138,10 +138,13 @@ test("money lines", () => {
   assert.equal(balanceDisplay(0, 0, 1), "$0.00 paid credit and $0.00 free credit, about 1 answer");
 });
 
-test("rating shows from 3 distinct paying buyers", () => {
+test("rating shows once 3 distinct buyers have rated, as the mean of the buyers", () => {
   assert.equal(ratingOf({ paying_buyers: 2, rating_sum: 10, rating_count: 2 }), null);
   assert.equal(ratingOf({ paying_buyers: 3, rating_sum: 0, rating_count: 0 }), null);
+  assert.equal(ratingOf({ paying_buyers: 9, rating_sum: 10, rating_count: 2 }), null, "many paid, only 2 rated");
   assert.equal(ratingOf({ paying_buyers: 3, rating_sum: 13, rating_count: 3 }), 4.3);
+  assert.equal(ratingOf({ paying_buyers: 5, rating_sum: 13.5, rating_count: 3 }), 4.5, "a buyer's own average can be a fraction");
+  assert.equal(ratingOf({ paying_buyers: 3, rating_sum: 99, rating_count: 3 }), 5, "never above 5");
 });
 
 test("R-M6: the derived retry key ignores context order and padding, and changes with key, soul, question and window", async () => {

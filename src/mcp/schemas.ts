@@ -132,7 +132,7 @@ export const SearchSoulsOutput = z.object({
       status_label: z.enum(["Verified", "Unverified", "Demo soul"]),
       price: z.object({ micro_usd: z.number().int().positive(), display: z.string() }),
       rating: z.number().min(1).max(5).nullable(),
-      rating_count: z.number().int().nonnegative().describe("Distinct paying buyers. No answer count is exposed."),
+      rating_count: z.number().int().nonnegative().describe("Distinct paying buyers who rated. No answer count is exposed."),
       paying_buyers: z.number().int().nonnegative(),
       new: z.literal(true).optional(),
       match: z.number().min(0).max(1),
