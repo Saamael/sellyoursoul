@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { ALPHABET, crc32, decodeBase32, encodeBase32, formatKey, generateKey, KEY_BYTES, keyRegex, normaliseKeyText, parseKey } from './codec.ts';
 import type { Db, Stmt } from './db.ts';
-import { hashIp, hashKey, hasherFromEnv, type KeyHasher } from './hash.ts';
+import { hashIp, hashKey, hasherFromEnv, networkOf, type KeyHasher } from './hash.ts';
 import { mintDemoKey, type GrantLedger } from './mint.ts';
 import { takeQuota } from './quota.ts';
 import { apiKeyInsert, lookupApiKey, lookupSoulKey, soulKeyInsert } from './store.ts';
@@ -233,6 +233,25 @@ describe('store and hash', () => {
     assert.equal(same, await hashIp('salt', '203.0.113.9', new Date('2026-11-13T23:00:00Z')));
     assert.notEqual(same, await hashIp('salt', '203.0.113.9', new Date('2026-11-14T10:00:00Z')));
     assert.ok(!same.includes('203.0.113.9'));
+  });
+
+  it('limits count per network: an IPv6 address stands for its /64, an IPv4 address for itself', async () => {
+    assert.equal(networkOf('203.0.113.9'), '203.0.113.9');
+    assert.equal(networkOf('::ffff:203.0.113.9'), '203.0.113.9');
+    assert.equal(networkOf('0:0:0:0:0:ffff:203.0.113.9'), '203.0.113.9');
+    assert.equal(networkOf('2001:db8:12:3400:aaaa:bbbb:cccc:dddd'), '2001:db8:12:3400::/64');
+    assert.equal(networkOf('2001:0DB8:0012:3400::1'), '2001:db8:12:3400::/64');
+    assert.equal(networkOf('[2001:db8:12:3400::1]'), '2001:db8:12:3400::/64');
+    assert.equal(networkOf('2001:db8::1'), '2001:db8:0:0::/64');
+    assert.equal(networkOf('::1'), '0:0:0:0::/64');
+    assert.equal(networkOf('fe80::1%eth0'), 'fe80:0:0:0::/64');
+    for (const odd of ['local', '', 'not an ip', '1:2:3', '1::2::3', '2001:db8:zz::1', '1:2:3:4:5:6:7:8:9']) assert.equal(networkOf(odd), odd.trim().toLowerCase());
+
+    const day = new Date('2026-11-13T10:00:00Z');
+    const a = await hashIp('salt', '2001:db8:12:3400::1', day);
+    assert.equal(a, await hashIp('salt', '2001:db8:12:3400:ffff:ffff:ffff:ffff', day), 'two addresses in one /64 share a slot');
+    assert.notEqual(a, await hashIp('salt', '2001:db8:12:3401::1', day), 'the next /64 is another network');
+    assert.notEqual(await hashIp('salt', '203.0.113.9', day), await hashIp('salt', '203.0.113.10', day));
   });
 
   it('hasherFromEnv checks the pepper and the version', () => {

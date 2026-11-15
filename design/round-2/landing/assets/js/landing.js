@@ -144,4 +144,55 @@
       })
       .catch(() => { /* not live yet: the graves keep showing the deal */ });
   }
+
+  /* ---------- the free candle: how many starter keys are left, from GET /api/pool ---------- */
+  // The server's number only. No reply, or a reply that is not a count: the line stays hidden and the offer stands.
+  const fc = document.getElementById('free-candle');
+  if (fc) {
+    const fcLeft = document.getElementById('fc-left'), fcGo = document.getElementById('fc-go');
+    const fcTitle = document.getElementById('fc-title'), fcSub = document.getElementById('fc-sub');
+    const holds = Boolean(F && F.browserKey && F.browserKey.get());
+    if (holds) {
+      fcSub.textContent = 'This browser already holds a candle. Open it to see what is left.';
+      fcGo.firstElementChild.textContent = 'Open your candle';
+    }
+    const show = (n, total) => {
+      const b = document.createElement('b');
+      b.textContent = NF.format(n);
+      fcLeft.replaceChildren(b, ` of ${NF.format(total)} free candles left.`);
+      fcLeft.hidden = false;
+      return b;
+    };
+    fetch('/api/pool', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !Number.isSafeInteger(d.free_keys_left) || d.free_keys_left < 0) return;
+        const left = d.free_keys_left, total = Number.isSafeInteger(d.total) && d.total >= left ? d.total : Math.max(left, 500);
+        if (left === 0) {
+          if (!holds) {
+            fcTitle.replaceChildren(`All ${NF.format(total)} free candles are taken.`);
+            fcSub.textContent = 'Nothing was charged. You can still look around and see what each soul knows.';
+            fcGo.firstElementChild.textContent = 'Browse the souls';
+          }
+          return;
+        }
+        // The count burns down from the full box to what is left, once, when the offer scrolls into view.
+        const still = !F || F.still() || left === total || !('IntersectionObserver' in window);
+        const b = show(still ? left : total, total);
+        if (still) return;
+        const io = new IntersectionObserver(([en]) => {
+          if (!en.isIntersecting) return;
+          io.disconnect();
+          const t0 = performance.now(), ms = 1100;
+          const tick = (now) => {
+            const k = Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - k, 3);
+            b.textContent = NF.format(Math.round(total - (total - left) * eased));
+            if (k < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }, { threshold: 0.6 });
+        io.observe(fc);
+      })
+      .catch(() => { /* the offer stands without the count */ });
+  }
 })();

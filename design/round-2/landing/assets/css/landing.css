@@ -366,4 +366,22 @@ html { scroll-behavior: smooth; }
 .cta { text-align: center; padding-bottom: clamp(50px, 6vw, 90px); }
 .cta .doors { justify-content: center; }
 
+/* the free candle: the starter offer, with the live count from GET /api/pool */
+.free-candle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; max-width: 760px; margin: 6px auto 34px; padding: 18px 24px; text-align: left; }
+.fc-art { width: 68px; height: auto; filter: drop-shadow(0 0 12px rgba(246, 181, 68, .45)); }
+.fc-title { margin: 0; font: 400 clamp(30px, 3vw, 40px)/1.05 var(--display); color: var(--cream); text-wrap: balance; }
+.fc-title em { font-style: normal; color: var(--amber); }
+.fc-sub { margin: 6px 0 0; font-size: 16px; color: var(--lilac-text); }
+.fc-left { margin: 8px 0 0; font-weight: 800; font-size: 17px; color: var(--cream); }
+.fc-left b { color: var(--amber); font-variant-numeric: tabular-nums; }
+@media (max-width: 699px) {
+  .free-candle { grid-template-columns: auto minmax(0, 1fr); padding: 16px 16px 18px; }
+  .free-candle .patch { grid-column: 1 / -1; justify-self: start; }
+  .fc-art { width: 54px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fc-art { animation: fc-glow 3.4s ease-in-out infinite; }
+  @keyframes fc-glow { 50% { filter: drop-shadow(0 0 22px rgba(246, 181, 68, .8)); } }
+}
+
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

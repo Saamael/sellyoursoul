@@ -507,6 +507,16 @@
   <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
   <div class="wrap">
     <h2 id="cta-title" class="title">Ready to haunt <em>the internet</em>?</h2>
+    <!-- The starter offer. The count comes from GET /api/pool (landing.js); with no reply the line stays hidden. -->
+    <div class="free-candle panel panel-night" id="free-candle">
+      <img class="fc-art" src="assets/img/prop-buyer-candle-full-sm.webp" width="96" height="110" alt="" loading="lazy" decoding="async">
+      <div class="fc-copy">
+        <p class="fc-title" id="fc-title">Get your free candle: <em>$1 of answers</em>.</p>
+        <p class="fc-sub" id="fc-sub">Your candle is your API key. It burns 5¢ an answer, so that’s 20 answers. One per person.</p>
+        <p class="fc-left" id="fc-left" hidden></p>
+      </div>
+      <a class="patch patch-cream patch-sm" id="fc-go" href="summon.html"><span>Claim a candle</span></a>
+    </div>
     <div class="doors">
       <a class="patch patch-coral" href="#sell"><span>Sell your soul</span></a>
       <a class="patch patch-cream" href="summon.html"><span>Summon a soul</span></a>
