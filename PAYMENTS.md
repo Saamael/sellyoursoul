@@ -38,7 +38,7 @@ Step by step:
 
 Replays: the same signed payment sent again returns the same answer and settles nothing new (one settlement per nonce, one answer per idempotency key). A twin request racing the first waits for the lock and returns the first result, or 409 `in_progress`.
 
-Testnet: with `X402_NETWORK=base-sepolia` (the default) the same flow runs on Base Sepolia with test USDC and the public x402.org facilitator. Test money funds the shadow key's free balance, so the seller earns nothing from it and the answer counts as a free taste (5 per wallet per soul). Mainnet never falls back to testnet: `X402_NETWORK=base` without the CDP key turns x402 off (`mainnet_needs_cdp_keys`).
+Testnet: with `X402_NETWORK=base-sepolia` (the default) the same flow runs on Base Sepolia with test USDC and the public x402.org facilitator. Test money funds the shadow key's free balance, so the seller earns nothing from it and the answer counts as a free taste (5 per wallet per soul). Mainnet never falls back to testnet. `X402_NETWORK=base` needs a mainnet facilitator: the CDP one with its key, or a keyless one named in `X402_FACILITATOR_URL` (section 7). Without either, x402 is off (`mainnet_needs_facilitator`). The CDP key is only ever sent to CDP.
 
 Refunds on x402: none needed in the normal case, because we only settle answers we delivered. If an agent complains about a delivered answer, the founder can send USDC back by hand from the house wallet; there is no automatic route.
 
@@ -125,26 +125,26 @@ Blockers a seller or the founder can see: `payouts_off`, `nothing_available`, `b
 3. Send: from the house wallet, send each amount in USDC on Base. One transfer per seller.
 4. Record: `POST /api/admin/payouts` with `{soul_id, amount_micro, tx_hash}`. The Worker reads the transaction on chain (from the house wallet, to that seller's active address, exactly that amount, final) before it books it. A hash can only be recorded once, and never for more than is available.
 
-Sanctions: the Coinbase facilitator screens payers on every x402 payment. For payouts we screen the destination with the OFAC list each run. A listed address is never paid; the balance stays put and the founder gets advice.
+Sanctions: the Coinbase facilitator screens payers on every x402 payment; PayAI's docs don't mention screening (read 15 Nov 2026), so with PayAI only payouts are screened. For payouts we screen the destination with the OFAC list each run. A listed address is never paid; the balance stays put and the founder gets advice.
 
 ## 6. Cashing out to Airwallex
 
-USDC arrives in the house wallet (x402, USDC top-ups); PayPal money arrives in the PayPal business balance. Airwallex does not take crypto deposits, so USDC goes through an exchange account in the LLC's name:
+USDC arrives in the house wallet (x402, USDC top-ups); PayPal money arrives in the PayPal business balance. Receiving needs no exchange account at all: the house wallet is self-custody. An exchange account is only needed to turn USDC into dollars, so it can wait until there is revenue. Airwallex says nothing about crypto deposits on its US business pages (read 15 Nov 2026), so USDC goes through an off-ramp in the LLC's name:
 
-1. Open a Coinbase business account (Coinbase Business or Coinbase Prime) for the LLC. Coinbase converts USDC to USD at 1:1.
+1. Open an off-ramp account for the LLC. Candidates, in the order to try: Kraken business account (asks for formation documents, share registry, ownership chart, proof of business address, and ID and proof of residence for each owner), Coinbase Business, or Bridge (lists Georgia as a supported residence and a USDC-on-Base to USD ACH and wire route, but is an API platform). None of their pages read on 15 Nov 2026 said whether a US LLC with a non-US owner is accepted, so ask each before applying.
 2. Send USDC on Base from the house wallet to that account's Base USDC deposit address.
 3. Sell for USD and withdraw by ACH or wire to the LLC's Airwallex USD account details (Airwallex gives US routing and account numbers for a USD Global Account).
 4. PayPal: link the Airwallex USD account details as the PayPal business account's bank and withdraw.
 
 Keep enough USDC in the house wallet for the coming month's seller payouts before cashing out. Keep a monthly export of the ledger, the payout report and the exchange statements for the accountant.
 
-Unverified, check before relying on it: whether Coinbase Business is open to a Wyoming LLC with a non-US founder (if not, Kraken or another US-regulated exchange that serves the LLC), current Coinbase withdrawal fees, and that PayPal will link the Airwallex account.
+Unverified, check before relying on it: which off-ramp accepts a Wyoming LLC with a non-US owner, its withdrawal fees, whether it takes USDC on Base directly, and that PayPal will link the Airwallex account.
 
 ## 7. Providers, and how to swap them
 
 | Need | Pick | Why | Swap point |
 |---|---|---|---|
-| x402 facilitator | Coinbase CDP (mainnet), x402.org (testnet) | The reference facilitator, screens payers, pays gas | `Facilitator` interface in `src/payments/x402.ts`; `X402_FACILITATOR_URL` overrides the URL |
+| x402 facilitator | x402.org (testnet). Mainnet: Coinbase CDP or PayAI | CDP: needs a free CDP developer key (not a Coinbase Business account), screens payers, free up to 1,000 settlements a month then $0.001 each. PayAI (`https://facilitator.payai.network`): no sign-up or key, 1,000 free credits per receiving wallet, then about $0.0016 a Base settlement, no screening mentioned. Both pay gas and send the money straight to `HOUSE_WALLET` (read 15 Nov 2026) | `Facilitator` interface in `src/payments/x402.ts`; `X402_FACILITATOR_URL` picks the facilitator |
 | Reading Base | Any JSON-RPC node (`BASE_RPC_URL`): Coinbase CDP node, Alchemy, QuickNode | Only needed for plain transfers and payout checks | `checkUsdcTransfer` in `src/payments/onchain.ts` |
 | Card and bank top-ups | PayPal | Works for a US LLC without Stripe; buyers in most countries have it | Each method is a branch in `src/api/topups.ts` that ends in `creditTopup`; a new provider is a new method name plus its create/capture/webhook |
 | Payouts | USDC on Base, by hand | Cheapest for international sellers; no payout provider needed | Payouts are recorded, not sent, so a bank or PayPal Payouts rail is a new `payout_methods.kind` |
@@ -161,7 +161,7 @@ Vars live in `wrangler.jsonc`, secrets are set with `wrangler secret put` and ne
 |---|---|---|---|
 | `HOUSE_WALLET` | var | placeholder (off) | The LLC's public receiving address on Base. Placeholder text turns x402 and USDC off |
 | `X402_NETWORK` | var | `base-sepolia` | `base` for real USDC |
-| `X402_FACILITATOR_URL` | var | x402.org / CDP | Optional override |
+| `X402_FACILITATOR_URL` | var | x402.org / CDP | Another facilitator, e.g. `https://facilitator.payai.network` for mainnet without CDP keys |
 | `TOPUPS_ENABLED` | var | `false` | Master switch for top-ups |
 | `TOPUP_METHODS` | var | `usdc_signed,usdc_transfer,paypal` | Which methods are offered |
 | `TOPUP_TESTNET_OK` | var | preview only | Lets test USDC buy credit on preview |
@@ -170,7 +170,7 @@ Vars live in `wrangler.jsonc`, secrets are set with `wrangler secret put` and ne
 | `PAYOUTS_ENABLED` | var | `false` | Allows recording payouts |
 | `PAYOUT_HOLD_DAYS` | var | `30` | Hold on earnings |
 | `PAYOUT_MIN_MICRO` | var | `10000000` | US$10 minimum payout |
-| `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | secret | none | Coinbase Developer Platform API key for the mainnet facilitator |
+| `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | secret | none | Coinbase Developer Platform API key, only for the CDP facilitator |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` | secret | none | PayPal REST app and its webhook |
 | `ADMIN_SECRET` | secret | none | 32+ random characters for the founder routes |
 
@@ -181,14 +181,14 @@ The MCP server tells agents the state of top-ups as `live`, `test mode` or `comi
 In this order. Nothing here needs a code change.
 
 1. House wallet: create a self-custody wallet for the LLC on Base (Coinbase Wallet or any EVM wallet; a hardware wallet or a Safe multisig is better for real money). Write the recovery phrase down offline; it never goes into the app, chat or a file. Put the public address in `HOUSE_WALLET` in `wrangler.jsonc` (production and preview).
-2. Coinbase Developer Platform: sign up at portal.cdp.coinbase.com, create a project and a Secret API key (Ed25519 is the default). Set `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` as Worker secrets. Check CDP's current x402 facilitator pricing.
-3. Base RPC: take the RPC URL from the same CDP project (Node), or Alchemy or QuickNode, and put it in `BASE_RPC_URL`.
+2. Mainnet facilitator, one of: (a) PayAI, no account: set `X402_FACILITATOR_URL` to `https://facilitator.payai.network`; or (b) Coinbase Developer Platform: sign up at portal.cdp.coinbase.com (a developer account, not Coinbase Business), create a project and a Secret API key (Ed25519 is the default), and set `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` as Worker secrets. Testing on Base Sepolia needs neither.
+3. Base RPC: Alchemy, QuickNode or a CDP project's Node URL, in `BASE_RPC_URL`. Only plain transfers and payout checks need it.
 4. Admin secret: generate 32+ random characters (`openssl rand -hex 32`) and set `ADMIN_SECRET`.
 5. Try it on preview first: deploy preview with the testnet settings, top up with test USDC from the Circle faucet, ask over x402.
 6. Go live for agents: set `X402_NETWORK` to `base` in production, deploy.
 7. Turn on USDC top-ups: set `TOPUPS_ENABLED` to `true`, deploy.
 8. PayPal: open a PayPal Business account for the LLC (with its EIN), create a REST app at developer.paypal.com, add a webhook to `https://sellyoursoul.dev/api/webhooks/paypal` for `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED` and `CUSTOMER.DISPUTE.CREATED`. Set the three `PAYPAL_*` secrets; try in sandbox, then `PAYPAL_ENV=live`.
-9. Exchange account for cash-out (section 6).
+9. Off-ramp account for cash-out, once there is revenue (section 6).
 10. Before the first payout: settle the questions in `docs/payments/TAX-FORMS.md` with an accountant and pick how tax forms are collected. Then set `PAYOUTS_ENABLED` to `true`.
 
 ## 10. The pages

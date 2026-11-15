@@ -1,7 +1,7 @@
 // Sanctions screen for payout addresses (PAYMENTS.md, "Sanctions"). The list is OFAC's SDN digital-currency
 // addresses for ETH (they hold for every EVM chain, Base included), as published in machine-readable form by
 // github.com/0xB10C/ofac-sanctioned-digital-currency-addresses. The payout script downloads it fresh on every run.
-// This is a floor, not the whole job: the Coinbase facilitator also screens payers (KYT/OFAC) on every x402 payment.
+// This is a floor, not the whole job: the Coinbase facilitator also screens payers (KYT/OFAC) on every x402 payment; PayAI documents no such screening.
 
 export const OFAC_ETH_LIST_URL =
   'https://raw.githubusercontent.com/0xB10C/ofac-sanctioned-digital-currency-addresses/lists/sanctioned_addresses_ETH.txt';

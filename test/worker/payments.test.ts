@@ -282,7 +282,7 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     expect(a.res.status).toBe(503);
     expect(a.json.error).toMatchObject({ code: "payments_off", reason: "no_wallet", charged_micro: 0 });
     const b = await call("POST", "/api/x402/ask", { soul_id: "x", ...QUESTION }, { env: makeEnv({ CDP_API_KEY_SECRET: "" }) });
-    expect(b.json.error.reason).toBe("mainnet_needs_cdp_keys");
+    expect(b.json.error.reason).toBe("mainnet_needs_facilitator");
   });
 
   it("without a payment: 402 with PAYMENT-REQUIRED for the soul's price in USDC on Base to the house wallet", async () => {
