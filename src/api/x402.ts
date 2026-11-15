@@ -18,7 +18,8 @@ import { parseBody, type Schema } from '../http/validate.ts';
 import { parsePayments } from '../payments/config.ts';
 import { decodeHeader, encodeHeader, H_REQUIRED, H_RESPONSE, H_SIGNATURE, HttpFacilitator } from '../payments/x402.ts';
 import { payAndAsk, type X402AskDeps } from '../payments/x402-answer.ts';
-import { ipKeyOf, overLimit, type ApiDeps, type Req } from './keys.ts';
+import { clientIp, DEMO_GRANT_MICRO, ipKeyOf, overLimit, type ApiDeps, type Req } from './keys.ts';
+import { DEMO_KEYS_PER_IP_PER_DAY } from '../keys/mint.ts';
 import { suggestSoul } from './souls.ts';
 
 export const MAX_X402_BODY_BYTES = 16_000;
@@ -34,14 +35,22 @@ const BODY = v.object({
 
 
 /** Everything payAndAsk needs except the ask itself. Null when x402 is off (the reason is returned instead). */
-export function x402Setup(env: Env, deps: ApiDeps): { ok: true; base: Omit<X402AskDeps, 'ask'> } | { ok: false; reason: string } {
+export function x402Setup(env: Env, deps: ApiDeps, ip?: string): { ok: true; base: Omit<X402AskDeps, 'ask'> } | { ok: false; reason: string } {
   const cfg = parsePayments(env);
   if (!cfg.x402.on) return { ok: false, reason: cfg.x402.reason };
   if (!env.KEY_PEPPER) return { ok: false, reason: 'no_pepper' };
   const facilitator = deps.facilitator ?? new HttpFacilitator({ url: cfg.x402.facilitatorUrl, cdp: cfg.x402.cdp, fetchImpl: deps.fetchImpl });
   return {
     ok: true,
-    base: { db: env.DB, facilitator, network: cfg.x402.network, payTo: cfg.x402.payTo, pepper: env.KEY_PEPPER, now: () => (deps.now ?? Date.now)() },
+    base: {
+      db: env.DB,
+      facilitator,
+      network: cfg.x402.network,
+      payTo: cfg.x402.payTo,
+      pepper: env.KEY_PEPPER,
+      now: () => (deps.now ?? Date.now)(),
+      freeStart: cfg.x402.freeStart && ip !== undefined ? { grantMicro: DEMO_GRANT_MICRO, ipSalt: env.IP_SALT ?? '', ip, maxPerDay: DEMO_KEYS_PER_IP_PER_DAY } : undefined,
+    },
   };
 }
 
@@ -75,7 +84,7 @@ export function askRunner(
 
 export async function postX402Ask(r: Req): Promise<Response> {
   if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
-  const setup = x402Setup(r.env, r.deps);
+  const setup = x402Setup(r.env, r.deps, clientIp(r.request));
   if (!setup.ok) return errorResponse('payments_off', { extra: { reason: setup.reason } }, { 'Retry-After': '3600' });
   const body = await parseBody(r.request, MAX_X402_BODY_BYTES, BODY);
   if (!body.ok) return body.response;

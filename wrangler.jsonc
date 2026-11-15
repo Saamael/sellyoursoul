@@ -121,7 +121,11 @@
         "MAP_MODE": "off",
         "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
         "X402_NETWORK": "base-sepolia",
-        "TOPUPS_ENABLED": "false",
+        // PayAI is free on test networks and needs no key.
+        "X402_FACILITATOR_URL": "https://facilitator.payai.network",
+        // Base Sepolia's public RPC, for "send from any wallet" top-ups.
+        "BASE_RPC_URL": "https://sepolia.base.org",
+        "TOPUPS_ENABLED": "true",
         "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
         // Preview only: test USDC may buy (preview) credit. Production never sets this.
         "TOPUP_TESTNET_OK": "true",

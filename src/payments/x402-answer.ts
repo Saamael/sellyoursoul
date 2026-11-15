@@ -10,6 +10,9 @@
 //   5. If settlement fails after the answer was captured, the capture is reversed and the text is held back.
 //
 // Mainnet: the credit is paid credit; the seller earns 70% as with any paid answer.
+// Free start (mainnet): a wallet seen for the first time gets the same US$1 of free credit as a free API key, from the
+// same promo pool and the same daily slot per IP. While it lasts (5 answers per soul, as for any free key), answers are
+// free: the signed payment is verified, which proves the wallet and that it holds the price, but it is never settled.
 // Testnet: the credit is free credit; the answer counts as a free taste, the seller earns nothing, and a wallet gets
 // at most 5 answers per soul. Test USDC never becomes seller earnings.
 //
@@ -17,7 +20,9 @@
 
 import type { AskReply, AskSoulResult } from '../answer/service.ts';
 import type { Db, Stmt } from '../keys/db.ts';
-import { buyerBalanceId, freeBalanceId } from '../ledger/service.ts';
+import { buyerBalanceId, freeBalanceId, grantStatements } from '../ledger/service.ts';
+import { hashIp } from '../keys/hash.ts';
+import { quotaBump } from '../keys/quota.ts';
 import { commit, postStatements } from '../ledger/post.ts';
 import { log } from '../log/redact.ts';
 import type { UsdcNetwork } from './chains.ts';
@@ -42,6 +47,8 @@ export interface X402AskDeps {
   now: () => number;
   /** Runs the answer service for the shadow key. `newId` must be passed to askSoul so we know which answers we made. */
   ask: (a: { keyId: string; idemKey: string; newId: () => string }) => Promise<AskSoulResult>;
+  /** Mainnet free start for new wallets. Absent: none. The IP slot is shared with free API keys (`mint:<ip hash>`). */
+  freeStart?: { grantMicro: number; ipSalt: string; ip: string; maxPerDay: number };
   /** How long a twin request waits for another request's settlement. */
   waitMs?: number;
   sleep?: (ms: number) => Promise<void>;
@@ -55,7 +62,9 @@ export interface X402AskInput {
 }
 
 export type PaidReply = Omit<Extract<AskReply, { status: 'answered' }>, 'credit_left' | 'funding'> & { funding: 'x402' };
-export type X402Reply = Exclude<AskReply, { status: 'answered' }> | PaidReply;
+/** A free-start answer: nothing settled, paid from the wallet's free credit. */
+export type FreeReply = Extract<AskReply, { status: 'answered' }> & { funding: 'free' };
+export type X402Reply = Exclude<AskReply, { status: 'answered' }> | PaidReply | FreeReply;
 
 export type X402AskResult =
   | { kind: 'payment_required'; required: PaymentRequired; code: 'payment_required' | 'payment_invalid' | 'payment_failed' }
@@ -86,6 +95,26 @@ async function ensureShadowKey(db: D1Database, keyId: string, handle: string, no
       .prepare("INSERT OR IGNORE INTO api_keys (id, key_hash, hash_version, balance_id, kind, created_at, candle_ref_micro) VALUES (?, ?, 0, ?, 'standard', ?, 0)")
       .bind(keyId, `x402:${handle}`, buyerBalanceId(keyId), now),
   ]);
+}
+
+/**
+ * Gives a wallet's shadow key its one free start, once ever (the posting id `grant:<keyId>` is unique). Takes the
+ * day's free slot for this IP in the same batch, so one IP gets one free start a day across keys and wallets.
+ * A full slot or an empty promo pool rolls the batch back and the wallet simply pays.
+ */
+async function tryFreeStart(db: D1Database, keyId: string, f: NonNullable<X402AskDeps['freeStart']>, now: number): Promise<boolean> {
+  const done = await db.prepare('SELECT 1 AS x FROM postings WHERE id = ?').bind(`grant:${keyId}`).first<{ x: number }>();
+  if (done) return false;
+  const at = new Date(now);
+  const ipHash = await hashIp(f.ipSalt, f.ip, at);
+  const d = db as unknown as Db;
+  try {
+    await d.batch([quotaBump(d, `mint:${ipHash}`, at, f.maxPerDay), ...grantStatements({ db: d, keyId, balanceId: freeBalanceId(keyId), amountMicro: f.grantMicro, now })]);
+  } catch {
+    return false;
+  }
+  log('x402.free_start', {});
+  return true;
 }
 
 interface SettlementRow {
@@ -135,6 +164,7 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
 
   const now = deps.now();
   await ensureShadowKey(db, keyId, handle, now);
+  if (!testnet && deps.freeStart) await tryFreeStart(db, keyId, deps.freeStart, now);
 
   const existing = await db.prepare('SELECT id FROM answers WHERE api_key_id = ? AND idem_key = ?').bind(keyId, idemKey).first<{ id: string }>();
   let creditId: string | null = null;
@@ -184,6 +214,11 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
   }
 
   const reply = result.reply;
+  // Paid from free credit (mainnet free start): the payment is never settled, so the wallet is not charged.
+  if (!testnet && reply.status === 'answered' && reply.funding === 'free') {
+    await voidCredit();
+    return { kind: 'reply', reply: reply as FreeReply };
+  }
   const createdHere = made.has(reply.answer_id);
   if (reply.status !== 'answered') {
     // Free outcome: nothing is settled. Our provisional credit was released back by the service, so it is voided.

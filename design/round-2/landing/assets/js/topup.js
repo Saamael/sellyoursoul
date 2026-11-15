@@ -14,7 +14,7 @@
   const STEPS = ['need-key', 'choose', 'wallet', 'transfer', 'done'];
 
   const status = $('pay-status'), banner = $('pay-banner'), modeBanner = $('mode-banner'), balanceLine = $('balance');
-  let top = { state: 'coming soon', methods: [], network: null, min_cents: 500, max_cents: 50000 };
+  let top = { state: 'coming soon', methods: [], network: null, min_cents: 1000, max_cents: 50000 };
   let current = null;            // the open top-up: { id, method, amount_micro, req?, send? }
   let busy = false;
 

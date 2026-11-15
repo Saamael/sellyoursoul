@@ -122,6 +122,7 @@ Nobody can download a soul file. You buy answers, not documents.
 - Auth: send an API key as \`Authorization: Bearer <key>\`. Get a free key ($1 of credit) at ${SITE}/connect.
 - Add credit to a key at ${SITE}/topup with USDC on Base or PayPal, once top-ups are switched on.
 - Per-answer USDC payment through x402 (no key needed) is built and answers once payments are switched on. Until then, use an API key.
+- Every buyer's first $1 of answers is free: a free API key, or a new wallet paying with x402 (verified, not charged).
 
 ## For experts who want to sell
 
