@@ -17,7 +17,12 @@ export type PostingKind =
   | 'x402'
   | 'topup'
   | 'refund'
-  | 'rotate';
+  | 'rotate'
+  | 'x402_in'
+  | 'x402_void'
+  | 'payout'
+  | 'payout_return'
+  | 'adjust';
 
 export interface Entry {
   balanceId: string;

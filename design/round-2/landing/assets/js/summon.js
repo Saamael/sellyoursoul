@@ -1,5 +1,6 @@
 /* Summon: ask a soul, watch the answer lowered onto the stage.
    Live: GET /api/pool, GET /api/balance, GET /api/souls and /api/souls/:slug, POST /api/keys/demo, POST /api/ask.
+   GET /api/site (through api.js) gives the public Turnstile site key and says whether top-ups are open.
    The buyer's API key lives in this browser (Felt.browserKey) and travels only in the Authorization header.
    It is never put in a URL, a log or the page. The candle (candle.js) shows the credit; the server decides
    its level, so the balance is read again after every answer.
@@ -9,7 +10,7 @@
    Untrusted text (questions, answers, names, server messages) is only ever set as text, never as markup. */
 (() => {
   'use strict';
-  const F = window.Felt, D = window.SoulsData, C = window.Candle;
+  const F = window.Felt, D = window.SoulsData, C = window.Candle, A = window.SysApi;
   if (!F || !C) return;
   const { el, params: P, usd } = F;
   const $ = (id) => document.getElementById(id);
@@ -76,6 +77,19 @@
   let candle = null;
   const turnsSoFar = [];                                     // answered turns of this visit, for follow-up questions
   const poolHandle = C.mount(poolHost, {}, {});
+
+  /* ---------- public settings from the server: the Turnstile site key, and whether credit can be added ---------- */
+  // Review states make no request, so `site` stays null there and the copy says top-ups are coming soon.
+  let site = null;
+  async function loadSite() { if (!site && A && !fixed) site = await A.site(); return site; }   // A.site() never rejects
+  const topUps = () => (site && site.top_ups && site.top_ups.state !== 'coming soon' && Array.isArray(site.top_ups.methods) && site.top_ups.methods.length ? site.top_ups : null);
+  function topUpLine() {
+    const t = topUps();
+    if (!t) return 'Top-ups are coming soon.';
+    const usdc = t.methods.some((m) => m !== 'paypal'), paypal = t.methods.includes('paypal');
+    return `Add credit with ${usdc && paypal ? 'USDC or PayPal' : usdc ? 'USDC' : 'PayPal'} to keep asking.`;
+  }
+  const addCredit = (size = 'patch-sm') => el('a', { class: `patch patch-coral ${size}`, href: 'topup.html' }, el('span', { text: 'Add credit' }));
 
   /* ---------- the stage ---------- */
   let ghost = null, sway = null;
@@ -162,7 +176,7 @@
   function say(msg) { dockStatus.textContent = msg; dockStatus.hidden = !msg; if (msg) F.announce(msg); }
   function setBalance(b, { claimed = false } = {}) {
     bal = b;
-    if (!candle) candle = C.mount(candleHost, b, { intro: true, claimed, topups: false });
+    if (!candle) candle = C.mount(candleHost, b, { intro: true, claimed, topups: Boolean(topUps()) });
     else candle.update(b);
     syncDock();
     if (b.answers_left === 0 && soul) showNoCredit();
@@ -190,12 +204,8 @@
   }
 
   /* ---------- the free key: one browser check (Turnstile), then the mint ---------- */
-  const TEST_SITE_KEY = '1x00000000000000000000AA';        // Cloudflare's published always-pass key, for local and preview
-  function siteKey() {
-    const m = document.querySelector('meta[name="turnstile-site-key"]');
-    const v = m ? m.content.trim() : '';
-    return !v || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? TEST_SITE_KEY : v;
-  }
+  // The site key comes from the server (GET /api/site), so one build serves local, preview and production.
+  // There is no fallback key: a test key in production would pass the widget and fail the server's check.
   let tsScript = null;
   function loadTurnstile() {
     if (window.turnstile) return Promise.resolve();
@@ -226,7 +236,7 @@
       claimCheck.hidden = false;
       try {
         id = window.turnstile.render(claimCheck, {
-          sitekey: siteKey(), theme: 'dark', appearance: 'interaction-only',
+          sitekey: site.turnstile_site_key, theme: 'dark', appearance: 'interaction-only',
           callback: (token) => end(ok, token),
           'error-callback': () => { end(no, new Error('check')); return true; },
           'timeout-callback': () => end(no, new Error('timeout')),
@@ -238,9 +248,11 @@
   async function claim() {
     if (apiKey) return true;
     if (claiming || fixed) return false;
-    if (pool && pool.free_keys_left === 0) { say('All the free keys are taken. Nothing was charged. Top-ups are coming soon.'); return false; }
+    if (pool && pool.free_keys_left === 0) { say(`All the free keys are taken. Nothing was charged.${topUps() ? '' : ' Top-ups are coming soon.'}`); return false; }
     claiming = true; claimBtn.disabled = true; askBtn.disabled = true;
     try {
+      await loadSite();
+      if (!site || !site.free_keys || !site.turnstile_site_key) { say('Free keys aren’t switched on here yet. Nothing was created.'); return false; }
       say('Checking this browser…');
       let token;
       try { await loadTurnstile(); token = await browserCheck(); } catch { say(CHECK_FAILED); return false; }
@@ -564,9 +576,9 @@
     } else if (v.kind === 'free_limit') {
       card.classList.add('is-quiet');
       title = '5 free answers used';
-      blocks = [plain(v.message), plain('Top-ups are coming soon.')];
-      later.push(el('div', { class: 'patch-row' }, elsewhere()), ticket('The sixth free question to one soul costs nothing.', null, creditNow()));
-      spoken = `${v.message} Top-ups are coming soon.`;
+      blocks = [plain(v.message), plain(topUpLine())];
+      later.push(el('div', { class: 'patch-row' }, topUps() ? addCredit('patch-xs') : null, elsewhere()), ticket('The sixth free question to one soul costs nothing.', null, creditNow()));
+      spoken = `${v.message} ${topUpLine()}`;
     } else if (v.kind === 'gone') {
       card.classList.add('is-quiet'); showBadge = false;
       title = 'This soul has stepped out';
@@ -735,8 +747,9 @@
       el('span', { class: 'banner-mark', 'aria-hidden': 'true', text: '¢' }),
       el('div', { class: 'banner-body' },
         el('p', { class: 'banner-title', text: 'Your credit is used up.' }),
-        el('p', { text: 'Nothing was charged for this question. Top-ups are coming soon.' }),
-        el('div', { class: 'patch-row' }, el('a', { class: 'patch patch-coral patch-sm', href: 'connect.html' }, el('span', { text: 'Use your own agent' }))))));
+        el('p', { text: `Nothing was charged for this question. ${topUpLine()}` }),
+        el('div', { class: 'patch-row' }, topUps() ? addCredit() : null,
+          el('a', { class: `patch ${topUps() ? 'patch-cream' : 'patch-coral'} patch-sm`, href: 'connect.html' }, el('span', { text: 'Use your own agent' }))))));
   }
 
   /* ---------- fixtures for the review states: the API's shapes, made from the cast sheet ---------- */
@@ -813,7 +826,7 @@
     refreshPool();
     apiKey = F.browserKey.get();
     syncDock();
-    const credit = refreshBalance();
+    const credit = loadSite().then(refreshBalance);
     if (!wantSlug) { setStage(null); renderIntro(); await credit; return; }
     renderIntro('loading');
     const r = SLUG_RE.test(wantSlug) ? await api('GET', `/api/souls/${wantSlug}`) : { ok: false, code: 'soul_not_found' };

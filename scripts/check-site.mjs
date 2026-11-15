@@ -16,16 +16,18 @@ async function launch() {
   throw new Error('No browser found. Run: npx playwright install chromium');
 }
 const browser = await launch();
-const pages = ['/', '/summon', '/key', '/drop', '/connect', '/authorize', '/404.html'];
+const pages = ['/', '/summon', '/key', '/topup', '/drop', '/connect', '/authorize', '/404.html'];
 
 for (const p of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const problems = [];
-  page.on('console', (m) => { if (m.type() === 'error') problems.push('console: ' + m.text().slice(0, 140)); });
+  // The home ledger asks GET /api/stats and keeps showing the deal when that fails, so a failed stats call is not a page fault.
+  const statsCall = (u) => new URL(u, base).pathname === '/api/stats';
+  page.on('console', (m) => { if (m.type() === 'error' && !statsCall(m.location().url || base)) problems.push('console: ' + m.text().slice(0, 140)); });
   page.on('pageerror', (e) => problems.push('pageerror: ' + e.message.slice(0, 140)));
   page.on('requestfailed', (r) => problems.push('failed: ' + r.url()));
-  page.on('response', (r) => { if (r.status() >= 400 && p !== '/404.html') problems.push(`${r.status()}: ${r.url()}`); });
+  page.on('response', (r) => { if (r.status() >= 400 && p !== '/404.html' && !statsCall(r.url())) problems.push(`${r.status()}: ${r.url()}`); });
   await page.addInitScript(() => {
     window.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));
@@ -42,6 +44,11 @@ for (const p of pages) {
   check(`${p} fonts loaded`, fonts.length > 0 && fonts.every((f) => f.endsWith(':loaded')), fonts.join(' '));
   check(`${p} no console errors or failed requests`, problems.length === 0, problems.join(' | '));
   check(`${p} no CSP violations`, csp.length === 0, csp.join(' | '));
+  const nav = await page.evaluate(() => ({
+    blog: !!document.querySelector('nav[aria-label="Main"] a[href="blog.html"]'),
+    feed: !!document.querySelector('link[rel="alternate"][type="application/rss+xml"][href="/blog/feed.xml"]'),
+  }));
+  check(`${p} has the Blog nav link and the feed link`, nav.blog && nav.feed, JSON.stringify(nav));
   const hdr = res.headers();
   check(`${p} security headers`, !!hdr['content-security-policy'] && hdr['referrer-policy'] === 'no-referrer' && hdr['x-content-type-options'] === 'nosniff' && !!hdr['permissions-policy'] && hdr['cross-origin-opener-policy'] === 'same-origin');
   await ctx.close();
@@ -51,15 +58,36 @@ const req = await (await browser.newContext()).request;
 const missing = await req.get(base + '/no-such-page');
 check('missing path is 404 with the 404 page', missing.status() === 404 && (await missing.text()).includes('<html'), `status ${missing.status()}`);
 
-for (const p of ['/api/x', '/mcp', '/x402/mcp', '/oauth/token', '/.well-known/oauth-authorization-server']) {
+const jsonOk = (r, h, body) => h['cache-control'] === 'no-store' && (h['content-type'] || '').includes('application/json') && !!body && !!h['content-security-policy'] && h['referrer-policy'] === 'no-referrer' && h['x-content-type-options'] === 'nosniff';
+// The x402 wallet door takes MCP over POST only; a GET is refused with JSON and nothing charged.
+{
+  const r = await req.get(base + '/x402/mcp');
+  const h = r.headers();
+  let body = {};
+  try { body = await r.json(); } catch {}
+  check('/x402/mcp refuses GET with 405 JSON, no-store, headers', r.status() === 405 && jsonOk(r, h, body.error));
+}
+// Not built yet: OAuth. Unknown API paths answer 503 too.
+for (const p of ['/api/x', '/oauth/token', '/.well-known/oauth-authorization-server']) {
   const r = await req.get(base + p);
   const h = r.headers();
   let body = {};
   try { body = await r.json(); } catch {}
-  check(`${p} answers 503 JSON, no-store, headers`, r.status() === 503 && h['cache-control'] === 'no-store' && (h['content-type'] || '').includes('application/json') && !!body.message && !!h['content-security-policy'] && h['referrer-policy'] === 'no-referrer' && h['x-content-type-options'] === 'nosniff');
+  check(`${p} answers 503 JSON, no-store, headers`, r.status() === 503 && jsonOk(r, h, body.error || body));
 }
-const post = await req.post(base + '/api/souls', { data: 'x' });
-check('POST /api/souls answers 503', post.status() === 503);
+// Live: /mcp wants an API key; /api/site is public; a bad upload is refused with a JSON error and nothing saved.
+{
+  const r = await req.post(base + '/mcp', { headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, data: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } });
+  check('/mcp without a key answers 401', r.status() === 401, `status ${r.status()}`);
+  const s = await req.get(base + '/api/site');
+  let sb = {};
+  try { sb = await s.json(); } catch {}
+  check('/api/site answers the MCP address', s.status() === 200 && typeof sb.mcp_url === 'string' && sb.mcp_url.endsWith('/mcp'), `status ${s.status()}`);
+}
+const post = await req.post(base + '/api/souls', { headers: { 'Content-Type': 'text/markdown' }, data: 'x' });
+let postBody = {};
+try { postBody = await post.json(); } catch {}
+check('POST /api/souls refuses a non-soul with a JSON error', post.status() >= 400 && post.status() < 500 && !!(postBody.error && postBody.error.code), `status ${post.status()}`);
 
 for (const p of ['/system.html', '/system', '/shots/', '/assets/css/system.css', '/assets/js/system.js', '/DIRECTION.md', '/assets/fonts/LICENSES.md', '/tools/']) {
   const r = await req.get(base + p);
@@ -67,7 +95,7 @@ for (const p of ['/system.html', '/system', '/shots/', '/assets/css/system.css',
   check(`${p} is not public`, r.status() === 404 && t.includes('<html'), `status ${r.status()}`);
 }
 
-for (const p of ['/drop', '/key', '/assets/samples/test-soul.md']) {
+for (const p of ['/drop', '/key', '/topup', '/assets/samples/test-soul.md']) {
   const r = await req.get(base + p);
   check(`${p} answers 200`, r.status() === 200, r.headers()['content-type'] || '');
 }

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add credit: Sell Your Soul</title>
+<meta name="description" content="Add credit to your API key with USDC on Base or with PayPal. Answers cost 5¢, and a question a soul can’t cover costs nothing.">
+<meta name="theme-color" content="#2a1b3d">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/felt.css">
+<link rel="stylesheet" href="assets/css/topup.css">
+<link rel="alternate" type="application/rss+xml" title="Sell Your Soul: the blog" href="/blog/feed.xml">
+</head>
+<body class="page-topup" data-state="loading">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="wave-c" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 80C220 140 440 20 720 40s520 110 720-10V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 98c220 60 440-60 720-40s520 110 720-10"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 100 100">
+    <path d="M50 6l12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 38l32-2z" fill="#f6b544"/>
+    <path d="M50 18l8.5 21.5 22.5 1.5-17.5 14 6.3 22.5L50 64.6 30.2 77.5l6.3-22.5L19 41l22.5-1.5z" fill="none" stroke="#fff1cc" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" opacity=".9"/>
+  </symbol>
+  <symbol id="lantern" viewBox="0 0 64 64">
+    <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+    <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+    <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Sell Your Soul, home"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="summon.html">Summon</a>
+      <a href="index.html#sell">Sell</a>
+      <a href="key.html">Your soul</a>
+      <a href="index.html#agents">For agents</a>
+      <a href="blog.html">Blog</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="till night">
+  <div class="scenery" aria-hidden="true">
+    <div class="hang-star s1" style="--len:80px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
+    <div class="hang-star s2" style="--len:40px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
+  </div>
+
+  <div class="wrap till-wrap">
+    <h1 class="title" id="till-title" tabindex="-1">Add <em>credit</em>.</h1>
+    <p class="lede">Credit lives on your API key, on our server. Each answer costs the soul’s price, 5¢ for most. A question a soul can’t cover costs nothing.</p>
+    <p class="balance" id="balance" aria-live="polite"></p>
+
+    <div id="mode-banner"></div>
+
+    <!-- no key in this browser yet -->
+    <section class="panel panel-night step" id="need-key" aria-labelledby="need-title" hidden>
+      <h2 class="step-title" id="need-title">First, a key</h2>
+      <p>Credit goes on an API key. This browser doesn’t have one yet.</p>
+      <div class="patch-row"><a class="patch patch-coral patch-sm" href="summon.html"><span>Get a free key on Summon</span></a></div>
+      <form class="paste-form" id="paste-form" novalidate>
+        <label class="field-label" for="paste-key">Or use a key you already have</label>
+        <div class="keyline">
+          <input class="keyval" id="paste-key" type="password" autocomplete="off" spellcheck="false" placeholder="sak_…">
+          <button class="patch patch-cream patch-xs" type="submit"><span>Use this key</span></button>
+        </div>
+        <p class="copy-status" id="paste-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- choose an amount and a way to pay -->
+    <form class="panel panel-night step" id="choose" aria-labelledby="choose-title" novalidate hidden>
+      <h2 class="step-title" id="choose-title">How much, and how?</h2>
+      <fieldset class="choices amounts" id="amounts">
+        <legend>Amount</legend>
+        <label class="choice amount"><input type="radio" name="amount" value="1000" checked><b>$10</b><span>200 answers</span></label>
+        <label class="choice amount"><input type="radio" name="amount" value="2000"><b>$20</b><span>400 answers</span></label>
+        <label class="choice amount"><input type="radio" name="amount" value="5000"><b>$50</b><span>1,000 answers</span></label>
+        <label class="choice amount"><input type="radio" name="amount" value="other" id="amount-other"><b>Other</b><span><span class="felt-input on-night other-input"><input type="text" id="other-cents" inputmode="decimal" autocomplete="off" placeholder="$100" aria-label="Other amount in US dollars" aria-describedby="limits"></span></span></label>
+      </fieldset>
+      <p class="field-note" id="limits"></p>
+
+      <fieldset class="choices" id="methods">
+        <legend>Pay with</legend>
+        <label class="choice" data-method="usdc_signed" hidden><input type="radio" name="method" value="usdc_signed"><b>USDC from a wallet in this browser</b><span>Coinbase Wallet, MetaMask or Rabby. You sign once; no gas to pay.</span></label>
+        <label class="choice" data-method="usdc_transfer" hidden><input type="radio" name="method" value="usdc_transfer"><b>USDC from any wallet or exchange</b><span>Send an exact amount on Base, then paste the transaction hash.</span></label>
+        <label class="choice" data-method="paypal" hidden><input type="radio" name="method" value="paypal"><b>PayPal</b><span>Card or PayPal balance, on PayPal’s own page.</span></label>
+      </fieldset>
+      <div class="patch-row"><button class="patch patch-coral" type="submit" id="go"><span>Continue</span></button></div>
+    </form>
+
+    <!-- usdc_signed: the wallet signs -->
+    <section class="panel panel-night step" id="wallet" aria-labelledby="wallet-title" hidden>
+      <h2 class="step-title" id="wallet-title" tabindex="-1">Sign in your wallet</h2>
+      <p>Your wallet shows a USDC transfer of <b id="wallet-amount"></b> to Sell Your Soul on <span id="wallet-network"></span>. Check the amount, then sign. Nothing moves until you do.</p>
+      <div class="patch-row">
+        <button class="patch patch-coral patch-sm" type="button" id="wallet-sign"><span>Open my wallet</span></button>
+        <button class="link-button" type="button" data-back>Choose another way</button>
+      </div>
+    </section>
+
+    <!-- usdc_transfer: send an exact amount, then claim -->
+    <section class="panel panel-night step" id="transfer" aria-labelledby="transfer-title" hidden>
+      <h2 class="step-title" id="transfer-title" tabindex="-1">Send exactly this</h2>
+      <p class="send-amount"><code id="send-amount"></code> <span>USDC</span>
+        <button class="patch patch-cream patch-xs" type="button" data-copy="send-amount" data-copied="Copied the exact amount."><span>Copy</span></button></p>
+      <p class="field-label">To this address, on <b id="send-network"></b> only</p>
+      <div class="copy-line is-wide"><code id="send-to"></code>
+        <button class="patch patch-cream patch-xs" type="button" data-copy="send-to" data-copied="Copied the address."><span>Copy</span></button></div>
+      <div class="banner on-night warn">
+        <span class="banner-mark" aria-hidden="true">!</span>
+        <div class="banner-body">
+          <p class="banner-title">The cents after the dot matter.</p>
+          <p>They tell us the transfer is yours. Another amount, another token or another network isn’t added by itself: a person checks it by hand. Some exchanges take their fee from the amount, so check what arrives.</p>
+        </div>
+      </div>
+      <p class="field-note" id="send-until"></p>
+      <form id="claim-form" class="claim" novalidate>
+        <label class="field-label" for="tx-hash">Then paste the transaction hash</label>
+        <div class="keyline">
+          <input class="keyval" id="tx-hash" type="text" autocomplete="off" spellcheck="false" placeholder="0x…" maxlength="66">
+          <button class="patch patch-coral patch-xs" type="submit" id="claim-go"><span>I’ve sent it</span></button>
+        </div>
+      </form>
+      <p class="field-note"><button class="link-button" type="button" data-back>Choose another way</button></p>
+    </section>
+
+    <!-- done -->
+    <section class="panel panel-night step" id="done" aria-labelledby="done-title" hidden>
+      <h2 class="step-title" id="done-title" tabindex="-1">Credit added</h2>
+      <p id="done-text"></p>
+      <div class="patch-row">
+        <a class="patch patch-coral patch-sm" href="summon.html"><span>Ask a soul</span></a>
+        <a class="patch patch-cream patch-sm" href="connect.html"><span>Use it from your agent</span></a>
+      </div>
+    </section>
+
+    <p class="key-status" id="pay-status" role="status" aria-live="polite"></p>
+    <div id="pay-banner"></div>
+  </div>
+</main>
+
+<footer class="footbar cream">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap foot-row">
+    <span class="brand-small">Sell Your Soul</span>
+    <span>Card payments are handled on PayPal’s own page. We never see your card.</span>
+  </div>
+</footer>
+
+<script src="assets/js/felt.js" defer></script>
+<script src="assets/js/api.js" defer></script>
+<script src="assets/js/pay.js" defer></script>
+<script src="assets/js/topup.js" defer></script>
+</body>
+</html>

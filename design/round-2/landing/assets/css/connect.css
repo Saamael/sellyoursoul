@@ -65,3 +65,9 @@
   .step-title { font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .ball img { animation: none; } }
+
+.ts-box:empty { display: none; }
+.ts-box { margin: 8px 0 0; }
+.paste-form { margin-top: 18px; }
+.paste-form input.keyval { flex: 1; min-width: 0; font: inherit; }
+#key-forget { font-size: .9em; }

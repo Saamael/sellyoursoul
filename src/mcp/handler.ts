@@ -1,5 +1,5 @@
 // The MCP server (task 1.15, design 8.1): stateless Streamable HTTP at /mcp, built with `createMcpHandler` from the
-// Agents SDK and `McpServer` from the MCP SDK v2. Bearer API key only (the key door is 3.2); /x402/mcp stays 503.
+// Agents SDK and `McpServer` from the MCP SDK v2. Bearer API key only (the key door is 3.2); /x402/mcp is the wallet door in x402-door.ts.
 //
 // ---------------------------------------------------------------------------------------------------------------
 // INTERFACE
@@ -9,7 +9,7 @@
 //   Mounts (src/index.ts, task 1.14):
 //     if (path === "/mcp" || path.startsWith("/mcp/") || path === "/x402/mcp" || path.startsWith("/x402/mcp/")) return handleMcp(request, env, ctx);
 //
-//   Order: /x402/mcp answers 503 (not live), OPTIONS answers 204, then the bearer key is looked up (wrong key: 401, no
+//   Order: /x402/mcp goes to the wallet door (x402-door.ts), OPTIONS answers 204, then the bearer key is looked up (wrong key: 401, no
 //   tool handler runs, P14), then the per-key rate limit (RL_KEY, when bound), then the MCP handler runs. Every response
 //   body is checked once more for key-shaped text before it leaves (P13).
 //
@@ -45,6 +45,9 @@ import {
   SearchSoulsInput,
   SearchSoulsOutput
 } from "./schemas.ts";
+import { handleX402Mcp } from "./x402-door.ts";
+import { isFrozen } from "../payments/topups.ts";
+import { parsePayments, topUpsOpen, type TopUpsState } from "../payments/config.ts";
 import { askSoulTool, getBalance, rateAnswer, searchSouls, toolError, type ToolDeps, type ToolOutput } from "./tools.ts";
 
 export interface McpOptions {
@@ -56,7 +59,6 @@ type Ctx = Pick<ExecutionContext, "waitUntil">;
 
 const WRONG_KEY_MESSAGE =
   "That key doesn't open anything here. Nothing was charged. Send an API key in the Authorization header as `Bearer <key>`.";
-const NOT_LIVE_MESSAGE = "Paying with a wallet is not live yet. Nothing was charged. Use an API key on /mcp for now.";
 
 function refuse(status: number, code: string, message: string, extra?: HeadersInit): Response {
   return json({ error: { code, message, charged_micro: 0 } }, status, extra);
@@ -79,6 +81,11 @@ function modelClient(env: Env, options: McpOptions): AnthropicClient {
   if (options.client) return options.client;
   if (env.MODEL_STUB === "1" || !env.ANTHROPIC_API_KEY) return unavailableClient;
   return createAnthropicClient({ apiKey: env.ANTHROPIC_API_KEY });
+}
+
+/** What get_balance says about top-ups: live when a top-up method can run, "test mode" on test USDC or PayPal sandbox. */
+function topUpsLabel(env: Env): TopUpsState {
+  return topUpsOpen(parsePayments(env)).state;
 }
 
 function bearerOf(request: Request): string | null {
@@ -213,9 +220,9 @@ function buildServer(deps: ToolDeps): McpServer {
 export async function handleMcp(request: Request, env: Env, ctx: Ctx, options: McpOptions = {}): Promise<Response> {
   const { pathname } = new URL(request.url);
 
-  // The wallet door is not built. It never reaches a tool.
+  // The wallet door: paid per answer with x402, no API key (src/mcp/x402-door.ts). 503 payments_off until configured.
   if (pathname === "/x402/mcp" || pathname.startsWith("/x402/mcp/")) {
-    return refuse(503, "not_live", NOT_LIVE_MESSAGE, { "Retry-After": "3600" });
+    return handleX402Mcp(request, env, ctx, { client: options.client, now: options.now });
   }
   if (pathname !== "/mcp") return refuse(404, "not_found", "There is nothing at this address. Nothing was charged. Use /mcp.");
 
@@ -240,6 +247,9 @@ export async function handleMcp(request: Request, env: Env, ctx: Ctx, options: M
     return refuse(401, "wrong_key", WRONG_KEY_MESSAGE, { "WWW-Authenticate": 'Bearer realm="sell-your-soul"' });
   }
   const keyId = found.keyId;
+  if (await isFrozen(env.DB as never, keyId)) {
+    return refuse(403, "key_frozen", "Paid credit on this key is on hold while a payment dispute is open. Nothing was charged. Write to support to sort it out.");
+  }
 
   if (env.RL_KEY?.limit) {
     const { success } = await env.RL_KEY.limit({ key: `mcp:${keyId}` });
@@ -253,7 +263,7 @@ export async function handleMcp(request: Request, env: Env, ctx: Ctx, options: M
     client: modelClient(env, options),
     config,
     keyId,
-    topUps: env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? "test mode" : "coming soon",
+    topUps: topUpsLabel(env),
     waitUntil: (p) => ctx.waitUntil(p),
     now: options.now
   };

@@ -150,7 +150,7 @@ const CreditLeft = z.object({
   display: z.string()
 });
 
-const Suggestion = z.object({ soul_id: z.string(), name: z.string(), reason: z.string() });
+const Suggestion = z.object({ soul_id: z.string(), slug: z.string().optional(), name: z.string(), reason: z.string() });
 
 /** The four results of ask_soul, strict. The handler parses its own result with this before sending (P34). */
 export const AskSoulResult = z.discriminatedUnion("status", [
@@ -202,7 +202,7 @@ export const GetBalanceOutput = z.object({
   free_micro_usd: z.number().int().nonnegative(),
   display: z.string(),
   answers_left: z.number().int().nonnegative(),
-  top_ups: z.enum(["test mode", "coming soon"])
+  top_ups: z.enum(["live", "test mode", "coming soon"])
 });
 
 export const RateAnswerOutput = z.object({

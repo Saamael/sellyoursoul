@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ConfigError, coreSecrets, parseConfig, requireSecrets, stripeKeyIsLive } from "./config.ts";
+import { ConfigError, coreSecrets, parseConfig, requireSecrets } from "./config.ts";
 import type { Env } from "./env.ts";
 
 const good: Partial<Env> = {
@@ -13,8 +13,7 @@ const good: Partial<Env> = {
   PRICE_MICRO: "50000",
   PAYOUTS_ENABLED: "false",
   MAP_MODE: "off",
-  HOUSE_WALLET: "placeholder-address",
-  STRIPE_API_VERSION: "2026-10-28.endive"
+  HOUSE_WALLET: "placeholder-address"
 };
 
 test("config: good vars parse; the cap is nano-USD and the price micro-USD", () => {
@@ -66,10 +65,4 @@ test("config: secrets are checked by name; the stub needs no Anthropic key", () 
     (e: unknown) => e instanceof ConfigError && e.names.join() === "IP_SALT" && !e.message.includes(value)
   );
   requireSecrets({ KEY_PEPPER: "a", IP_SALT: "b" }, ["KEY_PEPPER", "IP_SALT"]);
-});
-
-test("config: a live Stripe key is detected", () => {
-  assert.equal(stripeKeyIsLive({ STRIPE_SECRET_KEY: "sk_live_" + "x".repeat(8) }), true);
-  assert.equal(stripeKeyIsLive({ STRIPE_SECRET_KEY: "sk_test_" + "x".repeat(8) }), false);
-  assert.equal(stripeKeyIsLive({}), false);
 });

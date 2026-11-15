@@ -13,6 +13,7 @@
 <link rel="preload" href="assets/img/prop-jar-body.webp" as="image">
 <link rel="stylesheet" href="assets/css/felt.css">
 <link rel="stylesheet" href="assets/css/drop.css">
+<link rel="alternate" type="application/rss+xml" title="Sell Your Soul: the blog" href="/blog/feed.xml">
 </head>
 <body class="page-drop" data-state="idle">
 
@@ -49,6 +50,7 @@
       <a href="index.html#sell" aria-current="page">Sell</a>
       <a href="key.html">Your soul</a>
       <a href="index.html#agents">For agents</a>
+      <a href="blog.html">Blog</a>
     </nav>
   </div>
 </header>
@@ -94,7 +96,7 @@
         <div class="dropzone on-night" id="zone" data-state="idle">
           <svg class="dz-icon" aria-hidden="true"><use href="#scroll"/></svg>
           <p class="dz-title" id="zone-title">Drop <code>soul.md</code> on the jar</p>
-          <p class="dz-sub" id="zone-sub">Or choose it here. Markdown, up to 750,000 bytes.</p>
+          <p class="dz-sub" id="zone-sub">Or choose it here. Markdown, up to 750 KB.</p>
           <span class="patch patch-coral patch-sm"><input type="file" id="soul-file" accept=".md,text/markdown,text/plain" aria-describedby="zone-status"><span>Choose soul.md</span></span>
           <p class="dz-status" id="zone-status" role="status" aria-live="polite"></p>
         </div>
@@ -114,13 +116,13 @@
         <p class="file-line" id="file-line"></p>
         <div id="scan-banner"></div>
         <ol class="scan on-night" id="scan" aria-label="The scan"></ol>
-        <p class="field-note proto">The scan runs on our server. It keeps nothing from a file that fails.</p>
+        <p class="field-note">The scan runs on our server. A file that fails is not kept.</p>
       </section>
 
       <!-- the key, shown once -->
       <section id="key-box" aria-labelledby="key-title" hidden>
         <h1 class="title title-md" id="key-title" tabindex="-1">Your soul is <em>in the jar</em>.</h1>
-        <p class="lede" id="key-lede">Your draft is saved. Here is its soul key.</p>
+        <p class="lede" id="key-lede">The Night Window is live as an Unverified soul. Here is its soul key.</p>
         <p class="test-note" id="test-note" hidden><span class="badge demo">Test soul</span> This is a test soul. It stays private.</p>
 
         <div class="banner on-night warn" role="note">
@@ -136,6 +138,14 @@
         </div>
         <p class="dl-status" id="dl-status" role="status" aria-live="polite"></p>
 
+        <div class="confirm-box" id="confirm-box" hidden>
+          <p class="field-note" id="confirm-note"></p>
+          <div class="patch-row">
+            <button class="patch patch-cream patch-sm" type="button" id="confirm"><span>Confirm this version</span></button>
+          </div>
+          <p class="copy-status" id="confirm-status" role="status" aria-live="polite"></p>
+        </div>
+
         <div class="codeblock claim">
           <div class="code-head">
             <span class="code-name">Your claim link</span>
@@ -149,22 +159,7 @@
         </div>
         <p class="field-note">Open the link on any computer to reach your soul. The key sits after the <code>#</code>, so it never reaches our server, and the page clears it from the address bar.</p>
 
-        <section class="draft panel panel-night" aria-labelledby="draft-title" id="draft">
-          <h2 class="sub-title" id="draft-title">Your draft, <em>version <span id="draft-version">1</span></em></h2>
-          <p class="draft-summary" id="draft-summary"></p>
-          <ul class="chips" id="draft-chips" aria-label="Tags and counts"></ul>
-          <p class="draft-label" id="changed-label">What changed</p>
-          <ul class="changed" id="changed-list" aria-labelledby="changed-label"></ul>
-          <p class="draft-label" id="suggest-label" hidden>Ideas from the check</p>
-          <ul class="changed" id="suggest-list" aria-labelledby="suggest-label" hidden></ul>
-          <div class="patch-row">
-            <button class="patch patch-cream" type="button" id="confirm"><span>Confirm this version</span></button>
-          </div>
-          <p class="confirm-status" id="confirm-status" role="status" aria-live="polite"></p>
-        </section>
-
         <div class="patch-row next">
-
           <a class="patch patch-cream patch-sm" href="key.html"><span>Open your soul</span></a>
           <a class="link-button" href="summon.html">Summon a soul</a>
         </div>
@@ -178,11 +173,12 @@
   <div class="wrap foot-row">
     <span class="brand-small">Sell Your Soul</span>
     <span>Built with Kiro for Kiroween 2026.</span>
-    <span>Prototype: payouts are not live yet.</span>
+    <span>The scan runs on our server. Payouts are not live yet.</span>
   </div>
 </footer>
 
 <script src="assets/js/felt.js" defer></script>
+<script src="assets/js/api.js" defer></script>
 <script src="assets/js/drop.js" defer></script>
 </body>
 </html>

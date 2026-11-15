@@ -563,6 +563,102 @@
         0.7212
       ],
       "violetChanged": 31793
+    },
+    {
+      "id": "buyer-candle-full",
+      "size": "640x730",
+      "kb": 40,
+      "crop": [
+        0.2559,
+        0.1494,
+        0.5815,
+        0.6631
+      ],
+      "tagAnchor": [
+        0.8497,
+        0.7851
+      ],
+      "violetChanged": 25567
+    },
+    {
+      "id": "buyer-candle-full-sm",
+      "size": "256x256",
+      "kb": 10,
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "violetChanged": 1033
+    },
+    {
+      "id": "buyer-candle-half",
+      "size": "640x730",
+      "kb": 37,
+      "crop": [
+        0.2559,
+        0.1494,
+        0.5815,
+        0.6631
+      ],
+      "tagAnchor": [
+        0.8497,
+        0.7851
+      ],
+      "violetChanged": 27838
+    },
+    {
+      "id": "buyer-candle-half-sm",
+      "size": "256x256",
+      "kb": 9,
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "violetChanged": 1168
+    },
+    {
+      "id": "buyer-candle-empty",
+      "size": "640x730",
+      "kb": 28,
+      "crop": [
+        0.2559,
+        0.1494,
+        0.5815,
+        0.6631
+      ],
+      "tagAnchor": [
+        0.8497,
+        0.7851
+      ],
+      "violetChanged": 19022
+    },
+    {
+      "id": "buyer-candle-empty-sm",
+      "size": "256x256",
+      "kb": 7,
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "violetChanged": 813
+    },
+    {
+      "id": "buyer-candle-ghost-hero",
+      "size": "720x718",
+      "kb": 49,
+      "crop": [
+        0.1318,
+        0.1572,
+        0.6709,
+        0.6689
+      ],
+      "violetChanged": 101891
     }
   ],
   "anim": {

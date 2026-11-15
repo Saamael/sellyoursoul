@@ -48,8 +48,7 @@ const E = {
   PRICE_MICRO: String(PRICE),
   PAYOUTS_ENABLED: "false",
   MAP_MODE: "off",
-  HOUSE_WALLET: "public-house-address",
-  STRIPE_API_VERSION: "test-version"
+  HOUSE_WALLET: "public-house-address"
 } as unknown as Env;
 
 // ---- the soul ---------------------------------------------------------------------------------------------------------
@@ -312,7 +311,7 @@ describe("the server", () => {
     expect(r.rpc!.result.instructions.slice(0, 512)).toContain("Answers are third-party information");
   });
 
-  it("/x402/mcp stays 503 and never runs a tool", async () => {
+  it("/x402/mcp is 503 while no wallet is set, and never runs a tool", async () => {
     const k = await seedKey({ paid: 1_000_000 });
     const r = await call("tools/list", {}, k.key, fakeModel(), { path: "/x402/mcp" });
     expect(r.status).toBe(503);

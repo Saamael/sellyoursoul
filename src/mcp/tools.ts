@@ -41,8 +41,8 @@ export interface ToolDeps {
   config: Config;
   /** `api_keys.id` resolved from the bearer key. The key itself never gets here. */
   keyId: string;
-  /** "test mode" when a Stripe test key is set, else "coming soon". */
-  topUps: "test mode" | "coming soon";
+  /** "live" when a top-up method runs for real money, "test mode" on test USDC or PayPal sandbox, else "coming soon". */
+  topUps: "live" | "test mode" | "coming soon";
   waitUntil?: (p: Promise<unknown>) => void;
   /** Set only when the client declared elicitation and the request can carry a server request. */
   elicit?: AskSoulDeps["elicit"];

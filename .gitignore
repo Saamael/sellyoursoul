@@ -51,3 +51,6 @@ promo/**/*.wav
 promo/**/*.ttf
 promo/**/*.woff2
 promo/gen/upload/
+
+# Soul keys written by scripts/seed-souls.mjs. Never commit.
+.soul-keys/

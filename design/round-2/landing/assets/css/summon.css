@@ -248,3 +248,10 @@ body.is-summoning .scenery, body.is-summoning .topbar, body.is-summoning .candle
   .theatre::before, .spot { transition: none; }
   .thinking i { animation: none; opacity: .8; }
 }
+
+/* Live wiring: the browser check box, a question back from the soul, the free-key count */
+.ts-box:empty { display: none; }
+.ts-box { margin: 8px 0 0; min-height: 0; }
+.ctx-form { display: grid; gap: 14px; margin: 4px 0 18px; }
+.ctx-form select { width: 100%; padding: 12px 14px; border: 0; background: transparent; border-radius: 12px; }
+.meter-text .pool { display: block; margin-top: 4px; font-size: 14px; }

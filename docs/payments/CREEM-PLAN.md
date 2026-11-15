@@ -1,3 +1,5 @@
+> Superseded on 14 Nov 2026 by `PAYMENTS.md` at the repo root: the founder chose Coinbase x402 and USDC for crypto and PayPal second. Kept for the research only.
+
 # Payments plan: Creem for top-ups, and what pays sellers
 
 Status: draft for founder review. Date: 2026-11-13. Research read on 2026-11-13 from public pages only. No sign-ups, no code.

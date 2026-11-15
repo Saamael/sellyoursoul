@@ -12,8 +12,8 @@
    state, as GET /api/balance and GET /api/pool return it:
      { paid_micro_usd, free_micro_usd, answers_left, candle: { level: 'full'|'half'|'stub', percent }, edition?,
        pool?: { free_keys_left, total } }
-   opts: { intro: true } adds the headline and the API-key line; { topups: true } shows the Add buttons
-   (milestone 4; before that the copy says "Top-ups are coming soon." and no button does nothing);
+   opts: { intro: true } adds the headline and the API-key line; { topups: true } shows "Add credit", a link to
+   topup.html, where the server sets the amounts (before that the copy says "Top-ups are coming soon.");
    { wallets: true } shows "Use a wallet" in the pool-empty state (once the x402 rail of task 3.4 is live);
    { claimed: true } adds the just-claimed line. Events: "candle:open" (bar), "candle:topup" (detail: pack).
 
@@ -93,9 +93,8 @@
     const line = el('p', { class: 'candle-line' });
     const claimed = el('p', { class: 'candle-claimed', hidden: '' });
     const actions = el('div', { class: 'patch-row candle-actions', hidden: '' });
-    for (const [pack, cls] of [['5', 'patch-coral'], ['10', 'patch-cream'], ['20', 'patch-cream']]) {
-      actions.append(el('button', { class: `patch ${cls} patch-sm`, type: 'button', onclick: () => root.dispatchEvent(new CustomEvent('candle:topup', { bubbles: true, detail: { pack } })) }, el('span', { text: `Add $${pack}` })));
-    }
+    // One link, no fixed packs: the server decides the amounts that can be added (GET /api/site, top_ups).
+    actions.append(el('a', { class: 'patch patch-coral patch-sm', href: 'topup.html' }, el('span', { text: 'Add credit' })));
     const read = el('div', { class: 'candle-read' });
     if (opts.intro) {
       read.append(el('h2', { class: 'title title-md candle-title' }, 'Keep your candle ', el('em', { text: 'lit' }), '.'),

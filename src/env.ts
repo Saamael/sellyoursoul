@@ -1,7 +1,10 @@
 // The Worker's bindings, vars and secrets. Matches wrangler.jsonc and .dev.vars.example.
 // Secrets may be missing at runtime, so they are typed as optional; src/config.ts checks them.
+// Payment settings (x402, top-ups, PayPal, payouts) are read by src/payments/config.ts and listed in PaymentsEnv.
 
-export interface Env {
+import type { PaymentsEnv } from "./payments/config.ts";
+
+export interface Env extends PaymentsEnv {
   // Bindings
   ASSETS: { fetch(request: Request): Promise<Response> };
   DB: D1Database;
@@ -22,16 +25,16 @@ export interface Env {
   PAYOUTS_ENABLED: string;
   MAP_MODE: string;
   HOUSE_WALLET: string;
-  STRIPE_API_VERSION: string;
 
   // Secrets (wrangler secret put, or .dev.vars locally)
   ANTHROPIC_API_KEY?: string;
   KEY_PEPPER?: string;
   IP_SALT?: string;
   TURNSTILE_SECRET_KEY?: string;
-  STRIPE_SECRET_KEY?: string;
-  STRIPE_WEBHOOK_SECRET?: string;
   ADMIN_SECRET?: string;
+
+  // Public, not secret: the Turnstile site key the pages show (GET /api/site). Set it as a var or a secret.
+  TURNSTILE_SITE_KEY?: string;
 
   // Local and test only
   MODEL_STUB?: string;
@@ -42,9 +45,12 @@ export const SECRET_NAMES = [
   "KEY_PEPPER",
   "IP_SALT",
   "TURNSTILE_SECRET_KEY",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
-  "ADMIN_SECRET"
+  "ADMIN_SECRET",
+  "CDP_API_KEY_ID",
+  "CDP_API_KEY_SECRET",
+  "PAYPAL_CLIENT_ID",
+  "PAYPAL_CLIENT_SECRET",
+  "PAYPAL_WEBHOOK_ID"
 ] as const;
 
 export type SecretName = (typeof SECRET_NAMES)[number];

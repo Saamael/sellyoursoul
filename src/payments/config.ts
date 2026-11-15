@@ -1,0 +1,168 @@
+// Payment settings, read from vars and secrets. Every rail is off unless its settings are complete, and the reason
+// it is off is a short code a page or a log can show. No value is ever echoed (a secret in the wrong var stays unseen).
+//
+// Vars (wrangler.jsonc):
+//   X402_NETWORK            base-sepolia (default) | base. Mainnet needs a real HOUSE_WALLET and a mainnet facilitator:
+//                           CDP keys, or X402_FACILITATOR_URL set to a keyless one (e.g. PayAI).
+//   HOUSE_WALLET            the LLC's public receiving address (0x...). Placeholder text means x402 and USDC are off.
+//   X402_FREE_START         true (default) | false. On mainnet, a new wallet's first US$1 of answers is free (not settled).
+//   X402_FACILITATOR_URL    optional override. Default: x402.org on testnet, Coinbase CDP on mainnet (needs its keys).
+//   TOPUPS_ENABLED          true | false (default false).
+//   TOPUP_METHODS           comma list from usdc_signed, usdc_transfer, paypal. Default: usdc_signed,usdc_transfer.
+//   BASE_RPC_URL            JSON-RPC endpoint for the network, needed by usdc_transfer and payout checks.
+//   TOPUP_TESTNET_OK        true only on preview: lets test USDC buy (preview-only) paid credit. Production never sets it.
+//   PAYPAL_ENV              sandbox (default) | live.
+//   PAYOUT_HOLD_DAYS        default 30. PAYOUT_MIN_MICRO default 10,000,000 (US$10).
+// Secrets:
+//   CDP_API_KEY_ID, CDP_API_KEY_SECRET      Coinbase Developer Platform key, only for the CDP facilitator.
+//   PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID
+//   ADMIN_SECRET                             founder-only routes (payout report and recording).
+
+import { isAddress, networkByName, type UsdcNetwork } from './chains.ts';
+
+export const CDP_FACILITATOR_URL = 'https://api.cdp.coinbase.com/platform/v2/x402';
+export const TESTNET_FACILITATOR_URL = 'https://x402.org/facilitator';
+
+export type TopupMethod = 'usdc_signed' | 'usdc_transfer' | 'paypal';
+const ALL_METHODS: readonly TopupMethod[] = ['usdc_signed', 'usdc_transfer', 'paypal'];
+
+export interface PaymentsEnv {
+  HOUSE_WALLET?: string;
+  X402_NETWORK?: string;
+  X402_FACILITATOR_URL?: string;
+  X402_FREE_START?: string;
+  TOPUPS_ENABLED?: string;
+  TOPUP_METHODS?: string;
+  TOPUP_TESTNET_OK?: string;
+  BASE_RPC_URL?: string;
+  PAYPAL_ENV?: string;
+  PAYOUT_HOLD_DAYS?: string;
+  PAYOUT_MIN_MICRO?: string;
+  PAYOUTS_ENABLED?: string;
+  CDP_API_KEY_ID?: string;
+  CDP_API_KEY_SECRET?: string;
+  PAYPAL_CLIENT_ID?: string;
+  PAYPAL_CLIENT_SECRET?: string;
+  PAYPAL_WEBHOOK_ID?: string;
+  ADMIN_SECRET?: string;
+}
+
+export type Off<R extends string> = { on: false; reason: R };
+
+export type X402Config =
+  | {
+      on: true;
+      network: UsdcNetwork;
+      payTo: `0x${string}`;
+      facilitatorUrl: string;
+      /** Mainnet free start for new wallets (X402_FREE_START, default on). */
+      freeStart: boolean;
+      /** Sent only to the CDP facilitator. Required for it on mainnet. */
+      cdp: { keyId: string; secret: string } | null;
+    }
+  | Off<'no_wallet' | 'bad_network' | 'mainnet_needs_facilitator' | 'bad_facilitator_url'>;
+
+export interface PaymentsConfig {
+  x402: X402Config;
+  topups: {
+    enabled: boolean;
+    methods: TopupMethod[];
+    rpcUrl: string | null;
+    testnetOk: boolean;
+    minMicro: number;
+    maxMicro: number;
+  };
+  paypal:
+    | { on: true; env: 'sandbox' | 'live'; clientId: string; clientSecret: string; webhookId: string | null }
+    | Off<'not_configured' | 'bad_env'>;
+  payouts: { enabled: boolean; holdDays: number; minMicro: number };
+}
+
+const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+
+function intOr(v: string | undefined, dflt: number, min: number, max: number): number {
+  if (!nonEmpty(v) || !/^\d{1,12}$/.test(v)) return dflt;
+  const n = Number(v);
+  return n >= min && n <= max ? n : dflt;
+}
+
+function httpsUrl(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
+
+export function parseX402(env: PaymentsEnv): X402Config {
+  const network = networkByName(nonEmpty(env.X402_NETWORK) ? env.X402_NETWORK.trim() : 'base-sepolia');
+  if (!network) return { on: false, reason: 'bad_network' };
+  if (!isAddress(env.HOUSE_WALLET)) return { on: false, reason: 'no_wallet' };
+  const keys = nonEmpty(env.CDP_API_KEY_ID) && nonEmpty(env.CDP_API_KEY_SECRET) ? { keyId: env.CDP_API_KEY_ID.trim(), secret: env.CDP_API_KEY_SECRET } : null;
+  const url = nonEmpty(env.X402_FACILITATOR_URL) ? env.X402_FACILITATOR_URL.trim().replace(/\/+$/, '') : network.testnet ? TESTNET_FACILITATOR_URL : CDP_FACILITATOR_URL;
+  if (!httpsUrl(url)) return { on: false, reason: 'bad_facilitator_url' };
+  const isCdp = new URL(url).host === new URL(CDP_FACILITATOR_URL).host;
+  // Mainnet never falls back to testnet: test money must never buy a real answer that pays a seller. It runs with
+  // the CDP facilitator and its keys, or with a facilitator the founder named that needs none.
+  if (!network.testnet) {
+    if (isCdp && !keys) return { on: false, reason: 'mainnet_needs_facilitator' };
+    if (url === TESTNET_FACILITATOR_URL) return { on: false, reason: 'mainnet_needs_facilitator' };
+  }
+  // The CDP key is only ever sent to CDP, never to another facilitator.
+  return { on: true, network, payTo: env.HOUSE_WALLET, facilitatorUrl: url, cdp: isCdp ? keys : null, freeStart: env.X402_FREE_START !== 'false' };
+}
+
+export function parsePayments(env: PaymentsEnv): PaymentsConfig {
+  const x402 = parseX402(env);
+  const wanted = nonEmpty(env.TOPUP_METHODS) ? env.TOPUP_METHODS.split(',').map((s) => s.trim()) : ['usdc_signed', 'usdc_transfer'];
+  const methods = ALL_METHODS.filter((m) => wanted.includes(m));
+  const rpcUrl = nonEmpty(env.BASE_RPC_URL) && httpsUrl(env.BASE_RPC_URL.trim()) ? env.BASE_RPC_URL.trim() : null;
+
+  let paypal: PaymentsConfig['paypal'];
+  const ppEnv = nonEmpty(env.PAYPAL_ENV) ? env.PAYPAL_ENV.trim() : 'sandbox';
+  if (ppEnv !== 'sandbox' && ppEnv !== 'live') paypal = { on: false, reason: 'bad_env' };
+  else if (nonEmpty(env.PAYPAL_CLIENT_ID) && nonEmpty(env.PAYPAL_CLIENT_SECRET)) {
+    paypal = { on: true, env: ppEnv, clientId: env.PAYPAL_CLIENT_ID.trim(), clientSecret: env.PAYPAL_CLIENT_SECRET, webhookId: nonEmpty(env.PAYPAL_WEBHOOK_ID) ? env.PAYPAL_WEBHOOK_ID.trim() : null };
+  } else paypal = { on: false, reason: 'not_configured' };
+
+  return {
+    x402,
+    topups: {
+      enabled: env.TOPUPS_ENABLED === 'true',
+      methods,
+      rpcUrl,
+      testnetOk: env.TOPUP_TESTNET_OK === 'true',
+      minMicro: 10_000_000,
+      maxMicro: 500_000_000,
+    },
+    paypal,
+    payouts: {
+      enabled: env.PAYOUTS_ENABLED === 'true',
+      holdDays: intOr(env.PAYOUT_HOLD_DAYS, 30, 0, 180),
+      minMicro: intOr(env.PAYOUT_MIN_MICRO, 10_000_000, 1_000_000, 1_000_000_000),
+    },
+  };
+}
+
+/** Whether a top-up method can run now, and why not. */
+export function methodStatus(cfg: PaymentsConfig, m: TopupMethod): { ok: true } | { ok: false; reason: string } {
+  if (!cfg.topups.enabled) return { ok: false, reason: 'topups_off' };
+  if (!cfg.topups.methods.includes(m)) return { ok: false, reason: 'method_off' };
+  if (m === 'paypal') return cfg.paypal.on ? { ok: true } : { ok: false, reason: `paypal_${cfg.paypal.reason}` };
+  if (!cfg.x402.on) return { ok: false, reason: `x402_${cfg.x402.reason}` };
+  // Test USDC must never buy real credit in production.
+  if (cfg.x402.network.testnet && !cfg.topups.testnetOk) return { ok: false, reason: 'testnet' };
+  if (m === 'usdc_transfer' && !cfg.topups.rpcUrl) return { ok: false, reason: 'no_rpc_url' };
+  return { ok: true };
+}
+
+export type TopUpsState = 'live' | 'test mode' | 'coming soon';
+
+/** What pages and agents are told about top-ups: the methods that can run now, and whether they use test money. */
+export function topUpsOpen(cfg: PaymentsConfig): { state: TopUpsState; methods: TopupMethod[] } {
+  const methods = (['usdc_signed', 'usdc_transfer', 'paypal'] as const).filter((m) => methodStatus(cfg, m).ok);
+  if (methods.length === 0) return { state: 'coming soon', methods: [] };
+  const test = methods.every((m) => (m === 'paypal' ? cfg.paypal.on && cfg.paypal.env === 'sandbox' : cfg.x402.on && cfg.x402.network.testnet));
+  return { state: test ? 'test mode' : 'live', methods };
+}

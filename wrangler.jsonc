@@ -71,7 +71,15 @@
     "PAYOUTS_ENABLED": "false",
     "MAP_MODE": "off",
     "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
-    "STRIPE_API_VERSION": "2026-10-28.endive"
+    // Payments (PAYMENTS.md). Everything stays off until HOUSE_WALLET is a real 0x address.
+    // base-sepolia is test USDC. "base" needs a mainnet facilitator: CDP_API_KEY_ID and CDP_API_KEY_SECRET,
+    // or X402_FACILITATOR_URL set to a keyless one such as https://facilitator.payai.network (PAYMENTS.md section 7).
+    "X402_NETWORK": "base-sepolia",
+    "TOPUPS_ENABLED": "false",
+    "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
+    "PAYPAL_ENV": "sandbox",
+    "PAYOUT_HOLD_DAYS": "30",
+    "PAYOUT_MIN_MICRO": "10000000"
   },
 
   "env": {
@@ -112,7 +120,18 @@
         "PAYOUTS_ENABLED": "false",
         "MAP_MODE": "off",
         "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
-        "STRIPE_API_VERSION": "2026-10-28.endive"
+        "X402_NETWORK": "base-sepolia",
+        // PayAI is free on test networks and needs no key.
+        "X402_FACILITATOR_URL": "https://facilitator.payai.network",
+        // Base Sepolia's public RPC, for "send from any wallet" top-ups.
+        "BASE_RPC_URL": "https://sepolia.base.org",
+        "TOPUPS_ENABLED": "true",
+        "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
+        // Preview only: test USDC may buy (preview) credit. Production never sets this.
+        "TOPUP_TESTNET_OK": "true",
+        "PAYPAL_ENV": "sandbox",
+        "PAYOUT_HOLD_DAYS": "30",
+        "PAYOUT_MIN_MICRO": "10000000"
       }
     }
   }

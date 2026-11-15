@@ -44,6 +44,8 @@ export interface UploadDeps {
   soulId?: string;
   /** Called once before the paid check. Return false when the daily upload quota is full. */
   takeSlot?: () => Promise<boolean>;
+  /** Founder seeding (POST /api/admin/souls?demo=1): the soul is labelled "Demo soul". */
+  markDemo?: boolean;
 }
 
 /** Error body for the reply. `not_text` is not in the shared table yet, so it is built here. */
@@ -360,6 +362,7 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
   if (!done.ok) return stop("commit", fail("scan_unavailable"));
   // Q6: the provided sample soul stays a private test soul (publish sets public = 0 when is_test = 1).
   if (await isSampleSoul(stripped)) await deps.db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(soulId).run();
+  if (deps.markDemo) await deps.db.prepare("UPDATE souls SET is_demo = 1 WHERE id = ?").bind(soulId).run();
   stage("commit", "passed");
 
   const site = (deps.siteUrl ?? "").replace(/\/+$/, "");

@@ -98,7 +98,6 @@
 .drop-copy .title { font-size: clamp(56px, 5.8vw, 92px); }
 .drop-copy .title-md { font-size: clamp(46px, 4.6vw, 72px); }
 .drop-copy .dropzone { margin-top: 6px; }
-.earn-note { margin: -4px 0 16px; font-size: 17px; font-weight: 700; color: var(--cream); }
 .judge { margin-top: 26px; padding: 18px 20px; border-radius: 18px 22px 16px 20px; background: rgba(62, 43, 88, .55); position: relative; }
 .judge::before { content: ""; position: absolute; inset: 6px; border: 2px dashed rgba(251, 241, 225, .2); border-radius: 13px 17px 11px 15px; pointer-events: none; }
 .judge > * { position: relative; }
@@ -140,18 +139,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .jar.is-sewing .jar-tag, .jar.is-sewing .jar-tag-card::before, .jar.is-sewing .jar-tag-name { animation: none; }
 }
 
-/* ---------- the draft: what the scan kept, and the button that makes it live ---------- */
-.draft { margin-top: 26px; padding: 22px 24px 22px; }
-.sub-title { margin: 0 0 8px; font: 400 clamp(32px, 3vw, 42px)/1.05 var(--display); text-wrap: balance; }
-.sub-title em { font-style: normal; color: var(--amber); }
-.draft-summary { margin: 0 0 14px; max-width: 60ch; color: var(--cream); overflow-wrap: anywhere; }
-.draft .chips { margin-bottom: 16px; }
-.draft .chip { color: var(--ink); }
-.draft-label { margin: 14px 0 6px; font-weight: 800; color: var(--lilac-text); }
-.changed { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; font-size: 16px; }
-.changed li { overflow-wrap: anywhere; }
-.changed b { color: var(--amber); }
-.changed code { font-size: 15px; }
-.confirm-status { min-height: 1.5em; margin: 10px 0 0; font-weight: 700; font-size: 16px; color: var(--mint); overflow-wrap: anywhere; }
-.problems { margin: 6px 0 12px; padding-left: 20px; font-size: 16px; }
-@media (max-width: 899px) { .draft { padding: 18px 16px; } }
+.earn-note { margin: -4px 0 16px; font-size: 17px; font-weight: 700; color: var(--cream); }
+.confirm-box { margin-top: 18px; }
+.confirm-box .patch-row { margin-top: 8px; }
+.problems { margin: 8px 0 0; padding-left: 1.2em; }
