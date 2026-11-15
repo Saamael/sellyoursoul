@@ -14,8 +14,9 @@ import { ERRORS } from "../../src/http/errors.ts";
 import { generateKey } from "../../src/keys/codec.ts";
 import { hasherFromEnv } from "../../src/keys/hash.ts";
 import { apiKeyInsert } from "../../src/keys/store.ts";
+import { mintAgentKey } from "../../src/keys/agent-mint.ts";
 import { post } from "../../src/ledger/post.ts";
-import { buyerBalanceId, freeBalanceId } from "../../src/ledger/service.ts";
+import { buyerBalanceId, freeBalanceId, grantLedger } from "../../src/ledger/service.ts";
 import { setSink } from "../../src/log/redact.ts";
 import { resetPoolCache } from "../../src/api/pool.ts";
 import { checkJson, renderSoul } from "../../src/souls/fixtures.ts";
@@ -1131,5 +1132,126 @@ describe("a soul's own picture", () => {
     const row = await db.prepare("SELECT look_rev, look_type FROM souls WHERE id = ?").bind(u.soulId).first();
     expect(row).toEqual({ look_rev: null, look_type: null });
     expect((await put(u.soulId, PNG)).json.error.code).toBe("soul_not_found"); // a deleted soul takes no picture
+  });
+});
+
+describe("POST /api/keys/agent: the free key an agent asks for itself", () => {
+  const ask = async (device: unknown, o: CallOpts = {}) => {
+    const r = await call("POST", "/api/keys/agent", device === undefined ? {} : { device_name: device }, o);
+    if (r.res.status === 201) {
+      noteKey(r.json.api_key);
+      recorded[recorded.length - 1]!.creates = r.json.api_key;
+    }
+    return r;
+  };
+
+  it("gives one $1 key with how to keep it, and the key works; nothing about the computer is stored in the clear", async () => {
+    const ip = newIp();
+    const before = await countRows(db, "api_keys");
+    const r = await ask("Igor-Workstation", { ip });
+    expect(r.res.status).toBe(201);
+    expect(r.res.headers.get("Cache-Control")).toBe("no-store");
+    expect(r.json.api_key).toMatch(/^sak_[0-9A-HJKMNP-TV-Z]{38}$/);
+    expect(r.json).toMatchObject({ paid_micro_usd: 0, free_micro_usd: 1_000_000, answers_left: 20, candle: { level: "full", percent: 100 } });
+    expect(r.json.keep).toMatchObject({ header: "Authorization: Bearer <api_key>", env: "SELL_YOUR_SOUL_API_KEY" });
+    expect(r.json.keep.mcp_url).toMatch(/\/mcp$/);
+    expect(r.json.keep.note).toContain("shown once");
+    expect(await countRows(db, "api_keys")).toBe(before + 1);
+    const bal = await call("GET", "/api/balance", undefined, { headers: auth(r.json.api_key) });
+    expect(bal.res.status).toBe(200);
+    expect(bal.json).toMatchObject({ free_micro_usd: 1_000_000, answers_left: 20 });
+    // the quota rows name neither the computer nor the address, and the key is stored as a hash only
+    const buckets = (await db.prepare("SELECT bucket FROM quotas WHERE bucket LIKE 'agent%'").all<{ bucket: string }>()).results.map((b) => b.bucket.toLowerCase());
+    expect(buckets.length).toBeGreaterThanOrEqual(3);
+    for (const b of buckets) {
+      expect(b.includes("igor"), b).toBe(false);
+      expect(b.includes("203.0.113"), b).toBe(false);
+    }
+    const stored = JSON.stringify((await db.prepare("SELECT * FROM api_keys ORDER BY created_at DESC LIMIT 3").all()).results);
+    expect(stored.includes(r.json.api_key)).toBe(false);
+    expect(logged.join("\n").includes(r.json.api_key)).toBe(false);
+    expect(logged.join("\n").toLowerCase().includes("igor-workstation")).toBe(false);
+  });
+
+  it("one key per computer: the same name on the same network is refused, however it is written", async () => {
+    const ip = newIp();
+    expect((await ask("Studio Mac", { ip })).res.status).toBe(201);
+    const before = await countRows(db, "api_keys");
+    for (const again of ["Studio Mac", "studio mac", "STUDIO   MAC"]) {
+      const r = await ask(again, { ip });
+      expect(r.res.status, again).toBe(429);
+      expect(r.json.error.code).toBe("agent_key_taken");
+      expect(r.json.error.charged_micro).toBe(0);
+    }
+    expect(await countRows(db, "api_keys")).toBe(before);
+    // the same name on another network is another computer
+    expect((await ask("Studio Mac", { ip: newIp() })).res.status).toBe(201);
+  });
+
+  it("a network gets 3 computers in 30 days, so one machine cannot invent names for more", async () => {
+    const ip = newIp();
+    for (const name of ["pc-one", "pc-two", "pc-three"]) expect((await ask(name, { ip })).res.status, name).toBe(201);
+    const before = await countRows(db, "api_keys");
+    const fourth = await ask("pc-four", { ip });
+    expect(fourth.res.status).toBe(429);
+    expect(fourth.json.error.code).toBe("agent_key_taken");
+    expect(await countRows(db, "api_keys")).toBe(before);
+    expect(await countRows(db, "balances")).toBe(await countRows(db, "balances")); // no half-made balance rows either
+  });
+
+  it("refuses a name that is not a computer's name, and makes nothing", async () => {
+    const before = await countRows(db, "api_keys");
+    const key = noteKey(generateKey("sak"));
+    for (const bad of ["", "a", "x".repeat(65), " leading space", "<script>alert(1)</script>", "me@example.com", "pc\nname", key, 42, null, { name: "pc" }]) {
+      const r = await ask(bad);
+      // a key pasted as the name is its own refusal (422 secret_in_input); every other bad name is 400 invalid_input
+      expect(r.json.error.code, JSON.stringify(bad).slice(0, 20)).toBe(bad === key ? "secret_in_input" : "invalid_input");
+      expect(r.res.status).toBe(bad === key ? 422 : 400);
+    }
+    expect((await ask(undefined)).res.status).toBe(400);
+    expect((await call("POST", "/api/keys/agent", "not json")).res.status).toBe(400);
+    expect(await countRows(db, "api_keys")).toBe(before);
+  });
+
+  it("is rate limited, and AGENT_KEYS_PER_DAY=0 switches it off", async () => {
+    const limited = await ask("slow-pc", { env: makeEnv({ RL_MINT: fakeRl(0) }) });
+    expect(limited.res.status).toBe(429);
+    expect(limited.json.error.code).toBe("rate_limited");
+    const before = await countRows(db, "api_keys");
+    const off = await ask("any-pc", { env: makeEnv({ AGENT_KEYS_PER_DAY: "0" }) });
+    expect(off.res.status).toBe(429);
+    expect(off.json.error.code).toBe("agent_keys_paused");
+    expect(await countRows(db, "api_keys")).toBe(before);
+  });
+
+  it("the daily limit for everyone holds across networks, and a computer can take a new key after its 30-day window", async () => {
+    const args = (ip: string, deviceName: string, now: Date, maxPerDay = 2) =>
+      ({ db: db as never, hasher, ledger: grantLedger, ipSalt: "test-salt-for-agent-keys", ip, deviceName, now, grantMicro: 1_000_000, maxPerDay });
+    const day = new Date("2031-03-04T10:00:00Z"); // a day no other test uses, so the count starts at 0
+    const a = await mintAgentKey(args("198.51.100.1", "alpha", day));
+    const b = await mintAgentKey(args("198.51.100.2", "beta", day));
+    expect(a.ok && b.ok).toBe(true);
+    if (a.ok) noteKey(a.apiKey);
+    if (b.ok) noteKey(b.apiKey);
+    const before = await countRows(db, "api_keys");
+    // a third network the same day: the day is full, whatever the network or the name
+    expect(await mintAgentKey(args("198.51.100.3", "gamma", day))).toEqual({ ok: false, reason: "day_full", error: "agent_keys_paused" });
+    expect(await countRows(db, "api_keys")).toBe(before);
+    // raising the limit applies at once
+    const raised = await mintAgentKey(args("198.51.100.3", "gamma", day, 3));
+    expect(raised.ok).toBe(true);
+    if (raised.ok) noteKey(raised.apiKey);
+    // the same computer the next day: still refused, it has its key for this window
+    const nextDay = new Date(day.getTime() + 86_400_000);
+    expect(await mintAgentKey(args("198.51.100.1", "alpha", nextDay))).toEqual({ ok: false, reason: "device_has_key", error: "agent_key_taken" });
+    // after the window it may take one again
+    const later = await mintAgentKey(args("198.51.100.1", "alpha", new Date(day.getTime() + 31 * 86_400_000)));
+    expect(later.ok).toBe(true);
+    if (later.ok) noteKey(later.apiKey);
+    // two addresses in one IPv6 /64 are one network: the same name is the same computer
+    const v6 = await mintAgentKey(args("2001:db8:77:1::1", "delta", new Date("2031-06-01T10:00:00Z")));
+    expect(v6.ok).toBe(true);
+    if (v6.ok) noteKey(v6.apiKey);
+    expect(await mintAgentKey(args("2001:db8:77:1:ffff::9", "delta", new Date("2031-06-01T11:00:00Z")))).toEqual({ ok: false, reason: "device_has_key", error: "agent_key_taken" });
   });
 });

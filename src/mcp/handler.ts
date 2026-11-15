@@ -58,7 +58,9 @@ export interface McpOptions {
 type Ctx = Pick<ExecutionContext, "waitUntil">;
 
 const WRONG_KEY_MESSAGE =
-  "That key doesn't open anything here. Nothing was charged. Send an API key in the Authorization header as `Bearer <key>`.";
+  "That key doesn't open anything here. Nothing was charged. Send an API key in the Authorization header as `Bearer <key>`. " +
+  'No key yet? An agent can take one free key per computer: POST /api/keys/agent on this site with the JSON body {"device_name": "<this computer\'s name>"}, ' +
+  "save the key on that computer, and send it in the header from then on. A person can get one in a browser on the Connect page.";
 
 function refuse(status: number, code: string, message: string, extra?: HeadersInit): Response {
   return json({ error: { code, message, charged_micro: 0 } }, status, extra);

@@ -2,6 +2,8 @@
 // Authorization header, per-IP and per-key rate limits.
 //
 //   POST /api/keys/demo   Turnstile token in the body -> one free API key ($1, starter edition, candle).
+//   POST /api/keys/agent  a computer's name in the body -> the same free key, for an agent with no browser
+//                         (one per computer, a few per network per 30 days, a daily limit for everyone).
 //   GET  /api/balance     API key -> paid and free credit apart, candle, edition when there is one.
 //   GET  /api/pool        free keys left (src/api/pool.ts), per-IP rate limit.
 //
@@ -18,7 +20,9 @@ import type { Db } from '../keys/db.ts';
 import { candleLevel } from '../keys/edition.ts';
 import { hasherFromEnv, hashIp, type KeyHasher } from '../keys/hash.ts';
 import { mintDemoKey } from '../keys/mint.ts';
+import { AGENT_KEYS_PER_DAY_DEFAULT, DEVICE_NAME_RE, mintAgentKey } from '../keys/agent-mint.ts';
 import { lookupApiKey } from '../keys/store.ts';
+import { containsKeyShaped } from '../answer/guards.ts';
 import { verifyTurnstile } from '../keys/turnstile.ts';
 import { buyerBalanceId, freeBalanceId, grantLedger } from '../ledger/service.ts';
 import { log } from '../log/redact.ts';
@@ -135,6 +139,62 @@ export async function mintDemo(r: Req): Promise<Response> {
       paid_micro_usd: 0,
       free_micro_usd: DEMO_GRANT_MICRO,
       answers_left: Math.floor(DEMO_GRANT_MICRO / cfg.priceMicro),
+    },
+    201,
+  );
+}
+
+// ---------- POST /api/keys/agent ----------
+
+const AGENT_BODY = v.object({ device_name: v.string({ minBytes: 2, maxBytes: 256, pattern: DEVICE_NAME_RE }) });
+
+/** AGENT_KEYS_PER_DAY: a whole number from 0 to 10,000. Anything else reads as the default. */
+function agentKeysPerDay(env: Env): number {
+  const raw = (env.AGENT_KEYS_PER_DAY ?? '').trim();
+  return /^\d{1,5}$/.test(raw) && Number(raw) <= 10_000 ? Number(raw) : AGENT_KEYS_PER_DAY_DEFAULT;
+}
+
+/**
+ * The free key an agent asks for itself. There is no browser check here, so the limits in src/keys/agent-mint.ts
+ * carry the weight: one key per computer and a few per network per 30 days, and a daily limit for everyone.
+ * The reply is the only place the key appears, as with the browser's key.
+ */
+export async function mintAgent(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_MINT, await ipKeyOf(r))) return errorResponse('rate_limited');
+  const body = await parseBody(r.request, 1024, AGENT_BODY);
+  if (!body.ok) return body.response;
+  // A key pasted where the computer's name goes is refused before anything reads it further.
+  if (containsKeyShaped(body.value.device_name)) return errorResponse('secret_in_input');
+  const cfg = parseConfig(r.env);
+  const res = await mintAgentKey({
+    db: dbOf(r.env),
+    hasher: hasherOf(r.env),
+    ledger: grantLedger,
+    ipSalt: r.env.IP_SALT ?? '',
+    ip: clientIp(r.request),
+    deviceName: body.value.device_name,
+    now: new Date(nowOf(r)),
+    grantMicro: DEMO_GRANT_MICRO,
+    maxPerDay: agentKeysPerDay(r.env),
+  });
+  if (!res.ok) return errorResponse(res.error);
+  log('key_minted', { kind: 'agent' });
+  const site = cfg.siteUrl !== '' ? cfg.siteUrl : r.url.origin;
+  return json(
+    {
+      api_key: res.apiKey,
+      edition: res.edition,
+      candle: candleLevel(DEMO_GRANT_MICRO, DEMO_GRANT_MICRO),
+      paid_micro_usd: 0,
+      free_micro_usd: DEMO_GRANT_MICRO,
+      answers_left: Math.floor(DEMO_GRANT_MICRO / cfg.priceMicro),
+      // How to keep it: the key is shown once, and this computer gets no second one for 30 days.
+      keep: {
+        mcp_url: `${site}/mcp`,
+        header: 'Authorization: Bearer <api_key>',
+        env: 'SELL_YOUR_SOUL_API_KEY',
+        note: 'Save this key now, in an environment variable or your MCP settings on this computer, where only its owner can read it. It is shown once. Do not print it in a chat or commit it to a repository. Anyone who holds it can spend its credit.',
+      },
     },
     201,
   );

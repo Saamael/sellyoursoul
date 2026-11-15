@@ -7,7 +7,7 @@ import { errorResponse } from './http/respond.ts';
 import { log } from './log/redact.ts';
 import type { Env } from './env.ts';
 import { postAsk } from './api/ask.ts';
-import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
+import { balance, mintAgent, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
 import { adminPostSoul, adminPutLook, deleteSoulRoute, listSouls, postSoul, publish, putSoul, soulCard, soulLook } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
@@ -66,6 +66,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/souls/:slug', handler: soulCard },
   { method: 'GET', path: '/api/pool', handler: pool },
   { method: 'POST', path: '/api/keys/demo', handler: mintDemo },
+  { method: 'POST', path: '/api/keys/agent', handler: mintAgent },
   { method: 'GET', path: '/api/balance', handler: balance },
   { method: 'POST', path: '/api/ask', handler: postAsk },
   { method: 'POST', path: '/api/x402/ask', handler: postX402Ask },

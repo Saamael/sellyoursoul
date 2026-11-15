@@ -30,6 +30,8 @@ export interface Env extends PaymentsEnv {
   ANTHROPIC_API_KEY?: string;
   KEY_PEPPER?: string;
   IP_SALT?: string;
+  /** Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). Default 25; 0 switches it off. */
+  AGENT_KEYS_PER_DAY?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_SECRET?: string;
 

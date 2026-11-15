@@ -70,6 +70,15 @@ export const ERRORS = {
     message:
       'This network has had its free keys for today. Nothing was charged. Use the key already in this browser, or come back tomorrow.',
   },
+  // added: POST /api/keys/agent, the free key an agent asks for itself
+  agent_key_taken: {
+    status: 429,
+    message: 'This computer or its network already has its free key. Nothing was created. Use the key that was saved. If it is lost, a person can get one in the browser on the Connect page.',
+  },
+  agent_keys_paused: {
+    status: 429,
+    message: 'The free keys for agents are all given out for today. Nothing was created. Come back tomorrow, or a person can get one in the browser on the Connect page.',
+  },
   promo_empty: {
     status: 429,
     message: "All of today’s free credit has been given out. Nothing was charged. Come back tomorrow.",

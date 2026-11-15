@@ -20,6 +20,20 @@ export function quotaBump(db: Db, bucket: string, now: Date, max: number): Stmt 
     .bind(bucket, utcDay(now), max);
 }
 
+/**
+ * The same as `quotaBump` for a period that is not a day: `period` is any label, such as a 30-day window number
+ * or a date. Unlike `quotaBump`, the row takes the caller's `max` on every bump, so a limit that is raised or
+ * lowered in the settings applies from the next request, not from the next period.
+ */
+export function quotaBumpPeriod(db: Db, bucket: string, period: string, max: number): Stmt {
+  return db
+    .prepare(
+      'INSERT INTO quotas (bucket, day, count, max) VALUES (?, ?, 1, ?) ' +
+        'ON CONFLICT (bucket, day) DO UPDATE SET count = count + 1, max = excluded.max',
+    )
+    .bind(bucket, period, max);
+}
+
 /** Gives one slot back for the day, never below zero. For a slot that was taken for work we then failed to do. */
 export async function giveBackQuota(db: Db, bucket: string, now: Date): Promise<void> {
   await db.prepare('UPDATE quotas SET count = count - 1 WHERE bucket = ? AND day = ? AND count > 0').bind(bucket, utcDay(now)).run();

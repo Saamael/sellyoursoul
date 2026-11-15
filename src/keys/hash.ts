@@ -28,6 +28,15 @@ export function hasherFromEnv(env: { KEY_PEPPER?: string; KEY_HASH_VERSION?: str
   return { pepper, version };
 }
 
+/**
+ * Hex HMAC(IP_SALT, scope) for a quota bucket name that must not show what it counts (a network, a computer's
+ * name). The caller puts a purpose and a time window into `scope`, so one value never matches across uses.
+ */
+export function hashScoped(ipSalt: string, scope: string): Promise<string> {
+  if (!ipSalt) throw new Error('IP_SALT is missing');
+  return hmacHex(ipSalt, scope);
+}
+
 /** Hex HMAC of a canonical key (see `parseKey().canonical`). */
 export function hashKey(hasher: KeyHasher, canonicalKey: string): Promise<string> {
   return hmacHex(hasher.pepper, `v${hasher.version}\n${canonicalKey}`);

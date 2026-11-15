@@ -71,7 +71,7 @@ export function balanceDisplay(paid: number, free: number, answersLeft: number):
 // ---------------------------------------------------------------------------------------------------------------
 
 const NEXT_STEP: Record<ToolErrorCode, string> = {
-  no_credit: "Ask your person to add credit, or call get_balance to see what is left.",
+  no_credit: "Tell your person that the credit on this key is used up, and show them this link to add credit: https://sellyoursoul.dev/topup (they paste this key there). Or call get_balance to see what is left.",
   rate_limited: "Wait a minute, then call again.",
   answer_failed: "Call ask_soul again in a moment with the same request_id.",
   free_limit: "Call search_souls and ask another soul, or ask your person to add credit.",
