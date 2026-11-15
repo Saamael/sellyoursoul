@@ -238,13 +238,27 @@
         id = window.turnstile.render(claimCheck, {
           sitekey: site.turnstile_site_key, theme: 'dark', appearance: 'interaction-only',
           callback: (token) => end(ok, token),
-          'error-callback': () => { end(no, new Error('check')); return true; },
+          retry: 'never',                                    // one try per press; the widget is removed when it ends
+          'error-callback': (code) => { end(no, Object.assign(new Error('check'), { code: String(code || '') })); return true; },
+          'unsupported-callback': () => end(no, Object.assign(new Error('check'), { code: 'unsupported' })),
           'timeout-callback': () => end(no, new Error('timeout')),
         });
       } catch (e) { end(no, e); }
     });
   }
   const CHECK_FAILED = 'We couldn’t check this browser. Nothing was created. Reload the page and try again.';
+  // Cloudflare's own error codes. 110100, 110110, 110200 and 400020 are our set-up (the site key, or this address
+  // is not allowed). 110500, 110510, 300xxx and 600xxx mean this browser did not pass. 1106xx is a timeout.
+  // The code is shown, so a report says which one it was.
+  function checkProblem(e) {
+    const code = e && typeof e.code === 'string' ? e.code : '';
+    if ((e && e.message === 'timeout') || /^1106/.test(code)) return 'The browser check took too long. Nothing was created. Try again.';
+    if (/^(?:110100|110110|110200|400020)$/.test(code)) return `The browser check isn’t set up for this address (code ${code}). Nothing was created. That one is on us.`;
+    if (code === 'unsupported' || /^(?:11050|11051|300|600)/.test(code)) {
+      return `This browser didn’t pass Cloudflare’s check${code === 'unsupported' ? '' : ` (code ${code})`}. Nothing was created. Try your usual browser, or turn off a blocker or VPN, then try again.`;
+    }
+    return code ? `We couldn’t check this browser (code ${code}). Nothing was created. Reload the page and try again.` : CHECK_FAILED;
+  }
   async function claim() {
     if (apiKey) return true;
     if (claiming || fixed) return false;
@@ -255,7 +269,7 @@
       if (!site || !site.free_keys || !site.turnstile_site_key) { say('Free keys aren’t switched on here yet. Nothing was created.'); return false; }
       say('Checking this browser…');
       let token;
-      try { await loadTurnstile(); token = await browserCheck(); } catch { say(CHECK_FAILED); return false; }
+      try { await loadTurnstile(); token = await browserCheck(); } catch (e) { say(checkProblem(e)); return false; }
       say('Making your free key…');
       const r = await api('POST', '/api/keys/demo', { body: { turnstile_token: token } });
       if (!r.ok) {
