@@ -68,10 +68,14 @@
       suggestions: Array.isArray(c.suggested_questions) ? c.suggested_questions.filter((t) => typeof t === 'string').slice(0, 3) : [],
       reason: typeof c.reason === 'string' ? c.reason : '',
       cast: D ? D.bySlug(slug) : null,                     // felt art and eye rig, by slug; no entry means the house ghost
+      // The soul's own picture, served by this site. Any other address is ignored, so a reply can never make the page load an outside image.
+      look: typeof c.look_url === 'string' && /^\/api\/souls\/[a-z0-9-]{1,80}\/look\?v=\d{1,16}$/.test(c.look_url) ? c.look_url : '',
     };
   }
   const badge = (s) => el('span', { class: `badge ${BADGE[s.label]}`, text: s.label });
   const HOUSE = { art: 'assets/img/ghost-eyes.webp', w: 1100, h: 1184 };
+  // Which picture stands for a soul in a list: the cast art, then its own picture, then the house ghost.
+  const artOf = (s) => (s && s.cast ? { src: s.cast.art, w: s.cast.w, h: s.cast.h } : s && s.look ? { src: s.look, w: 1024, h: 1024 } : { src: HOUSE.art, w: HOUSE.w, h: HOUSE.h });
 
   /* ---------- state ---------- */
   let soul = null, apiKey = null, bal = null, pool = null, soulList = null, busy = false, claiming = false;
@@ -94,8 +98,31 @@
 
   /* ---------- the stage ---------- */
   let ghost = null, sway = null;
-  function setStage(cast) {
-    if (ghost) return;
+  let staged = false;
+  function setStage(cast, look = '') {
+    if (staged) return;
+    staged = true;
+    if (!cast && look) {
+      // The soul's own picture: a still image that floats. No code eyes: the eye rig is measured for the cast art only.
+      puppet.classList.add('is-floating');
+      fig.classList.add('has-look');
+      const eyes = fig.querySelector('.fg-eyes');
+      if (eyes) eyes.hidden = true;
+      stage.style.setProperty('--ar', '1');
+      img.addEventListener('load', () => {
+        if (img.naturalWidth > 0) { img.width = img.naturalWidth; img.height = img.naturalHeight; stage.style.setProperty('--ar', (img.naturalHeight / img.naturalWidth).toFixed(4)); }
+      }, { once: true });
+      // A picture that does not load must not leave an empty stage: the house ghost takes its place.
+      img.addEventListener('error', () => {
+        fig.classList.remove('has-look');
+        if (eyes) eyes.hidden = false;
+        staged = false;
+        setStage(null);
+      }, { once: true });
+      img.width = 1024; img.height = 1024;
+      img.src = look;
+      return;
+    }
     if (cast) {
       fig.dataset.noeyes = cast.noeyes;
       img.src = cast.art; img.width = cast.w; img.height = cast.h;
@@ -419,7 +446,7 @@
     const cast = s.cast;
     // The soul comes down on its hook, a felt ghost with code eyes where the cast has one, its tag tied on below.
     const figure = el('figure', { class: 'felt-ghost hooked-ghost', ...(cast ? { 'data-noeyes': cast.noeyes } : {}) },
-      el('div', { class: 'fg-body' }, el('img', { src: cast ? cast.art : HOUSE.art, width: cast ? cast.w : HOUSE.w, height: cast ? cast.h : HOUSE.h, alt: '', decoding: 'async' }), cast ? el('canvas', { class: 'fg-eyes' }) : null));
+      el('div', { class: 'fg-body' }, el('img', { src: artOf(s).src, width: artOf(s).w, height: artOf(s).h, alt: '', decoding: 'async' }), cast ? el('canvas', { class: 'fg-eyes' }) : null));
     const why = s.reason || s.domain;
     const swingEl = el('span', { class: 'hooked-swing', style: cast ? `--ax:${cast.ax};--ay:${cast.ay}` : '' },
       el('span', { class: 'thread-line', style: `--len:${[34, 14, 46][i % 3]}px` }),
@@ -481,7 +508,7 @@
       el('h2', { class: 'label-sm', text: `${list.length === 1 ? 'The 1 soul' : `All ${list.length} souls`}, 5¢ an answer each` }),
       el('ul', {}, list.map((s) => el('li', {},
         el('a', { class: 'tile', href: `summon.html?soul=${encodeURIComponent(s.slug)}`, 'aria-label': `${s.name}${s.domain ? `, ${s.domain}` : ''}, ${s.label}` },
-          el('img', { src: s.cast ? s.cast.art : HOUSE.art, width: s.cast ? s.cast.w : HOUSE.w, height: s.cast ? s.cast.h : HOUSE.h, alt: '', loading: 'lazy', decoding: 'async' }),
+          el('img', { src: artOf(s).src, width: artOf(s).w, height: artOf(s).h, alt: '', loading: 'lazy', decoding: 'async' }),
           el('b', { text: s.name }), s.domain ? el('span', { class: 't', text: s.domain }) : null, badge(s))))));
   }
   async function toggleBrowse(focus = true) {
@@ -596,7 +623,7 @@
         const sug = r.suggestion, cast = v.other && v.other.cast;
         blocks.push(plain(`${sug.name} may know it.${sug.reason ? ` ${sug.reason}.` : ''}`));
         if (v.other) later.push(el('div', { class: 'referral' },
-          el('img', { src: cast ? cast.art : HOUSE.art, width: cast ? cast.w : HOUSE.w, height: cast ? cast.h : HOUSE.h, alt: '', decoding: 'async' }),
+          el('img', { src: artOf(v.other).src, width: artOf(v.other).w, height: artOf(v.other).h, alt: '', decoding: 'async' }),
           el('span', { class: 'who' }, el('b', { text: v.other.name }), v.other.domain ? el('span', { text: v.other.domain }) : null, badge(v.other)),
           el('a', { class: 'patch patch-cream patch-xs', href: `summon.html?soul=${encodeURIComponent(v.other.slug)}`, onclick: () => setPending(take.question) }, el('span', { text: 'Ask this soul' }))));
       }
@@ -885,7 +912,7 @@
       return;
     }
     soul = toSoul(r.data);
-    setStage(soul.cast);
+    setStage(soul.cast, soul.look);
     renderIntro();
     syncDock();
     await credit;

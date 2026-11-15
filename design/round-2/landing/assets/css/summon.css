@@ -53,6 +53,12 @@
 .puppet.is-floating .puppet-thread { display: none; }
 .puppet.is-floating .felt-ghost { top: 50px; }
 .puppet.is-floating .fg-shadow { display: block; bottom: -10%; }
+/* a soul's own picture: a still image with a slow bob, since it has no code eyes or float of its own */
+.felt-ghost.has-look .fg-body img { object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .felt-ghost.has-look .fg-body { animation: look-bob 4.4s ease-in-out infinite; }
+  @keyframes look-bob { 50% { translate: 0 -10px; } }
+}
 
 /* ---------- the candle dock: the buyer's API key, under the stage ---------- */
 .candle-dock { flex: none; display: grid; gap: 10px; padding: 14px 4px 0; }

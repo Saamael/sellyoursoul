@@ -57,3 +57,6 @@ promo/share/
 
 # Soul keys written by scripts/seed-souls.mjs. Never commit.
 .soul-keys/
+
+# Test pictures from scripts/soul-look.mjs. Never commit.
+.look-tests/

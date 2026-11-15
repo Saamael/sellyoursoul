@@ -1047,3 +1047,89 @@ describe("POST /api/admin/souls", () => {
     expect(row?.is_demo).toBe(1);
   });
 });
+
+describe("a soul's own picture", () => {
+  const ADMIN = "admin-" + "p".repeat(40);
+  const adminEnv = () => makeEnv({ ADMIN_SECRET: ADMIN });
+  // The smallest files that start like the real thing: the store checks the first bytes, not a name or a header.
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]);
+  const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 4, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20]);
+  const put = (soulId: string, body: Uint8Array | string, headers: Record<string, string> = auth(ADMIN)) =>
+    call("PUT", `/api/admin/souls/${soulId}/look`, body, { env: adminEnv(), headers });
+  const objects = async (soulId: string) => (await env.SOULS.list({ prefix: `looks/${soulId}/` })).objects.map((o) => o.key);
+
+  it("has no picture until one is set: the card says null and the picture address is not found", async () => {
+    const u = await liveSoul("Plain Faced Room");
+    const card = await call("GET", `/api/souls/${u.slug}`);
+    expect(card.json.look_url).toBeNull();
+    expect((await call("GET", `/api/souls/${u.slug}/look`)).res.status).toBe(404);
+  });
+
+  it("only the admin secret can set a picture, and only a PNG, WebP or JPEG of at most 600,000 bytes", async () => {
+    const u = await liveSoul("Guarded Face Room");
+    expect((await put(u.soulId, PNG, {})).json.error.code).toBe("admin_only");
+    expect((await put(u.soulId, PNG, auth("wrong-" + "x".repeat(40)))).json.error.code).toBe("admin_only");
+    expect((await put(u.soulId, PNG, auth(u.soulKey))).json.error.code).toBe("admin_only");
+    expect((await call("PUT", `/api/admin/souls/${u.soulId}/look`, PNG, { headers: auth(ADMIN) })).json.error.code).toBe("admin_only"); // no secret configured: closed
+    for (const bad of ["<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", "GIF89a....", "just text", new Uint8Array(0)]) {
+      const r = await put(u.soulId, bad);
+      expect(r.res.status, String(bad).slice(0, 12)).toBe(400);
+      expect(r.json.error.code).toBe("invalid_input");
+    }
+    const big = new Uint8Array(600_001);
+    big.set(PNG);
+    expect((await put(u.soulId, big)).json.error.code).toBe("file_too_big");
+    expect((await put("soul_NOSUCHSOUL", PNG)).json.error.code).toBe("soul_not_found");
+    expect((await put("not-an-id", PNG)).json.error.code).toBe("invalid_input");
+    expect(await objects(u.soulId)).toEqual([]);
+    expect((await call("GET", `/api/souls/${u.slug}`)).json.look_url).toBeNull();
+  });
+
+  it("a set picture shows on the card and the list, is served with its type and a long cache, and a new one replaces it", async () => {
+    const u = await liveSoul("Painted Face Room");
+    const first = await put(u.soulId, PNG);
+    expect(first.res.status).toBe(200);
+    expect(first.json).toMatchObject({ soul_id: u.soulId, type: "png", bytes: PNG.length });
+    expect(first.json.look_url.startsWith(`/api/souls/${u.slug}/look?v=`)).toBe(true);
+    expect(first.json.look_url.split("?v=")[1]).toMatch(/^[0-9]+$/);
+    const card = await call("GET", `/api/souls/${u.slug}`);
+    expect(card.json.look_url).toBe(first.json.look_url);
+    const list = await call("GET", "/api/souls?q=painted%20face");
+    expect(list.json.souls.find((s: { slug: string }) => s.slug === u.slug).look_url).toBe(first.json.look_url);
+
+    const img = await call("GET", first.json.look_url);
+    expect(img.res.status).toBe(200);
+    expect(img.res.headers.get("Content-Type")).toBe("image/png");
+    expect(img.res.headers.get("Content-Length")).toBe(String(PNG.length));
+    expect(img.res.headers.get("Cache-Control")).toBe("public, max-age=604800, immutable");
+    expect(img.res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    const stored = await objects(u.soulId);
+    expect(stored.length).toBe(1);
+    expect(new Uint8Array(await (await env.SOULS.get(stored[0]!))!.arrayBuffer())).toEqual(PNG);
+
+    const second = await put(u.soulId, WEBP);
+    expect(second.json.type).toBe("webp");
+    expect(second.json.look_url).not.toBe(first.json.look_url);
+    const now = await objects(u.soulId);
+    expect(now.length).toBe(1); // the old object is gone
+    expect(now[0]).toMatch(/\.webp$/);
+    expect((await call("GET", second.json.look_url)).res.headers.get("Content-Type")).toBe("image/webp");
+  });
+
+  it("a picture is not served for a soul that is not public, and it goes when the soul is deleted", async () => {
+    const u = await liveSoul("Fading Face Room");
+    const set = await put(u.soulId, PNG);
+    expect(set.res.status).toBe(200);
+    await db.prepare("UPDATE souls SET public = 0 WHERE id = ?").bind(u.soulId).run();
+    expect((await call("GET", `/api/souls/${u.slug}/look`)).res.status).toBe(404);
+    await db.prepare("UPDATE souls SET public = 1 WHERE id = ?").bind(u.soulId).run();
+    expect((await call("GET", `/api/souls/${u.slug}/look`)).res.status).toBe(200);
+
+    expect((await call("DELETE", "/api/soul", undefined, { headers: auth(u.soulKey) })).res.status).toBe(200);
+    expect(await objects(u.soulId)).toEqual([]);
+    expect((await call("GET", `/api/souls/${u.slug}/look`)).res.status).toBe(404);
+    const row = await db.prepare("SELECT look_rev, look_type FROM souls WHERE id = ?").bind(u.soulId).first();
+    expect(row).toEqual({ look_rev: null, look_type: null });
+    expect((await put(u.soulId, PNG)).json.error.code).toBe("soul_not_found"); // a deleted soul takes no picture
+  });
+});

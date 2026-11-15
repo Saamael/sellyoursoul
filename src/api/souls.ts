@@ -24,6 +24,7 @@ import { lookupSoulKey } from '../keys/store.ts';
 import { log } from '../log/redact.ts';
 import { publishWithKey } from '../souls/publish.ts';
 import { deleteWithKey } from '../souls/delete.ts';
+import { LOOK_CONTENT_TYPE, LOOK_MAX_BYTES, lookUrl, readLook, storeLook } from '../souls/look.ts';
 import { findSouls } from '../mcp/tools.ts';
 import { handleUpload, uploadSlot, uploadSlotBack, type UploadDeps } from '../souls/upload.ts';
 import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
@@ -101,6 +102,45 @@ export async function putSoul(r: Req): Promise<Response> {
   return handleUpload(r.request, deps);
 }
 
+// ---------- a soul's own picture ----------
+
+/** GET /api/souls/:slug/look: the picture of a listed soul. The address carries the revision, so it caches for a week. */
+export async function soulLook(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
+  const slug = r.params.slug ?? '';
+  if (!SLUG_RE.test(slug)) return errorResponse('soul_not_found');
+  const look = await readLook(r.env.DB, r.env.SOULS, slug);
+  if (!look) return errorResponse('soul_not_found');
+  return new Response(look.body, {
+    status: 200,
+    headers: {
+      'Content-Type': LOOK_CONTENT_TYPE[look.type],
+      'Content-Length': String(look.size),
+      'Cache-Control': 'public, max-age=604800, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+/** PUT /api/admin/souls/:soul_id/look (admin secret): the body is a PNG, WebP or JPEG of at most 600,000 bytes. */
+export async function adminPutLook(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_UP, await ipKeyOf(r))) return errorResponse('rate_limited');
+  if (!(await adminOk(r))) return errorResponse('admin_only');
+  const soulId = r.params.soul_id ?? '';
+  if (!/^soul_[0-9A-Z]{6,20}$/.test(soulId)) return errorResponse('invalid_input', { extra: { field: 'soul_id' } });
+  const declared = Number(r.request.headers.get('Content-Length') ?? '0');
+  if (declared > LOOK_MAX_BYTES) return errorResponse('file_too_big');
+  const bytes = new Uint8Array(await r.request.arrayBuffer());
+  const res = await storeLook(r.env.DB, r.env.SOULS, soulId, bytes, nowOf(r));
+  if (!res.ok) {
+    if (res.reason === 'too_big') return errorResponse('file_too_big');
+    if (res.reason === 'not_found') return errorResponse('soul_not_found');
+    return errorResponse('invalid_input', { extra: { field: 'body' } });
+  }
+  log('soul.look_set', { soul: soulId, bytes: bytes.length, type: res.type });
+  return json({ soul_id: soulId, look_url: lookUrl(res.slug, res.rev), type: res.type, bytes: bytes.length });
+}
+
 // ---------- delete ----------
 
 /** DELETE /api/soul (design 5.6): the soul key removes the soul, its file, its sections and its place in search. */
@@ -152,6 +192,7 @@ interface SoulRow {
   paying_buyers: number;
   rating_sum: number;
   rating_count: number;
+  look_rev: number | null;
 }
 
 function tagsOf(text: string): string[] {
@@ -176,11 +217,13 @@ function publicSoul(s: SoulRow) {
     rating: s.rating_count > 0 ? Math.round((s.rating_sum / s.rating_count) * 10) / 10 : null,
     rating_count: s.rating_count,
     paying_buyers: s.paying_buyers,
+    // The soul's own picture, or null: pages then show the house ghost.
+    look_url: s.look_rev !== null && s.look_rev !== undefined ? lookUrl(s.slug, s.look_rev) : null,
   };
 }
 
 const PUBLIC_COLUMNS =
-  's.id, s.slug, s.name, s.domain, s.tags, s.verification, s.is_demo, s.price_micro, s.paying_buyers, s.rating_sum, s.rating_count';
+  's.id, s.slug, s.name, s.domain, s.tags, s.verification, s.is_demo, s.price_micro, s.paying_buyers, s.rating_sum, s.rating_count, s.look_rev';
 const PUBLIC_WHERE = "s.status = 'listed' AND s.public = 1 AND s.is_test = 0 AND s.live_version IS NOT NULL";
 const TEXT_COLUMNS = "(lower(coalesce(s.name, '')) || ' ' || lower(coalesce(s.domain, '')) || ' ' || lower(s.tags))";
 
@@ -221,10 +264,11 @@ async function searchByQuestion(db: D1Database, q: string, limit: number) {
   const found = await findSouls(db, q, limit);
   if (found.length === 0) return { souls: [], note: NO_FIT };
   const rows = await db
-    .prepare(`SELECT id, slug FROM souls WHERE id IN (${found.map(() => '?').join(', ')})`)
+    .prepare(`SELECT id, slug, look_rev FROM souls WHERE id IN (${found.map(() => '?').join(', ')})`)
     .bind(...found.map((f) => f.soul_id))
-    .all<{ id: string; slug: string }>();
+    .all<{ id: string; slug: string; look_rev: number | null }>();
   const slugOf = new Map(rows.results.map((x) => [x.id, x.slug]));
+  const lookOf = new Map(rows.results.map((x) => [x.id, x.look_rev]));
   const souls = found
     .filter((f) => slugOf.has(f.soul_id))
     .map((f) => ({
@@ -238,6 +282,7 @@ async function searchByQuestion(db: D1Database, q: string, limit: number) {
       rating: f.rating,
       rating_count: f.rating_count,
       paying_buyers: f.paying_buyers,
+      look_url: typeof lookOf.get(f.soul_id) === 'number' ? lookUrl(slugOf.get(f.soul_id)!, lookOf.get(f.soul_id)!) : null,
       match: f.match,
       reason: f.reason,
     }));

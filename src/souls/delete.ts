@@ -3,7 +3,7 @@
 // Order, so that a failure half way never leaves a soul that can still be asked:
 //   1. status = 'deleting', public = 0   search and ask refuse it from this moment
 //   2. its chunk_fts and soul_fts rows go
-//   3. every R2 object under souls/<soul_id>/ goes
+//   3. every R2 object under souls/<soul_id>/ and looks/<soul_id>/ goes
 //   4. one batch: soul_keys, soul_chunks and soul_versions go; the content columns on `souls` are cleared;
 //      question, context and answer are nulled on its answers; status = 'deleted'
 //
@@ -22,9 +22,8 @@ import { deleteIndexStatement } from "../answer/fts.ts";
 
 export type DeleteResult = { ok: true; soulId: string; files: number } | { ok: false; reason: "wrong_key" | "not_found" };
 
-/** R2 keys under a soul's prefix, removed in pages. Returns how many objects went. */
-async function removeFiles(bucket: R2Bucket, soulId: string): Promise<number> {
-  const prefix = `souls/${soulId}/`;
+/** R2 keys under one prefix, removed in pages. Returns how many objects went. */
+async function removeFiles(bucket: R2Bucket, prefix: string): Promise<number> {
   let removed = 0;
   let cursor: string | undefined;
   for (let page = 0; page < 50; page++) {
@@ -49,14 +48,15 @@ export async function deleteSoul(db: D1Database, bucket: R2Bucket, soulId: strin
     await db.prepare("UPDATE souls SET status = 'deleting', public = 0, updated_at = ?2 WHERE id = ?1 AND status IN ('draft', 'listed', 'deleting')").bind(soulId, now).run();
   }
   await db.batch([deleteIndexStatement(db, soulId), db.prepare("DELETE FROM soul_fts WHERE soul_id = ?").bind(soulId)]);
-  const files = await removeFiles(bucket, soulId);
+  // the soul's file versions, then its picture
+  const files = (await removeFiles(bucket, `souls/${soulId}/`)) + (await removeFiles(bucket, `looks/${soulId}/`));
   await db.batch([
     db.prepare("DELETE FROM soul_keys WHERE soul_id = ?").bind(soulId),
     db.prepare("DELETE FROM soul_chunks WHERE soul_id = ?").bind(soulId),
     db.prepare("DELETE FROM soul_versions WHERE soul_id = ?").bind(soulId),
     db.prepare("UPDATE answers SET question = NULL, context = NULL, answer = NULL WHERE soul_id = ?").bind(soulId),
     db
-      .prepare("UPDATE souls SET status = 'deleted', public = 0, live_version = NULL, name = NULL, domain = NULL, tags = '[]', summary = NULL, updated_at = ?2 WHERE id = ?1")
+      .prepare("UPDATE souls SET status = 'deleted', public = 0, live_version = NULL, name = NULL, domain = NULL, tags = '[]', summary = NULL, look_rev = NULL, look_type = NULL, updated_at = ?2 WHERE id = ?1")
       .bind(soulId, now)
   ]);
   return { ok: true, soulId, files };
