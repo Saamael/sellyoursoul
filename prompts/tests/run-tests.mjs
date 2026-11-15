@@ -6,9 +6,9 @@
 //   1. Pulls the code blocks (the patterns, the sh and PowerShell local checks, uploads and confirms) out of
 //      prompts/sell-your-soul.md, so the test runs what the prompt says.
 //   2. Points the one address in them at the mock on 127.0.0.1.
-//   3. Runs them in a scratch folder: a clean soul, a dirty soul, the upload (202, and each error of design 7.3
-//      that an upload can meet), the confirm (200, a wrong key, 503, a dropped connection), a dropped
-//      connection and an existing key file.
+//   3. Runs them in a scratch folder: a clean soul, a dirty soul, the upload (201 and a live version as the
+//      server answers today, 202 and a draft as it once did, and each error of design 7.3 that an upload can
+//      meet), the confirm (200, a wrong key, 503, a dropped connection), a dropped connection and an existing key file.
 //   4. Parses the soul files with the server's own parser (0 problems), and checks that no value planted by
 //      the fixture leaked into the dry-run soul.
 //   5. Checks the key file, the requests, and the key-echo property: no command output holds the key, an
@@ -191,14 +191,14 @@ try {
     if (label === 'PowerShell' && !ps) { skip('upload (PowerShell)', 'no PowerShell found'); continue; }
     const tag = `upload (${label})`;
 
-    // 202, then the confirm
+    // 201 and a live version, then the confirm
     {
       const s = setup(`ok-${label}`); mock.next.push('ok'); const reqBefore = mock.requests.length;
       const r = await run(up(s), s.dir); allOut.push(r.out);
       check(`${tag}: exactly one request reached the mock`, mock.requests.length === reqBefore + 1, `saw ${mock.requests.length - reqBefore}`);
       const key = keyNow();
-      check(`${tag}: 202 prints the status and the soul id`, /status 202/.test(r.out) && /soul_id soul_[0-9A-Z]{10}/.test(r.out), flat(r.out));
-      check(`${tag}: 202 prints the draft summary (version, chunks, intake, changed ids, suggestion)`, /^version 1\s*$/m.test(r.out) && new RegExp(`^chunks ${nChunks}\\s*$`, 'm').test(r.out) && new RegExp(`^intake ${intakeNames}\\s*$`, 'm').test(r.out) && /^added about,intake,/m.test(r.out) && /^suggestion .+\|.+\|.+/m.test(r.out), flat(r.out.split('\n').slice(1, 8).join('\n'), 240));
+      check(`${tag}: 201 prints the status, the soul id and "state live"`, /status 201/.test(r.out) && /soul_id soul_[0-9A-Z]{10}/.test(r.out) && /^state live\s*$/m.test(r.out), flat(r.out));
+      check(`${tag}: 201 prints the summary (version, chunks, intake, changed ids, suggestion)`, /^version 1\s*$/m.test(r.out) && new RegExp(`^chunks ${nChunks}\\s*$`, 'm').test(r.out) && new RegExp(`^intake ${intakeNames}\\s*$`, 'm').test(r.out) && /^added about,intake,/m.test(r.out) && /^suggestion .+\|.+\|.+/m.test(r.out), flat(r.out.split('\n').slice(1, 8).join('\n'), 240));
       check(`${tag}: key file is written, and equals key_file.content`, existsSync(s.keyf) && readFileSync(s.keyf, 'utf8') === mock.lastKeyFile);
       const kf = existsSync(s.keyf) ? readFileSync(s.keyf, 'utf8') : '';
       check(`${tag}: key file holds soul_id, soul_key and a key page line`, /^soul_id: soul_/m.test(kf) && new RegExp(`^soul_key: ${key}$`, 'm').test(kf) && /^open: /m.test(kf));
@@ -236,6 +236,14 @@ try {
       mock.next.push('drop');
       const d = await run(confirm(s, 1), s.dir); allOut.push(d.out);
       check(`${ctag}: a dropped connection says "network error"`, /network error/i.test(d.out), flat(d.out));
+    }
+
+    // 202 and a draft, the reply an older server gave: the key file is still written and the reply is not thrown away
+    {
+      const s = setup(`ok202-${label}`); mock.next.push('ok202');
+      const r = await run(up(s), s.dir); allOut.push(r.out);
+      check(`${tag}: a 202 reply is a success too: "status 202", "state draft", and the key file is written`, /status 202/.test(r.out) && /^state draft\s*$/m.test(r.out) && existsSync(s.keyf) && readFileSync(s.keyf, 'utf8') === mock.lastKeyFile, flat(r.out, 120));
+      check(`${tag}: a 202 reply leaks no key`, echoes(r.out, [keyNow(), `${mock.url}/key#${keyNow()}`]).length === 0);
     }
 
     // scan rejection

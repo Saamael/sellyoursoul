@@ -142,7 +142,7 @@ html { scroll-behavior: smooth; }
 .peeker canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .spellbook:hover .peeker, .spellbook:focus-within .peeker { transform: rotate(4deg) translateY(-14px); }
 .prompt { overflow: hidden; max-height: calc(1.6em * 9); -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
-.prompt.is-open { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.prompt.is-open { max-height: min(70vh, 720px); overflow: auto; -webkit-mask-image: none; mask-image: none; }
 .spellbook .link-button { margin: 4px 4px 0; }
 .fallback { margin: 22px 6px 0; font-size: 18px; color: var(--muted-ink); }
 .fallback .link { color: var(--ink); }

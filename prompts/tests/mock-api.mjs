@@ -1,7 +1,8 @@
 // A local mock of the seller routes (design.md sections 5.2, 5.5 and 7.3). Binds to 127.0.0.1 only.
-//   POST /api/souls                        upload: 202 with a draft version, or an error from 7.3
-//   PUT  /api/soul                         a new draft version (soul key in Authorization)
-//   POST /api/soul/versions/:n/publish     confirm (soul key in Authorization)
+//   POST /api/souls                        upload: 201 with a live version (as src/souls/upload.ts answers), or an error from 7.3
+//   PUT  /api/soul                         a new live version (soul key in Authorization)
+//   POST /api/soul/versions/:n/publish     confirm, for a version left as a draft (soul key in Authorization)
+// Mode 'ok202' answers the upload with 202 and a draft, the reply an older server gave: the prompt must keep the key then too.
 //
 // Keys are minted at run time, so no key-shaped string sits in a committed file (security.md).
 // The mock records what it received, so tests can check what the prompt's commands send.
@@ -57,22 +58,25 @@ export async function startMock() {
       if (!isPost && !isPut) return json(404, { error: { code: 'not_found', message: 'Nothing is here.', charged_micro: 0 } });
       if (!/^text\/markdown;\s*charset=utf-8$/i.test(req.headers['content-type'] || '')) { res.writeHead(415, { 'content-type': 'text/plain' }); return res.end('Unsupported Media Type'); }
       if (isPut && !state.keys.some((k) => auth === `Bearer ${k}`)) return json(401, { error: { code: 'wrong_key', message: "That key doesn't open anything here. Nothing was changed.", charged_micro: 0 } });
-      if (size > 750000 && mode === 'ok') return fail('file_too_big');
-      if (mode !== 'ok') return fail(mode);
+      const okMode = mode === 'ok' || mode === 'ok202';
+      if (size > 750000 && okMode) return fail('file_too_big');
+      if (!okMode) return fail(mode);
+      const status = mode === 'ok202' ? 202 : 201;
+      const live = mode === 'ok';
 
-      // 202: a draft version. A first upload is the only reply that ever holds the key.
+      // A first upload is the only reply that ever holds the key.
       const text = body.toString('utf8');
       const ids = [...text.matchAll(/^## ([a-z0-9.\-]+): /gm)].map((m) => m[1]);
-      const reply = { slug: 'the-night-window', version: isPut ? 2 : 1, state: 'draft', chunk_count: ids.length,
+      const reply = { slug: 'the-night-window', version: isPut ? 2 : 1, state: live ? 'live' : 'draft', chunk_count: ids.length,
         changed: { added: ids, removed: [], changed: [], same: 0 }, intake_fields: [...(text.match(/^## intake: [^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? '').matchAll(/^- ([a-z][a-z0-9_]*) \|/gm)].map((x) => x[1]),
         check: { quality: 8, tags: ['rendering'], summary: 'A test soul.', suggestions: [{ chunk_id: ids[3] || 'about', load_when: 'a client wants it in 48 hours, rush fee, urgent quote', note: 'Add the words a buyer would use for a deadline.' }], findings: [] },
-        next: 'Confirm this version with your soul key to make it live.' };
-      if (isPut) return json(202, { soul_id: state.soulId, ...reply });
+        next: live ? 'This version is live. Keep the soul key: it is the only way to replace or delete this soul.' : 'This version is saved as a draft. Confirm it with your soul key to make it live.' };
+      if (isPut) return json(status, { soul_id: state.soulId, ...reply, soul_key: null, claim_url: null, key_file: null });
       const key = mintKey(); state.keys.push(key);
       state.soulId = 'soul_' + b32(randomBytes(6)).slice(0, 10);
       const content = `# Sell Your Soul: soul key\n# This file is the only proof that this soul is yours. Anyone who holds it can replace or delete the soul.\n# We store only a hash of it. Lose it and we can't reset it.\nsoul_id: ${state.soulId}\nsoul_key: ${key}\nopen: http://127.0.0.1:${state.port}/key\ncreated: ${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}\n`;
       state.lastKeyFile = content;
-      json(202, { soul_id: state.soulId, ...reply, soul_key: key, claim_url: `http://127.0.0.1:${state.port}/key#${key}`, key_file: { name: `${state.soulId}.soulkey`, content }, scan_url: `/api/souls/${state.soulId}/scan` });
+      json(status, { soul_id: state.soulId, ...reply, soul_key: key, claim_url: `http://127.0.0.1:${state.port}/key#${key}`, key_file: { name: `${state.soulId}.soulkey`, content }, scan_url: `/api/souls/${state.soulId}/scan` });
     });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));

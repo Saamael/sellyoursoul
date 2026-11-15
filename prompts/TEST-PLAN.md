@@ -69,7 +69,7 @@ node prompts/tests/run-tests.mjs
 node prompts/tests/drop-scan.mjs <path to a soul file>
 ```
 
-The first runs the prompt's own sh and PowerShell commands against the mock: the local check, 202, a scan rejection, 413, 429, 503, a dropped connection, and an existing key file. It checks the key file and that no output holds the key or any 8 characters of it. The second loads a soul in the drop page's scan.
+The first runs the prompt's own sh and PowerShell commands against the mock: the local check, 201 with a live version (and an older 202), a scan rejection, 413, 429, 503, a dropped connection, and an existing key file. It checks the key file and that no output holds the key or any 8 characters of it. The second loads a soul in the drop page's scan.
 
 ## Results
 

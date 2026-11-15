@@ -97,11 +97,35 @@
     setTimeout(() => document.querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; }), 600);
   });
 
-  /* ---------- show the whole prompt ---------- */
+  /* ---------- the whole prompt ---------- */
+  // The page shows the short version. What an agent needs is the whole file at /sell-your-soul.md: the soul
+  // format, the secret check and the upload. It is loaded once the page is idle, so "Copy the prompt" can hand
+  // it over inside the click (Safari refuses a copy that has to wait for the network first). If it never loads,
+  // the short version is copied, and its last line tells the agent where the whole one is.
   const more = document.querySelector('.more');
   const prompt = document.getElementById('prompt');
+  const full = document.getElementById('prompt-full');
+  const copyPrompt = document.querySelector('[data-copy="prompt"]');
+  const short = prompt ? prompt.textContent : '';
+  let whole = '';
+  const loadWhole = () => fetch('/sell-your-soul.md')
+    .then((r) => (r.ok ? r.text() : ''))
+    .then((t) => {
+      if (!full || !t.startsWith('# Sell your soul')) return;
+      whole = t.trim();
+      full.textContent = whole;
+      if (copyPrompt) {
+        copyPrompt.dataset.copy = 'prompt-full';
+        copyPrompt.dataset.copied = 'The whole prompt is copied. Paste it into your agent and press Enter.';
+      }
+      if (prompt.classList.contains('is-open')) prompt.textContent = whole;
+    })
+    .catch(() => {});
+  if (prompt && full) (window.requestIdleCallback || ((f) => setTimeout(f, 1200)))(loadWhole);
   if (more && prompt) more.addEventListener('click', () => {
     const open = prompt.classList.toggle('is-open');
+    prompt.textContent = open && whole ? whole : short;
+    if (!open) prompt.scrollTop = 0;
     more.setAttribute('aria-expanded', String(open));
     more.textContent = open ? 'Fold it back up' : 'Show the whole prompt';
   });
