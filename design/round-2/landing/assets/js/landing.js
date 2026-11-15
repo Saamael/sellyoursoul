@@ -106,8 +106,8 @@
     more.textContent = open ? 'Fold it back up' : 'Show the whole prompt';
   });
 
-  /* ---------- the ledger: real figures from GET /api/stats, hidden until there are some ---------- */
-  // No demo numbers. The section stays hidden if the API is not live, fails, or has nothing paid yet.
+  /* ---------- the ledger: the deal until there is a paid answer, then real figures from GET /api/stats ---------- */
+  // No made-up numbers. Until the first paid answer (or if the API fails) the graves show the terms: 5¢, 70%, $1 free.
   const ledger = document.getElementById('ledger');
   const nAnswers = document.querySelector('[data-count="answers"]');
   const nPaid = document.querySelector('[data-count="paid"]');
@@ -130,16 +130,18 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d || !Number.isFinite(d.paid_answers) || d.paid_answers < 1) return;
-        nSouls.textContent = NF.format(d.souls_bound || 0);
-        nAnswers.textContent = NF.format(d.paid_answers);
-        nPaid.textContent = fmtUsd(d.paid_to_souls_micro || 0);
+        const label = (k, t) => { const el = ledger.querySelector(`[data-label="${k}"]`); if (el) el.textContent = t; };
+        nSouls.textContent = NF.format(d.souls_bound || 0); label('souls', 'souls bound');
+        nAnswers.textContent = NF.format(d.paid_answers); label('answers', 'paid answers');
+        nPaid.textContent = fmtUsd(d.paid_to_souls_micro || 0); label('paid', 'paid to souls');
+        const note = ledger.querySelector('[data-ledger-note]');
+        if (note) note.textContent = 'Live from the ledger. Free tastes are not counted.';
         if (last && ago && who && d.last_answer && Number.isFinite(d.last_answer.at)) {
           who.textContent = d.last_answer.soul_name;
           ago.textContent = agoText(Date.now() - d.last_answer.at);
           last.hidden = false;
         }
-        ledger.hidden = false;
       })
-      .catch(() => { /* not live yet: the section stays hidden */ });
+      .catch(() => { /* not live yet: the graves keep showing the deal */ });
   }
 })();
