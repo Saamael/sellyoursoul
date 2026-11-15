@@ -22,7 +22,7 @@ for (const p of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const problems = [];
-  // The home ledger asks GET /api/stats and hides itself when that fails, so a failed stats call is not a page fault.
+  // The home ledger asks GET /api/stats and keeps showing the deal when that fails, so a failed stats call is not a page fault.
   const statsCall = (u) => new URL(u, base).pathname === '/api/stats';
   page.on('console', (m) => { if (m.type() === 'error' && !statsCall(m.location().url || base)) problems.push('console: ' + m.text().slice(0, 140)); });
   page.on('pageerror', (e) => problems.push('pageerror: ' + e.message.slice(0, 140)));
