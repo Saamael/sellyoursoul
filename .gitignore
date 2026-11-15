@@ -51,6 +51,9 @@ promo/**/*.wav
 promo/**/*.ttf
 promo/**/*.woff2
 promo/gen/upload/
+# Review contact sheets (small JPGs for planning) are versioned; share-ready cuts and post drafts stay local.
+!promo/review/*.jpg
+promo/share/
 
 # Soul keys written by scripts/seed-souls.mjs. Never commit.
 .soul-keys/
