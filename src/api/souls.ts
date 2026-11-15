@@ -3,13 +3,15 @@
 //   POST /api/souls                         upload a soul (NDJSON when asked), quotas only
 //   PUT  /api/soul                          new draft version of the soul the key opens
 //   POST /api/soul/versions/:n/publish      make a draft live (soul key)
-//   GET  /api/souls?q=&limit=               name and domain match (task 2.3 replaces it with soul_fts)
+//   POST /api/admin/souls[?demo=1]          founder seeding: same pipeline, no daily quota (Bearer ADMIN_SECRET)
+//   GET  /api/souls?q=&limit=               search by question (soul_fts)
 //   GET  /api/souls/:slug                   the card
 //
 // Lists and cards show `paying_buyers`, never an answer count (R-Y13). Only listed, public, non-test souls
 // appear. No route returns soul text: chunk titles are not even listed here.
 
 import { FtsChunkSearch, queryTokens } from '../answer/fts.ts';
+import { adminOk } from './earnings.ts';
 import { statusLabelOf } from '../answer/adapter.ts';
 import type { Suggestion } from '../answer/service.ts';
 import { createModelClient } from '../anthropic/client-factory.ts';
@@ -62,6 +64,24 @@ export async function postSoul(r: Req): Promise<Response> {
     return errorResponse('scan_unavailable');
   }
   return handleUpload(r.request, deps);
+}
+
+/**
+ * Founder seeding: the same scan and pipeline as POST /api/souls, without the per-network daily quota, for
+ * loading demo souls and the founder's own souls (scripts/seed-souls.mjs). Bearer ADMIN_SECRET.
+ * `?demo=1` labels the soul "Demo soul". The soul key comes back once, as for any upload.
+ */
+export async function adminPostSoul(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
+  if (!(await adminOk(r))) return errorResponse('admin_only');
+  let deps: UploadDeps;
+  try {
+    deps = uploadDeps(r);
+  } catch {
+    return errorResponse('scan_unavailable');
+  }
+  const { takeSlot: _quota, ...rest } = deps;
+  return handleUpload(r.request, { ...rest, markDemo: r.url.searchParams.get('demo') === '1' });
 }
 
 export async function putSoul(r: Req): Promise<Response> {

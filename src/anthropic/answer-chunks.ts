@@ -31,6 +31,23 @@ export interface BuildChunkInput extends Omit<BuildInput, "soulText"> {
   chunks: LoadedChunk[];
   /** Set to cache the chunk block too, for follow-up questions on the same chunks. Off by default. */
   cacheChunks?: "5m" | "1h" | false;
+  /**
+   * The lookup turn: other chunks of this soul, by id and title only (no bodies). When given, the model may
+   * name up to 2 of them in `more_chunks`, and the server can load them and ask once more.
+   */
+  others?: { id: string; title: string }[];
+}
+
+/** The rule that goes with `others`. Kept in the frame; the titles themselves stay inside the soul fence. */
+export const LOOKUP_RULE = `- After the loaded chunks, the soul lists its other chunks by title only. If the loaded chunks leave part of the
+  question open and one of those titles clearly holds that part, put up to 2 of their ids in more_chunks and answer
+  from what you have. The server may load them and ask you once more. Otherwise leave more_chunks empty.`;
+
+export function renderOthers(others: { id: string; title: string }[]): string {
+  if (!others.length) return "";
+  return `=== other chunks in this soul, not loaded (titles only) ===\n${others
+    .map((c) => `${c.id.replace(/[^a-z0-9._-]/gi, "")}: ${escapeTags(c.title).replace(/[\r\n]+/g, " ")}`)
+    .join("\n")}`;
 }
 
 export const NOT_COVERED_SENTENCE = "Not covered in this soul. Ask me directly.";
@@ -60,11 +77,13 @@ export function buildChunkAnswerRequest(i: BuildChunkInput): MessagesRequest {
   const system: MessagesRequest["system"] = [
     { type: "text", text: `${preamble(i.nonce)}\n\n${fence(escapeTags(i.aboutText), i.nonce)}`, cache_control: one }
   ];
-  const body = i.chunks.length ? fence(renderChunks(i.chunks), i.nonce) : "";
+  const others = i.others && i.others.length ? renderOthers(i.others) : "";
+  const inner = [i.chunks.length ? renderChunks(i.chunks) : "", others].filter(Boolean).join("\n\n");
+  const body = inner ? fence(inner, i.nonce) : "";
   if (body) {
     system.push(i.cacheChunks ? { type: "text", text: body, cache_control: { type: "ephemeral", ttl: i.cacheChunks } } : { type: "text", text: body });
   }
-  system.push({ type: "text", text: chunkFrame(i.soulName) });
+  system.push({ type: "text", text: others ? `${chunkFrame(i.soulName)}\n${LOOKUP_RULE}` : chunkFrame(i.soulName) });
   const req: MessagesRequest = {
     model: i.model ?? ANSWER_MODEL,
     max_tokens: i.maxTokens ?? MAX_TOKENS,

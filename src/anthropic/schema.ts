@@ -13,7 +13,12 @@ export interface Answer {
   answer: string;
   sections_used: string[];
   not_in_soul: string;
+  /** Chunk ids the model would like loaded for a second look (the lookup turn). Absent when it asks for none. */
+  more_chunks?: string[];
 }
+
+/** At most this many chunk ids are taken from `more_chunks`. */
+export const MAX_MORE_CHUNKS = 2;
 
 export const ANSWER_SCHEMA = {
   type: "object",
@@ -24,7 +29,8 @@ export const ANSWER_SCHEMA = {
     coverage: { type: "string", enum: [...COVERAGES] },
     answer: { type: "string" },
     sections_used: { type: "array", items: { type: "string" } },
-    not_in_soul: { type: "string" }
+    not_in_soul: { type: "string" },
+    more_chunks: { type: "array", items: { type: "string" } }
   }
 } as const;
 
@@ -56,8 +62,14 @@ export function parseAnswer(text: string): ParseResult {
   if (!Array.isArray(o.sections_used) || !o.sections_used.every((s) => typeof s === "string")) {
     return { ok: false, reason: "bad_sections_used" };
   }
-  const extra = Object.keys(o).filter((k) => !ANSWER_SCHEMA.required.includes(k as never));
+  const extra = Object.keys(o).filter((k) => !ANSWER_SCHEMA.required.includes(k as never) && k !== "more_chunks");
   if (extra.length > 0) return { ok: false, reason: "extra_fields" };
+  let more: string[] | undefined;
+  if (o.more_chunks !== undefined) {
+    if (!Array.isArray(o.more_chunks) || !o.more_chunks.every((s) => typeof s === "string")) return { ok: false, reason: "bad_more_chunks" };
+    const ids = [...new Set((o.more_chunks as string[]).map((s) => s.trim()).filter((s) => /^[a-z0-9._-]{1,80}$/i.test(s)))].slice(0, MAX_MORE_CHUNKS);
+    if (ids.length) more = ids;
+  }
   return {
     ok: true,
     answer: {
@@ -65,7 +77,8 @@ export function parseAnswer(text: string): ParseResult {
       coverage,
       answer: o.answer,
       sections_used: o.sections_used as string[],
-      not_in_soul: o.not_in_soul
+      not_in_soul: o.not_in_soul,
+      ...(more ? { more_chunks: more } : {})
     }
   };
 }

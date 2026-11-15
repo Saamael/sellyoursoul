@@ -254,8 +254,8 @@ const okAnswerJson = (over: Record<string, unknown> = {}) =>
     ...over
   });
 
-function fakeModel(o: { pick?: unknown } = {}): AnthropicClient & { picks: number; answers: number } {
-  const state = { picks: 0, answers: 0 };
+function fakeModel(o: { pick?: unknown; answers?: string[] } = {}): AnthropicClient & { picks: number; answers: number; answerReqs: MessagesRequest[] } {
+  const state = { picks: 0, answers: 0, answerReqs: [] as MessagesRequest[] };
   const reply = (text: string): MessageResult => ({
     text,
     stopReason: "end_turn",
@@ -274,7 +274,8 @@ function fakeModel(o: { pick?: unknown } = {}): AnthropicClient & { picks: numbe
         return reply(JSON.stringify(o.pick ?? { chunks: ["look.velvet"], also_load: [], depends_on: [] }));
       }
       state.answers++;
-      return reply(okAnswerJson());
+      state.answerReqs.push(req);
+      return reply(o.answers?.[state.answers - 1] ?? okAnswerJson());
     },
     async stream(): Promise<never> {
       throw new Error("not used");
@@ -710,6 +711,41 @@ describe("GET /api/souls?q= as a question", () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 describe("POST /api/ask", () => {
+  it("a lookup turn: the model names another chunk by title, the server loads it and asks once more; still one charge", async () => {
+    const soul = await liveSoul("Lookup Velvet Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const first = okAnswerJson({ coverage: "partial", not_in_soul: "how to quote it", more_chunks: ["price.quote", "no.such.chunk"] });
+    const second = okAnswerJson({
+      answer: "Give the cloth a fine fibre layer and lift the sheen at grazing angles. For the quote, price the room and keep a buffer for revisions.",
+      sections_used: ["look.velvet", "price.quote"]
+    });
+    const model = fakeModel({ answers: [first, second] });
+    const r = await call("POST", "/api/ask", askBody(soul.soulId), { client: model, headers: auth(apiKey) });
+    expect(r.res.status).toBe(200);
+    expect(r.json.status).toBe("answered");
+    expect(model.answers).toBe(2);
+    expect(r.json.drawn_from.map((d: any) => d.id).sort()).toEqual(["look.velvet", "price.quote"]);
+    expect(r.json.credit_left.paid_micro_usd).toBe(950_000);
+    const firstReq = JSON.stringify(model.answerReqs[0]!.system);
+    const secondReq = JSON.stringify(model.answerReqs[1]!.system);
+    // The first call sees the other chunk's title only, never its body; the second sees the body and no lookup offer.
+    expect(firstReq.includes("Quoting a room")).toBe(true);
+    expect(firstReq.includes("Walrus clipboard")).toBe(false);
+    expect(secondReq.includes("Walrus clipboard")).toBe(true);
+    expect(secondReq.includes("not loaded (titles only)")).toBe(false);
+  });
+
+  it("a lookup turn that fails its guards keeps the first answer", async () => {
+    const soul = await liveSoul("Lookup Keep Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const first = okAnswerJson({ coverage: "partial", more_chunks: ["price.quote"] });
+    const model = fakeModel({ answers: [first, "not json"] });
+    const r = await call("POST", "/api/ask", askBody(soul.soulId), { client: model, headers: auth(apiKey) });
+    expect(r.json.status).toBe("answered");
+    expect(model.answers).toBe(2);
+    expect(r.json.drawn_from).toEqual([{ id: "look.velvet", title: "Velvet and cloth" }]);
+  });
+
   it("P34: a paid answer has the shape of design 7.2, charges once, and counts a paying buyer in the list", async () => {
     const soul = await liveSoul("Ask Velvet Room");
     const { apiKey, keyId } = await seedKey({ paid: 1_000_000 });
@@ -918,4 +954,33 @@ describe("properties over every reply", () => {
 
 afterAll(() => {
   recorded.length = 0;
+});
+
+describe("POST /api/admin/souls", () => {
+  const ADMIN = "admin-" + "s".repeat(40);
+  const adminEnv = () => makeEnv({ ADMIN_SECRET: ADMIN });
+
+  it("refuses without the admin secret", async () => {
+    const r = await call("POST", "/api/admin/souls", velvetText("The Seed Room"), {
+      env: adminEnv(),
+      client: createStubClient([{ text: checkJson() }]),
+      headers: { "Content-Type": "text/markdown", Authorization: "Bearer wrong" }
+    });
+    expect(r.json?.error?.code).toBe("admin_only");
+  });
+
+  it("uploads with the admin secret and marks a demo soul with ?demo=1", async () => {
+    let key: string | null = null;
+    const r = await call("POST", "/api/admin/souls?demo=1", velvetText("The Seed Room Demo"), {
+      env: adminEnv(),
+      client: createStubClient([{ text: checkJson() }]),
+      headers: { "Content-Type": "text/markdown", Authorization: `Bearer ${ADMIN}` },
+      creates: () => key
+    });
+    expect(r.res.status).toBe(201);
+    key = noteKey(r.json.soul_key);
+    recorded[recorded.length - 1]!.creates = key;
+    const row = await db.prepare("SELECT is_demo FROM souls WHERE id = ?").bind(r.json.soul_id).first<{ is_demo: number }>();
+    expect(row?.is_demo).toBe(1);
+  });
 });

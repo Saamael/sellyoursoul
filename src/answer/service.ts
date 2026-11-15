@@ -154,6 +154,11 @@ export interface AskError {
 
 export type AskSoulResult = { ok: true; reply: AskReply } | { ok: false; error: AskError };
 
+/** Chunk bodies in one answer, lookups included. */
+export const MAX_LOADED_CHUNKS = 5;
+/** Titles offered for a lookup. */
+const MAX_OTHER_TITLES = 40;
+
 export interface AskSoulInput {
   /** `api_keys.id` of the caller. */
   keyId: string;
@@ -199,6 +204,11 @@ export interface AskSoulDeps {
   elicit?: (req: ElicitRequest) => Promise<ElicitResult>;
   /** Chunks loaded for an answer. Default: 2, and 3 when the pick and the search disagree on the first (R-A3). */
   maxChunks?: number;
+  /**
+   * Lookup turns: after an answer, the model may name other chunks (by title) that hold the rest of the question.
+   * They are loaded and the answer is asked once more. Default 1; 0 turns it off. At most MAX_LOADED_CHUNKS in all.
+   */
+  maxLookups?: number;
   now?: () => number;
   newId?: () => string;
   /** How long a replay waits for an answer that is still running. Default 20,000 ms. */
@@ -529,7 +539,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
   const merged = mergePicks(modelIds.slice(0, max), hits.filter((h) => known.has(h.id)), max);
   const linked = modelIds.filter((id) => !modelIds.slice(0, 3).includes(id));
   const ids = [...merged.ids, ...linked.filter((id) => !merged.ids.includes(id))];
-  const loaded = await loadChunks(db, live.soulId, live.version, ids);
+  let loaded = await loadChunks(db, live.soulId, live.version, ids);
   if (loaded.length === 0) return notCovered(given);
 
   // 10. hold before the answer model is called (P33)
@@ -562,10 +572,18 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
 
   // 11. the answer call, reserved against the cap, with one retry on a verbatim failure
   const stillMissing = live.fields.map((f) => f.name).filter((n) => !(n in given));
+  const maxLookups = Math.max(0, Math.min(2, deps.maxLookups ?? 1));
+  let lookups = 0;
+  // Titles of the chunks not loaded, offered only while a lookup turn is still open and there is room for more.
+  const othersNow = (): { id: string; title: string }[] =>
+    lookups < maxLookups && loaded.length < MAX_LOADED_CHUNKS
+      ? live.chunks.filter((c) => !loaded.some((l) => l.id === c.id)).slice(0, MAX_OTHER_TITLES).map((c) => ({ id: c.id, title: c.title }))
+      : [];
   const answerReq = (model: string, ownWords: boolean): MessagesRequest => {
     const req = buildChunkAnswerRequest({
       aboutText: live.about,
       chunks: loaded,
+      others: othersNow(),
       soulName: live.name,
       nonce: live.nonce,
       question: q,
@@ -618,6 +636,34 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
   if (!passed) {
     await releaseWith("withdrawn");
     return { ok: true, reply: { status: "refused", answer_id: answerId, message: WITHDRAWN_MESSAGE, cost: NO_CHARGE } };
+  }
+
+  // 11b. the lookup turn: the model named other chunks that hold the rest of the question. Load them and ask once
+  // more. Only bodies the model asked for by id are added. If the second call fails or a guard stops it, the first
+  // answer stands, so a lookup can make an answer better but never loses one.
+  while (passed.refusal === "none" && passed.more_chunks.length > 0 && lookups < maxLookups) {
+    lookups++;
+    const room = MAX_LOADED_CHUNKS - loaded.length;
+    const wanted = passed.more_chunks.filter((id) => known.has(id) && !loaded.some((l) => l.id === id)).slice(0, Math.max(0, room));
+    if (wanted.length === 0) break;
+    const extra = await loadChunks(db, live.soulId, live.version, wanted);
+    if (extra.length === 0) break;
+    const before = loaded;
+    loaded = [...loaded, ...extra];
+    const out = await guardedCall(spend, "answer", answerId, primary(false), fallbackPlan(false), async (model) => {
+      const m = await deps.client.message(answerReq(model, false));
+      return { value: m.text, usage: m.usage, latencyMs: m.totalMs, stopReason: m.stopReason };
+    });
+    const g = out.ok ? guardAnswer(out.value, { chunks: loaded, aboutText: live.about }) : null;
+    if (out.ok && g && g.ok && g.refusal === "none" && (g.billable_if_delivered || !passed.billable_if_delivered)) {
+      passed = g;
+      modelUsed = out.model;
+      log("answer.lookup", { answer_id: answerId, added: extra.length, kept: "second" });
+    } else {
+      loaded = before;
+      log("answer.lookup", { answer_id: answerId, added: extra.length, kept: "first", guard: g && !g.ok ? g.guard : null });
+      break;
+    }
   }
 
   const countOf = (col: string) => db.prepare(`UPDATE souls SET ${col} = ${col} + 1 WHERE id = ?`).bind(live.soulId);
