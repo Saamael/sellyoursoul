@@ -19,6 +19,7 @@ import { postDemoSoul } from './api/admin.ts';
 import { adminOverview } from './api/admin-overview.ts';
 import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
+import { purgeOldAnswerText } from './answer/retention.ts';
 
 export type { ApiDeps } from './api/keys.ts';
 
@@ -185,6 +186,16 @@ export function createWorker(deps: ApiDeps = {}) {
           })
           .catch((e: unknown) => log('sweep_failed', { class: e instanceof Error ? e.name : 'unknown' })),
       );
+      // Once an hour: answer text older than 30 days is deleted (R-S7). The rows, the costs and the ledger stay.
+      if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
+        ctx.waitUntil(
+          purgeOldAnswerText({ db: env.DB, now: Date.now() })
+            .then((n) => {
+              if (n > 0) log('answer_text_purged', { rows: n });
+            })
+            .catch((e: unknown) => log('purge_failed', { class: e instanceof Error ? e.name : 'unknown' })),
+        );
+      }
     },
   };
 }
