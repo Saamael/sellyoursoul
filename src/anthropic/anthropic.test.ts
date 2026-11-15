@@ -401,3 +401,15 @@ test("client: a stream that errors midway, or ends without a stop reason, is a t
   });
   await assert.rejects(cut.stream({ model: "m", max_tokens: 1, system: [], messages: [] }), (e: unknown) => e instanceof AnthropicError && e.kind === "stream");
 });
+
+test("parseAnswer: more_chunks is optional, cleaned, capped at 2, and anything else extra is still refused", () => {
+  const base = { refusal: "none", coverage: "partial", answer: "x", sections_used: ["a"], not_in_soul: "" };
+  const plain = parseAnswer(JSON.stringify(base));
+  assert.ok(plain.ok && !("more_chunks" in plain.answer));
+  const more = parseAnswer(JSON.stringify({ ...base, more_chunks: ["price.quote", "price.quote", "bad id!", "look.glass", "third.one"] }));
+  assert.ok(more.ok);
+  assert.deepEqual(more.ok && more.answer.more_chunks, ["price.quote", "look.glass"]);
+  assert.deepEqual(parseAnswer(JSON.stringify({ ...base, more_chunks: "price.quote" })), { ok: false, reason: "bad_more_chunks" });
+  assert.deepEqual(parseAnswer(JSON.stringify({ ...base, other: 1 })), { ok: false, reason: "extra_fields" });
+  assert.ok(!(ANSWER_SCHEMA.required as readonly string[]).includes("more_chunks"));
+});

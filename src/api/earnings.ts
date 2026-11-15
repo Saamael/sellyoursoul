@@ -91,7 +91,7 @@ export async function putPayoutMethod(r: Req): Promise<Response> {
 
 // ---------- founder routes ----------
 
-async function adminOk(r: Req): Promise<boolean> {
+export async function adminOk(r: Req): Promise<boolean> {
   const secret = r.env.ADMIN_SECRET ?? '';
   const got = /^Bearer[ \t]+(\S+)$/i.exec(r.request.headers.get('authorization') ?? '')?.[1] ?? '';
   if (secret.length < 32 || got.length === 0) return false;

@@ -8,7 +8,7 @@ import { log } from './log/redact.ts';
 import type { Env } from './env.ts';
 import { postAsk } from './api/ask.ts';
 import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
-import { listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
+import { adminPostSoul, listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
 import { postX402Ask } from './api/x402.ts';
@@ -74,6 +74,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'POST', path: '/api/webhooks/paypal', handler: paypalWebhook },
   { method: 'GET', path: '/api/soul/earnings', handler: getEarnings },
   { method: 'PUT', path: '/api/soul/payout-method', handler: putPayoutMethod },
+  { method: 'POST', path: '/api/admin/souls', handler: adminPostSoul },
   { method: 'GET', path: '/api/admin/payouts/report', handler: adminPayoutReport },
   { method: 'POST', path: '/api/admin/payouts', handler: adminRecordPayout },
   { method: 'PUT', path: '/api/admin/tax/:soul_id', handler: adminSetTax },

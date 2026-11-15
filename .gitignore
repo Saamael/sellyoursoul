@@ -35,3 +35,6 @@ design/**/shots/pages/states/
 design/**/shots/pages/reduced/
 design/**/shots/anim-film/
 design/**/shots/pages/landing-check/
+
+# Soul keys written by scripts/seed-souls.mjs. Never commit.
+.soul-keys/

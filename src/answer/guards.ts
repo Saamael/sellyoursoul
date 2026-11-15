@@ -405,6 +405,8 @@ export interface GuardPass {
   billable_if_delivered: boolean;
   /** True when G2 changed the coverage to not_covered. */
   downgraded: boolean;
+  /** Chunk ids the model asked to see for a second look. The caller checks them against the soul. */
+  more_chunks: string[];
 }
 
 export interface GuardFail {
@@ -469,6 +471,7 @@ export function guardAnswer(modelText: string, input: GuardInput): GuardResult {
     not_in_soul: cleanNot,
     drawn_from: drawn,
     billable_if_delivered: a.refusal === "none" && coverage !== "not_covered" && drawn.length >= 1,
-    downgraded
+    downgraded,
+    more_chunks: a.refusal === "none" ? (a.more_chunks ?? []).filter((id) => !titleOf.has(id)) : []
   };
 }
