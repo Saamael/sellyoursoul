@@ -176,9 +176,8 @@
         <section class="block-part" aria-labelledby="delete-title">
           <h2 class="title title-sm" id="delete-title">Delete your soul</h2>
           <p class="muted">This removes the soul file and its place in soul search. It can’t be undone.</p>
-          <p class="field-note" id="delete-soon">Deleting from this page is coming soon.</p>
           <div class="patch-row">
-            <button class="patch patch-danger patch-sm" type="button" id="delete-open" disabled aria-describedby="delete-soon"><span>Delete your soul</span></button>
+            <button class="patch patch-danger patch-sm" type="button" id="delete-open"><span>Delete your soul</span></button>
             <button class="link-button" type="button" id="close-door">Close the door</button>
           </div>
           <p class="field-note">We don’t keep your key in this browser. Close the door when you’re done.</p>
@@ -201,9 +200,10 @@
   <dialog class="felt-dialog" id="delete-dialog" aria-labelledby="dlg-title" aria-describedby="dlg-desc">
     <h2 id="dlg-title">Delete your soul?</h2>
     <div id="dlg-desc">
-      <p>This deletes The Lightkeeper for good: the soul file and its place in soul search.</p>
-      <p>Its balance goes too, because payouts are not live yet.</p>
+      <p>This deletes <span id="dlg-name">The Lightkeeper</span> for good: the soul file and its place in soul search.</p>
+      <p id="dlg-balance">Its balance goes too, because payouts are not live yet.</p>
       <p><strong>This cannot be undone.</strong></p>
+      <p class="copy-status" id="delete-status" role="status" aria-live="polite"></p>
     </div>
     <div class="dialog-actions">
       <button class="patch patch-cream patch-sm" type="button" id="keep" autofocus><span>Keep my soul</span></button>

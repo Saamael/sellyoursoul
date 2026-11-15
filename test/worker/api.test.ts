@@ -301,7 +301,6 @@ describe("router", () => {
     expect(a.text).toBe("asset:/robots.txt");
     for (const [m, p] of [
       ["POST", "/api/soul/open"],
-      ["DELETE", "/api/soul"],
       ["GET", "/oauth/authorize"],
       ["GET", "/.well-known/oauth-authorization-server"]
     ] as const) {
@@ -534,16 +533,16 @@ describe("GET /api/pool and /api/stats", () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 describe("upload and publish", () => {
-  it("POST /api/souls stores a draft and returns the soul key once; a draft is not listed", async () => {
-    const u = await upload(velvetText("Draft Parlour"));
+  it("POST /api/souls returns the soul key once and the soul is live at once: listed, in search, and it has a card", async () => {
+    const u = await upload(velvetText("Opening Parlour"));
     expect(u.soulKey).toMatch(/^ssk_[0-9A-HJKMNP-TV-Z]{38}$/);
     const row = await db.prepare("SELECT status, public, live_version FROM souls WHERE id = ?").bind(u.soulId).first<{ status: string; public: number; live_version: number | null }>();
-    expect(row).toEqual({ status: "draft", public: 0, live_version: null });
-    const list = await call("GET", "/api/souls?q=parlour");
-    expect(list.json.souls).toEqual([]);
+    expect(row).toEqual({ status: "listed", public: 1, live_version: 1 });
+    const list = await call("GET", "/api/souls?q=opening%20parlour");
+    expect(list.json.souls.map((s: { slug: string }) => s.slug)).toContain(u.slug);
     const card = await call("GET", `/api/souls/${u.slug}`);
-    expect(card.res.status).toBe(404);
-    expect(card.json.error.code).toBe("soul_not_found");
+    expect(card.res.status).toBe(200);
+    expect(card.json.status_label).toBe("Unverified");
   });
 
   it("streams NDJSON events for a client that asks for them, ending in done", async () => {
@@ -584,7 +583,7 @@ describe("upload and publish", () => {
     expect(fourth.res.status).toBe(429);
   });
 
-  it("PUT /api/soul adds a draft version with the soul key and shows no second key", async () => {
+  it("PUT /api/soul adds a new version with the soul key, live at once, and shows no second key", async () => {
     const u = await liveSoul("Versioned Room");
     const none = await call("PUT", "/api/soul", velvetText("Versioned Room"), { client: createStubClient([{ text: checkJson() }]) });
     expect(none.res.status).toBe(401);
@@ -594,21 +593,22 @@ describe("upload and publish", () => {
     const ok = await call("PUT", "/api/soul", velvetText("Versioned Room"), { client: createStubClient([{ text: checkJson() }]), headers: { ...auth(u.soulKey), "Content-Type": "text/markdown" } });
     expect(ok.res.status).toBe(201);
     expect(ok.json.version).toBe(2);
+    expect(ok.json.state).toBe("live");
     expect(ok.json.soul_key).toBeNull();
     expect(ok.json.soul_id).toBe(u.soulId);
   });
 
-  it("publish makes a draft live, twice is once, a superseded version answers 409, a wrong key 401", async () => {
+  it("publish on a version that is already live changes nothing, a superseded version answers 409, a wrong key 401", async () => {
     const u = await upload(velvetText("Publish Parlour"));
     const noKey = await call("POST", "/api/soul/versions/1/publish");
     expect(noKey.res.status).toBe(401);
     const wrong = await call("POST", "/api/soul/versions/1/publish", undefined, { headers: auth(noteKey(generateKey("ssk"))) });
     expect(wrong.res.status).toBe(401);
     expect(wrong.json.error.code).toBe("wrong_key");
+    // The upload already made version 1 live, so the old confirm call is a no-op that still answers 200.
     const p1 = await publishIt(u);
     expect(p1.res.status).toBe(200);
-    expect(p1.json).toMatchObject({ version: 1, state: "live", already: false });
-    expect(p1.json.changed.added.length).toBeGreaterThan(0);
+    expect(p1.json).toMatchObject({ version: 1, state: "live", already: true, changed: null });
     const p2 = await publishIt(u);
     expect(p2.res.status).toBe(200);
     expect(p2.json).toMatchObject({ version: 1, state: "live", already: true, changed: null });
@@ -618,11 +618,74 @@ describe("upload and publish", () => {
 
     // a second version replaces the first; the first can no longer be published
     const v2 = await call("PUT", "/api/soul", velvetText("Publish Parlour"), { client: createStubClient([{ text: checkJson() }]), headers: auth(u.soulKey) });
-    expect(v2.json.version).toBe(2);
-    expect((await publishIt(u, 2)).res.status).toBe(200);
+    expect(v2.json).toMatchObject({ version: 2, state: "live" });
+    expect((await publishIt(u, 2)).json).toMatchObject({ version: 2, state: "live", already: true });
     const old = await publishIt(u, 1);
     expect(old.res.status).toBe(409);
     expect(old.json.error.code).toBe("version_superseded");
+  });
+
+  it("P21 DELETE /api/soul removes the soul, its file, its sections and its place in search, and keeps the ledger", async () => {
+    const soul = await liveSoul("Closing Velvet Room");
+    const other = await liveSoul("Staying Velvet Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const asked = await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel(), headers: auth(apiKey) });
+    expect(asked.json.status).toBe("answered");
+    const n = async (sql: string, id = soul.soulId) => (await db.prepare(sql).bind(id).first<{ n: number }>())!.n;
+    const ledgerBefore = await countRows(db, "ledger_entries");
+    const sellerBefore = await n("SELECT amount AS n FROM balances WHERE id = (SELECT seller_balance_id FROM souls WHERE id = ?)");
+    expect(sellerBefore).toBe(35_000);
+    expect((await env.SOULS.list({ prefix: `souls/${soul.soulId}/` })).objects.length).toBeGreaterThan(0);
+
+    // no key, a key for nothing, and an API key open nothing
+    expect((await call("DELETE", "/api/soul")).res.status).toBe(401);
+    expect((await call("DELETE", "/api/soul", undefined, { headers: auth(noteKey(generateKey("ssk"))) })).json.error.code).toBe("wrong_key");
+    expect((await call("DELETE", "/api/soul", undefined, { headers: auth(apiKey) })).res.status).toBe(401);
+    expect(await n("SELECT COUNT(*) AS n FROM soul_chunks WHERE soul_id = ?")).toBeGreaterThan(0);
+
+    const del = await call("DELETE", "/api/soul", undefined, { headers: auth(soul.soulKey) });
+    expect(del.res.status).toBe(200);
+    expect(del.json).toEqual({ deleted: true, soul_id: soul.soulId });
+
+    // nothing of the soul's content is left
+    for (const t of ["soul_keys", "soul_versions", "soul_chunks", "chunk_fts", "soul_fts"]) expect(await n(`SELECT COUNT(*) AS n FROM ${t} WHERE soul_id = ?`), t).toBe(0);
+    expect((await env.SOULS.list({ prefix: `souls/${soul.soulId}/` })).objects).toEqual([]);
+    const row = await db.prepare("SELECT status, public, live_version, name, domain, tags, summary, slug FROM souls WHERE id = ?").bind(soul.soulId).first();
+    expect(row).toEqual({ status: "deleted", public: 0, live_version: null, name: null, domain: null, tags: "[]", summary: null, slug: soul.slug });
+
+    // search, the card and ask refuse it
+    const list = await call("GET", "/api/souls?limit=20");
+    expect(list.json.souls.map((s: { slug: string }) => s.slug)).not.toContain(soul.slug);
+    expect((await call("GET", `/api/souls/${soul.slug}`)).res.status).toBe(404);
+    const again = await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel(), headers: auth(apiKey) });
+    expect(again.res.status).toBe(404);
+    expect(again.json.error.charged_micro).toBe(0);
+
+    // the answer row stays without its text; the ledger and the seller balance stay as they were
+    const kept = await db.prepare("SELECT status, question, context, answer, seller_micro FROM answers WHERE id = ?").bind(asked.json.answer_id).first();
+    expect(kept).toEqual({ status: "answered", question: null, context: null, answer: null, seller_micro: 35_000 });
+    expect(await countRows(db, "ledger_entries")).toBe(ledgerBefore);
+    expect(await n("SELECT amount AS n FROM balances WHERE id = (SELECT seller_balance_id FROM souls WHERE id = ?)")).toBe(sellerBefore);
+
+    // the key is gone with the soul: it opens nothing, and it cannot upload a new version or publish
+    expect((await call("DELETE", "/api/soul", undefined, { headers: auth(soul.soulKey) })).res.status).toBe(401);
+    expect((await call("GET", "/api/soul/earnings", undefined, { headers: auth(soul.soulKey) })).res.status).toBe(401);
+    expect((await call("PUT", "/api/soul", velvetText("Closing Velvet Room"), { client: createStubClient([{ text: checkJson() }]), headers: auth(soul.soulKey) })).res.status).toBe(401);
+
+    // another soul is untouched
+    expect(await n("SELECT COUNT(*) AS n FROM soul_chunks WHERE soul_id = ?", other.soulId)).toBeGreaterThan(0);
+    expect((await call("GET", `/api/souls/${other.slug}`)).res.status).toBe(200);
+  });
+
+  it("a delete that stopped half way is finished by the same key", async () => {
+    const soul = await liveSoul("Half Closed Room");
+    // what step 1 leaves behind when the request dies before the last batch
+    await db.prepare("UPDATE souls SET status = 'deleting', public = 0 WHERE id = ?").bind(soul.soulId).run();
+    expect((await call("GET", `/api/souls/${soul.slug}`)).res.status).toBe(404);
+    const del = await call("DELETE", "/api/soul", undefined, { headers: auth(soul.soulKey) });
+    expect(del.res.status).toBe(200);
+    expect((await db.prepare("SELECT status FROM souls WHERE id = ?").bind(soul.soulId).first<{ status: string }>())!.status).toBe("deleted");
+    expect((await db.prepare("SELECT COUNT(*) AS n FROM soul_keys WHERE soul_id = ?").bind(soul.soulId).first<{ n: number }>())!.n).toBe(0);
   });
 
   it("publish on a soul that is being deleted answers soul_not_open", async () => {

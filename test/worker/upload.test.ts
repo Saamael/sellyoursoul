@@ -120,14 +120,14 @@ function failingCommitDb(): D1Database {
 }
 
 describe("upload: the happy path", () => {
-  it("runs the 7 stages, stores a draft, mints the key once and keeps no key in storage", async () => {
+  it("runs the 7 stages, goes live at once, mints the key once and keeps no key in storage", async () => {
     const before = await snapshot();
     const text = simpleSoul(3, 80);
     const r = await run(text);
     const rep = okReply(r);
 
     expect(r.events.filter((e) => e.state === "passed").map((e) => e.stage)).toEqual(["read", "size", "format", "secrets", "injection", "check", "commit"]);
-    expect(rep.state).toBe("draft");
+    expect(rep.state).toBe("live");
     expect(rep.version).toBe(1);
     expect(rep.chunk_count).toBe(4); // about + 3
     expect(rep.soul_key).toMatch(/^ssk_[0-9A-HJKMNP-TV-Z]{38}$/);
@@ -137,7 +137,7 @@ describe("upload: the happy path", () => {
     expect(rep.slug).toMatch(/^the-night-window-[0-9a-z]{4}$/);
     expect(rep.changed.added.sort()).toEqual(["about", "topic.c0", "topic.c1", "topic.c2"]);
     expect(rep.check.findings).toEqual([]);
-    expect(rep.next).toBe("Confirm this version with your soul key to make it live.");
+    expect(rep.next).toBe("This version is live. Keep the soul key: it is the only way to replace or delete this soul.");
 
     const after = await snapshot();
     expect(after.souls).toBe(before.souls! + 1);
@@ -145,17 +145,19 @@ describe("upload: the happy path", () => {
     expect(after.soul_versions).toBe(before.soul_versions! + 1);
     expect(after.soul_chunks).toBe(before.soul_chunks! + 4);
     expect(after.chunk_fts).toBe(before.chunk_fts! + 3); // about is not searched
-    expect(after.soul_fts).toBe(before.soul_fts!); // a draft is not in search
+    expect(after.soul_fts).toBe(before.soul_fts! + 1); // live at once, so it is in soul search
     expect(after.r2).toBe(before.r2! + 1);
 
     const soul = (await db.prepare("SELECT * FROM souls WHERE id = ?").bind(rep.soul_id).first<Record<string, unknown>>())!;
-    expect(soul.status).toBe("draft");
-    expect(soul.live_version).toBeNull();
+    expect(soul.status).toBe("listed");
+    expect(soul.live_version).toBe(1);
+    expect(soul.public).toBe(1);
     expect(soul.name).toBe("The Night Window");
     expect(soul.nonce).toMatch(/^[0-9a-f]{12}$/);
     expect(soul.seller_balance_id).toBe(`seller:${rep.soul_id}`);
     const ver = (await db.prepare("SELECT * FROM soul_versions WHERE soul_id = ?").bind(rep.soul_id).first<Record<string, unknown>>())!;
-    expect(ver.state).toBe("draft");
+    expect(ver.state).toBe("live");
+    expect(ver.published_at).toBeGreaterThan(0);
     expect(ver.r2_key).toBe(`souls/${rep.soul_id}/v1.md`);
     expect(ver.bytes).toBe(enc.encode(text).length);
     expect(ver.quality_score).toBe(7);
@@ -469,8 +471,10 @@ describe("P20 versions and publish", () => {
     return { soulId: rep.soul_id, key: rep.soul_key! };
   }
 
-  it("a draft is not in search; publish makes it live, lists it and writes soul_fts", async () => {
-    const rep = okReply(await run(simpleSoul(3, 40)));
+  it("an upload kept as a draft is not in search; publish makes it live, lists it and writes soul_fts", async () => {
+    const rep = okReply(await run(simpleSoul(3, 40), [reply()], { publish: false }));
+    expect(rep.state).toBe("draft");
+    expect(rep.next).toBe("This version is saved as a draft. Confirm it with your soul key to make it live.");
     expect(await ftsCount("soul_fts", rep.soul_id)).toBe(0);
     expect(await ftsCount("chunk_fts", rep.soul_id, 1)).toBe(3);
     const hit = async () => (await db.prepare(`SELECT soul_id FROM soul_fts WHERE soul_fts MATCH '"night"' AND soul_id = ?`).bind(rep.soul_id).first()) !== null;
@@ -505,9 +509,24 @@ describe("P20 versions and publish", () => {
     expect(await dump()).toBe(once);
   });
 
-  it("a new version is a draft beside the live one; publishing it supersedes the old one and clears its search rows and bodies", async () => {
+  it("a new version goes live at once: it supersedes the old one and clears its search rows and bodies", async () => {
+    const { soulId } = await liveSoul(11);
+    const v2 = okReply(await run(simpleSoul(3, 40, 12), [reply()], { soulId }));
+    expect(v2).toMatchObject({ version: 2, state: "live", soul_id: soulId, soul_key: null, key_file: null });
+    expect(await stateOf(soulId, 1)).toBe("superseded");
+    expect(await stateOf(soulId, 2)).toBe("live");
+    expect(await liveCount(soulId)).toBe(1);
+    expect(await ftsCount("chunk_fts", soulId, 1)).toBe(0);
+    expect(await ftsCount("chunk_fts", soulId, 2)).toBe(3);
+    expect(await ftsCount("soul_fts", soulId)).toBe(1);
+    const old = await db.prepare("SELECT body FROM soul_chunks WHERE soul_id = ? AND version = 1").bind(soulId).all<{ body: string }>();
+    expect(old.results.every((c) => c.body === "")).toBe(true);
+    expect((await db.prepare("SELECT live_version, status, public FROM souls WHERE id = ?").bind(soulId).first())).toEqual({ live_version: 2, status: "listed", public: 1 });
+  });
+
+  it("a new version kept as a draft sits beside the live one; publishing it supersedes the old one and clears its search rows and bodies", async () => {
     const { soulId, key } = await liveSoul(3);
-    const v2 = okReply(await run(simpleSoul(3, 40, 8), [reply()], { soulId }));
+    const v2 = okReply(await run(simpleSoul(3, 40, 8), [reply()], { soulId, publish: false }));
     expect(v2.version).toBe(2);
     expect(v2.soul_id).toBe(soulId);
     expect(v2.soul_key).toBeNull();
@@ -553,7 +572,7 @@ describe("P20 versions and publish", () => {
 
   it("publish needs the soul's own key", async () => {
     const a = await liveSoul(4);
-    const other = okReply(await run(simpleSoul(2, 30, 6)));
+    const other = okReply(await run(simpleSoul(2, 30, 6), [reply()], { publish: false }));
     expect(await publishWithKey(db, hasher, a.key, 1)).toMatchObject({ ok: true, already: true });
     expect(await publishWithKey(db, hasher, generateKey("ssk"), 1)).toEqual({ ok: false, reason: "wrong_key" });
     expect(await publishWithKey(db, hasher, generateKey("sak"), 1)).toEqual({ ok: false, reason: "wrong_key" });
@@ -617,7 +636,7 @@ describe("handleUpload (HTTP shape)", () => {
     expect(res.status).toBe(201);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = (await res.json()) as { state: string; soul_key: string };
-    expect(body.state).toBe("draft");
+    expect(body.state).toBe("live");
     expect(body.soul_key).toMatch(/^ssk_/);
   });
 

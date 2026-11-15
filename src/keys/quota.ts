@@ -20,6 +20,11 @@ export function quotaBump(db: Db, bucket: string, now: Date, max: number): Stmt 
     .bind(bucket, utcDay(now), max);
 }
 
+/** Gives one slot back for the day, never below zero. For a slot that was taken for work we then failed to do. */
+export async function giveBackQuota(db: Db, bucket: string, now: Date): Promise<void> {
+  await db.prepare('UPDATE quotas SET count = count - 1 WHERE bucket = ? AND day = ? AND count > 0').bind(bucket, utcDay(now)).run();
+}
+
 /** Stand-alone take: true when a slot was taken, false when the bucket is full. */
 export async function takeQuota(db: Db, bucket: string, now: Date, max: number): Promise<boolean> {
   try {

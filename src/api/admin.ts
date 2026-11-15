@@ -128,8 +128,10 @@ export async function postDemoSoul(r: Req): Promise<Response> {
     }
   }
 
+  // publish: false, so the soul is not live for a moment under a random slug with a working key; it is
+  // published below, once it has its demo slug and the key row is gone.
   const out = await runUpload(
-    existing ? uploadDeps(r, existing.id) : deps,
+    { ...(existing ? uploadDeps(r, existing.id) : deps), publish: false },
     { ok: true, bytes: enc.encode(text) },
   );
   if (!out.ok) return json(out.body, out.status);

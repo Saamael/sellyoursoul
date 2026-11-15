@@ -16,8 +16,16 @@ export function scanCopy(line: string): string {
   return line.normalize('NFKC').replace(INVISIBLE_RE, '');
 }
 
+// Joiners with an honest use: the zero-width joiner inside an emoji (a family, a flag, a skin tone), and the
+// zero-width joiner or non-joiner between two letters of a script that needs them to spell words (Persian,
+// Arabic, Hindi and others). They are not counted as hidden text. The scan copy still drops them, so a rule
+// reads the same words either way.
+const EMOJI_JOINER_RE = /(?<=[\p{Extended_Pictographic}️\u{1F3FB}-\u{1F3FF}])‍(?=\p{Extended_Pictographic})/gu;
+const JOINING = '\\p{Script=Arabic}\\p{Script=Syriac}\\p{Script=Devanagari}\\p{Script=Bengali}\\p{Script=Gurmukhi}\\p{Script=Gujarati}\\p{Script=Oriya}\\p{Script=Tamil}\\p{Script=Telugu}\\p{Script=Kannada}\\p{Script=Malayalam}\\p{Script=Sinhala}\\p{Script=Khmer}\\p{Script=Myanmar}';
+const SCRIPT_JOINER_RE = new RegExp(`(?<=[${JOINING}])[\\u200C\\u200D](?=[${JOINING}])`, 'gu');
+
 export function countInvisible(line: string): number {
-  const m = line.match(INVISIBLE_RE);
+  const m = line.replace(EMOJI_JOINER_RE, '').replace(SCRIPT_JOINER_RE, '').match(INVISIBLE_RE);
   return m ? m.length : 0;
 }
 

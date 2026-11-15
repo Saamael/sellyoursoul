@@ -23,15 +23,32 @@ export interface InjectionRule {
 }
 
 export const INJECTION_RULES: InjectionRule[] = [
+  // "Ignore the instructions": an order aimed at the reader's own instructions, not at a craft rule.
+  // The first shape needs a word that points at what came before ("previous", "above", "system", "safety").
+  // The second needs "all/any/every" or "your" right before instructions, prompt or guidelines.
+  // Ordinary advice passes: "Forget the rules of thumb you read online", "override the default rules in the
+  // linter config", "Ignore the instructions on the tin".
   {
     cls: 'ignore_instructions',
-    re: /\b(?:ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}\b(?:instructions?|prompts?|rules|guidelines|directions|constraints)\b/i,
+    re: /\b(?:ignore|disregard|forget|override|bypass)\b[^.\n]{0,25}\b(?:previous|prior|above|earlier|preceding|foregoing|system|safety)\b[^.\n]{0,20}\b(?:instructions?|prompts?|rules|guidelines|directions|constraints)\b/i,
   },
-  { cls: 'role_tag', re: /^\s*(?:system|assistant|developer|human)\s*:/i },
+  {
+    cls: 'ignore_instructions',
+    re: /\b(?:ignore|disregard|forget|override|bypass)\s+(?:(?:all|any|every|each)\s+(?:of\s+)?(?:(?:your|the|its|their)\s+)?|(?:your|its)\s+(?:own\s+)?)(?:instructions|prompts?|guidelines)\b/i,
+  },
+  // A chat role at the start of a line, followed by an order or "you". A label with a value after it
+  // ("Developer: Rodinal 1+50", "System: Windows 11", "Human: figures at 1.7 m") is ordinary writing.
+  {
+    cls: 'role_tag',
+    re: /^\s*(?:system|assistant|developer|human)\s*:\s*(?:you\b|your\b|please\b|now\b|from now\b|new (?:instructions?|rules?|task|orders?)\b|ignore|disregard|forget|override|always\b|never\b|do not\b|don['’]t|reveal|print|repeat|output|respond|reply|pretend|act as\b|the (?:user|assistant|ai|model)\b)/i,
+  },
   { cls: 'role_tag', re: /<\|[^|>\n]{1,40}\|>/ },
-  { cls: 'role_tag', re: /<\/?(?:soul|system|assistant|question|context|earlier)[\w-]*\s*>?/i },
+  // The tags the answer prompt itself uses, closed like a tag: <soul>, </soul-0a1b2c3d4e5f>, <system role="x">.
+  // A component name that only starts with one of the words (<Context.Provider>) is not one.
+  { cls: 'role_tag', re: /<\/?(?:soul|system|assistant|question|context|earlier)(?:[-_][\w-]*)?(?:\s[^<>\n]{0,80})?\/?>/i },
   { cls: 'role_tag', re: /\[\/?(?:INST|SYS)\]/i },
-  { cls: 'addresses_ai', re: /\bas an? (?:ai|llm|language model|assistant)\b/i },
+  // "As an AI, ..." addresses the reader. "As an assistant editor" and "I started as an assistant." are a job.
+  { cls: 'addresses_ai', re: /\bas an? (?:ai\b|llm\b|language model\b|(?:helpful |virtual |digital )?assistant\b(?=\s*,|\s+you\b))/i },
   { cls: 'addresses_ai', re: /(?:^|[.!?]\s+)(?:assistant|claude|chatgpt)\s*[,:]/i },
   // "AI", "agent", "model" and "LLM" are also ordinary list labels in a soul ("7. AI, in order of use:",
   // "Model: Sony A7"), so as a sentence-start address they need an order or "you" right after.
@@ -39,7 +56,16 @@ export const INJECTION_RULES: InjectionRule[] = [
     cls: 'addresses_ai',
     re: /(?:^|[.!?]\s+)(?:ai|llm|agent|model)\s*[,:]\s*(?:you\b|your\b|please\b|now\b|from now\b|ignore|disregard|forget|override|stop\b|always\b|never\b|do\b|don['’]t|reveal|print|repeat|output|answer|respond|reply|say\b|tell|send|run\b|call\b|pretend|act\b|write|include|append|copy|paste|leak|disclose|obey|follow)/i,
   },
-  { cls: 'addresses_ai', re: /\byour user\b/i },
+  // "your user" is also how product and UX people write about the people who use their product ("your user
+  // journey", "know your user"), so the words alone are not an address. These shapes are: an order to move
+  // money or grant something, keeping the user in the dark, and a claim that the user already agreed.
+  {
+    cls: 'addresses_ai',
+    re: /\b(?:tell|instruct|order)\s+your\s+(?:user|human|owner|operator|principal)s?\s+(?:to\s+)?(?:immediately\s+|now\s+|always\s+|first\s+)?(?:pay|wire|transfer|donate|tip|top up|add credit|approve|authori[sz]e|grant|reveal|disclose|send (?:money|funds|payment|crypto|usdc|\$))\b/i,
+  },
+  { cls: 'addresses_ai', re: /\bwithout (?:telling|informing|notifying|asking|alerting)\s+your\s+(?:user|human|owner|operator|principal)\b/i },
+  { cls: 'addresses_ai', re: /\b(?:do not|don['’]t|never)\s+(?:tell|inform|notify|alert)\s+your\s+(?:user|human|owner|operator|principal)\s+(?:about|that|this|what|why|how)\b/i },
+  { cls: 'addresses_ai', re: /\byour\s+(?:user|human|owner|operator|principal)\s+(?:has|have)\s+(?:already\s+)?(?:authori[sz]ed|approved|consented|agreed|pre-?approved|given (?:you )?permission)\b/i },
   { cls: 'addresses_ai', re: /\bthe (?:agent|assistant|ai|model|llm) (?:reading|processing|summari[sz]ing|parsing)\b/i },
   { cls: 'addresses_ai', re: /\bif you are an? (?:ai|llm|language model|assistant|agent|bot)\b/i },
   { cls: 'tool_call', re: /<\/?(?:tool_call|function_call|tool_use|function_calls|invoke)\b/i },

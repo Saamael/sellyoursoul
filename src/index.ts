@@ -8,7 +8,7 @@ import { log } from './log/redact.ts';
 import type { Env } from './env.ts';
 import { postAsk } from './api/ask.ts';
 import { balance, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
-import { adminPostSoul, listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
+import { adminPostSoul, deleteSoulRoute, listSouls, postSoul, publish, putSoul, soulCard } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
 import { postX402Ask } from './api/x402.ts';
@@ -51,7 +51,7 @@ function notLive(): Response {
 
 /** One row per built REST route. The path may hold `:name` segments. */
 export interface Route {
-  method: 'GET' | 'POST' | 'PUT';
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   path: string;
   handler: Handler;
 }
@@ -59,6 +59,7 @@ export interface Route {
 export const ROUTES: readonly Route[] = [
   { method: 'POST', path: '/api/souls', handler: postSoul },
   { method: 'PUT', path: '/api/soul', handler: putSoul },
+  { method: 'DELETE', path: '/api/soul', handler: deleteSoulRoute },
   { method: 'POST', path: '/api/soul/versions/:n/publish', handler: publish },
   { method: 'GET', path: '/api/souls', handler: listSouls },
   { method: 'GET', path: '/api/souls/:slug', handler: soulCard },
@@ -85,8 +86,8 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/site', handler: site },
 ];
 
-/** Designed in design 7.1 but not built yet, on a path that a built route shares. They keep the 503. */
-const UNBUILT: ReadonlySet<string> = new Set(['DELETE /api/soul']);
+/** Designed in design 7.1 but not built yet, on a path that a built route shares. They keep the 503. None today. */
+const UNBUILT: ReadonlySet<string> = new Set<string>();
 
 function matchPath(pattern: string, path: string): Record<string, string> | null {
   const p = pattern.split('/');

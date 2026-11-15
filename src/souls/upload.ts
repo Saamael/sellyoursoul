@@ -12,14 +12,14 @@ import { ndjsonResponse, type Emit } from "../http/ndjson.ts";
 import { json } from "../http/respond.ts";
 import { ALPHABET, generateKey, newHandle } from "../keys/codec.ts";
 import { hashIp, type KeyHasher } from "../keys/hash.ts";
-import { takeQuota } from "../keys/quota.ts";
+import { giveBackQuota, takeQuota } from "../keys/quota.ts";
 import type { Db } from "../keys/db.ts";
 import { log } from "../log/redact.ts";
 import { replaceContact, scan, totalContact, type ContactCounts, type ScanResult } from "../scrub/index.ts";
 import { INVISIBLE_RE } from "../scrub/normalise.ts";
 import { runCheck, type CheckMeta } from "./check.ts";
 import { commitVersion, liveHashes } from "./store.ts";
-import { summariseChange, type ChangedSummary } from "./publish.ts";
+import { publishVersion, summariseChange, type ChangedSummary } from "./publish.ts";
 import { isSampleSoul } from "./sample.ts";
 
 export const MAX_BYTES = 750_000;
@@ -44,8 +44,12 @@ export interface UploadDeps {
   soulId?: string;
   /** Called once before the paid check. Return false when the daily upload quota is full. */
   takeSlot?: () => Promise<boolean>;
+  /** Gives the slot back. Called when the check could not run or could not be read: that is our failure, not the uploader's. */
+  returnSlot?: () => Promise<void>;
   /** Founder seeding (POST /api/admin/souls?demo=1): the soul is labelled "Demo soul". */
   markDemo?: boolean;
+  /** False keeps a passing upload as a draft (the admin demo route renames the soul before it publishes). Default: live at once. */
+  publish?: boolean;
 }
 
 /** Error body for the reply. `not_text` is not in the shared table yet, so it is built here. */
@@ -63,7 +67,8 @@ export interface UploadReply {
   claim_url: string | null;
   key_file: { name: string; content: string } | null;
   version: number;
-  state: "draft";
+  /** "live" when the version was published with the upload; "draft" only if that last step failed. */
+  state: "live" | "draft";
   chunk_count: number;
   changed: ChangedSummary;
   intake_fields: string[];
@@ -328,6 +333,9 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
       case "too_thin":
         return stop("check", fail("too_thin"));
       default:
+        // The check did not give a verdict (model error, timeout, spend cap, unreadable reply). The file was
+        // not judged, so the day's slot goes back; a failed give-back must not hide the real error.
+        if (deps.takeSlot && deps.returnSlot) await deps.returnSlot().catch(() => {});
         return stop("check", fail("scan_unavailable"));
     }
   }
@@ -363,6 +371,20 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
   // Q6: the provided sample soul stays a private test soul (publish sets public = 0 when is_test = 1).
   if (await isSampleSoul(stripped)) await deps.db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(soulId).run();
   if (deps.markDemo) await deps.db.prepare("UPDATE souls SET is_demo = 1 WHERE id = ?").bind(soulId).run();
+  // A passing upload is live at once: there is no separate confirm step (founder's decision, 15 Nov 2026).
+  // The owner replaces or deletes it later with the soul key. Publishing is its own batch, after the commit
+  // batch and after is_test is set (a test soul must never list publicly). If it fails, the upload stands as
+  // a draft, the key is still returned, and POST /api/soul/versions/:n/publish finishes the job.
+  let state: "live" | "draft" = "draft";
+  if (deps.publish !== false) {
+    try {
+      const pub = await publishVersion(deps.db, soulId, done.version, created);
+      if (pub.ok) state = "live";
+      else log("upload.publish_failed", { soul: soulId, reason: pub.reason });
+    } catch (e) {
+      log("upload.publish_failed", { soul: soulId, reason: e instanceof Error ? e.name : "unknown" });
+    }
+  }
   stage("commit", "passed");
 
   const site = (deps.siteUrl ?? "").replace(/\/+$/, "");
@@ -375,7 +397,7 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
     claim_url: soulKey ? `${site}/key#${soulKey}` : null,
     key_file: soulKey ? { name: `${slug}.soulkey`, content: keyFileContent(soulId, soulKey, site, created) } : null,
     version: done.version,
-    state: "draft",
+    state,
     chunk_count: parsed.chunks.length,
     changed: summariseChange(before, hashes),
     intake_fields: (parsed.intake ?? []).map((f) => f.name),
@@ -388,7 +410,10 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
       intake_suggestions: verdict.meta.intake,
       findings: []
     },
-    next: "Confirm this version with your soul key to make it live."
+    next:
+      state === "live"
+        ? "This version is live. Keep the soul key: it is the only way to replace or delete this soul."
+        : "This version is saved as a draft. Confirm it with your soul key to make it live."
   };
   return { ok: true, reply };
 }
@@ -401,6 +426,11 @@ async function soulSlug(db: D1Database, soulId: string): Promise<string> {
 /** One quota slot per upload, per IP hash per day. The hash is HMAC(IP_SALT, ip + UTC date); the IP is never stored. */
 export function uploadSlot(db: D1Database, ipSalt: string, ip: string, now: Date = new Date()): () => Promise<boolean> {
   return async () => takeQuota(db as unknown as Db, `upload:${await hashIp(ipSalt, ip, now)}`, now, UPLOADS_PER_IP_PER_DAY);
+}
+
+/** The matching give-back for `uploadSlot`, for an upload whose check we could not run. */
+export function uploadSlotBack(db: D1Database, ipSalt: string, ip: string, now: Date = new Date()): () => Promise<void> {
+  return async () => giveBackQuota(db as unknown as Db, `upload:${await hashIp(ipSalt, ip, now)}`, now);
 }
 
 /** The HTTP shape: NDJSON for a client that asks for it, one JSON reply for everyone else. */

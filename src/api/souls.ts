@@ -23,8 +23,9 @@ import { containsKeyShaped } from '../answer/guards.ts';
 import { lookupSoulKey } from '../keys/store.ts';
 import { log } from '../log/redact.ts';
 import { publishWithKey } from '../souls/publish.ts';
+import { deleteWithKey } from '../souls/delete.ts';
 import { findSouls } from '../mcp/tools.ts';
-import { handleUpload, uploadSlot, type UploadDeps } from '../souls/upload.ts';
+import { handleUpload, uploadSlot, uploadSlotBack, type UploadDeps } from '../souls/upload.ts';
 import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -51,6 +52,7 @@ function uploadDeps(r: Req, soulId?: string): UploadDeps {
     priceMicro: cfg.priceMicro,
     now: r.deps.now,
     takeSlot: uploadSlot(r.env.DB, r.env.IP_SALT ?? '', clientIp(r.request), now),
+    returnSlot: uploadSlotBack(r.env.DB, r.env.IP_SALT ?? '', clientIp(r.request), now),
     ...(soulId ? { soulId } : {}),
   };
 }
@@ -97,6 +99,19 @@ export async function putSoul(r: Req): Promise<Response> {
     return errorResponse('scan_unavailable');
   }
   return handleUpload(r.request, deps);
+}
+
+// ---------- delete ----------
+
+/** DELETE /api/soul (design 5.6): the soul key removes the soul, its file, its sections and its place in search. */
+export async function deleteSoulRoute(r: Req): Promise<Response> {
+  if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
+  const key = bearerKey(r.request);
+  if (!key) return errorResponse('wrong_key');
+  const res = await deleteWithKey(r.env.DB, r.env.SOULS, hasherOf(r.env), key, nowOf(r));
+  if (!res.ok) return errorResponse('wrong_key');
+  log('soul.deleted', { soul: res.soulId, files: res.files });
+  return json({ deleted: true, soul_id: res.soulId });
 }
 
 // ---------- publish ----------

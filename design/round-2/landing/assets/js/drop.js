@@ -2,8 +2,9 @@
    Live: the file goes to POST /api/souls (NDJSON), and the server's scan is the authority: each stage it
    reports moves a row of the checklist, and a failure shows the server's own words (class and line, never the
    matched text). The soul key comes from the server once, is shown once, never stored, never logged, never put
-   in a URL path or query. The claim link keeps it after '#', which browsers never send. "Confirm this version"
-   publishes the draft (POST /api/soul/versions/:n/publish, soul key in the Authorization header).
+   in a URL path or query. The claim link keeps it after '#', which browsers never send. A passing upload is
+   live at once (the reply says state "live"). Only if the server could not make it live in the same request
+   does "Confirm this version" appear (POST /api/soul/versions/:n/publish, soul key in the Authorization header).
    States by URL: drop.html?state=idle|dragging|reading|scanning|sealing|key
      failures: too-large|not-a-soul|secrets|names|thin|hidden-orders|rate-limited|network
      add &test=0 to show a soul that is not the test soul. */
@@ -228,7 +229,7 @@
             step('personal', 'passed', ev.redacted ? `${plural(ev.redacted, 'contact detail')} replaced with placeholders` : 'None found', ms);
           } else if (ev.stage === 'injection') step('orders', 'passed', 'None found', ms);
           else if (ev.stage === 'check') step('quality', 'passed', `${ev.quality ?? '?'} of 10`, ms);
-          else if (ev.stage === 'commit') step('tags', 'passed', 'Saved as a draft. Indexed.', ms);
+          else if (ev.stage === 'commit') step('tags', 'passed', 'Saved and indexed.', ms);
         }
         return;
       }
@@ -239,7 +240,7 @@
       if (ev.type === 'done') {
         reply = ev;
         const tags = (ev.check && ev.check.tags) || [];
-        if (tags.length) rows.tags.detail.textContent = `Tagged: ${tags.slice(0, 3).join(', ')}. Saved as a draft.`;
+        if (tags.length) rows.tags.detail.textContent = `Tagged: ${tags.slice(0, 3).join(', ')}. ${ev.state === 'live' ? 'Live.' : 'Saved as a draft.'}`;
         await seal({ ...meta, reply: ev });
       }
     };
@@ -268,7 +269,7 @@
     const [at, title] = LIVE_FAIL[code] || [null, 'Your soul stayed out.'];
     const extra = [];
     if (Array.isArray(err.problems) && err.problems.length) {
-      const shownProblems = err.problems.slice(0, 5).map((p) => `${p.line ? `Line ${p.line}` : 'Somewhere'}${p.id ? ` (${p.id})` : ''}: ${String(p.code || '').replace(/_/g, ' ')}${p.detail ? `, ${p.detail}` : ''}.`);
+      const shownProblems = err.problems.slice(0, 5).map((p) => `${p.line ? `Line ${p.line}` : 'Somewhere'}${p.id ? ` (${p.id})` : ''}: ${String(p.code || '').replace(/_/g, ' ')}${p.detail && typeof p.detail === 'object' ? `, ${Object.entries(p.detail).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(', ')}` : ''}.`);
       extra.push(el('ul', { class: 'problems' }, shownProblems.map((t) => el('li', { text: t }))));
     }
     showFail('live', { at, title, body: message, again: code === 'rate_limited' || code === 'network' || code === 'scan_unavailable', extra });
@@ -354,14 +355,26 @@
     isTest = r ? r.test !== false : true;
     setState('key');
     if (!jar.classList.contains('has-tag')) sewTag(soulName, false);
+    const wentLive = Boolean(live && live.state === 'live');
     $('key-lede').textContent = live
-      ? `${soulName} passed the scan and is saved as a draft. Save its soul key, then confirm this version to make it live.`
+      ? wentLive
+        ? isTest
+          ? `${soulName} passed the scan and is live but private: the test soul never shows in soul search. Here is its soul key.`
+          : `${soulName} passed the scan and is live as an Unverified soul. Here is its soul key.`
+        : `${soulName} passed the scan and is saved as a draft. Save its soul key, then confirm this version to make it live.`
       : isTest
         ? `${soulName} passed the scan. Here is its soul key.`
         : `${soulName} passed the scan and is live as an Unverified soul. Here is its soul key.`;
     $('test-note').hidden = !isTest;
+    const liveNote = $('live-note');
+    liveNote.hidden = !wentLive;
+    if (wentLive) {
+      const count = `${plural(live.chunk_count || 0, 'chunk')} in this version. `;
+      if (isTest) liveNote.replaceChildren(count, 'You can replace or delete it later with its soul key.');
+      else liveNote.replaceChildren(count, el('a', { class: 'link', href: `summon.html?soul=${encodeURIComponent(live.slug)}`, text: 'Ask it a question' }), '. You can replace or delete it later with its soul key.');
+    }
     const conf = $('confirm-box');
-    conf.hidden = !live;
+    conf.hidden = !live || wentLive;
     $('confirm-status').textContent = '';
     $('confirm').disabled = false;
     $('confirm').firstElementChild.textContent = 'Confirm this version';

@@ -290,7 +290,7 @@
   /* ---------- replace ---------- */
   async function replaceSoul(file) {
     if (!file) return;
-    if (!/\.md$/i.test(file.name) || file.size > 400_000) {
+    if (!/\.md$/i.test(file.name) || file.size > 750_000) {
       replace.dataset.state = 'error';
       replaceStatus.textContent = 'That isn’t a soul.md file. Nothing was changed. Choose a .md file and try again.';
       replaceFile.value = '';
@@ -350,20 +350,50 @@
   replaceFile.addEventListener('change', () => replaceSoul(replaceFile.files[0]));
 
   /* ---------- delete ---------- */
-  // Deleting has no live route yet, so the button stays disabled outside the demo.
-  if (demo) { $('delete-open').disabled = false; $('delete-soon').hidden = true; }
-  $('delete-open').addEventListener('click', () => { if (!demo) return; setState('delete'); dialog.showModal(); $('keep').focus(); });
+  // DELETE /api/soul with the soul key (design 5.6). The demo states call nothing.
+  const deleteStatus = $('delete-status');
+  $('delete-open').addEventListener('click', () => {
+    if (!demo && !soulKey) return;
+    const e = earnings || {};
+    $('dlg-name').textContent = e.name || 'your soul';
+    // The key goes with the soul, so an unpaid balance can no longer be claimed. The owner reads the amount first.
+    $('dlg-balance').textContent = (e.balance_micro || 0) > 0
+      ? `Its balance of ${usd(e.balance_micro)} goes too: payouts are not live yet, and a deleted soul’s key opens nothing.`
+      : 'Its balance goes too, because payouts are not live yet.';
+    deleteStatus.textContent = '';
+    setState('delete'); dialog.showModal(); $('keep').focus();
+  });
   $('keep').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     if (state === 'delete') { setState('open'); $('delete-open').focus(); }
   });
-  $('delete-go').addEventListener('click', () => {
-    if (!demo) return;
-    state = 'deleted';
-    dialog.close();
-    setState('deleted');
-    $('deleted-title').focus({ preventScroll: true });
-    F.announce('Your soul is deleted. The soul file and its place in soul search are gone.');
+  $('delete-go').addEventListener('click', async () => {
+    const done = () => {
+      state = 'deleted';
+      dialog.close();
+      setState('deleted');
+      soulKey = null;
+      earnings = null;
+      $('deleted-title').focus({ preventScroll: true });
+      F.announce('Your soul is deleted. The soul file and its place in soul search are gone.');
+    };
+    if (demo) return done();
+    if (!soulKey) return;
+    const go = $('delete-go'), keep = $('keep');
+    go.disabled = true; keep.disabled = true;
+    deleteStatus.textContent = 'Deleting your soul…';
+    try {
+      await A.request('DELETE', '/api/soul', { headers: { Authorization: `Bearer ${soulKey}` } });
+      done();
+    } catch (e) {
+      // A dropped connection may have reached the server, so the copy does not promise the soul is still there.
+      deleteStatus.textContent = e && e.code === 'network'
+        ? 'The connection dropped, so we can’t tell whether your soul was deleted. Close the door and open it again with your key to check.'
+        : e && e.code === 'wrong_key'
+          ? 'This key no longer opens a soul, so there is nothing left to delete. Close the door.'
+          : 'We couldn’t delete it just now. Your soul is still here. Try again in a moment.';
+      F.announce(deleteStatus.textContent);
+    } finally { go.disabled = false; keep.disabled = false; }
   });
   $('close-door').addEventListener('click', () => {
     soulKey = null;

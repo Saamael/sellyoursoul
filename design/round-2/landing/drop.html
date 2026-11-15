@@ -138,6 +138,9 @@
         </div>
         <p class="dl-status" id="dl-status" role="status" aria-live="polite"></p>
 
+        <!-- A passing upload is live at once. This line says so and links to the soul. -->
+        <p class="field-note" id="live-note" hidden></p>
+        <!-- Shown only if the upload could not be made live in the same request: the old confirm step finishes it. -->
         <div class="confirm-box" id="confirm-box" hidden>
           <p class="field-note" id="confirm-note"></p>
           <div class="patch-row">
