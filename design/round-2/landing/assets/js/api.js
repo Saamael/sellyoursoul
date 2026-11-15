@@ -117,6 +117,28 @@
     return rest;
   }
 
+  /** The key file, built in the browser from the key it holds. The server never sees the file. False with no key. */
+  function saveKeyFile(edition) {
+    const k = key.get();
+    if (!k) return false;
+    const body = [
+      '# Sell Your Soul: API key (your summoning candle)',
+      '# Anyone who holds this file can spend the credit on this key. Keep it somewhere only you can read.',
+      '# We store only a hash of it. Lose it and we can’t show it again.',
+      `api_key: ${k}`,
+      ...(Number.isInteger(edition) && edition > 0 ? [`edition: Starter No. ${edition} of 500`] : []),
+      `mcp: ${location.origin}/mcp`,
+      `saved: ${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}`,
+      '',
+    ].join('\n');
+    const url = URL.createObjectURL(new Blob([body], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'summoning-candle.apikey';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return true;
+  }
+
   const balance = () => request('GET', '/api/balance', { auth: true });
   const pool = () => request('GET', '/api/pool');
 
@@ -124,5 +146,5 @@
   const usd = (micro) => `$${(Math.floor(Math.max(0, micro) / 10_000) / 100).toFixed(2)}`;
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
 
-  window.SysApi = { key, request, site, mintFree, balance, pool, usd, uuid, ApiError };
+  window.SysApi = { key, request, site, mintFree, saveKeyFile, balance, pool, usd, uuid, ApiError };
 })();

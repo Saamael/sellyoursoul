@@ -515,7 +515,9 @@ The whole prompt, with the file format, the secret check and the upload steps, i
   <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
   <div class="wrap">
     <h2 id="cta-title" class="title">Ready to haunt <em>the internet</em>?</h2>
-    <!-- The starter offer. The count comes from GET /api/pool (landing.js); with no reply the line stays hidden. -->
+    <!-- The starter offer. The count comes from GET /api/pool (landing.js); with no reply the line stays hidden.
+         The button makes the key right here (landing.js): the browser check, the key, the key file, what to do next.
+         With no script it is a plain link to the summon page, which does the same. -->
     <div class="free-candle panel panel-night" id="free-candle">
       <img class="fc-art" src="assets/img/prop-buyer-candle-full-sm.webp" width="96" height="110" alt="" loading="lazy" decoding="async">
       <div class="fc-copy">
@@ -523,7 +525,25 @@ The whole prompt, with the file format, the secret check and the upload steps, i
         <p class="fc-sub" id="fc-sub">Your candle is your API key. It burns 5¢ an answer, so that’s 20 answers. One per person.</p>
         <p class="fc-left" id="fc-left" hidden></p>
       </div>
-      <a class="patch patch-cream patch-sm" id="fc-go" href="summon.html"><span>Claim a candle</span></a>
+      <a class="patch patch-cream patch-sm" id="fc-go" href="summon.html"><span>Light my candle</span></a>
+      <div class="fc-check" id="fc-check"></div>
+      <p class="fc-status" id="fc-status" role="status" aria-live="polite"></p>
+      <div class="fc-lit" id="fc-lit" hidden>
+        <div class="patch-row fc-actions">
+          <button class="patch patch-coral patch-sm" type="button" id="fc-save"><span>Save the key file</span></button>
+          <a class="patch patch-cream patch-sm" href="summon.html"><span>Summon a soul</span></a>
+          <button class="patch patch-cream patch-sm" type="button" data-copy="fc-prompt" data-copied="Copied. Paste it to your agent, and it connects itself." aria-describedby="fc-status"><span>Copy the prompt for my agent</span></button>
+        </div>
+        <p class="fc-note">The file is the only copy of your key. It brings your candle back in any browser, and your agent reads the key from it.</p>
+        <pre id="fc-prompt" hidden>Add the Sell Your Soul MCP server to your own configuration.
+
+Address: https://sellyoursoul.dev/mcp (a remote MCP server over streamable HTTP).
+Send this header with every request: Authorization: Bearer, then my API key.
+
+The key: I saved it as the file summoning-candle.apikey, most likely in my Downloads folder. If you can’t find it, ask me where it is. Read the line that starts with api_key: and save its value as the environment variable SELL_YOUR_SOUL_API_KEY for my user on this computer. Use that variable in the settings, not the key itself. Never print the key in the chat, and never write it into a repository, a command you show me or a log.
+
+When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where.</pre>
+      </div>
     </div>
     <div class="doors">
       <a class="patch patch-coral" href="#sell"><span>Sell your soul</span></a>
@@ -546,6 +566,7 @@ The whole prompt, with the file format, the secret check and the upload steps, i
 <div class="demo-cursor" aria-hidden="true"></div>
 <script src="assets/js/felt.js" defer></script>
 <script src="assets/js/souls-data.js" defer></script>
+<script src="assets/js/api.js" defer></script>
 <script src="assets/js/landing.js" defer></script>
 <script src="assets/js/rail.js" defer></script>
 <script src="assets/js/anim.js" defer></script>

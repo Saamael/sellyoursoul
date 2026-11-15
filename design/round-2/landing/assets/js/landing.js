@@ -175,11 +175,66 @@
   if (fc) {
     const fcLeft = document.getElementById('fc-left'), fcGo = document.getElementById('fc-go');
     const fcTitle = document.getElementById('fc-title'), fcSub = document.getElementById('fc-sub');
-    const holds = Boolean(F && F.browserKey && F.browserKey.get());
+    const fcStatus = document.getElementById('fc-status'), fcLit = document.getElementById('fc-lit');
+    const fcCheck = document.getElementById('fc-check'), fcSave = document.getElementById('fc-save');
+    const A = window.SysApi;
+    const holds = Boolean(A ? A.key.get() : F && F.browserKey && F.browserKey.get());
+    const offer = { title: [...fcTitle.childNodes].map((n) => n.cloneNode(true)), sub: fcSub.textContent };
+    let soldOut = false, busy = false, edition = null;
+
+    // The candle is lit: this browser holds a key. The page says what it holds and what to do with it, with no
+    // trip to another page. `bal` is the server's reply (a new key's, or GET /api/balance); without one, no figure.
+    const lit = (bal) => {
+      fc.classList.add('is-lit');
+      fcLit.hidden = false;
+      const em = document.createElement('em');
+      em.textContent = 'is lit';
+      fcTitle.replaceChildren('Your candle ', em, '.');
+      const use = 'Use it to summon an expert soul, or hand it to your agent.';
+      if (bal && A && Number.isSafeInteger(bal.answers_left)) {
+        if (Number.isInteger(bal.edition)) edition = bal.edition;
+        const q = bal.answers_left, sum = (bal.paid_micro_usd || 0) + (bal.free_micro_usd || 0);
+        fcSub.textContent = `It holds ${A.usd(sum)}: ${q} ${q === 1 ? 'answer' : 'answers'}. ${use}`;
+      } else fcSub.textContent = use;
+    };
+    const unlit = () => {
+      fc.classList.remove('is-lit');
+      fcLit.hidden = true;
+      fcTitle.replaceChildren(...offer.title.map((n) => n.cloneNode(true)));
+      fcSub.textContent = offer.sub;
+    };
     if (holds) {
-      fcSub.textContent = 'This browser already holds a candle. Open it to see what is left.';
-      fcGo.firstElementChild.textContent = 'Open your candle';
+      lit(null);
+      // The figure is the server's. A key that no longer opens anything puts the offer back.
+      if (A) A.balance().then(lit).catch((e) => { if (e && e.code === 'wrong_key') unlit(); });
     }
+
+    // Light it here: Cloudflare's browser check, then POST /api/keys/demo. The key goes into this browser's storage.
+    if (A && fcGo && fcCheck) fcGo.addEventListener('click', async (e) => {
+      if (soldOut || fc.classList.contains('is-lit')) return;        // a plain link then
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      fcGo.setAttribute('aria-disabled', 'true');
+      fcStatus.textContent = 'Checking this browser…';
+      try {
+        const reply = await A.mintFree(fcCheck, (step) => { if (step === 'mint') fcStatus.textContent = 'Lighting your candle…'; });
+        fcStatus.textContent = '';
+        lit(reply);
+        if (F && F.announce) F.announce('Your candle is lit. Save the key file, then summon a soul.');
+        if (fcSave) fcSave.focus();
+      } catch (err) {
+        fcStatus.textContent = (err && err.message) || 'We couldn’t light a candle. Nothing was created. Try again in a moment.';
+      } finally {
+        busy = false;
+        fcGo.removeAttribute('aria-disabled');
+      }
+    });
+    if (A && fcSave) fcSave.addEventListener('click', () => {
+      fcStatus.textContent = A.saveKeyFile(edition)
+        ? 'Your browser is saving summoning-candle.apikey. Keep it somewhere safe.'
+        : 'This browser holds no key any more. Reload the page.';
+    });
     const show = (n, total) => {
       const b = document.createElement('b');
       b.textContent = NF.format(n);
@@ -193,7 +248,8 @@
         if (!d || !Number.isSafeInteger(d.free_keys_left) || d.free_keys_left < 0) return;
         const left = d.free_keys_left, total = Number.isSafeInteger(d.total) && d.total >= left ? d.total : Math.max(left, 500);
         if (left === 0) {
-          if (!holds) {
+          soldOut = true;
+          if (!fc.classList.contains('is-lit')) {
             fcTitle.replaceChildren(`All ${NF.format(total)} free candles are taken.`);
             fcSub.textContent = 'Nothing was charged. You can still look around and see what each soul knows.';
             fcGo.firstElementChild.textContent = 'Browse the souls';

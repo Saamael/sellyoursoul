@@ -377,6 +377,15 @@ html { scroll-behavior: smooth; }
 .fc-sub { margin: 6px 0 0; font-size: 16px; color: var(--lilac-text); }
 .fc-left { margin: 8px 0 0; font-weight: 800; font-size: 17px; color: var(--cream); }
 .fc-left b { color: var(--amber); font-variant-numeric: tabular-nums; }
+/* the key is made in this panel: the browser check, a status line, then what to do with a lit candle */
+.fc-check, .fc-status, .fc-lit { grid-column: 1 / -1; }
+.fc-check:empty, .fc-status:empty { display: none; }
+.fc-status { margin: 0; font-size: 16px; font-weight: 700; color: var(--cream); }
+.fc-actions { gap: 10px 12px; }
+.fc-note { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--lilac-text); }
+.free-candle.is-lit .fc-left, .free-candle.is-lit #fc-go { display: none; }
+.free-candle.is-lit .fc-art { filter: drop-shadow(0 0 20px rgba(246, 181, 68, .85)); }
+#fc-go[aria-disabled="true"] { opacity: .6; pointer-events: none; }
 @media (max-width: 699px) {
   .free-candle { grid-template-columns: auto minmax(0, 1fr); padding: 16px 16px 18px; }
   .free-candle .patch { grid-column: 1 / -1; justify-self: start; }
