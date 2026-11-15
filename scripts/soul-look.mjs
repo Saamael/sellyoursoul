@@ -13,6 +13,7 @@
 //   --ref <file>         reference image of the house ghost (default design/round-2/landing/assets/img/ghost-eyes.webp)
 //   --cutout             also remove the background of each picture (model remove-bg)
 //   --cut <file>         make no new picture: remove the background of this one (a file made earlier), then the small WebP
+//   --attach-file <file> spend nothing at Leonardo: set this finished file (PNG, WebP or JPEG, at most 600,000 bytes) as the look of --attach <soul_id>
 //   --attach <soul_id>   set the first finished picture as that soul's look: PUT <site>/api/admin/souls/<id>/look (needs ADMIN_SECRET)
 //   --site <origin>      where --attach sends it (default http://127.0.0.1:8787)
 //   --out <dir>          where results are written (default .look-tests, which git ignores)
@@ -41,6 +42,9 @@ const opt = (name, fallback = null) => {
 };
 const flag = (name) => args.includes(`--${name}`);
 const fail = (msg) => { console.error(msg); process.exit(1); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mimeOf = (b) => (b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : 'application/octet-stream');
+const extOf = (b) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[mimeOf(b)] ?? 'bin';
 
 const KEY = (process.env.LEONARDO_API_KEY ?? '').trim();
 const name = (opt('name') ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
@@ -51,8 +55,25 @@ const refFile = opt('ref', 'design/round-2/landing/assets/img/ghost-eyes.webp');
 const outDir = opt('out', '.look-tests');
 const attach = opt('attach');
 const cutFile = opt('cut');
+const attachFile = opt('attach-file');
 const site = (opt('site', 'http://127.0.0.1:8787') ?? '').replace(/\/+$/, '');
 
+if (attachFile) {
+  // No Leonardo call at all: send a finished file to the site's admin route.
+  if (!attach || !/^soul_[0-9A-Z]{6,20}$/.test(attach)) fail('--attach-file needs --attach <soul_id>, such as soul_F0Q67DKWRE. Nothing was sent.');
+  const secret = (process.env.ADMIN_SECRET ?? '').trim();
+  if (!secret) fail('--attach-file needs ADMIN_SECRET in the environment. Nothing was sent.');
+  const bytes = new Uint8Array(await readFile(attachFile));
+  if (bytes.length > 600_000) fail(`That file is ${bytes.length.toLocaleString('en-GB')} bytes. The site takes at most 600,000. Nothing was sent.`);
+  const type = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[extOf(bytes)];
+  if (!type) fail('That file is not a PNG, WebP or JPEG. Nothing was sent.');
+  const res = await fetch(`${site}/api/admin/souls/${attach}/look`, { method: 'PUT', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': type }, body: bytes });
+  const text = await res.text();
+  console.log(res.ok ? `Set as the look of ${attach} on ${site}.` : `${site} refused it: ${res.status} ${text.slice(0, 200)}`);
+  // Let the connection close before leaving: on Windows, leaving at once can crash Node on the way out.
+  await sleep(300);
+  process.exit(res.ok ? 0 : 1);
+}
 if (!cutFile && (!name || !topic)) fail('Usage: node --env-file=.dev.vars scripts/soul-look.mjs --name <word> --topic "<what the soul knows>" [--count 2] [--cutout] [--attach soul_ID]');
 if (!KEY) fail('LEONARDO_API_KEY is not set. Add a line LEONARDO_API_KEY=... to .dev.vars and run with --env-file=.dev.vars. Nothing was sent.');
 if (attach && !/^soul_[0-9A-Z]{6,20}$/.test(attach)) fail('--attach wants a soul id such as soul_F0Q67DKWRE. Nothing was sent.');
@@ -66,7 +87,6 @@ const PROMPT = [
 ].join(' ');
 
 const headers = { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${KEY}` };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let spent = [];
 
 async function api(method, pathname, body) {
@@ -177,8 +197,6 @@ async function toWebpWithPillow(bytes) {
   }
 }
 
-const mimeOf = (b) => (b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : 'application/octet-stream');
-const extOf = (b) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[mimeOf(b)] ?? 'bin';
 
 await mkdir(outDir, { recursive: true });
 
