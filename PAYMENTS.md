@@ -36,15 +36,19 @@ Step by step:
 6. If the answer is not covered, refused, or failed: nothing is settled, the provisional credit is voided (`x402_void`), and the reply says so. The signed authorization simply expires unused. The agent paid nothing.
 7. If settlement fails after the answer was made: the capture is reversed, the answer is marked `unpaid` and its text is dropped, and the agent gets 402 `payment_failed`. Nobody gets a free answer and the seller's balance is untouched.
 
+Free start (mainnet, `X402_FREE_START`, on by default): every buyer gets the same first US$1 free, whichever way they pay. A free API key gets it at mint. An x402 wallet seen for the first time gets it on its first verified payment, from the same `promo` pool and the same daily slot per IP (`mint:<ip hash>`, 1 a day), so one IP gets one free start a day across keys and wallets. While the free credit lasts (20 answers at 5¢, at most 5 from each soul, as for any free key) the payment is verified but never settled: the agent is not charged and the seller earns nothing. After that the wallet pays per answer. No API key is needed for x402. The signed payment identifies the wallet, and `/verify` proves the wallet holds at least the price, so a wallet needs 5¢ of USDC to get its free start.
+
+Abuse limits on the free start: a new wallet costs nothing to make. What stops farming is the IP slot shared with free keys, the 5¢ balance a wallet must hold, the `promo` pool (when it is empty, nobody gets a free start and everyone pays), and the monthly model spend cap. Free answers cost model spend only. They never move money to a seller.
+
 Replays: the same signed payment sent again returns the same answer and settles nothing new (one settlement per nonce, one answer per idempotency key). A twin request racing the first waits for the lock and returns the first result, or 409 `in_progress`.
 
-Testnet: with `X402_NETWORK=base-sepolia` (the default) the same flow runs on Base Sepolia with test USDC and the public x402.org facilitator. Test money funds the shadow key's free balance, so the seller earns nothing from it and the answer counts as a free taste (5 per wallet per soul). Mainnet never falls back to testnet. `X402_NETWORK=base` needs a mainnet facilitator: the CDP one with its key, or a keyless one named in `X402_FACILITATOR_URL` (section 7). Without either, x402 is off (`mainnet_needs_facilitator`). The CDP key is only ever sent to CDP.
+Testnet: with `X402_NETWORK=base-sepolia` (the default) the same flow runs on Base Sepolia with test USDC and the public x402.org facilitator, or PayAI's (preview sets it; test networks are free there). There is no free start on testnet, because every testnet answer is already free: test money funds the shadow key's free balance, so the seller earns nothing from it and the answer counts as a free taste (5 per wallet per soul). Mainnet never falls back to testnet. `X402_NETWORK=base` needs a mainnet facilitator: the CDP one with its key, or a keyless one named in `X402_FACILITATOR_URL` (section 7). Without either, x402 is off (`mainnet_needs_facilitator`). The CDP key is only ever sent to CDP.
 
 Refunds on x402: none needed in the normal case, because we only settle answers we delivered. If an agent complains about a delivered answer, the founder can send USDC back by hand from the house wallet; there is no automatic route.
 
 ## 3. Flow B: a person tops up credit with USDC
 
-Credit sits on an API key's buyer balance and pays for answers at the soul's price, on REST, MCP and the website. Limits: US$5 to US$500 per top-up. All routes need the API key as `Authorization: Bearer`.
+Credit sits on an API key's buyer balance and pays for answers at the soul's price, on REST, MCP and the website. Limits: US$10 to US$500 per top-up. All routes need the API key as `Authorization: Bearer`.
 
 `POST /api/topups` with `{method, amount_cents}` creates a top-up and returns what to do next. `GET /api/topups/:id` shows its state. Another key can't see it (404).
 
@@ -101,7 +105,7 @@ Refunds and chargebacks:
 - `CUSTOMER.DISPUTE.CREATED`: the top-up is marked disputed and the key is frozen. A frozen key gets 403 `key_frozen` on every route; its credit stays where it is.
 - Sellers already paid from that credit keep their earnings; the 30-day hold (section 5) is what gives time to catch these before money leaves.
 
-Fees (check PayPal's current US merchant fees page before going live): PayPal checkout is roughly 3.5% plus a fixed fee per payment, which is heavy on a US$5 top-up. That is why the minimum is US$5 and crypto comes first.
+Fees (check PayPal's current US merchant fees page before going live): PayPal checkout is roughly 3.5% plus a fixed fee per payment, which is heavy on a small top-up. That is why the minimum is US$10 and crypto comes first.
 
 ## 5. Flow D: sellers get paid
 
@@ -161,6 +165,7 @@ Vars live in `wrangler.jsonc`, secrets are set with `wrangler secret put` and ne
 |---|---|---|---|
 | `HOUSE_WALLET` | var | placeholder (off) | The LLC's public receiving address on Base. Placeholder text turns x402 and USDC off |
 | `X402_NETWORK` | var | `base-sepolia` | `base` for real USDC |
+| `X402_FREE_START` | var | `true` | Mainnet: a new wallet's first US$1 of answers is free (not settled) |
 | `X402_FACILITATOR_URL` | var | x402.org / CDP | Another facilitator, e.g. `https://facilitator.payai.network` for mainnet without CDP keys |
 | `TOPUPS_ENABLED` | var | `false` | Master switch for top-ups |
 | `TOPUP_METHODS` | var | `usdc_signed,usdc_transfer,paypal` | Which methods are offered |
@@ -181,7 +186,7 @@ The MCP server tells agents the state of top-ups as `live`, `test mode` or `comi
 In this order. Nothing here needs a code change.
 
 1. House wallet: create a self-custody wallet for the LLC on Base (Coinbase Wallet or any EVM wallet; a hardware wallet or a Safe multisig is better for real money). Write the recovery phrase down offline; it never goes into the app, chat or a file. Put the public address in `HOUSE_WALLET` in `wrangler.jsonc` (production and preview).
-2. Mainnet facilitator, one of: (a) PayAI, no account: set `X402_FACILITATOR_URL` to `https://facilitator.payai.network`; or (b) Coinbase Developer Platform: sign up at portal.cdp.coinbase.com (a developer account, not Coinbase Business), create a project and a Secret API key (Ed25519 is the default), and set `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` as Worker secrets. Testing on Base Sepolia needs neither.
+2. Mainnet facilitator, one of: (a) PayAI: set `X402_FACILITATOR_URL` to `https://facilitator.payai.network`. Its first 1,000 settlements per receiving wallet need no key. After that PayAI wants an API key, and the facilitator client only signs requests for CDP today, so sending PayAI's key needs a small addition first; or (b) Coinbase Developer Platform: sign up at portal.cdp.coinbase.com (a developer account, not Coinbase Business), create a project and a Secret API key (Ed25519 is the default), and set `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` as Worker secrets. Testing on Base Sepolia needs neither.
 3. Base RPC: Alchemy, QuickNode or a CDP project's Node URL, in `BASE_RPC_URL`. Only plain transfers and payout checks need it.
 4. Admin secret: generate 32+ random characters (`openssl rand -hex 32`) and set `ADMIN_SECRET`.
 5. Try it on preview first: deploy preview with the testnet settings, top up with test USDC from the Circle faucet, ask over x402.

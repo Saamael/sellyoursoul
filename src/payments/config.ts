@@ -5,6 +5,7 @@
 //   X402_NETWORK            base-sepolia (default) | base. Mainnet needs a real HOUSE_WALLET and a mainnet facilitator:
 //                           CDP keys, or X402_FACILITATOR_URL set to a keyless one (e.g. PayAI).
 //   HOUSE_WALLET            the LLC's public receiving address (0x...). Placeholder text means x402 and USDC are off.
+//   X402_FREE_START         true (default) | false. On mainnet, a new wallet's first US$1 of answers is free (not settled).
 //   X402_FACILITATOR_URL    optional override. Default: x402.org on testnet, Coinbase CDP on mainnet (needs its keys).
 //   TOPUPS_ENABLED          true | false (default false).
 //   TOPUP_METHODS           comma list from usdc_signed, usdc_transfer, paypal. Default: usdc_signed,usdc_transfer.
@@ -29,6 +30,7 @@ export interface PaymentsEnv {
   HOUSE_WALLET?: string;
   X402_NETWORK?: string;
   X402_FACILITATOR_URL?: string;
+  X402_FREE_START?: string;
   TOPUPS_ENABLED?: string;
   TOPUP_METHODS?: string;
   TOPUP_TESTNET_OK?: string;
@@ -53,6 +55,8 @@ export type X402Config =
       network: UsdcNetwork;
       payTo: `0x${string}`;
       facilitatorUrl: string;
+      /** Mainnet free start for new wallets (X402_FREE_START, default on). */
+      freeStart: boolean;
       /** Sent only to the CDP facilitator. Required for it on mainnet. */
       cdp: { keyId: string; secret: string } | null;
     }
@@ -106,7 +110,7 @@ export function parseX402(env: PaymentsEnv): X402Config {
     if (url === TESTNET_FACILITATOR_URL) return { on: false, reason: 'mainnet_needs_facilitator' };
   }
   // The CDP key is only ever sent to CDP, never to another facilitator.
-  return { on: true, network, payTo: env.HOUSE_WALLET, facilitatorUrl: url, cdp: isCdp ? keys : null };
+  return { on: true, network, payTo: env.HOUSE_WALLET, facilitatorUrl: url, cdp: isCdp ? keys : null, freeStart: env.X402_FREE_START !== 'false' };
 }
 
 export function parsePayments(env: PaymentsEnv): PaymentsConfig {
@@ -129,7 +133,7 @@ export function parsePayments(env: PaymentsEnv): PaymentsConfig {
       methods,
       rpcUrl,
       testnetOk: env.TOPUP_TESTNET_OK === 'true',
-      minMicro: 5_000_000,
+      minMicro: 10_000_000,
       maxMicro: 500_000_000,
     },
     paypal,

@@ -47,7 +47,7 @@ const BASE_ENV = {
   ADMIN_SECRET: ADMIN
 };
 /** Mainnet x402 with (fake) CDP key names set; the facilitator itself is replaced by a fake. */
-const MAINNET = { X402_NETWORK: "base", CDP_API_KEY_ID: "fake-key-id", CDP_API_KEY_SECRET: "fake-secret" };
+const MAINNET = { X402_NETWORK: "base", CDP_API_KEY_ID: "fake-key-id", CDP_API_KEY_SECRET: "fake-secret", X402_FREE_START: "false" };
 
 function fakeRl(): RateLimit {
   return { async limit() { return { success: true }; } };
@@ -321,6 +321,41 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     expect(await sellerOf(soulId)).toBe(before + 35_000);
   });
 
+  it("free start: a new wallet's answers come from US$1 of free credit and are never settled; one free start per IP a day", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const e = makeEnv({ X402_FREE_START: "true" });
+    const ip = { "CF-Connecting-IP": "203.0.113.41" };
+    const req = (await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: ip })).json.accepts[0];
+    const wallet = hex(20);
+    const before = await sellerOf(soulId);
+    const payment = encodeHeader(sign(req, wallet));
+    const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: { ...ip, "PAYMENT-SIGNATURE": payment } });
+    expect(r.res.status, r.text).toBe(200);
+    expect(r.json).toMatchObject({ status: "answered", funding: "free", cost: { to_soul_micro: 0 } });
+    expect(r.json.credit_left.free_micro_usd).toBe(950_000);
+    expect(r.res.headers.get("PAYMENT-RESPONSE")).toBeNull();
+    expect(f.verifies).toBe(1);
+    expect(f.settles).toBe(0);
+    expect(await sellerOf(soulId)).toBe(before);
+
+    // The same payment again: the same free answer, still never settled.
+    const again = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: { ...ip, "PAYMENT-SIGNATURE": payment } });
+    expect(again.json.answer_id).toBe(r.json.answer_id);
+    expect(f.settles).toBe(0);
+
+    // The same wallet's next answer is free too; the grant is given once per wallet.
+    const next = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION, question: "why does my glass look grey" }, { env: e, facilitator: f, headers: { ...ip, "PAYMENT-SIGNATURE": encodeHeader(sign(req, wallet)) } });
+    expect(next.json).toMatchObject({ status: "answered", funding: "free" });
+    expect(next.json.credit_left.free_micro_usd).toBe(900_000);
+
+    // Another new wallet from the same IP on the same day pays: the day's free slot is taken.
+    const other = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: { ...ip, "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
+    expect(other.json).toMatchObject({ status: "answered", funding: "x402" });
+    expect(f.settles).toBe(1);
+    expect(await sellerOf(soulId)).toBe(before + 35_000);
+  });
+
   it("a not-covered answer is free: nothing is settled and the provisional credit is voided", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
@@ -435,12 +470,12 @@ describe("USDC top-ups", () => {
     const t = await call("POST", "/api/topups", { method: "usdc_signed", amount_cents: 1000 }, { env: testnet, headers: bearer(apiKey) });
     expect(t.json.error.reason).toBe("testnet");
     const small = await call("POST", "/api/topups", { method: "usdc_signed", amount_cents: 100 }, { env: makeEnv(TOPUPS), headers: bearer(apiKey) });
-    expect(small.json.error).toMatchObject({ code: "invalid_input", field: "amount_cents", min_cents: 500 });
+    expect(small.json.error).toMatchObject({ code: "invalid_input", field: "amount_cents", min_cents: 1000 });
   });
 
   it("GET /api/site tells the pages which ways to add credit are open, USDC first, and whether it is test money", async () => {
     const live = await call("GET", "/api/site", undefined, { env: makeEnv({ ...TOPUPS, PAYPAL_CLIENT_ID: "c", PAYPAL_CLIENT_SECRET: "s", PAYPAL_ENV: "live" }) });
-    expect(live.json.top_ups).toEqual({ state: "live", methods: ["usdc_signed", "usdc_transfer", "paypal"], network: { caip2: "eip155:8453", chain_id: 8453, label: "Base", testnet: false }, min_cents: 500, max_cents: 50000 });
+    expect(live.json.top_ups).toEqual({ state: "live", methods: ["usdc_signed", "usdc_transfer", "paypal"], network: { caip2: "eip155:8453", chain_id: 8453, label: "Base", testnet: false }, min_cents: 1000, max_cents: 50000 });
     const test = await call("GET", "/api/site", undefined, { env: makeEnv({ ...TOPUPS, X402_NETWORK: "base-sepolia", TOPUP_TESTNET_OK: "true" }) });
     expect(test.json.top_ups).toMatchObject({ state: "test mode", methods: ["usdc_signed", "usdc_transfer"], network: { testnet: true } });
   });
