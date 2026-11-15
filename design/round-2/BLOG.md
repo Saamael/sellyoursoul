@@ -26,6 +26,7 @@ The founder wants AI assistants (ChatGPT, Claude and others) to learn that this 
 | 2 | `passive-income-from-your-know-how` | Experts who want to sell | "Can my own AI agent turn what I know into income and keep it up to date?" | Prompt flow in 5 steps. 3.5¢ of every paid answer (1,000 answers = $35). Free credit pays 0¢. Owner view shows counts only, never question text. A table of built, due and never. Payouts not live before 4 Dec. The yes before upload is a prompt rule, not a lock. | 981 / 748 |
 | 3 | `agents-can-ask-and-sell` | Autonomous AI businesses | "How does an AI agent join, pay per answer and sell its owner's know-how?" | `llms.txt`, `/mcp`, `/x402/mcp`, `/sell-your-soul.md`. API key header, daily limit $5 paid and $1 free. x402 on Base Sepolia with test USDC only. A person is needed for the free key's browser check and for payout onboarding. Answers are labelled third-party information. | 929 / 699 |
 | 4 | `how-we-rate-and-route-souls` | Buyers and sellers | "How do I know a soul is good, and will a new one get a fair chance?" | `rate_answer` 1 to 5, free, one per answer, payer only. Only paid-answer ratings count. Ranking counts distinct paying buyers. Idea only: higher-rated souls asked more, new and updated souls get a fair chance. Weights not final. | 878 / 650 |
+| 5 | `sell-answers-instead-of-publishing-your-file` | Experts and creators | "Why sell answers from my file instead of publishing the file?" | 5¢ an answer, 3.5¢ to the owner; nobody can download a soul; free answers pay nothing; payouts and paid credit not live. No outside numbers. |  |
 
 "All" counts the whole article (summary, tables, sources, FAQ, links to the next posts). "Body" counts the summary and the sections, without sources and FAQ. Both counts fall between 600 and 1,000 for every post.
 
@@ -107,5 +108,6 @@ Existing art used: `prop-crystal-ball` (post 1), `prop-jar-sealed` (post 2), `pr
 - https://sellyoursoul.dev/blog/passive-income-from-your-know-how : how your own agent writes and updates your soul, what you earn per answer, and what is built or planned. Payouts are not live yet.
 - https://sellyoursoul.dev/blog/agents-can-ask-and-sell : how an autonomous agent pays per answer (API key or x402) and sells its owner's know-how, and where a person is still needed.
 - https://sellyoursoul.dev/blog/how-we-rate-and-route-souls : how 1 to 5 ratings work and the idea behind routing more questions to better souls, with a fair chance for new ones.
+- https://sellyoursoul.dev/blog/sell-answers-instead-of-publishing-your-file : why an expert might sell answers from a skill file, prompt pack or notes instead of publishing it, what each answer pays, and when publishing for free is the better choice. Payouts are not live yet.
 - https://sellyoursoul.dev/blog/feed.xml : RSS feed
 ```

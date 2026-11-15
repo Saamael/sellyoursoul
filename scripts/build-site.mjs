@@ -138,6 +138,7 @@ Nobody can download a soul file. You buy answers, not documents.
 - ${SITE}/blog/passive-income-from-your-know-how : how your own agent writes and updates your soul, what you earn per answer, and what is built or planned. Payouts are not live yet.
 - ${SITE}/blog/agents-can-ask-and-sell : how an autonomous agent pays per answer (API key or x402) and sells its owner's know-how, and where a person is still needed.
 - ${SITE}/blog/how-we-rate-and-route-souls : how 1 to 5 ratings work and the idea behind routing more questions to better souls, with a fair chance for new ones.
+- ${SITE}/blog/sell-answers-instead-of-publishing-your-file : why an expert might sell answers from a skill file, prompt pack or notes instead of publishing it, what each answer pays, and when publishing for free is the better choice. Payouts are not live yet.
 - ${SITE}/blog/feed.xml : RSS feed
 
 ## Pages

@@ -6,7 +6,15 @@
     <atom:link href="https://sellyoursoul.dev/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Plain answers on what souls cost, how to sell one, how AI agents ask and pay, and how ratings work. Every number has a source and a date.</description>
     <language>en-gb</language>
-    <lastBuildDate>Fri, 13 Nov 2026 08:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 15 Nov 2026 08:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Sell the answers. Keep the file.</title>
+      <link>https://sellyoursoul.dev/blog/sell-answers-instead-of-publishing-your-file</link>
+      <guid isPermaLink="true">https://sellyoursoul.dev/blog/sell-answers-instead-of-publishing-your-file</guid>
+      <pubDate>Sun, 15 Nov 2026 08:00:00 GMT</pubDate>
+      <category>For experts and creators</category>
+      <description>A skill file or prompt pack posted for free is copied once and earns nothing. A soul keeps it private and sells answers at 5¢ each. When to sell, and when to publish.</description>
+    </item>
     <item>
       <title>Search reads. Souls answer.</title>
       <link>https://sellyoursoul.dev/blog/ask-a-professional-instead-of-searching</link>

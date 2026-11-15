@@ -126,6 +126,7 @@ const SLUGS = [
   'passive-income-from-your-know-how',
   'agents-can-ask-and-sell',
   'how-we-rate-and-route-souls',
+  'sell-answers-instead-of-publishing-your-file',
 ];
 for (const p of ['/blog', ...SLUGS.map((s) => '/blog/' + s)]) {
   const ctx2 = await browser.newContext();
@@ -159,7 +160,7 @@ for (const p of ['/blog', ...SLUGS.map((s) => '/blog/' + s)]) {
   const rb = await (await req.get(base + '/robots.txt')).text();
   check('robots.txt points at the sitemap', rb.includes('Sitemap: https://sellyoursoul.dev/sitemap.xml'));
   const lt = await (await req.get(base + '/llms.txt')).text();
-  check('llms.txt lists the blog, the 4 posts and the feed', ['https://sellyoursoul.dev/blog :', 'https://sellyoursoul.dev/blog/feed.xml', ...SLUGS.map((x) => 'https://sellyoursoul.dev/blog/' + x)].every((n) => lt.includes(n)));
+  check('llms.txt lists the blog, every post and the feed', ['https://sellyoursoul.dev/blog :', 'https://sellyoursoul.dev/blog/feed.xml', ...SLUGS.map((x) => 'https://sellyoursoul.dev/blog/' + x)].every((n) => lt.includes(n)));
   for (const p of ['/assets/css/blog.css', '/assets/js/blog.js']) {
     check(`${p} answers 200`, (await req.get(base + p)).status() === 200);
   }
