@@ -16,6 +16,7 @@ import { adminPayoutReport, adminRecordPayout, adminResolveTopup, adminSetTax, g
 import { captureTopup, claimTopup, getTopupRoute, payTopup, paypalWebhook, postTopup } from './api/topups.ts';
 import { stats } from './api/stats.ts';
 import { postDemoSoul } from './api/admin.ts';
+import { adminOverview } from './api/admin-overview.ts';
 import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
 
@@ -85,6 +86,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'POST', path: '/api/admin/topups/:id/resolve', handler: adminResolveTopup },
   { method: 'GET', path: '/api/stats', handler: stats },
   { method: 'POST', path: '/api/admin/demo-souls', handler: postDemoSoul },
+  { method: 'GET', path: '/api/admin/overview', handler: adminOverview },
   { method: 'GET', path: '/api/site', handler: site },
 ];
 

@@ -10,7 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(root, 'design', 'round-2', 'landing');
 const out = path.join(root, 'dist', 'site');
 
-const PAGES = ['index', 'summon', 'key', 'topup', 'drop', 'connect', 'authorize', '404'];
+// admin: the founder's overview. Served, but noindex and in no nav, sitemap or llms.txt.
+const PAGES = ['index', 'summon', 'key', 'topup', 'drop', 'connect', 'authorize', '404', 'admin'];
 // Files under assets/ that stay private: the internal style-sheet page, its script, every .md but the sample soul.
 const KEEP_MD = new Set(['samples/test-soul.md']);
 const SKIP = new Set(['css/system.css', 'js/system.js']);
