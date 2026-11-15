@@ -62,6 +62,8 @@ export interface SoulEarnings extends Payable {
   lifetime_micro: number;
   paid_out_micro: number;
   paid_answers: number;
+  /** Answers paid from a buyer's free credit. They earn the owner nothing; the owner still sees that they happened. */
+  free_answers: number;
   payout_address: string | null;
   address_active_from: number | null;
   tax_form: string | null;
@@ -80,6 +82,7 @@ interface Row {
   lifetime: number | null;
   paid_out: number | null;
   paid_answers: number | null;
+  free_answers: number | null;
   address: string | null;
   active_from: number | null;
   tax_form: string | null;
@@ -95,6 +98,7 @@ SELECT s.id AS soul_id, s.name, s.slug, s.is_demo, s.is_test,
   (SELECT COALESCE(SUM(a.seller_micro), 0) FROM answers a WHERE ${EARNED}) AS lifetime,
   (SELECT COALESCE(SUM(p.amount_micro), 0) FROM payouts p WHERE p.soul_id = s.id AND p.status = 'sent') AS paid_out,
   (SELECT COUNT(*) FROM answers a WHERE ${EARNED}) AS paid_answers,
+  s.free_tastes_count AS free_answers,
   pm.address, pm.active_from, tp.form AS tax_form, tp.status AS tax_status
 FROM souls s
 LEFT JOIN payout_methods pm ON pm.soul_id = s.id
@@ -135,6 +139,7 @@ function shape(row: Row, now: number, cfg: { holdDays: number; minMicro: number;
     lifetime_micro: row.lifetime ?? 0,
     paid_out_micro: row.paid_out ?? 0,
     paid_answers: row.paid_answers ?? 0,
+    free_answers: row.free_answers ?? 0,
     payout_address: row.address,
     address_active_from: row.active_from,
     tax_form: row.tax_status === 'received' ? row.tax_form : null,

@@ -53,15 +53,6 @@
 .puppet.is-floating .puppet-thread { display: none; }
 .puppet.is-floating .felt-ghost { top: 50px; }
 .puppet.is-floating .fg-shadow { display: block; bottom: -10%; }
-.floor {
-  position: absolute; left: 2%; right: 2%; bottom: 8px; height: 54px; border-radius: 50% 50% 14px 14px / 100% 100% 14px 14px;
-  background:
-    radial-gradient(60% 80% at 50% 20%, rgba(255, 214, 140, .22), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 46px, rgba(30, 14, 6, .35) 46px 48px),
-    linear-gradient(#6b4424, #4a2d17);
-  box-shadow: inset 0 3px 0 rgba(255, 220, 170, .18), 0 6px 0 #2e1a0c;
-}
-.floor::after { content: ""; position: absolute; left: 6%; right: 6%; top: 10px; border-top: 2px dashed rgba(255, 220, 160, .22); border-radius: 50%; }
 
 /* ---------- the candle dock: the buyer's API key, under the stage ---------- */
 .candle-dock { flex: none; display: grid; gap: 10px; padding: 14px 4px 0; }
@@ -211,7 +202,6 @@ body.is-summoning .scenery, body.is-summoning .topbar, body.is-summoning .candle
   .stage { height: 196px; flex: none; }
   .puppet, .puppet.is-floating { --gw: 172px; --len: 22px; }
   .puppet.is-floating .felt-ghost { top: 20px; left: calc(var(--gw) * -.45); }
-  .floor { bottom: 4px; height: 34px; left: 18%; right: 18%; }
   .candle-dock { padding: 12px 0 16px; }
   .candle-dock .candle-art { --candle-w: 84px; }
   .candle-dock .candle-title { font-size: 30px; }

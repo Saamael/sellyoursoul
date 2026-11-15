@@ -110,7 +110,7 @@
   /* ---------- what you've earned ---------- */
   const DEMO = {
     name: 'The Lightkeeper', slug: 'the-lightkeeper', balance_micro: 0, held_micro: 0, lifetime_micro: 0, paid_out_micro: 0,
-    paid_answers: 0, payout_address: null, address_active_from: null, tax_form: null, availableMicro: 0, payableMicro: 0,
+    paid_answers: 0, free_answers: 0, payout_address: null, address_active_from: null, tax_form: null, availableMicro: 0, payableMicro: 0,
     blockers: ['payouts_off', 'nothing_available', 'no_payout_address', 'no_tax_form'], hold_days: 30, minimum_micro: 10_000_000,
   };
   const usd = (micro) => {
@@ -137,6 +137,10 @@
     $('e-available').textContent = usd(e.availableMicro);
     $('e-paid').textContent = usd(e.paid_out_micro);
     $('e-rule').textContent = `70% of every answer is yours. Each answer’s earnings wait ${e.hold_days || 30} days, then go out monthly in USDC on Base, from ${usd(e.minimum_micro)}.`;
+    // Free answers are shown, so an owner who sees a question land does not read $0.00 as a fault.
+    const free = Number.isSafeInteger(e.free_answers) ? e.free_answers : 0;
+    $('e-free').hidden = free === 0;
+    if (free) $('e-free').textContent = `${free.toLocaleString('en-GB')} free ${free === 1 ? 'answer' : 'answers'} so far. A free answer is paid from a buyer’s free $1 and earns nothing. Paid answers earn you 70%.`;
     const tags = garland.querySelectorAll('.stat-tag b');
     if (tags.length === 3) {
       tags[0].textContent = String(e.paid_answers || 0);
