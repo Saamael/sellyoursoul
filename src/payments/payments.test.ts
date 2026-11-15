@@ -46,11 +46,23 @@ test('config: x402 is off with a placeholder wallet, testnet by default, never m
   assert.ok(t.on);
   assert.equal(t.on && t.network.name, 'base-sepolia');
   assert.equal(t.on && t.facilitatorUrl, TESTNET_FACILITATOR_URL);
-  assert.deepEqual(parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base' }), { on: false, reason: 'mainnet_needs_cdp_keys' });
+  assert.deepEqual(parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base' }), { on: false, reason: 'mainnet_needs_facilitator' });
+  assert.deepEqual(parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base', X402_FACILITATOR_URL: TESTNET_FACILITATOR_URL }), { on: false, reason: 'mainnet_needs_facilitator' });
   assert.deepEqual(parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'solana' }), { on: false, reason: 'bad_network' });
   const m = parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base', CDP_API_KEY_ID: 'id', CDP_API_KEY_SECRET: 'secret' });
   assert.ok(m.on && m.facilitatorUrl === CDP_FACILITATOR_URL && m.cdp?.keyId === 'id' && !m.network.testnet);
   assert.deepEqual(parseX402({ HOUSE_WALLET: HOUSE, X402_FACILITATOR_URL: 'http://evil.example' }), { on: false, reason: 'bad_facilitator_url' });
+});
+
+test('config: mainnet can use a keyless facilitator, and the CDP key never goes to anyone but CDP', () => {
+  const k = parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base', X402_FACILITATOR_URL: 'https://facilitator.payai.network/' });
+  assert.ok(k.on && !k.network.testnet && k.facilitatorUrl === 'https://facilitator.payai.network' && k.cdp === null);
+  const leak = parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base', X402_FACILITATOR_URL: 'https://facilitator.payai.network', CDP_API_KEY_ID: 'id', CDP_API_KEY_SECRET: 'secret' });
+  assert.ok(leak.on && leak.cdp === null);
+  const t = parseX402({ HOUSE_WALLET: HOUSE, CDP_API_KEY_ID: 'id', CDP_API_KEY_SECRET: 'secret' });
+  assert.ok(t.on && t.facilitatorUrl === TESTNET_FACILITATOR_URL && t.cdp === null);
+  const c = parseX402({ HOUSE_WALLET: HOUSE, X402_NETWORK: 'base', X402_FACILITATOR_URL: CDP_FACILITATOR_URL + '/', CDP_API_KEY_ID: 'id', CDP_API_KEY_SECRET: 'secret' });
+  assert.ok(c.on && c.cdp?.keyId === 'id');
 });
 
 test('config: top-up methods need their rails; test USDC never buys credit unless preview says so', () => {

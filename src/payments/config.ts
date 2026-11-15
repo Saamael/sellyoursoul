@@ -2,9 +2,10 @@
 // it is off is a short code a page or a log can show. No value is ever echoed (a secret in the wrong var stays unseen).
 //
 // Vars (wrangler.jsonc):
-//   X402_NETWORK            base-sepolia (default) | base. Mainnet only with CDP keys and a real HOUSE_WALLET.
+//   X402_NETWORK            base-sepolia (default) | base. Mainnet needs a real HOUSE_WALLET and a mainnet facilitator:
+//                           CDP keys, or X402_FACILITATOR_URL set to a keyless one (e.g. PayAI).
 //   HOUSE_WALLET            the LLC's public receiving address (0x...). Placeholder text means x402 and USDC are off.
-//   X402_FACILITATOR_URL    optional override. Default: x402.org on testnet, Coinbase CDP on mainnet.
+//   X402_FACILITATOR_URL    optional override. Default: x402.org on testnet, Coinbase CDP on mainnet (needs its keys).
 //   TOPUPS_ENABLED          true | false (default false).
 //   TOPUP_METHODS           comma list from usdc_signed, usdc_transfer, paypal. Default: usdc_signed,usdc_transfer.
 //   BASE_RPC_URL            JSON-RPC endpoint for the network, needed by usdc_transfer and payout checks.
@@ -12,7 +13,7 @@
 //   PAYPAL_ENV              sandbox (default) | live.
 //   PAYOUT_HOLD_DAYS        default 30. PAYOUT_MIN_MICRO default 10,000,000 (US$10).
 // Secrets:
-//   CDP_API_KEY_ID, CDP_API_KEY_SECRET      Coinbase Developer Platform key for the facilitator (mainnet).
+//   CDP_API_KEY_ID, CDP_API_KEY_SECRET      Coinbase Developer Platform key, only for the CDP facilitator.
 //   PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID
 //   ADMIN_SECRET                             founder-only routes (payout report and recording).
 
@@ -52,10 +53,10 @@ export type X402Config =
       network: UsdcNetwork;
       payTo: `0x${string}`;
       facilitatorUrl: string;
-      /** Present on mainnet (required) and on testnet when given. */
+      /** Sent only to the CDP facilitator. Required for it on mainnet. */
       cdp: { keyId: string; secret: string } | null;
     }
-  | Off<'no_wallet' | 'bad_network' | 'mainnet_needs_cdp_keys' | 'bad_facilitator_url'>;
+  | Off<'no_wallet' | 'bad_network' | 'mainnet_needs_facilitator' | 'bad_facilitator_url'>;
 
 export interface PaymentsConfig {
   x402: X402Config;
@@ -94,12 +95,18 @@ export function parseX402(env: PaymentsEnv): X402Config {
   const network = networkByName(nonEmpty(env.X402_NETWORK) ? env.X402_NETWORK.trim() : 'base-sepolia');
   if (!network) return { on: false, reason: 'bad_network' };
   if (!isAddress(env.HOUSE_WALLET)) return { on: false, reason: 'no_wallet' };
-  const cdp = nonEmpty(env.CDP_API_KEY_ID) && nonEmpty(env.CDP_API_KEY_SECRET) ? { keyId: env.CDP_API_KEY_ID.trim(), secret: env.CDP_API_KEY_SECRET } : null;
-  // Mainnet without keys never falls back to testnet: test money must never buy a real answer that pays a seller.
-  if (!network.testnet && !cdp) return { on: false, reason: 'mainnet_needs_cdp_keys' };
+  const keys = nonEmpty(env.CDP_API_KEY_ID) && nonEmpty(env.CDP_API_KEY_SECRET) ? { keyId: env.CDP_API_KEY_ID.trim(), secret: env.CDP_API_KEY_SECRET } : null;
   const url = nonEmpty(env.X402_FACILITATOR_URL) ? env.X402_FACILITATOR_URL.trim().replace(/\/+$/, '') : network.testnet ? TESTNET_FACILITATOR_URL : CDP_FACILITATOR_URL;
   if (!httpsUrl(url)) return { on: false, reason: 'bad_facilitator_url' };
-  return { on: true, network, payTo: env.HOUSE_WALLET, facilitatorUrl: url, cdp };
+  const isCdp = new URL(url).host === new URL(CDP_FACILITATOR_URL).host;
+  // Mainnet never falls back to testnet: test money must never buy a real answer that pays a seller. It runs with
+  // the CDP facilitator and its keys, or with a facilitator the founder named that needs none.
+  if (!network.testnet) {
+    if (isCdp && !keys) return { on: false, reason: 'mainnet_needs_facilitator' };
+    if (url === TESTNET_FACILITATOR_URL) return { on: false, reason: 'mainnet_needs_facilitator' };
+  }
+  // The CDP key is only ever sent to CDP, never to another facilitator.
+  return { on: true, network, payTo: env.HOUSE_WALLET, facilitatorUrl: url, cdp: isCdp ? keys : null };
 }
 
 export function parsePayments(env: PaymentsEnv): PaymentsConfig {
