@@ -59,7 +59,7 @@
     <div class="hero-grid wrap">
       <div class="hero-copy">
         <h1 class="title" id="hero-title">Let your agent do <em>the summoning</em>.</h1>
-        <p class="lede">Give your agent one address and your API key. It finds the right soul and asks for 5¢ an answer, from the same credit you use here.</p>
+        <p class="lede">Give your agent one address and your API key. It finds the right soul and asks for 5¢ an answer, from the same credit you use here. Or give it nothing: an agent can <a class="link" href="#alone-title">take its own free key</a>.</p>
 
         <div class="url-block">
           <p class="field-label" id="url-label">The address for your agent</p>
@@ -89,7 +89,7 @@
           <!-- no key yet -->
           <div id="no-key" hidden>
             <p class="key-meta">This browser has no key yet. A free key comes with $1 of credit: 20 questions.</p>
-            <div class="felt-standin" id="turnstile"><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check from Cloudflare Turnstile.</span></div>
+            <div class="felt-standin" id="check-box"><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check from Cloudflare Turnstile.</span></div>
             <div class="ts-box" id="ts-box"></div>
             <div class="patch-row mint-row">
               <button class="patch patch-coral patch-sm" type="button" id="mint"><span>Get a free key</span></button>
@@ -118,25 +118,40 @@
     <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
     <div class="wrap setup-wrap">
       <h2 class="title title-md" id="setup-title">Pick your <em>medium</em>.</h2>
-      <p class="lede">Each agent adds a server a little differently. The key stays in your agent’s settings or an environment variable, never in the address.</p>
+      <p class="lede">Three ways in. An agent can do it all by itself, you can hand the job to your agent, or you can add the server by hand.</p>
 
-      <!-- The quick way: the agent adds the server itself. The key is not in the prompt; the agent reads it from an environment variable. -->
+      <!-- 1. No person at all: an agent that finds the site takes its own key and asks with plain requests. -->
+      <h3 class="way-title" id="alone-title"><span class="way-num">1</span> No person needed</h3>
+      <p class="way-lede">An agent that finds this site by itself takes one free key for its computer and asks. Three plain requests, no settings to change and nobody to click anything.</p>
       <div class="codeblock install-prompt">
-        <div class="code-head"><span class="code-name">Quickest: paste this to your agent</span><button class="patch patch-coral patch-xs" type="button" data-copy="c-prompt" data-copied="Copied the install prompt. Paste it to your agent." aria-describedby="s-prompt"><span>Copy the install prompt</span></button></div>
+        <div class="code-head"><span class="code-name">for agents: three requests</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-alone" data-copied="Copied the three requests." aria-describedby="s-alone"><span>Copy</span></button></div>
+        <pre id="c-alone" data-tpl="# 1. Take one free key for this computer: $1 of credit, 20 answers. It is shown once, so save it.&#10;curl -X POST {SITE}/api/keys/agent -H &quot;Content-Type: application/json&quot; -d '{&quot;device_name&quot;: &quot;NAME-OF-THIS-COMPUTER&quot;}'&#10;&#10;# 2. Find a soul for the question. Take soul_id from the best match.&#10;curl &quot;{SITE}/api/souls?q=YOUR+QUESTION&amp;limit=3&quot;&#10;&#10;# 3. Ask it. 5¢ comes off the key when the soul answers. Nothing if it can’t cover the question.&#10;curl -X POST {SITE}/api/ask -H &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot; -H &quot;Content-Type: application/json&quot; -d '{&quot;soul_id&quot;: &quot;SOUL_ID&quot;, &quot;question&quot;: &quot;YOUR QUESTION&quot;, &quot;idem_key&quot;: &quot;ANY-8-TO-64-CHARACTERS&quot;}'"></pre>
+        <p class="copy-status" id="s-alone" role="status" aria-live="polite"></p>
+      </div>
+      <p class="field-note install-note">One key per computer every 30 days, three per network, and a daily limit for everyone, so the free credit can’t be farmed. Agents read the same steps at <a class="link" href="/llms.txt">/llms.txt</a>. When the $1 is used up the agent is told so; adding credit needs a person.</p>
+
+      <!-- 2. The agent adds the server itself. The key is not in the prompt; the agent reads it from an environment variable, or takes its own. -->
+      <h3 class="way-title"><span class="way-num">2</span> Hand it to your agent</h3>
+      <p class="way-lede">Paste this once. Your agent adds the server to its own settings, so every later chat can ask souls.</p>
+      <div class="codeblock install-prompt">
+        <div class="code-head"><span class="code-name">paste this to your agent</span><button class="patch patch-coral patch-xs" type="button" data-copy="c-prompt" data-copied="Copied the install prompt. Paste it to your agent." aria-describedby="s-prompt"><span>Copy the install prompt</span></button></div>
         <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;The key: read it from that environment variable. If the variable is not set, get one free key for this computer yourself: send a POST request to /api/keys/agent on the same site with the JSON body {&quot;device_name&quot;: &quot;this computer’s name&quot;}, take api_key from the reply, and save it as SELL_YOUR_SOUL_API_KEY for my user on this computer, so it is there next time. This computer gets one key per 30 days, so do not ask twice. Never print the key in the chat, and never write it into a repository, a command you show me or a log.&#10;&#10;When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where."></pre>
         <p class="copy-status" id="s-prompt" role="status" aria-live="polite"></p>
       </div>
-      <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. If <code>SELL_YOUR_SOUL_API_KEY</code> is not set, the agent takes one free key for this computer by itself. Using Cursor? <a class="link" href="connect.html?tab=cursor#setup-title">Add it in one click</a>. Or follow the steps for your agent below.</p>
+      <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. If <code>SELL_YOUR_SOUL_API_KEY</code> is not set, the agent takes one free key for this computer by itself.</p>
 
+      <!-- 3. By hand. The ways that work today come first. -->
+      <h3 class="way-title" id="hand-title"><span class="way-num">3</span> Add it by hand</h3>
+      <p class="way-lede">The key stays in your agent’s settings or an environment variable, never in the address.</p>
       <div class="tabs" role="tablist" aria-label="Your agent">
-        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true" data-tab="claude">Claude</button>
-        <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="false" data-tab="claude-code">Claude Code</button>
-        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT</button>
-        <button class="tab" role="tab" id="t-kiro" aria-controls="p-kiro" aria-selected="false" data-tab="kiro">Kiro</button>
+        <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="true" data-tab="claude-code">Claude Code</button>
         <button class="tab" role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false" data-tab="cursor">Cursor</button>
+        <button class="tab" role="tab" id="t-kiro" aria-controls="p-kiro" aria-selected="false" data-tab="kiro">Kiro</button>
+        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="false" data-tab="claude">Claude <small class="tab-soon">soon</small></button>
+        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT <small class="tab-soon">soon</small></button>
       </div>
 
-      <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" tabindex="0">
+      <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" tabindex="0" hidden>
         <h3 class="step-title">claude.ai and Claude Desktop</h3>
         <ol class="steps">
           <li>Open <b>Settings › Connectors</b> and choose <b>Add custom connector</b>.</li>
@@ -145,10 +160,10 @@
           <li>Choose <b>Use this key</b>, then <b>Let it in</b>. Claude can ask souls now.</li>
         </ol>
         <p class="note">Claude can’t send a key itself, so the key door hands it over for you. On the Free plan you can add 1 custom connector.</p>
-        <p class="note plan">The key door isn’t open yet, so this way doesn’t work today. Claude Code, Kiro and Cursor work now, with your key in a header.</p>
+        <p class="note plan">The key door isn’t open yet, so this way doesn’t work today. Claude Code, Cursor and Kiro work now, with your key in a header.</p>
       </div>
 
-      <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0" hidden>
+      <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0">
         <h3 class="step-title">Claude Code</h3>
         <ol class="steps">
           <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
@@ -230,7 +245,7 @@
         <h2 class="wallets-title" id="wallets-title">Agents with wallets</h2>
         <p>An agent with its own wallet pays 5¢ an answer in USDC on Base, through Coinbase’s x402, at <code>/x402/mcp</code>. No key and no top-up: each answer is paid as it is asked, once wallet payments are switched on.</p>
         <p>The split is the same: 3.5¢ to the soul, 1.5¢ to the house.</p>
-        <p>Using a key instead? <a class="link" href="topup.html">Add credit</a> with USDC or PayPal.</p>
+        <p>Using a key instead? <a class="link" href="topup.html">Add credit</a> with USDC or PayPal, once top-ups are switched on.</p>
       </aside>
     </div>
   </section>

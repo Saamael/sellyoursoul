@@ -62,15 +62,18 @@
   }
 
   /* ---------- Turnstile: loaded only when someone asks for a free key ---------- */
+  const turnstileReady = () => Boolean(window.turnstile && typeof window.turnstile.render === 'function');
   let tsLoad = null;
   function loadTurnstile() {
-    if (window.turnstile) return Promise.resolve(window.turnstile);
+    // Not just "is there something called turnstile": an element with id="turnstile" is also window.turnstile.
+    // That is what broke the free-key button on the setup page ("ts.render is not a function").
+    if (turnstileReady()) return Promise.resolve(window.turnstile);
     if (!tsLoad) {
       tsLoad = new Promise((resolve, reject) => {
         const s = document.createElement('script');
         s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         s.async = true;
-        s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile')));
+        s.onload = () => (turnstileReady() ? resolve(window.turnstile) : reject(new Error('turnstile')));
         s.onerror = () => { tsLoad = null; reject(new Error('turnstile')); };
         document.head.append(s);
       });

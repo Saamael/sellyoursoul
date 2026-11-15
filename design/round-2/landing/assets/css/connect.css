@@ -37,6 +37,12 @@
 /* the install prompt: prose in a code block, so it wraps */
 .install-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .install-note { margin: 10px 0 26px; }
+/* the three ways in: a numbered heading and one line under it */
+.way-title { display: flex; align-items: center; gap: 12px; margin: 34px 0 6px; font: 400 clamp(26px, 3.2vw, 34px)/1.1 var(--display, 'Jolly Lodger', cursive); letter-spacing: .01em; }
+.way-title:first-of-type { margin-top: 22px; }
+.way-num { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--coral, #ef6a4c); color: #fff; font: 800 16px/1 var(--body, 'Nunito', sans-serif); box-shadow: 0 0 0 2px var(--cream, #fbf1dc), 0 0 0 3.5px rgba(42, 27, 61, .35); }
+.way-lede { margin: 0 0 12px; max-width: 62ch; }
+.tab-soon { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(42, 27, 61, .12); font: 700 11px/1.5 var(--body, 'Nunito', sans-serif); letter-spacing: .04em; text-transform: uppercase; }
 .one-click { margin: 4px 0 10px; }
 
 .setup { position: relative; padding: 40px 0 20px; }

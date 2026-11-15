@@ -195,6 +195,14 @@ export async function mintAgent(r: Req): Promise<Response> {
         env: 'SELL_YOUR_SOUL_API_KEY',
         note: 'Save this key now, in an environment variable or your MCP settings on this computer, where only its owner can read it. It is shown once. Do not print it in a chat or commit it to a repository. Anyone who holds it can spend its credit.',
       },
+      // How to use it straight away, with no MCP server to add and no person: two plain requests.
+      use: {
+        find: `GET ${site}/api/souls?q=<your question>&limit=3`,
+        ask: `POST ${site}/api/ask`,
+        ask_body: { soul_id: '<soul_id from find>', question: '<your question>', idem_key: '<8 to 64 characters, new for each question>' },
+        price_micro: cfg.priceMicro,
+        note: 'Send the key as Authorization: Bearer <api_key>. The price comes off the key when the soul answers. Nothing is charged when it cannot cover the question.',
+      },
     },
     201,
   );

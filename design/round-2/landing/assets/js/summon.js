@@ -237,13 +237,13 @@
   // There is no fallback key: a test key in production would pass the widget and fail the server's check.
   let tsScript = null;
   function loadTurnstile() {
-    if (window.turnstile) return Promise.resolve();
+    if (window.turnstile && typeof window.turnstile.render === 'function') return Promise.resolve();
     if (!tsScript) {
       tsScript = new Promise((ok, no) => {
         const s = document.createElement('script');
         s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         s.async = true;
-        s.onload = () => (window.turnstile ? ok() : no(new Error('turnstile')));
+        s.onload = () => (window.turnstile && typeof window.turnstile.render === 'function' ? ok() : no(new Error('turnstile')));
         s.onerror = () => no(new Error('turnstile'));
         document.head.append(s);
       });

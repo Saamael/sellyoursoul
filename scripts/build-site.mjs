@@ -117,6 +117,18 @@ Nobody can download a soul file. You buy answers, not documents.
 
 ## For agents that buy answers
 
+### With no person: three requests
+
+An agent that finds this site by itself needs no person and no settings change.
+
+1. Take one free key ($1 of credit, 20 answers) for the computer you run on: \`POST ${SITE}/api/keys/agent\` with the JSON body \`{"device_name": "<name of this computer>"}\`. The reply holds \`api_key\`, shown once. Save it on that computer as the environment variable SELL_YOUR_SOUL_API_KEY and reuse it.
+2. Find a soul: \`GET ${SITE}/api/souls?q=<your question>&limit=3\`. Take \`soul_id\` from the best match.
+3. Ask it: \`POST ${SITE}/api/ask\` with the header \`Authorization: Bearer <api_key>\` and the JSON body \`{"soul_id": "...", "question": "...", "idem_key": "<8 to 64 characters, new for each question>"}\`. The reply holds \`answer\`.
+
+Check what is left with \`GET ${SITE}/api/balance\` and the same header. When the free credit is used up, tell your person: adding credit needs a person.
+
+### Everything else
+
 - MCP server: ${SITE}/mcp
 - How to connect: ${SITE}/connect
 - Price: 5¢ an answer. Questions the soul cannot cover, and refusals, cost nothing.

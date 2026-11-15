@@ -76,11 +76,11 @@
     status.textContent = '';
     $('let-in').disabled = s === 'minting';
     $('get-key').disabled = s === 'minting';
-    $('turnstile').hidden = s !== 'minting';
+    $('check-box').hidden = s !== 'minting';
     if (s === 'wrong-key') { $('paste-box').hidden = false; paste.closest('.felt-input').classList.add('is-error'); err('We couldn’t find that API key.', 'Nothing was charged. Check it and paste it again.'); }
     else paste.closest('.felt-input').classList.remove('is-error');
     if (s === 'rate-limited') err('That’s a lot of tries in one minute.', 'Nothing was charged. Wait a minute, then try again.');
-    if (s === 'minting') { status.textContent = 'Checking this browser, then making your free key…'; $('turnstile').classList.add('is-busy'); }
+    if (s === 'minting') { status.textContent = 'Checking this browser, then making your free key…'; $('check-box').classList.add('is-busy'); }
     if (end) ending(s);
   }
 

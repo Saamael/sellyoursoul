@@ -15,6 +15,7 @@ import { generateKey } from "../../src/keys/codec.ts";
 import { hasherFromEnv } from "../../src/keys/hash.ts";
 import { apiKeyInsert } from "../../src/keys/store.ts";
 import { mintAgentKey } from "../../src/keys/agent-mint.ts";
+import { purgeOldAnswerText } from "../../src/answer/retention.ts";
 import { post } from "../../src/ledger/post.ts";
 import { buyerBalanceId, freeBalanceId, grantLedger } from "../../src/ledger/service.ts";
 import { setSink } from "../../src/log/redact.ts";
@@ -1156,6 +1157,11 @@ describe("POST /api/keys/agent: the free key an agent asks for itself", () => {
     expect(r.json.keep).toMatchObject({ header: "Authorization: Bearer <api_key>", env: "SELL_YOUR_SOUL_API_KEY" });
     expect(r.json.keep.mcp_url).toMatch(/\/mcp$/);
     expect(r.json.keep.note).toContain("shown once");
+    // and how to ask with plain requests, for an agent with no MCP settings to change
+    expect(r.json.use.find).toMatch(/^GET \S+\/api\/souls\?q=/);
+    expect(r.json.use.ask).toMatch(/^POST \S+\/api\/ask$/);
+    expect(Object.keys(r.json.use.ask_body)).toEqual(["soul_id", "question", "idem_key"]);
+    expect(r.json.use.price_micro).toBe(50_000);
     expect(await countRows(db, "api_keys")).toBe(before + 1);
     const bal = await call("GET", "/api/balance", undefined, { headers: auth(r.json.api_key) });
     expect(bal.res.status).toBe(200);
@@ -1253,5 +1259,38 @@ describe("POST /api/keys/agent: the free key an agent asks for itself", () => {
     expect(v6.ok).toBe(true);
     if (v6.ok) noteKey(v6.apiKey);
     expect(await mintAgentKey(args("2001:db8:77:1:ffff::9", "delta", new Date("2031-06-01T11:00:00Z")))).toEqual({ ok: false, reason: "device_has_key", error: "agent_key_taken" });
+  });
+});
+
+describe("answer text is deleted after 30 days (R-S7)", () => {
+  it("the text goes, the row, the price and the ledger stay; newer answers and unfinished ones are untouched", async () => {
+    const soul = await liveSoul("Fading Words Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const ask = async () => (await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel(), headers: auth(apiKey) })).json.answer_id as string;
+    const old = await ask();
+    const fresh = await ask();
+    const DAY = 86_400_000;
+    const now = Date.now();
+    await db.prepare("UPDATE answers SET created_at = ?, settled_at = ? WHERE id = ?").bind(now - 31 * DAY, now - 31 * DAY, old).run();
+    // a row that is still being answered is never touched, however old
+    const pending = uid("ans");
+    await db
+      .prepare("INSERT INTO answers (id, soul_id, soul_version, payer, api_key_id, idem_key, channel, status, price_micro, funding, answer, created_at) VALUES (?, ?, 1, 'credit', NULL, ?, 'web', 'pending', 50000, 'paid', 'half written', ?)")
+      .bind(pending, soul.soulId, crypto.randomUUID(), now - 40 * DAY)
+      .run();
+    const ledger = await countRows(db, "ledger_entries");
+    const rows = await countRows(db, "answers");
+
+    const n = await purgeOldAnswerText({ db, now });
+    expect(n).toBeGreaterThanOrEqual(1);
+    const row = (id: string) => db.prepare("SELECT status, answer, question, context, price_micro, seller_micro FROM answers WHERE id = ?").bind(id).first<Record<string, unknown>>();
+    expect(await row(old)).toEqual({ status: "answered", answer: null, question: null, context: null, price_micro: 50_000, seller_micro: 35_000 });
+    expect(((await row(fresh))!.answer as string).length).toBeGreaterThan(20);
+    expect((await row(pending))!.answer).toBe("half written");
+    expect(await countRows(db, "answers")).toBe(rows);
+    expect(await countRows(db, "ledger_entries")).toBe(ledger);
+    // a second run finds nothing more of that age
+    expect(await purgeOldAnswerText({ db, now })).toBe(0);
+    await db.prepare("DELETE FROM answers WHERE id = ?").bind(pending).run();
   });
 });

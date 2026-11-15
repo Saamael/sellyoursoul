@@ -15,7 +15,8 @@
   // The address follows the host this page is served from (preview or production), unless the server names one.
   const fillUrl = (u) => {
     $('mcp-url').textContent = u;
-    document.querySelectorAll('pre[data-tpl]').forEach((p) => { p.textContent = p.dataset.tpl.replaceAll('{URL}', u); });
+    const site = u.replace(/\/mcp$/, '');   // the plain requests go to the site itself, not to the MCP address
+    document.querySelectorAll('pre[data-tpl]').forEach((p) => { p.textContent = p.dataset.tpl.replaceAll('{URL}', u).replaceAll('{SITE}', site); });
     // Cursor's install link (cursor.com/docs: mcp install links): name, plus this one server's settings as
     // base64 of JSON, in the same shape as an entry of ~/.cursor/mcp.json. The key is not in it: Cursor reads
     // it from the environment variable named here.
@@ -91,7 +92,7 @@
     $('turnstile-text').textContent = 'Checking this browser…';
     try {
       const reply = await A.mintFree($('ts-box'), (stepName) => {
-        if (stepName === 'mint') { $('turnstile').classList.add('is-ok'); $('turnstile-text').textContent = 'Browser checked.'; $('mint-status').textContent = 'Making your free key…'; }
+        if (stepName === 'mint') { $('check-box').classList.add('is-ok'); $('turnstile-text').textContent = 'Browser checked.'; $('mint-status').textContent = 'Making your free key…'; }
       });
       key = A.key.get();
       bal = { paid_micro_usd: reply.paid_micro_usd, free_micro_usd: reply.free_micro_usd, answers_left: reply.answers_left };
@@ -101,7 +102,7 @@
       F.announce(`Your free key is ready: ${A.usd(reply.free_micro_usd)} of credit, ${reply.answers_left} questions. It is hidden. Use Show or Copy.`);
       $('key-copy').focus();
     } catch (e) {
-      $('turnstile').classList.remove('is-ok');
+      $('check-box').classList.remove('is-ok');
       $('turnstile-text').textContent = 'A quick browser check from Cloudflare Turnstile.';
       $('mint-status').textContent = '';
       const title = e.code === 'free_limit' || e.code === 'quota_full' || e.code === 'rate_limited' ? 'This network has had its free keys for today.' : e.code === 'free_keys_off' ? 'Free keys aren’t on here yet.' : 'We couldn’t make a key.';
@@ -115,7 +116,7 @@
     F.announce(`${title} ${body}`);
   }
   function mintFailed() {
-    $('turnstile').classList.add('is-ok');
+    $('check-box').classList.add('is-ok');
     $('turnstile-text').textContent = 'Browser checked.';
     $('mint-status').textContent = '';
     failBanner('This network has had its free keys for today.', 'Nothing was charged. Use a key you already have, or come back tomorrow.');
@@ -147,6 +148,6 @@
 
   refresh();
   if (STATE === 'shown') setShown(true);
-  if (STATE === 'minting') { $('mint').disabled = true; $('mint-status').textContent = 'Checking this browser…'; $('turnstile-text').textContent = 'Checking this browser…'; $('turnstile').classList.add('is-busy'); }
+  if (STATE === 'minting') { $('mint').disabled = true; $('mint-status').textContent = 'Checking this browser…'; $('turnstile-text').textContent = 'Checking this browser…'; $('check-box').classList.add('is-busy'); }
   if (STATE === 'mint-failed') mintFailed();
 })();
