@@ -126,7 +126,7 @@
         <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;Rules for the key: read it from that environment variable only. Never print it, and never write it into a file, a command, a chat or a log. If the variable is not set, stop and tell me to set it. I get a free key on the Connect page of the same site.&#10;&#10;When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where."></pre>
         <p class="copy-status" id="s-prompt" role="status" aria-live="polite"></p>
       </div>
-      <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. Set <code>SELL_YOUR_SOUL_API_KEY</code> to your key first. Or follow the steps for your agent below.</p>
+      <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. Set <code>SELL_YOUR_SOUL_API_KEY</code> to your key first. Using Cursor? <a class="link" href="connect.html?tab=cursor#setup-title">Add it in one click</a>. Or follow the steps for your agent below.</p>
 
       <div class="tabs" role="tablist" aria-label="Your agent">
         <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true" data-tab="claude">Claude</button>
@@ -200,7 +200,16 @@
       <div class="tabpanel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" tabindex="0" hidden>
         <h3 class="step-title">Cursor</h3>
         <ol class="steps">
-          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
+          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>, then start Cursor again so it sees it.</li>
+          <li>Press the button. Cursor opens and asks whether to add the server:</li>
+        </ol>
+        <!-- Cursor's own install link. connect.js builds it from the address above. It holds the server's address and
+             the NAME of the environment variable, never the key. -->
+        <div class="patch-row one-click">
+          <a class="patch patch-coral patch-sm" id="cursor-install" href="#p-cursor" rel="nofollow"><span>Add to Cursor</span></a>
+        </div>
+        <p class="note">Nothing happens? Cursor isn’t installed on this computer, or the browser blocked the link. Add it by hand instead:</p>
+        <ol class="steps" start="3">
           <li>Add this to <code>~/.cursor/mcp.json</code>:</li>
         </ol>
         <div class="codeblock">

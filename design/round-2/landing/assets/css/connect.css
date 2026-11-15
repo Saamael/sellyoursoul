@@ -37,6 +37,7 @@
 /* the install prompt: prose in a code block, so it wraps */
 .install-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .install-note { margin: 10px 0 26px; }
+.one-click { margin: 4px 0 10px; }
 
 .setup { position: relative; padding: 40px 0 20px; }
 .setup-wrap { max-width: 980px; }

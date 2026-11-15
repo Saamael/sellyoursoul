@@ -16,6 +16,14 @@
   const fillUrl = (u) => {
     $('mcp-url').textContent = u;
     document.querySelectorAll('pre[data-tpl]').forEach((p) => { p.textContent = p.dataset.tpl.replaceAll('{URL}', u); });
+    // Cursor's install link (cursor.com/docs: mcp install links): name, plus this one server's settings as
+    // base64 of JSON, in the same shape as an entry of ~/.cursor/mcp.json. The key is not in it: Cursor reads
+    // it from the environment variable named here.
+    const cursor = $('cursor-install');
+    if (cursor) {
+      const config = JSON.stringify({ url: u, headers: { Authorization: 'Bearer ${env:SELL_YOUR_SOUL_API_KEY}' } });
+      cursor.href = `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent('sell-your-soul')}&config=${encodeURIComponent(btoa(config))}`;
+    }
   };
   fillUrl(`${location.origin}/mcp`);
 
