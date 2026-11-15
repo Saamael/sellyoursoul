@@ -37,6 +37,7 @@
   const stage = $('stage'), puppet = $('puppet'), fig = $('soul-ghost'), img = fig.querySelector('img');
   const claimBox = $('claim'), claimBtn = $('claim-btn'), claimCheck = $('claim-check');
   const candleHost = $('candle'), poolHost = $('pool'), dockStatus = $('dock-status'), dlBtn = $('download-key');
+  const loadBtn = $('load-key'), keyFile = $('key-file');
 
   /* ---------- the API ---------- */
   async function api(method, path, { key, body } = {}) {
@@ -167,6 +168,7 @@
     claimBox.hidden = Boolean(apiKey) || Boolean(poolEmpty);
     candleHost.hidden = !(apiKey && bal);
     dlBtn.hidden = !apiKey || fixed;
+    loadBtn.hidden = Boolean(apiKey) || fixed;
     const askIsMain = Boolean(apiKey) || !soul;            // search needs no key, so its button stays coral
     askBtn.classList.toggle('patch-coral', askIsMain);
     askBtn.classList.toggle('patch-cream', !askIsMain);
@@ -291,6 +293,38 @@
     } finally { claiming = false; claimBtn.disabled = false; askBtn.disabled = false; }
   }
   claimBtn.addEventListener('click', async () => { if (await claim()) q.focus(); });
+
+  // A key saved earlier comes back from its file: the one "Download your key" makes, or any small text file that
+  // holds the key. The file is read here, in the page, and never uploaded. Only the key goes out, in the
+  // Authorization header of GET /api/balance, to check that it opens something before this browser keeps it.
+  loadBtn.addEventListener('click', () => { if (!apiKey && !claiming) keyFile.click(); });
+  keyFile.addEventListener('change', async () => {
+    const file = keyFile.files && keyFile.files[0];
+    keyFile.value = '';
+    if (!file || apiKey || claiming || busy) return;
+    const WRONG_FILE = 'Choose the summoning-candle.apikey file you saved.';
+    if (file.size > 20_000) return say(`That file is too large to be a key file. Nothing was sent. ${WRONG_FILE}`);
+    let text = '';
+    try { text = await file.text(); } catch { return say(`That file couldn’t be read. Nothing was sent. ${WRONG_FILE}`); }
+    const found = (text.match(/sak_[0-9A-Za-z]{38}/g) || []).map((k) => F.keys.normalise(k)).find((k) => F.keys.isApiKey(k));
+    if (!found) return say(`No API key was found in that file. Nothing was sent. ${WRONG_FILE}`);
+    loadBtn.disabled = true;
+    say('Checking your key…');
+    try {
+      const r = await api('GET', '/api/balance', { key: found });
+      if (!r.ok) {
+        return say(r.code === 'wrong_key' ? 'That key didn’t open anything here. Nothing was charged. Check that the file came from this site.'
+          : r.network ? 'The connection dropped before your key was checked. Check your connection and try again.'
+            : r.message || 'We couldn’t check that key just now. Nothing was charged. Try again in a moment.');
+      }
+      apiKey = found;
+      F.browserKey.set(apiKey);
+      say('');
+      setBalance(r.data);
+      F.announce('Your key is back in this browser.');
+      q.focus();
+    } finally { loadBtn.disabled = false; }
+  });
 
   // The key file, built here from the key this browser holds. The server never sees the file.
   dlBtn.addEventListener('click', () => {

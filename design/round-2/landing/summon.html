@@ -86,6 +86,9 @@
         <div class="dock-foot">
           <div id="pool" data-candle="pool"></div>
           <button class="link-button" type="button" id="download-key" hidden>Download your key</button>
+          <!-- no key in this browser: bring back one saved earlier. The file is read in the page and never uploaded. -->
+          <button class="link-button" type="button" id="load-key" hidden>Load a key you saved</button>
+          <input type="file" id="key-file" accept=".apikey,.txt,text/plain" hidden>
         </div>
       </section>
     </div>
