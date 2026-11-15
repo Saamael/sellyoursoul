@@ -46,32 +46,37 @@ body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[dat
 .doorway.is-clunk { transform-origin: 50% 95%; animation: clunk .3s ease-out; }
 @keyframes clunk { 0% { scale: 1; } 30% { scale: 1.012 .988; } 100% { scale: 1; } }
 
-/* ---------- the key in the lock ----------
-   #lock-key lives in the leaf's own space (.kd-hang) and turns with the leaf, so once the key is in the
-   lock it rides the door when it swings. It is drawn end-on in the felt way: the bow faces us and the
-   shaft goes into the keyhole. .lk is the key art (prop-soul-key, 520 x 600) placed so a point on its
-   shaft (324.4, 312.3 in the art) lies on the middle of the keyhole's round (371.5, 462 in the 820 x 1045
-   leaf); it turns about that point. Its rest pose here is in the lock with the shaft straight down
-   (21.2deg); key.js moves it. .lk-clip lets what goes into the hole fade into its dark (the mask, along
-   the shaft) and cuts the bit's teeth off where they would pass behind the plate (the clip). The paper tag
-   is cut out of the same art (.lk-tag) so it can keep hanging while the key turns. Keep these numbers in
-   step with NECK, AXIS, DOWN and PIVOT in key.js. */
-.kd-lock { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transform-origin: var(--hinge) 50%; transform: translateZ(2px);
-  filter: drop-shadow(1px 3px 2px rgba(8, 3, 16, .55)); transition: transform 1.3s cubic-bezier(.55, .05, .2, 1), filter 1.3s cubic-bezier(.55, .05, .2, 1); }
+/* ---------- the key in the lock: a solid felt key in the door's own 3D space ----------
+   #lock-key is the leaf's box and turns with the leaf (inside .kd-hang), so the key rides the door when it
+   swings. .lk is an anchor on the keyhole at the door's surface; key.js gives it the key's pose (a
+   matrix3d). In its frame y runs along the key's shaft into the door and z is the normal of the key's
+   plate. The key is the felt art (prop-soul-key, 520 x 600) cut out seven times, 3.67 art px apart along
+   that normal and the inner six darker, so its edge shows whenever it is seen at an angle. Each cut-out
+   (.lk-c) is a box whose lower edge is the door's surface: the art slides inside it along the shaft, and
+   what has gone in past the surface is not drawn (the last few px fade, into the dark of the hole). The
+   art sits so its shaft point (346.1, 368.2) is the anchor and the shaft runs straight along y (21.2deg).
+   .lk-shade is the key's shadow: the same cut-out flattened onto the door by key.js. .lk-tag is the paper
+   tag cut from the same art, its string's end (180, 238) the point key.js hangs it from.
+   --u is one art px in the leaf's px (set by key.js). Keep these numbers in step with key.js. */
+.kd-lock { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transform-style: preserve-3d; transform-origin: var(--hinge) 50%;
+  transform: rotateY(0deg); transition: transform 1.3s cubic-bezier(.55, .05, .2, 1); }
 .keydrop.has-key .kd-hang { z-index: 3; }
 .keydrop.has-key .kd-lock { visibility: visible; }
-.keydrop.has-slab.is-swung .kd-lock { transform: rotateY(-66deg) translateZ(2px); filter: drop-shadow(1px 3px 2px rgba(8, 3, 16, .55)) brightness(.9); }
-.lk { --lkw: 34; position: absolute; width: calc(var(--lkw) * 1%); aspect-ratio: 520 / 600; left: calc(45.3% - var(--lkw) * .6238%); top: calc(44.21% - var(--lkw) * .4713%);
-  transform-origin: 62.38% 52.05%; transform: rotate(21.2deg); }
-.lk-clip, .lk-slide, .lk-tag, .lk img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lk-clip { clip-path: polygon(evenodd, -300% -300%, 400% -300%, 400% 400%, -300% 400%, -300% -300%,
-    48.74% 58.42%, 72.94% 50.29%, 69.47% 42.53%, 91.87% 35.01%, 129.36% 118.89%, 82.76% 134.53%, 48.74% 58.42%);
-  -webkit-mask-image: linear-gradient(158.8deg, #000 49.3%, rgba(0, 0, 0, .4) 53.2%, transparent 56%); mask-image: linear-gradient(158.8deg, #000 49.3%, rgba(0, 0, 0, .4) 53.2%, transparent 56%); }
-.lk-body { clip-path: polygon(evenodd, -10% -10%, 110% -10%, 110% 110%, -10% 110%, -10% -10%,
+.keydrop.has-slab.is-swung .kd-lock { transform: rotateY(-66deg); }
+.lk, .lk-shade { position: absolute; left: 45.3%; top: 44.21%; width: 0; height: 0; transform-origin: 0 0; transform-style: preserve-3d; }
+.lk-shade { filter: brightness(0) blur(2px); opacity: .5; }
+.lk-c { position: absolute; left: calc(-170 * var(--u)); top: calc(-740 * var(--u)); width: calc(360 * var(--u)); height: calc(740 * var(--u)); overflow: hidden;
+  transform: translateZ(calc(var(--i) * var(--u) * -3.667));
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 calc(34 * var(--u))); mask-image: linear-gradient(to top, transparent, #000 calc(34 * var(--u))); }
+.lk-c img { position: absolute; max-width: none; left: calc(-176.1 * var(--u)); top: calc(371.8 * var(--u)); width: calc(520 * var(--u)); height: calc(600 * var(--u));
+  transform-origin: 66.56% 61.37%; transform: rotate(21.2deg);
+  clip-path: polygon(evenodd, -10% -10%, 110% -10%, 110% 110%, -10% 110%, -10% -10%,
   -5% 28.33%, 25.58% 28.33%, 26.73% 31.33%, 27.12% 32.67%, 28.65% 35.33%, 29.81% 36.83%, 31.15% 38%, 32.5% 39.5%, 34.04% 40.67%, 36.15% 41.5%,
   38.08% 42.33%, 39.81% 43%, 41.15% 43.67%, 43.65% 44.33%, 46.15% 45%, 46.92% 46%, 46.92% 105%, -5% 105%, -5% 28.33%); }
-.lk-tag { transform-origin: 34.62% 39.67%; transform: rotate(-21.2deg); }
-.lk-tag img { clip-path: polygon(-5% 28.33%, 25.58% 28.33%, 26.73% 31.33%, 27.12% 32.67%, 28.65% 35.33%, 29.81% 36.83%, 31.15% 38%, 32.5% 39.5%, 34.04% 40.67%, 36.15% 41.5%,
+.lk .lk-c:not(.lk-face) img { filter: brightness(.5) saturate(.85); }
+.lk-tag { position: absolute; left: calc(-180 * var(--u)); top: calc(-238 * var(--u)); width: calc(520 * var(--u)); height: calc(600 * var(--u));
+  transform-origin: calc(180 * var(--u)) calc(238 * var(--u)); }
+.lk-tag img { width: 100%; height: 100%; max-width: none; clip-path: polygon(-5% 28.33%, 25.58% 28.33%, 26.73% 31.33%, 27.12% 32.67%, 28.65% 35.33%, 29.81% 36.83%, 31.15% 38%, 32.5% 39.5%, 34.04% 40.67%, 36.15% 41.5%,
   38.08% 42.33%, 39.81% 43%, 41.15% 43.67%, 43.65% 44.33%, 46.15% 45%, 46.92% 46%, 46.92% 105%, -5% 105%); }
 
 /* ---------- light: it comes from the room behind the door ----------
