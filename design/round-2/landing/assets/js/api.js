@@ -102,7 +102,7 @@
     });
   }
 
-  /** One free key for this browser: $1 of free credit, one per network a day. Keeps the key and returns the reply. */
+  /** One free key for this browser: 20 answers of free credit, one per network a day. Keeps the key and returns the reply. */
   async function mintFree(box, onStep = () => {}) {
     const cfg = await site();
     if (!cfg.free_keys || !cfg.turnstile_site_key) {

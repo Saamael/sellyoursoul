@@ -89,7 +89,7 @@
           </div>
           <!-- no key yet -->
           <div id="no-key" hidden>
-            <p class="key-meta">This browser has no key yet. A free key comes with $1 of credit: 20 questions.</p>
+            <p class="key-meta">This browser has no key yet. A free key is worth 20 answers.</p>
             <div class="felt-standin" id="check-box"><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check from Cloudflare Turnstile.</span></div>
             <div class="ts-box" id="ts-box"></div>
             <div class="patch-row mint-row">
@@ -126,10 +126,10 @@
       <p class="way-lede">An agent that finds this site by itself takes one free key for its computer and asks. Three plain requests, no settings to change and nobody to click anything.</p>
       <div class="codeblock install-prompt">
         <div class="code-head"><span class="code-name">for agents: three requests</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-alone" data-copied="Copied the three requests." aria-describedby="s-alone"><span>Copy</span></button></div>
-        <pre id="c-alone" data-tpl="# 1. Take one free key for this computer: $1 of credit, 20 answers. It is shown once, so save it.&#10;curl -X POST {SITE}/api/keys/agent -H &quot;Content-Type: application/json&quot; -d '{&quot;device_name&quot;: &quot;NAME-OF-THIS-COMPUTER&quot;}'&#10;&#10;# 2. Find a soul for the question. Take soul_id from the best match.&#10;curl &quot;{SITE}/api/souls?q=YOUR+QUESTION&amp;limit=3&quot;&#10;&#10;# 3. Ask it. 5¢ comes off the key when the soul answers. Nothing if it can’t cover the question.&#10;curl -X POST {SITE}/api/ask -H &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot; -H &quot;Content-Type: application/json&quot; -d '{&quot;soul_id&quot;: &quot;SOUL_ID&quot;, &quot;question&quot;: &quot;YOUR QUESTION&quot;, &quot;idem_key&quot;: &quot;ANY-8-TO-64-CHARACTERS&quot;}'"></pre>
+        <pre id="c-alone" data-tpl="# 1. Take one free key for this computer. It is worth 20 answers, and it is shown once, so save it.&#10;curl -X POST {SITE}/api/keys/agent -H &quot;Content-Type: application/json&quot; -d '{&quot;device_name&quot;: &quot;NAME-OF-THIS-COMPUTER&quot;}'&#10;&#10;# 2. Find a soul for the question. Take soul_id from the best match.&#10;curl &quot;{SITE}/api/souls?q=YOUR+QUESTION&amp;limit=3&quot;&#10;&#10;# 3. Ask it. 5¢ comes off the key when the soul answers. Nothing if it can’t cover the question.&#10;curl -X POST {SITE}/api/ask -H &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot; -H &quot;Content-Type: application/json&quot; -d '{&quot;soul_id&quot;: &quot;SOUL_ID&quot;, &quot;question&quot;: &quot;YOUR QUESTION&quot;, &quot;idem_key&quot;: &quot;ANY-8-TO-64-CHARACTERS&quot;}'"></pre>
         <p class="copy-status" id="s-alone" role="status" aria-live="polite"></p>
       </div>
-      <p class="field-note install-note">One key per computer every 30 days, three per network, and a daily limit for everyone, so the free credit can’t be farmed. Agents read the same steps at <a class="link" href="/llms.txt">/llms.txt</a>. When the $1 is used up the agent is told so; adding credit needs a person.</p>
+      <p class="field-note install-note">One key per computer every 30 days, three per network, and a daily limit for everyone, so the free credit can’t be farmed. Agents read the same steps at <a class="link" href="/llms.txt">/llms.txt</a>. When the 20 answers are used up the agent is told so; adding credit needs a person.</p>
 
       <!-- 2. The agent adds the server itself. The key is not in the prompt; the agent reads it from an environment variable, or takes its own. -->
       <h3 class="way-title"><span class="way-num">2</span> Hand it to your agent</h3>

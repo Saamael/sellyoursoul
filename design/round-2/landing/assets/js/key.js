@@ -142,7 +142,7 @@
     // Free answers are shown, so an owner who sees a question land does not read $0.00 as a fault.
     const free = Number.isSafeInteger(e.free_answers) ? e.free_answers : 0;
     $('e-free').hidden = free === 0;
-    if (free) $('e-free').textContent = `${free.toLocaleString('en-GB')} free ${free === 1 ? 'answer' : 'answers'} so far. A free answer is paid from a buyer’s free $1 and earns nothing. Paid answers earn you 70%.`;
+    if (free) $('e-free').textContent = `${free.toLocaleString('en-GB')} free ${free === 1 ? 'answer' : 'answers'} so far. A free answer comes off a buyer’s free candle and earns nothing. Paid answers earn you 70%.`;
     const tags = garland.querySelectorAll('.stat-tag b');
     if (tags.length === 3) {
       tags[0].textContent = String(e.paid_answers || 0);

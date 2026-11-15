@@ -110,7 +110,7 @@
           <div class="paste-box" id="paste-box">
             <label class="field" for="paste"><span class="field-label">Your API key</span></label>
             <span class="felt-input on-night"><input type="password" id="paste" name="paste" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="auth-status"></span>
-            <p class="field-note">No key yet? <button class="link-button inline" type="button" id="get-key">Get a free key</button>, with $1 of credit: 20 questions.</p>
+            <p class="field-note">No key yet? <button class="link-button inline" type="button" id="get-key">Get a free key</button>, worth 20 answers.</p>
             <div class="felt-standin" id="check-box" hidden><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check goes here (Cloudflare Turnstile).</span></div>
           </div>
           <p class="key-status" id="auth-status" role="status" aria-live="polite"></p>
@@ -125,7 +125,7 @@
       <!-- a new key, shown once -->
       <section id="minted" aria-labelledby="minted-title" hidden>
         <h1 class="title title-md" id="minted-title" tabindex="-1">Here is <em>your key</em>.</h1>
-        <p class="lede">It has $1 of free credit: 20 questions. Save it now if you want to use it in other agents. We show it once.</p>
+        <p class="lede">It is worth 20 answers. Save it now if you want to use it in other agents. We show it once.</p>
         <div class="codeblock once">
           <div class="code-head"><span class="code-name">Your API key</span><button class="patch patch-cream patch-xs" type="button" id="minted-copy" aria-describedby="minted-status"><span>Copy</span></button></div>
           <code class="once-key" id="minted-key"></code>

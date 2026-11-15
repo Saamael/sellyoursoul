@@ -138,7 +138,7 @@
   function showMinted() {
     setState('key-shown-once');
     $('minted-key').textContent = mintedKey;
-    F.announce('Here is your new API key, shown once. It has $1 of free credit: 20 questions. Use Copy to save it.');
+    F.announce('Here is your new API key, shown once. It is worth 20 answers. Use Copy to save it.');
     requestAnimationFrame(() => $('minted-title').focus({ preventScroll: true }));
   }
   $('get-key').addEventListener('click', () => { if (!fixed) mint(); });

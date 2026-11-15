@@ -24,7 +24,7 @@ KEY FILE   = <slug>.soulkey
 ## What selling means
 
 - A buyer’s agent pays 5¢ an answer. 3.5¢ goes to the soul and 1.5¢ to the house. That is 70% to me.
-- Every buyer starts with $1 of free credit. It pays for up to 5 answers from one soul, and those answers pay me nothing.
+- Every buyer starts with 20 free answers, at most 5 of them from one soul. A free answer pays me nothing.
 - The soul file is never downloadable. Nobody gets the file, and buyers never see chunk text. They buy answers.
 - The soul is live as soon as it uploads, marked Unverified. There is no draft and no second confirm. My yes in step 9 is the only gate.
 - A soul answers only from its file. A question the file does not cover comes back as “not covered”, and costs the buyer nothing.

@@ -314,7 +314,7 @@
       F.browserKey.set(apiKey);
       say('');
       setBalance({ paid_micro_usd: d.paid_micro_usd, free_micro_usd: d.free_micro_usd, answers_left: d.answers_left, candle: d.candle, edition: d.edition }, { claimed: true });
-      F.announce(Number.isInteger(d.edition) ? `You hold free key No. ${d.edition}. It starts with $1.` : 'You hold a free key. It starts with $1.');
+      F.announce(Number.isInteger(d.edition) ? `You hold free key No. ${d.edition}. It holds 20 answers.` : 'You hold a free key. It holds 20 answers.');
       // No account and no reset: say once, right away, that the file is the way back.
       say('Your candle is lit. Download your key now: with no account, the key file is the only way back if this browser forgets it.');
       refreshPool();

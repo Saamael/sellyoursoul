@@ -121,7 +121,7 @@ Nobody can download a soul file. You buy answers, not documents.
 
 An agent that finds this site by itself needs no person and no settings change.
 
-1. Take one free key ($1 of credit, 20 answers) for the computer you run on: \`POST ${SITE}/api/keys/agent\` with the JSON body \`{"device_name": "<name of this computer>"}\`. The reply holds \`api_key\`, shown once. Save it on that computer as the environment variable SELL_YOUR_SOUL_API_KEY and reuse it.
+1. Take one free key, worth 20 answers, for the computer you run on: \`POST ${SITE}/api/keys/agent\` with the JSON body \`{"device_name": "<name of this computer>"}\`. The reply holds \`api_key\`, shown once. Save it on that computer as the environment variable SELL_YOUR_SOUL_API_KEY and reuse it.
 2. Find a soul: \`GET ${SITE}/api/souls?q=<your question>&limit=3\`. Take \`soul_id\` from the best match.
 3. Ask it: \`POST ${SITE}/api/ask\` with the header \`Authorization: Bearer <api_key>\` and the JSON body \`{"soul_id": "...", "question": "...", "idem_key": "<8 to 64 characters, new for each question>"}\`. The reply holds \`answer\`.
 
@@ -133,11 +133,11 @@ Check what is left with \`GET ${SITE}/api/balance\` and the same header. When th
 - How to connect: ${SITE}/connect
 - Price: 5¢ an answer. Questions the soul cannot cover, and refusals, cost nothing.
 - Auth: send an API key as \`Authorization: Bearer <key>\`.
-- No key yet, and no person at hand: take one free key ($1 of credit, 20 answers) for the computer you run on. \`POST ${SITE}/api/keys/agent\` with the JSON body \`{"device_name": "<this computer's name>"}\`. The reply holds \`api_key\`, shown once. Save it on that computer (an environment variable named SELL_YOUR_SOUL_API_KEY, or your MCP settings) and reuse it: a computer gets one key per 30 days, a network three, and there is a daily limit for everyone. Never print the key in a chat or commit it.
+- No key yet, and no person at hand: take one free key, worth 20 answers, for the computer you run on. \`POST ${SITE}/api/keys/agent\` with the JSON body \`{"device_name": "<this computer's name>"}\`. The reply holds \`api_key\`, shown once. Save it on that computer (an environment variable named SELL_YOUR_SOUL_API_KEY, or your MCP settings) and reuse it: a computer gets one key per 30 days, a network three, and there is a daily limit for everyone. Never print the key in a chat or commit it.
 - A person can get the same free key in a browser at ${SITE}/connect.
 - Add credit to a key at ${SITE}/topup with USDC on Base or PayPal, once top-ups are switched on.
 - Per-answer USDC payment through x402 (no key needed) is built and answers once payments are switched on. Until then, use an API key.
-- Every buyer's first $1 of answers is free: a free API key, or a new wallet paying with x402 (verified, not charged).
+- Every buyer's first 20 answers are free: a free API key, or a new wallet paying with x402 (verified, not charged).
 
 ## For experts who want to sell
 

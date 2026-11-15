@@ -46,8 +46,9 @@
       else {
         const q = bal.answers_left;
         const parts = [];
-        if (bal.paid_micro_usd > 0) parts.push(b(A.usd(bal.paid_micro_usd)), ' paid credit and ');
-        parts.push(b(A.usd(bal.free_micro_usd)), ` free credit left: ${q} ${q === 1 ? 'question' : 'questions'}.`);
+        // The count of answers is what a person can use. Paid credit is money, so it keeps its figure.
+        parts.push(b(String(q)), ` ${q === 1 ? 'answer' : 'answers'} left on this key.`);
+        if (bal.paid_micro_usd > 0) parts.push(' ', b(A.usd(bal.paid_micro_usd)), ' of it is paid credit.');
         $('key-credit').replaceChildren(...parts);
       }
       setShown(shown);
@@ -99,7 +100,7 @@
       $('mint-status').textContent = '';
       shown = false;
       render();
-      F.announce(`Your free key is ready: ${A.usd(reply.free_micro_usd)} of credit, ${reply.answers_left} questions. It is hidden. Use Show or Copy.`);
+      F.announce(`Your free key is ready: ${reply.answers_left} answers. It is hidden. Use Show or Copy.`);
       $('key-copy').focus();
     } catch (e) {
       $('check-box').classList.remove('is-ok');
