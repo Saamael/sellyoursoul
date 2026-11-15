@@ -176,16 +176,19 @@
           }
           return;
         }
-        // The count burns down from the full box to what is left, once, when the offer scrolls into view.
-        const still = !F || F.still() || left === total || !('IntersectionObserver' in window);
-        const b = show(still ? left : total, total);
-        if (still) return;
+        // The page always holds the true count. When the offer scrolls into view it burns down once from the
+        // full box to that count. Every other value is written inside a frame, so a tab that draws no frames
+        // (in the background, or with the animation cut short) keeps showing the true count.
+        const b = show(left, total);
+        if (!F || F.still() || left === total || !('IntersectionObserver' in window)) return;
         const io = new IntersectionObserver(([en]) => {
           if (!en.isIntersecting) return;
           io.disconnect();
-          const t0 = performance.now(), ms = 1100;
+          let t0 = 0;
+          const ms = 1100;
           const tick = (now) => {
-            const k = Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - k, 3);
+            if (!t0) t0 = now;
+            const k = document.hidden ? 1 : Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - k, 3);
             b.textContent = NF.format(Math.round(total - (total - left) * eased));
             if (k < 1) requestAnimationFrame(tick);
           };
