@@ -36,19 +36,71 @@ body[data-state="open"] .doorway, body[data-state="delete"] .doorway, body[data-
 body[data-state="dragging"] .hung-key img { transform: scale(1.08) rotate(-8deg); filter: drop-shadow(0 0 18px rgba(246, 181, 68, .7)); }
 /* reduced motion: no flight, so the key turns where it hangs */
 @media (prefers-reduced-motion: reduce) { body[data-state="checking"] .hung-key img { transform: rotate(-90deg); } }
-/* the key in flight: its thread stays, the key leaves it */
-.hung-key.is-flying .thread-line { opacity: .35; }
-.hung-key.is-flying img { filter: drop-shadow(0 8px 10px rgba(8, 3, 16, .55)); }
+/* while the key is in the lock, or on its way there or back, only its thread hangs here */
+.hung-key.is-away .thread-line { opacity: .35; }
+.hung-key.is-away img { visibility: hidden; }
 body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[data-state="deleted"] .hung-key { opacity: 0; transition-duration: .3s; }
-/* the clunk: the lock gives, the keyhole flares */
-.doorway.is-clunk { animation: clunk .32s ease-out; }
-.doorway.is-clunk .kd-glow { opacity: 1; scale: 1.5; transition: opacity .1s, scale .2s; }
-@keyframes clunk { 0% { scale: 1; } 35% { scale: 1.025 .975; } 100% { scale: 1; } }
-/* light spills from the open door onto the floor */
-.kd-spill { position: absolute; left: 4%; right: 0; top: 93%; height: 30%; pointer-events: none; z-index: -1; opacity: 0;
-  background: radial-gradient(62% 80% at 54% 0%, rgba(255, 200, 115, .8), rgba(255, 165, 75, .3) 50%, transparent 80%);
-  clip-path: polygon(24% 0, 80% 0, 100% 100%, 0 100%); filter: blur(4px); transition: opacity 1s .4s; }
-.doorway.is-open .kd-spill { opacity: 1; }
+/* the shut door holds still on this page: the key does the checking and the refusing */
+.page-key .keydrop[data-state="checking"] .kd-closed, .page-key .keydrop[data-state="error"] .kd-closed { animation: none; }
+/* the click at the end of the turn: the bolt goes back and the door gives a little */
+.doorway.is-clunk { transform-origin: 50% 95%; animation: clunk .3s ease-out; }
+@keyframes clunk { 0% { scale: 1; } 30% { scale: 1.012 .988; } 100% { scale: 1; } }
+
+/* ---------- the key in the lock ----------
+   #lock-key lives in the leaf's own space (.kd-hang) and turns with the leaf, so once the key is in the
+   lock it rides the door when it swings. It is drawn end-on in the felt way: the bow faces us and the
+   shaft goes into the keyhole. .lk is the key art (prop-soul-key, 520 x 600) placed so a point on its
+   shaft (324.4, 312.3 in the art) lies on the middle of the keyhole's round (371.5, 462 in the 820 x 1045
+   leaf); it turns about that point. Its rest pose here is in the lock with the shaft straight down
+   (21.2deg); key.js moves it. .lk-clip lets what goes into the hole fade into its dark (the mask, along
+   the shaft) and cuts the bit's teeth off where they would pass behind the plate (the clip). The paper tag
+   is cut out of the same art (.lk-tag) so it can keep hanging while the key turns. Keep these numbers in
+   step with NECK, AXIS, DOWN and PIVOT in key.js. */
+.kd-lock { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transform-origin: var(--hinge) 50%; transform: translateZ(2px);
+  filter: drop-shadow(1px 3px 2px rgba(8, 3, 16, .55)); transition: transform 1.3s cubic-bezier(.55, .05, .2, 1), filter 1.3s cubic-bezier(.55, .05, .2, 1); }
+.keydrop.has-key .kd-hang { z-index: 3; }
+.keydrop.has-key .kd-lock { visibility: visible; }
+.keydrop.has-slab.is-swung .kd-lock { transform: rotateY(-66deg) translateZ(2px); filter: drop-shadow(1px 3px 2px rgba(8, 3, 16, .55)) brightness(.9); }
+.lk { --lkw: 34; position: absolute; width: calc(var(--lkw) * 1%); aspect-ratio: 520 / 600; left: calc(45.3% - var(--lkw) * .6238%); top: calc(44.21% - var(--lkw) * .4713%);
+  transform-origin: 62.38% 52.05%; transform: rotate(21.2deg); }
+.lk-clip, .lk-slide, .lk-tag, .lk img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lk-clip { clip-path: polygon(evenodd, -300% -300%, 400% -300%, 400% 400%, -300% 400%, -300% -300%,
+    48.74% 58.42%, 72.94% 50.29%, 69.47% 42.53%, 91.87% 35.01%, 129.36% 118.89%, 82.76% 134.53%, 48.74% 58.42%);
+  -webkit-mask-image: linear-gradient(158.8deg, #000 49.3%, rgba(0, 0, 0, .4) 53.2%, transparent 56%); mask-image: linear-gradient(158.8deg, #000 49.3%, rgba(0, 0, 0, .4) 53.2%, transparent 56%); }
+.lk-body { clip-path: polygon(evenodd, -10% -10%, 110% -10%, 110% 110%, -10% 110%, -10% -10%,
+  -5% 28.33%, 25.58% 28.33%, 26.73% 31.33%, 27.12% 32.67%, 28.65% 35.33%, 29.81% 36.83%, 31.15% 38%, 32.5% 39.5%, 34.04% 40.67%, 36.15% 41.5%,
+  38.08% 42.33%, 39.81% 43%, 41.15% 43.67%, 43.65% 44.33%, 46.15% 45%, 46.92% 46%, 46.92% 105%, -5% 105%, -5% 28.33%); }
+.lk-tag { transform-origin: 34.62% 39.67%; transform: rotate(-21.2deg); }
+.lk-tag img { clip-path: polygon(-5% 28.33%, 25.58% 28.33%, 26.73% 31.33%, 27.12% 32.67%, 28.65% 35.33%, 29.81% 36.83%, 31.15% 38%, 32.5% 39.5%, 34.04% 40.67%, 36.15% 41.5%,
+  38.08% 42.33%, 39.81% 43%, 41.15% 43.67%, 43.65% 44.33%, 46.15% 45%, 46.92% 46%, 46.92% 105%, -5% 105%); }
+
+/* ---------- light: it comes from the room behind the door ----------
+   Nothing glows while the door is shut (the render's own warm line at the gap is all). As the leaf swings
+   open, the room's light falls out of the doorway, over the sill and onto the floor in front of it: a soft
+   wedge as wide as the part of the opening the leaf has cleared, widening and fading away from the door,
+   strongest on the right, because the leaf, open towards us on the left, shades the rest. The jambs round
+   the opening, the leaf's edge and the side of its face nearest the opening catch a little of it. Each part
+   grows with the swing: 1.3 s like the leaf, on a curve that keeps pace with the leaf's free edge. */
+.kd-spill { position: absolute; left: 0; right: 0; top: 90%; height: 26%; z-index: -1; pointer-events: none; visibility: hidden; filter: blur(4px); }
+.keydrop.is-open .kd-spill { visibility: visible; }
+.kd-spill::before { content: ""; position: absolute; inset: 0; opacity: 0;
+  background: linear-gradient(rgba(255, 210, 138, .95) 18%, rgba(255, 188, 104, .62) 40%, rgba(255, 166, 78, .24) 66%, transparent 92%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .35) 26%, #000 64%); mask-image: linear-gradient(90deg, rgba(0, 0, 0, .35) 26%, #000 64%);
+  clip-path: polygon(79% 8%, 80% 8%, 86% 92%, 84% 92%);
+  transition: clip-path 1.3s cubic-bezier(.71, 0, .17, .85), opacity 1.3s cubic-bezier(.71, 0, .17, .85); }
+.keydrop.is-swung .kd-spill::before { opacity: 1; clip-path: polygon(44% 8%, 80% 8%, 90% 92%, 14% 92%); }
+.kd-jamb { position: absolute; left: 23%; right: 19%; top: 13%; bottom: 15.5%; border-radius: 50% 50% 6px 6px / 34% 34% 6px 6px; pointer-events: none;
+  visibility: hidden; opacity: 0; mix-blend-mode: soft-light; box-shadow: 5px 3px 22px 4px rgba(255, 150, 50, .95), 0 6px 14px 0 rgba(255, 150, 50, .6);
+  transition: opacity 1.3s cubic-bezier(.71, 0, .17, .85); }
+.keydrop.is-open .kd-jamb { visibility: visible; }
+.keydrop.is-swung .kd-jamb { opacity: 1; }
+.kd-leaflight { position: absolute; inset: 0; pointer-events: none; opacity: 0; transform-origin: var(--hinge) 50%; transform: translateZ(.6px);
+  background: linear-gradient(270deg, rgba(255, 178, 92, .85) 18%, rgba(255, 178, 92, 0) 56%);
+  -webkit-mask: url(../img/prop-soul-door-leaf.webp) center / 100% 100% no-repeat; mask: url(../img/prop-soul-door-leaf.webp) center / 100% 100% no-repeat;
+  transition: transform 1.3s cubic-bezier(.55, .05, .2, 1), opacity 1.3s cubic-bezier(.71, 0, .17, .85); }
+.keydrop.has-slab.is-swung .kd-leaflight { transform: rotateY(-66deg) translateZ(.6px); opacity: .3; }
+.keydrop.has-slab .kd-slab { transition: transform 1.3s cubic-bezier(.55, .05, .2, 1), filter 1.3s cubic-bezier(.71, 0, .17, .85); }
+.keydrop.has-slab.is-swung .kd-slab { filter: brightness(.44) sepia(.45) saturate(1.3); }
 
 /* ---------- the copy column ---------- */
 .key-copy { max-width: 640px; padding: 20px 0; }
@@ -84,6 +136,7 @@ body[data-state="open"] .hung-key, body[data-state="delete"] .hung-key, body[dat
   .door-stage { padding: 30px 0 18px; }
   .door-stage { --dw: 264px; --pad: 30px; }
   .hung-key { width: 80px; left: calc(50% + 92px); }
+  .kd-spill { height: 21%; }                 /* the copy starts just under the door here */
   .hung-key .thread-line { height: 40px; }
   .key-copy { padding: 6px 0; }
   .key-copy .title { font-size: 50px; }

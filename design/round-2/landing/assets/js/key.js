@@ -41,8 +41,9 @@
     state = s;
     document.body.dataset.state = s;
     door.dataset.state = DOOR[s];
-    if (['idle', 'dragging', 'wrong-key'].includes(s) && hungKey.classList.contains('is-flying')) homeKey();
-    swingDoor(['open', 'delete', 'deleted'].includes(s));
+    const isOpen = ['open', 'delete', 'deleted'].includes(s);
+    if (isOpen && !door.classList.contains('has-key')) placeKey(true);   // the review states, and reduced motion
+    swingDoor(isOpen);
     closed.hidden = !['idle', 'dragging', 'checking', 'wrong-key'].includes(s);
     opened.hidden = !['open', 'delete'].includes(s);
     deleted.hidden = s !== 'deleted';
@@ -67,7 +68,8 @@
   }
 
   /* ---------- the door swings on its left-hand hinges ----------
-     Closed: the single closed render. Opening: the open frame + the leaf, which then swings.
+     Closed: the single closed render. Opening: the open frame + the leaf, which then swings, with the key
+     still in its lock. Shut again, the key locks it and goes back to its thread.
      Reduced motion: the closed render, then the open doorway, with no swing in between. */
   let swingTimer = 0;
   function swingDoor(open) {
@@ -78,7 +80,7 @@
       requestAnimationFrame(() => requestAnimationFrame(() => door.classList.add('is-swung')));
     } else if (door.classList.contains('is-open')) {
       door.classList.remove('is-swung');
-      swingTimer = setTimeout(() => door.classList.remove('is-open'), F.still() ? 0 : 1300);
+      swingTimer = setTimeout(() => { door.classList.remove('is-open'); returnKey(); }, F.still() ? 0 : 1300);
     }
   }
 
@@ -180,60 +182,237 @@
     }
   });
 
-  /* ---------- the felt key flies into the keyhole (JAR-AND-DOOR.md, D1) ----------
-     The key leaves its thread, flies to the lock and jiggles while the key is checked. A good key
-     turns a quarter turn and the lock clunks; a wrong one rattles and springs back to its thread.
-     Reduced motion: none of this; the door simply opens, or the error shows. */
-  const HOLE = { x: 0.462, y: 0.478 };          // the keyhole in prop-soul-door, as a share of the door box
-  const TIP = { x: 0.9, y: 0.83 };               // the blade's tip in prop-soul-key
-  let jiggle = null;
-  function lockPose() {
-    keyImg.getAnimations().forEach((a) => a.cancel());
-    keyImg.style.transformOrigin = `${TIP.x * 100}% ${TIP.y * 100}%`;
-    const k = keyImg.getBoundingClientRect(), d = door.getBoundingClientRect();
-    const dx = d.left + d.width * HOLE.x - (k.left + k.width * TIP.x), dy = d.top + d.height * HOLE.y - (k.top + k.height * TIP.y);
-    const s = Math.min(0.62, (d.width * 0.2) / k.width);
-    return { dx, dy, s, at: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s.toFixed(3)})` };
+  /* ---------- the felt key goes into the lock (JAR-AND-DOOR.md, D1) ----------
+     The key leaves its thread (.hung-key) and becomes #lock-key, which lives in the leaf's own space, so
+     once it is in the lock it rides the leaf when the door swings. It is drawn end-on in the felt way: the
+     bow faces us and the shaft goes into the keyhole, so every turn is a rotation about the keyhole.
+       fly     off the thread on an arc, turning until its bit points down at the keyhole's slot; it lines
+               up just above the hole, a little nearer to us (larger), its shadow well behind it (560 ms);
+       insert  slides in along the shaft (.lk-clip hides what has gone in, so only the bow stays out),
+               catches for a moment near the end, then seats, its shadow closing up to it (330 ms);
+       turn    a quarter turn with a slight overshoot, then the click (360 ms + 110 ms); the tag keeps hanging;
+       refuse  tries to turn, is stopped a quarter of the way, springs back, comes out and flies home.
+     Every awaited animation is time-limited (play): a tab that draws no frames never settles an
+     animation's promise, so after its length plus a margin it is finished by hand, in its end pose.
+     Reduced motion: none of this. The key stays on its thread; the open door shows it in the lock. */
+  const lockKey = $('lock-key'), lkEl = lockKey.querySelector('.lk');
+  const lkTag = lockKey.querySelector('.lk-tag'), lkSlides = [...lockKey.querySelectorAll('.lk-slide')];
+  // In the key art (prop-soul-key, 520 x 600 px): NECK is the point on the shaft that ends up in the middle
+  // of the keyhole, AXIS the shaft from bow to tip. key.css puts NECK on the keyhole and the tag's PIVOT
+  // where its string leaves the bow.
+  const ART = { w: 520, h: 600 }, NECK = { x: 324.4, y: 312.3 }, AXIS = { x: 0.361, y: 0.932 };
+  const DOWN = 21.2;            // degrees that point the shaft straight down, its bit into the keyhole's slot
+  const TURN = 90;              // a quarter turn, clockwise, opens the lock
+  const DEPTH = 330;            // art px the key slides in: from its tip just short of the hole to home
+  const GAP = 14;               // art px between the tip and the keyhole as the key lines up
+  const NEAR = 1.07;            // lined up, the key is a little nearer to us than in the lock
+  const SHADOW = {              // the key's shadow on the door: far while it is in the air, tight in the lock
+    hang: 'drop-shadow(0px 12px 14px rgba(8, 3, 16, 0.5))',
+    near: 'drop-shadow(5px 14px 9px rgba(8, 3, 16, 0.42))',
+    in: 'drop-shadow(1px 3px 2px rgba(8, 3, 16, 0.55))',   // = .kd-lock in key.css
+  };
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => t * t * (3 - 2 * t);
+  const at = (x, y, deg, s) => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${deg.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+  const slid = (d) => `translate(${((-d * AXIS.x * 100) / ART.w).toFixed(3)}%, ${((-d * AXIS.y * 100) / ART.h).toFixed(3)}%)`;
+  const hangs = (deg) => `rotate(${deg.toFixed(2)}deg)`;    // the tag in the key's frame; its own swing is deg + the key's turn
+
+  // One Web Animation, settled within its length plus a margin whatever the frame rate, and in a hidden
+  // tab at once. It ends in its last frame, written to the element's style, and the animation is removed.
+  let keyRun = 0;
+  const running = new Set();
+  function play(el, frames, timing) {
+    const a = el.animate(frames, { fill: 'forwards', ...timing });
+    running.add(a);
+    const settle = () => {
+      running.delete(a);
+      if (a.playState === 'idle') return;              // cancelled by stopKey: leave the element alone
+      try { a.finish(); } catch { try { a.currentTime = a.effect.getComputedTiming().endTime; } catch { /* gone */ } }
+      try { a.commitStyles(); } catch { /* not rendered */ }
+      a.cancel();
+    };
+    if (document.hidden) { settle(); return Promise.resolve(); }
+    return new Promise((resolve) => {
+      let timer = 0;
+      const end = () => { if (!timer) return; clearTimeout(timer); timer = 0; settle(); resolve(); };
+      timer = setTimeout(end, (timing.delay || 0) + timing.duration + 200);
+      a.finished.then(end, end);
+    });
   }
+  const all = (list) => Promise.all(list);
+  function stopKey() {
+    running.forEach((a) => a.cancel());
+    running.clear();
+    return ++keyRun;
+  }
+
+  // Geometry, in the px of the leaf's space (#lock-key is the leaf's box, scaled like it on screen).
+  function measure() {
+    const L = lockKey.getBoundingClientRect(), f = lkEl.offsetWidth / ART.w;
+    return {
+      L, f, kx: L.width / lockKey.offsetWidth || 1, ky: L.height / lockKey.offsetHeight || 1,
+      O: { x: lkEl.offsetLeft + NECK.x * f, y: lkEl.offsetTop + NECK.y * f },     // the keyhole
+    };
+  }
+  // The middle of the art, turned deg, scaled s and slid out d, sits at c when .lk is translated by this.
+  function place(m, c, deg, s, d) {
+    const vx = (ART.w / 2 - NECK.x - d * AXIS.x) * m.f * s, vy = (ART.h / 2 - NECK.y - d * AXIS.y) * m.f * s;
+    const r = rad(deg), cos = Math.cos(r), sin = Math.sin(r);
+    return { x: c.x - m.O.x - (vx * cos - vy * sin), y: c.y - m.O.y - (vx * sin + vy * cos) };
+  }
+  function middle(m, t, deg, s, d) {
+    const p = place(m, { x: 0, y: 0 }, deg, s, d);
+    return { x: t.x - p.x, y: t.y - p.y };
+  }
+  // The key as it hangs on its thread: where, how far turned (the thread's swing and its own tilt), how big.
+  function hangPose(m) {
+    const r = keyImg.getBoundingClientRect(), tf = getComputedStyle(keyImg).transform;
+    const mx = tf && tf !== 'none' ? new DOMMatrixReadOnly(tf) : null;
+    return {
+      c: { x: ((r.left + r.right) / 2 - m.L.left) / m.kx, y: ((r.top + r.bottom) / 2 - m.L.top) / m.ky },
+      deg: (parseFloat(hungKey.style.rotate) || 0) + (mx ? (Math.atan2(mx.b, mx.a) * 180) / Math.PI : 0),
+      s: (keyImg.offsetWidth * (mx ? Math.hypot(mx.a, mx.b) : 1)) / lkEl.offsetWidth,
+    };
+  }
+  // Keyframes along a curve from a through ctl to b (the middle of the art), with the turn, size and
+  // the tag's own swing as functions of t. The key stays slid out the whole way.
+  function arc(m, a, ctl, b, deg, s, swing) {
+    const key = [], tag = [], n = 14;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t, g = deg(t), k = s(t);
+      const p = place(m, { x: u * u * a.x + 2 * u * t * ctl.x + t * t * b.x, y: u * u * a.y + 2 * u * t * ctl.y + t * t * b.y }, g, k, DEPTH);
+      key.push({ offset: t, transform: at(p.x, p.y, g, k) });
+      tag.push({ offset: t, transform: hangs(swing(t) - g) });
+    }
+    return { key, tag };
+  }
+  // A move in place: the key's turn and the tag's swing at the same offsets, each segment with its easing.
+  function moves(offsets, turns, swings, easings) {
+    return {
+      key: offsets.map((o, i) => ({ offset: o, transform: at(0, 0, turns[i], 1), easing: easings[i] || 'linear' })),
+      tag: offsets.map((o, i) => ({ offset: o, transform: hangs(swings[i] - turns[i]), easing: easings[i] || 'linear' })),
+    };
+  }
+
+  function placeKey(turned) {
+    stopKey();
+    const deg = DOWN + (turned ? TURN : 0);
+    lkEl.style.transform = at(0, 0, deg, 1);
+    lkTag.style.transform = hangs(-deg);
+    lkSlides.forEach((el) => { el.style.transform = ''; });
+    lockKey.style.filter = '';
+    door.classList.add('has-key');
+    hungKey.classList.add('is-away');
+    keySwing.calmed = true;
+  }
+  function snapHome() {
+    stopKey();
+    [lkEl, lkTag, lockKey, ...lkSlides].forEach((el) => { el.style.transform = ''; el.style.filter = ''; });
+    door.classList.remove('has-key');
+    hungKey.classList.remove('is-away');
+    keySwing.calmed = false;
+  }
+
   async function flyToLock(instant) {
     if (F.still()) return;
+    if (instant) { placeKey(false); return; }
+    if (door.classList.contains('has-key')) snapHome();        // still on its way back from the last try
+    const run = stopKey(), m = measure(), h = hangPose(m);
+    const lineUp = { x: 0, y: -GAP * m.f };
+    const b = middle(m, lineUp, DOWN, NEAR, DEPTH);
+    const ctl = { x: mix(b.x, h.c.x, 0.4), y: Math.min(h.c.y, b.y) - Math.hypot(b.x - h.c.x, b.y - h.c.y) * 0.12 };
+    const f = arc(m, h.c, ctl, b,
+      (t) => (t < 0.72 ? mix(h.deg, DOWN, ease(t / 0.72)) : DOWN + 3.2 * Math.sin((Math.PI * (t - 0.72)) / 0.28)),   // aims, a touch past, back
+      (t) => mix(h.s, NEAR, ease(t)) + 0.07 * Math.sin(Math.PI * t),
+      (t) => h.deg * (1 - t) + (t < 0.55 ? -11 * Math.sin((Math.PI * t) / 0.55) : 7 * Math.sin((Math.PI * (t - 0.55)) / 0.45)));
+    lkEl.style.transform = f.key[0].transform;
+    lkTag.style.transform = f.tag[0].transform;
+    lkSlides.forEach((el) => { el.style.transform = slid(DEPTH); });
+    lockKey.style.filter = SHADOW.hang;
+    door.classList.add('has-key');
+    hungKey.classList.add('is-away');
     keySwing.calmed = true;
-    hungKey.classList.add('is-flying');
-    const p = lockPose();
-    if (instant) { keyImg.animate([{ transform: p.at }], { duration: 1, fill: 'forwards' }); return; }
-    await keyImg.animate([
-      { transform: 'none' },
-      { transform: `translate(${(p.dx * 0.5).toFixed(1)}px, ${(p.dy * 0.5 - 70).toFixed(1)}px) scale(${((1 + p.s) / 2).toFixed(3)}) rotate(-14deg)`, offset: 0.55 },
-      { transform: `${p.at} scale(1.12)`, offset: 0.85 },
-      { transform: p.at },
-    ], { duration: 620, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished.catch(() => {});
-    jiggle = keyImg.animate([{ transform: p.at }, { transform: `${p.at} rotate(-5deg)` }, { transform: `${p.at} rotate(4deg)` }, { transform: p.at }],
-      { duration: 420, iterations: Infinity, composite: 'replace' });
+    const fly = { duration: 560, easing: 'cubic-bezier(.42, 0, .22, 1)' };     // eases in to the keyhole
+    await all([play(lkEl, f.key, fly), play(lkTag, f.tag, fly), play(lockKey, [{ filter: SHADOW.hang }, { filter: SHADOW.near }], fly)]);
+    if (run !== keyRun) return;
+    // In: along the shaft, a catch near the end (it backs off a hair), then it seats.
+    const O = [0, 0.5, 0.74, 0.84, 1], D = [DEPTH, 64, 46, 50, 0], S = [NEAR, 1.012, 1.004, 1.006, 1], W = [0, -3, -1, 2, 0];
+    const E = ['cubic-bezier(.5, 0, .8, .5)', 'cubic-bezier(.2, .6, .4, 1)', 'ease-in-out', 'cubic-bezier(.4, 0, .2, 1)'];
+    const go = { duration: 330 };
+    await all([
+      play(lkEl, O.map((o, i) => ({ offset: o, transform: at(0, i ? 0 : lineUp.y, DOWN, S[i]), easing: E[i] || 'linear' })), go),
+      ...lkSlides.map((el) => play(el, O.map((o, i) => ({ offset: o, transform: slid(D[i]), easing: E[i] || 'linear' })), go)),
+      play(lkTag, O.map((o, i) => ({ offset: o, transform: hangs(W[i] - DOWN), easing: E[i] || 'linear' })), go),
+      play(lockKey, [{ filter: SHADOW.near }, { filter: SHADOW.in, offset: 0.6 }, { filter: SHADOW.in }], go),
+    ]);
+    if (run === keyRun) lockKey.style.filter = '';             // back to key.css, which dims it as the leaf swings
   }
+
   async function turnKey() {
-    if (F.still()) return;
-    const p = lockPose();
-    jiggle = null;
-    await keyImg.animate([{ transform: p.at }, { transform: `${p.at} scale(.94) rotate(90deg)` }], { duration: 340, easing: 'cubic-bezier(.5,0,.4,1.4)', fill: 'forwards' }).finished.catch(() => {});
+    if (F.still() || !door.classList.contains('has-key')) return;
+    const run = keyRun, end = DOWN + TURN;
+    const t = moves([0, 0.6, 0.8, 0.9, 1], [0, TURN + 7, TURN - 1.6, TURN + 0.5, TURN].map((g) => DOWN + g), [0, 15, -9, -6, -5],
+      ['cubic-bezier(.5, 0, .45, 1)', 'cubic-bezier(.4, 0, .6, 1)', 'ease-in-out', 'ease-out']);
+    const go = { duration: 360 };
+    await all([play(lkEl, t.key, go), play(lkTag, t.tag, go)]);
+    if (run !== keyRun) return;
+    // The click: the bolt goes back, the door gives a little; the tag swings on and settles.
     door.classList.remove('is-clunk'); void door.offsetWidth; door.classList.add('is-clunk');
     setTimeout(() => door.classList.remove('is-clunk'), 340);
-    await wait(260);
+    play(lkTag, [{ transform: hangs(-5 - end) }, { transform: hangs(2.5 - end), offset: 0.45 }, { transform: hangs(-end) }], { duration: 480, easing: 'ease-in-out' });
+    await wait(110);
   }
+
   async function refuseKey() {
-    if (F.still()) return;
-    const p = lockPose();
-    jiggle = null;
-    await keyImg.animate([{ transform: p.at }, { transform: `${p.at} rotate(-24deg)`, offset: 0.25 }, { transform: `${p.at} rotate(8deg)`, offset: 0.5 }, { transform: `${p.at} rotate(-14deg)`, offset: 0.75 }, { transform: p.at }],
-      { duration: 480, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {});
-    await keyImg.animate([{ transform: p.at }, { transform: 'translate(0, -16px) scale(1.04) rotate(8deg)', offset: 0.7 }, { transform: 'none' }],
-      { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' }).finished.catch(() => {});
-    homeKey();
-    keySwing.kick && keySwing.kick(60);
+    if (F.still() || !door.classList.contains('has-key')) return;
+    const run = keyRun;
+    // It tries to turn and is stopped a quarter of the way; it springs back.
+    const stop = moves([0, 0.58, 0.72, 0.86, 1], [0, 25, 20, 23, 22].map((g) => DOWN + g), [0, 6, -4, -2, -1],
+      ['cubic-bezier(.5, 0, .9, .6)', 'ease-out', 'ease-in-out', 'ease-out']);
+    await all([play(lkEl, stop.key, { duration: 300 }), play(lkTag, stop.tag, { duration: 300 })]);
+    if (run !== keyRun) return;
+    await wait(120);
+    if (run !== keyRun) return;
+    const back = moves([0, 0.5, 0.78, 1], [22, -6, 2.5, 0].map((g) => DOWN + g), [-1, 9, -4, 0], ['cubic-bezier(.3, 0, .2, 1)', 'ease-in-out', 'ease-out']);
+    await all([play(lkEl, back.key, { duration: 280 }), play(lkTag, back.tag, { duration: 280 })]);
+    if (run !== keyRun) return;
+    goHome(run);                                               // out and home while the page says why
   }
-  function homeKey() {
-    keyImg.getAnimations().forEach((a) => a.cancel());
-    hungKey.classList.remove('is-flying');
-    keySwing.calmed = false;
+
+  // Out of the lock (a tug, then it slides free) and back on its thread.
+  async function goHome(run) {
+    const m = measure(), lineUp = { x: 0, y: -GAP * m.f };
+    const O = [0, 0.16, 0.3, 1], D = [0, 16, 11, DEPTH], E = ['ease-out', 'ease-in-out', 'cubic-bezier(.3, 0, .3, 1)'];
+    const out = { duration: 280 };
+    await all([
+      play(lkEl, O.map((o, i) => ({ offset: o, transform: at(0, i === 3 ? lineUp.y : 0, DOWN, i === 3 ? NEAR : 1), easing: E[i] || 'linear' })), out),
+      ...lkSlides.map((el) => play(el, O.map((o, i) => ({ offset: o, transform: slid(D[i]), easing: E[i] || 'linear' })), out)),
+      play(lkTag, [{ transform: hangs(-DOWN) }, { transform: hangs(4 - DOWN), offset: 0.5 }, { transform: hangs(-DOWN) }], out),
+      play(lockKey, [{ filter: SHADOW.in }, { filter: SHADOW.near }], out),
+    ]);
+    if (run !== keyRun) return;
+    const h = hangPose(m), a = middle(m, lineUp, DOWN, NEAR, DEPTH);
+    const ctl = { x: mix(a.x, h.c.x, 0.6), y: Math.min(a.y, h.c.y) - Math.hypot(a.x - h.c.x, a.y - h.c.y) * 0.12 };
+    const f = arc(m, a, ctl, h.c,
+      (t) => mix(DOWN, h.deg, ease(Math.min(1, t / 0.8))),
+      (t) => mix(NEAR, h.s, ease(t)) + 0.06 * Math.sin(Math.PI * t),
+      (t) => h.deg * t + (t < 0.5 ? 9 * Math.sin((Math.PI * t) / 0.5) : -5 * Math.sin((Math.PI * (t - 0.5)) / 0.5)));
+    const fly = { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' };
+    await all([play(lkEl, f.key, fly), play(lkTag, f.tag, fly), play(lockKey, [{ filter: SHADOW.near }, { filter: SHADOW.hang }], fly)]);
+    if (run !== keyRun) return;
+    snapHome();                                                // the hanging key takes over where this one ends
+    keySwing.kick && keySwing.kick(40);
+  }
+
+  // The door has swung shut: the key turns back to lock it, then goes home.
+  async function returnKey() {
+    if (!door.classList.contains('has-key')) return;
+    if (F.still()) { snapHome(); return; }
+    const run = stopKey(), from = DOWN + TURN;
+    const t = moves([0, 0.75, 1], [from, DOWN - 4, DOWN], [0, -8, 0], ['ease-in-out', 'ease-out']);
+    await all([play(lkEl, t.key, { duration: 340 }), play(lkTag, t.tag, { duration: 340 })]);
+    if (run === keyRun) goHome(run);
   }
   // A .soulkey file: only its `soul_key:` line is read (01 §3.2). Comments and other lines are ignored.
   const fromFile = (txt) => { const m = /^\s*soul_key:\s*(\S+)\s*$/m.exec(txt); return m ? m[1] : ''; };
