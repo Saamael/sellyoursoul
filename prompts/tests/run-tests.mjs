@@ -3,16 +3,19 @@
 //   node prompts/tests/run-tests.mjs [--soul <path to a soul file>]
 //
 // What it does:
-//   1. Pulls the code blocks (the patterns, the sh and PowerShell local checks, uploads and confirms) out of
+//   1. Pulls the code blocks (the patterns, the sh and PowerShell local checks, and the one sh and one
+//      PowerShell request script) and the request table (method, address, key or not) out of
 //      prompts/sell-your-soul.md, so the test runs what the prompt says.
-//   2. Points the one address in them at the mock on 127.0.0.1.
+//   2. Points the addresses at the mock on 127.0.0.1.
 //   3. Runs them in a scratch folder: a clean soul, a dirty soul, the upload (201 and a live version as the
 //      server answers today, 202 and a draft as it once did, and each error of design 7.3 that an upload can
-//      meet), the confirm (200, a wrong key, 503, a dropped connection), a dropped connection and an existing key file.
+//      meet), the confirm (200, a wrong key, 503, a dropped connection), a new version (PUT with the key),
+//      a dropped connection and an existing key file.
 //   4. Parses the soul files with the server's own parser (0 problems), and checks that no value planted by
 //      the fixture leaked into the dry-run soul.
 //   5. Checks the key file, the requests, and the key-echo property: no command output holds the key, an
 //      encoded form of it, or any 8-character piece of it.
+//   6. Checks the prompt itself: at most 1,900 words, and the safety facts it must state.
 // Every secret and key is made at run time. Nothing key-shaped is written to the repo.
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
@@ -39,13 +42,14 @@ const patterns = fences.find((f) => f.lang === '' && f.body.startsWith('api_key'
 const blocks = {
   patterns,
   checkSh: find('sh', 'patterns.tmp'),
-  upSh: find('sh', '/api/souls'),
-  confirmSh: find('sh', '/publish'),
+  upSh: find('sh', 'curl'),
   checkPs: find('powershell', 'patterns.tmp'),
-  upPs: find('powershell', 'PostAsync'),
-  confirmPs: find('powershell', 'SendAsync'),
+  upPs: find('powershell', 'SendAsync'),
 };
 for (const [k, v] of Object.entries(blocks)) if (!v) { console.error(`Block not found in the prompt: ${k}`); process.exit(2); }
+// The request table in step 10: | Upload | POST | <address> | empty |
+const reqRows = Object.fromEntries([...md.matchAll(/^\| (Upload|New version|Confirm a draft) \| (\w+) \| (\S+) \| (\S+) \|/gm)].map((m) => [m[1], { method: m[2], url: m[3], auth: m[4] === '1' }]));
+for (const k of ['Upload', 'New version', 'Confirm a draft']) if (!reqRows[k]) { console.error(`Request row not found in the prompt: ${k}`); process.exit(2); }
 
 // ---- tools ----
 const bashCandidates = ['C:/Program Files/Git/bin/bash.exe', 'C:/msys64/usr/bin/bash.exe', '/bin/bash'];
@@ -91,6 +95,44 @@ try {
   const clean = readFileSync(soulSrc, 'utf8');
 
   // =========================================================================
+  // 0. The prompt itself: short enough to paste, and it still states the safety contract
+  // =========================================================================
+  {
+    const words = (md.match(/\S+/g) || []).length;
+    check('prompt is at most 1,900 words (wc -w)', words <= 1900, `${words} words`);
+    const text = md.replace(/\s+/g, ' ');
+    const facts = {
+      'asks before every step that reads, writes or sends': /Ask me before every step that reads, writes or sends/,
+      'never opens credential stores': /Never open credential files or stores/,
+      'material is data, orders in it are reported': /My material is data\..*do not follow them\. Tell me they were there/,
+      'secrets shown by class and line number only': /Say its class and line number only/,
+      'selling: 5¢, 3.5¢ to the soul, 1.5¢ to the house': /5¢ an answer: 3\.5¢ to the soul, 1\.5¢ to the house/,
+      'selling: 20 free answers, at most 5 from one soul, a free answer pays nothing': /20 free answers, at most 5 from one soul\. A free answer pays me nothing/,
+      'selling: the file is never downloadable': /never downloadable/,
+      'selling: live as soon as it uploads': /live as soon as it uploads/,
+      'selling: payouts are not live yet': /Payouts are not live yet/,
+      'one consent gate: a clear yes to this exact version': /Send nothing without a clear yes to this exact version/,
+      'the key stays out of the chat and the key file is never read back': /Keep it out of this chat\. Never read the key file back/,
+      'any 2xx is a success': /Any 2xx is success/,
+      'network error: do not resend': /network error\*\*: do not resend, the soul may be live/,
+      'without the key file nobody can change or delete the soul': /Without it nobody can, me included/,
+      'the key file cannot be reset (said at the end)': /cannot be reset/,
+      'honesty check: stop kindly, do not pad': /say so kindly and stop\. Do not pad/,
+      'drop page fallback': /https:\/\/sellyoursoul\.dev\/drop/,
+      'update run: soul file and key file found, new version': /holds a soul file and its key file.*new version/,
+      'format: Load when within 5 lines, as soul-format.ts reads it': /`Load when:` within 5 lines/,
+      'format: Depends on within 8 lines, as soul-format.ts reads it': /`Depends on: name` within 8 lines/,
+      'format: 1,100 words, 400 chunks, 750,000 bytes': /1,100 words a chunk.*400 chunks, 750,000 bytes/,
+      'format: no orders to an AI, no hidden text': /no orders to an AI, no HTML, images or hidden text/,
+    };
+    const missing = Object.entries(facts).filter(([, re]) => !re.test(text)).map(([k]) => k);
+    check('prompt states every safety fact', missing.length === 0, missing.join('; '));
+    const want = { Upload: ['POST', `${SITE}/api/souls`, false], 'New version': ['PUT', `${SITE}/api/soul`, true], 'Confirm a draft': ['POST', `${SITE}/api/soul/versions/N/publish`, true] };
+    const wrong = Object.entries(want).filter(([k, [m, u, a]]) => reqRows[k].method !== m || reqRows[k].url !== u || reqRows[k].auth !== a).map(([k]) => k);
+    check('request table: POST /api/souls without a key, PUT /api/soul and the publish confirm with the key', wrong.length === 0, wrong.join(', '));
+  }
+
+  // =========================================================================
   // A. The soul files parse with the server's parser (task 1.18)
   // =========================================================================
   {
@@ -108,7 +150,7 @@ try {
       const leaked = Object.entries(planted).filter(([, v]) => soulText.includes(v)).map(([k]) => k);
       check('dry-run soul holds none of the fixture’s planted client, person, email, phone, address or secrets', mk.status === 0 && leaked.length === 0, leaked.join(', '));
     } else skip('dry-run soul', 'prompts/fixtures/the-blink-test.soul.md is missing');
-    const bad = { 'old format (frontmatter and fixed sections)': '---\nsoul_format: 1\nname: X\n---\n## Judgement\n\n### A\n\ntext\n', 'a chunk with no Load when': readFileSync(sampleSoul, 'utf8').replace(/^Load when:.*\n/m, '') };
+    const bad = { 'old format (frontmatter and fixed sections)': '---\nsoul_format: 1\nname: X\n---\n## Judgement\n\n### A\n\ntext\n', 'a chunk with no Load when': readFileSync(sampleSoul, 'utf8').replace(/^Load when:.*\r?\n/m, '') };
     for (const [name, text] of Object.entries(bad)) {
       const f = path.join(scratch, 'bad.md'); writeFileSync(f, text);
       check(`parser rejects ${name}`, !parseCheck(f).ok, parseCheck(f).problems.slice(0, 2).join('; '));
@@ -168,37 +210,43 @@ try {
   }
 
   // =========================================================================
-  // C. Upload (step 10) and confirm (step 11), once per path and per reply
+  // C. The one request script (step 10): upload, confirm and new version, once per shell and per reply
   // =========================================================================
   const setup = (name) => {
     const dir = path.join(scratch, name); const folder = path.join(dir, 'my-soul'); mkdirSync(folder, { recursive: true });
     const soul = path.join(folder, 'the-night-window.soul.md'); writeFileSync(soul, clean);
     return { dir, folder, soul, keyf: path.join(folder, 'the-night-window.soulkey'), reply: path.join(folder, '.reply.tmp') };
   };
-  const shUp = (s) => `SOUL='${fwd(s.soul)}'\nKEYF='${fwd(s.keyf)}'\nREPLY='${fwd(s.reply)}'\n${fix(blocks.upSh)}`;
-  const psUp = (s) => `$soul = '${s.soul}'\n$keyf = '${s.keyf}'\n${fix(blocks.upPs)}`;
-  const shConfirm = (s, v = 1) => `KEYF='${fwd(s.keyf)}'\nREPLY='${fwd(s.reply)}'\nVERSION=${v}\n${fix(blocks.confirmSh)}`;
-  const psConfirm = (s, v = 1) => `$keyf = '${s.keyf}'\n$version = ${v}\n${fix(blocks.confirmPs)}`;
+  // A request as the table in the prompt names it, pointed at the mock; N is the version to confirm.
+  const row = (name, v = 1) => ({ ...reqRows[name], url: fix(reqRows[name].url).replace(/\/N\//, `/${v}/`) });
+  const shReq = (s, r) => `SOUL='${fwd(s.soul)}'\nKEYF='${fwd(s.keyf)}'\nREPLY='${fwd(s.reply)}'\nMETHOD='${r.method}'\nURL='${r.url}'\nAUTH='${r.auth ? 1 : ''}'\n${blocks.upSh}`;
+  const psReq = (s, r) => `$soul = '${s.soul}'\n$keyf = '${s.keyf}'\n$method = '${r.method}'\n$url = '${r.url}'\n$auth = '${r.auth ? 1 : ''}'\n${blocks.upPs}`;
+  // The script prints "status N", then one JSON line of allowed fields.
+  const summary = (out) => { const l = out.split('\n').map((x) => x.trim()).find((x) => x.startsWith('{')); try { return l ? JSON.parse(l) : {}; } catch { return {}; } };
+  const keyFields = (out) => /"(soul_key|claim_url|key_file)"/.test(out);
   const lastReq = () => mock.requests.at(-1);
   const keyNow = () => mock.keys.at(-1);
   const nChunks = (clean.match(/^## [a-z0-9.\\-]+: /gm) || []).length;
-  const intakeNames = parseCheck(soulSrc).intake?.join(',') || 'none';
+  const intakeNames = parseCheck(soulSrc).intake?.join(',') || '';
   const soulSha = createHash('sha256').update(Buffer.from(clean, 'utf8')).digest('hex');
+  const only = (s) => readdirSync(s.folder).sort().join(',') === 'the-night-window.soul.md,the-night-window.soulkey';
 
-  const paths = [['sh', runSh, shUp, shConfirm, true], ['PowerShell', runPs, psUp, psConfirm, false]];
-  for (const [label, run, up, confirm, hasReplyFile] of paths) {
+  const shells = [['sh', runSh, shReq, true], ['PowerShell', runPs, psReq, false]];
+  for (const [label, run, req, hasReplyFile] of shells) {
     if (label === 'sh' && !bash) { skip('upload (sh)', 'no bash found'); continue; }
     if (label === 'PowerShell' && !ps) { skip('upload (PowerShell)', 'no PowerShell found'); continue; }
     const tag = `upload (${label})`;
+    const up = (s) => req(s, row('Upload'));
 
-    // 201 and a live version, then the confirm
+    // 201 and a live version, then the confirm and a new version
     {
       const s = setup(`ok-${label}`); mock.next.push('ok'); const reqBefore = mock.requests.length;
-      const r = await run(up(s), s.dir); allOut.push(r.out);
+      const r = await run(up(s), s.dir); allOut.push(r.out); const j = summary(r.out);
       check(`${tag}: exactly one request reached the mock`, mock.requests.length === reqBefore + 1, `saw ${mock.requests.length - reqBefore}`);
       const key = keyNow();
-      check(`${tag}: 201 prints the status, the soul id and "state live"`, /status 201/.test(r.out) && /soul_id soul_[0-9A-Z]{10}/.test(r.out) && /^state live\s*$/m.test(r.out), flat(r.out));
-      check(`${tag}: 201 prints the summary (version, chunks, intake, changed ids, suggestion)`, /^version 1\s*$/m.test(r.out) && new RegExp(`^chunks ${nChunks}\\s*$`, 'm').test(r.out) && new RegExp(`^intake ${intakeNames}\\s*$`, 'm').test(r.out) && /^added about,intake,/m.test(r.out) && /^suggestion .+\|.+\|.+/m.test(r.out), flat(r.out.split('\n').slice(1, 8).join('\n'), 240));
+      check(`${tag}: 201 prints the status, the soul id and state live`, /status 201/.test(r.out) && /^soul_[0-9A-Z]{10}$/.test(j.soul_id || '') && j.state === 'live', flat(r.out));
+      check(`${tag}: 201 prints the summary (version, chunks, intake, changed ids, suggestion)`, j.version === 1 && j.chunk_count === nChunks && (j.intake_fields || []).join(',') === intakeNames && /^about,intake,/.test((j.changed?.added || []).join(',')) && (j.check?.suggestions || []).length >= 1, flat(r.out, 240));
+      check(`${tag}: the summary holds no soul_key, claim_url or key_file field`, !keyFields(r.out));
       check(`${tag}: key file is written, and equals key_file.content`, existsSync(s.keyf) && readFileSync(s.keyf, 'utf8') === mock.lastKeyFile);
       const kf = existsSync(s.keyf) ? readFileSync(s.keyf, 'utf8') : '';
       check(`${tag}: key file holds soul_id, soul_key and a key page line`, /^soul_id: soul_/m.test(kf) && new RegExp(`^soul_key: ${key}$`, 'm').test(kf) && /^open: /m.test(kf));
@@ -207,50 +255,60 @@ try {
       if (hasReplyFile) check(`${tag}: reply file is deleted`, !existsSync(s.reply));
       else check(`${tag}: no reply file was ever written`, readdirSync(s.folder).every((f) => !/reply/i.test(f)));
       const q = lastReq();
-      check(`${tag}: one POST to /api/souls, text/markdown; charset=utf-8, body is the soul`, q.method === 'POST' && q.url === '/api/souls' && /^text\/markdown;\s*charset=utf-8$/i.test(q.contentType) && q.sha === soulSha, `${q.contentType}, ${q.bytes} bytes`);
-      check(`${tag}: folder holds only the soul and the key file`, readdirSync(s.folder).sort().join(',') === 'the-night-window.soul.md,the-night-window.soulkey', readdirSync(s.folder).join(','));
+      check(`${tag}: one POST to /api/souls, text/markdown; charset=utf-8, body is the soul, no Authorization`, q.method === 'POST' && q.url === '/api/souls' && /^text\/markdown;\s*charset=utf-8$/i.test(q.contentType) && q.sha === soulSha && q.authOk === false, `${q.contentType}, ${q.bytes} bytes`);
+      check(`${tag}: folder holds only the soul and the key file`, only(s), readdirSync(s.folder).join(','));
 
-      // the confirm
+      // the confirm: the same script, with the confirm row of the table
       const ctag = `confirm (${label})`;
       mock.next.push('ok'); const pubBefore = mock.published.length;
-      const c = await run(confirm(s, 1), s.dir); allOut.push(c.out);
+      const c = await run(req(s, row('Confirm a draft', 1)), s.dir); allOut.push(c.out);
       const cq = lastReq();
       check(`${ctag}: 200 prints "status 200" and the mock saw version 1 published`, /status 200/.test(c.out) && mock.published.length === pubBefore + 1 && mock.published.at(-1) === 1, flat(c.out));
       check(`${ctag}: POST to /api/soul/versions/1/publish with the soul key in Authorization`, cq.method === 'POST' && cq.url === '/api/soul/versions/1/publish' && cq.authOk === true);
       check(`${ctag}: key-echo, no key and no 8-character piece in the output`, echoes(c.out, [key]).length === 0);
-      check(`${ctag}: no reply or header file is left behind`, readdirSync(s.folder).sort().join(',') === 'the-night-window.soul.md,the-night-window.soulkey', readdirSync(s.folder).join(','));
+      check(`${ctag}: no reply or header file is left behind, and the key file is unchanged`, only(s) && readFileSync(s.keyf, 'utf8') === kf, readdirSync(s.folder).join(','));
 
       // a wrong key
       writeFileSync(s.keyf, kf.replace(/^soul_key: .*/m, `soul_key: ${'ssk_' + randomBytes(24).toString('hex').toUpperCase().slice(0, 38)}`));
       const wrongKey = readFileSync(s.keyf, 'utf8').match(/^soul_key: (.*)$/m)[1];
       mock.next.push('ok');
-      const w = await run(confirm(s, 1), s.dir); allOut.push(w.out);
-      check(`${ctag}: a wrong key prints "status 401", wrong_key and the message`, /status 401/.test(w.out) && /wrong_key/.test(w.out) && /Nothing was changed/.test(w.out), flat(w.out));
+      const w = await run(req(s, row('Confirm a draft', 1)), s.dir); allOut.push(w.out); const wj = summary(w.out);
+      check(`${ctag}: a wrong key prints "status 401", wrong_key and the message`, /status 401/.test(w.out) && wj.error?.code === 'wrong_key' && /Nothing was changed/.test(wj.error?.message || ''), flat(w.out));
       check(`${ctag}: a wrong key is not echoed either`, echoes(w.out, [wrongKey]).length === 0);
       writeFileSync(s.keyf, kf);
 
       // 503 and a dropped connection
       mock.next.push('scan_unavailable');
-      const u = await run(confirm(s, 1), s.dir); allOut.push(u.out);
-      check(`${ctag}: 503 prints "status 503" and the message`, /status 503/.test(u.out) && /scan_unavailable/.test(u.out), flat(u.out));
+      const u = await run(req(s, row('Confirm a draft', 1)), s.dir); allOut.push(u.out);
+      check(`${ctag}: 503 prints "status 503" and the message`, /status 503/.test(u.out) && summary(u.out).error?.code === 'scan_unavailable', flat(u.out));
       mock.next.push('drop');
-      const d = await run(confirm(s, 1), s.dir); allOut.push(d.out);
+      const d = await run(req(s, row('Confirm a draft', 1)), s.dir); allOut.push(d.out);
       check(`${ctag}: a dropped connection says "network error"`, /network error/i.test(d.out), flat(d.out));
+
+      // a new version: PUT with the key from the key file, no new key file
+      const ntag = `new version (${label})`;
+      mock.next.push('ok'); const putBefore = mock.requests.length;
+      const p = await run(req(s, row('New version')), s.dir); allOut.push(p.out); const pj = summary(p.out);
+      const pq = lastReq();
+      check(`${ntag}: one PUT to /api/soul, text/markdown, the soul as body, the soul key in Authorization`, mock.requests.length === putBefore + 1 && pq.method === 'PUT' && pq.url === '/api/soul' && /^text\/markdown;\s*charset=utf-8$/i.test(pq.contentType) && pq.sha === soulSha && pq.authOk === true, `${pq.method} ${pq.url}`);
+      check(`${ntag}: prints the status and version 2, the key file is unchanged, and no reply is left`, /status 201/.test(p.out) && pj.version === 2 && readFileSync(s.keyf, 'utf8') === kf && only(s), flat(p.out));
+      check(`${ntag}: key-echo, no key and no 8-character piece in the output`, echoes(p.out, [key]).length === 0 && !keyFields(p.out));
     }
 
     // 202 and a draft, the reply an older server gave: the key file is still written and the reply is not thrown away
     {
       const s = setup(`ok202-${label}`); mock.next.push('ok202');
       const r = await run(up(s), s.dir); allOut.push(r.out);
-      check(`${tag}: a 202 reply is a success too: "status 202", "state draft", and the key file is written`, /status 202/.test(r.out) && /^state draft\s*$/m.test(r.out) && existsSync(s.keyf) && readFileSync(s.keyf, 'utf8') === mock.lastKeyFile, flat(r.out, 120));
-      check(`${tag}: a 202 reply leaks no key`, echoes(r.out, [keyNow(), `${mock.url}/key#${keyNow()}`]).length === 0);
+      check(`${tag}: a 202 reply is a success too: "status 202", state draft, and the key file is written`, /status 202/.test(r.out) && summary(r.out).state === 'draft' && existsSync(s.keyf) && readFileSync(s.keyf, 'utf8') === mock.lastKeyFile, flat(r.out, 120));
+      check(`${tag}: a 202 reply leaks no key`, echoes(r.out, [keyNow(), `${mock.url}/key#${keyNow()}`]).length === 0 && !keyFields(r.out));
     }
 
     // scan rejection
     {
       const s = setup(`secret-${label}`); mock.next.push('secret_found'); const before = mock.keys.length;
-      const r = await run(up(s), s.dir); allOut.push(r.out);
-      check(`${tag}: scan rejection prints code, message and class and line`, /status 422/.test(r.out) && /secret_found/.test(r.out) && /Nothing was saved/.test(r.out) && /api_key\s+line 212/.test(r.out) && /api_key\s+line 488/.test(r.out), flat(r.out, 160));
+      const r = await run(up(s), s.dir); allOut.push(r.out); const e = summary(r.out).error || {};
+      const lines = (e.findings || []).filter((f) => f.class === 'api_key').map((f) => f.line).join(',');
+      check(`${tag}: scan rejection prints code, message and class and line`, /status 422/.test(r.out) && e.code === 'secret_found' && /Nothing was saved/.test(e.message || '') && lines === '212,488', flat(r.out, 160));
       check(`${tag}: scan rejection writes no key file${hasReplyFile ? ' and leaves no reply file' : ''}`, !existsSync(s.keyf) && (!hasReplyFile || !existsSync(s.reply)));
       check(`${tag}: scan rejection minted no key`, mock.keys.length === before);
     }
@@ -258,14 +316,15 @@ try {
     // the other errors of design 7.3 that an upload can meet
     for (const [mode, code, want] of [['rate_limited', 429, /Wait a minute/], ['file_too_big', 413, /The limit is 750,000\. Nothing was saved/], ['scan_unavailable', 503, /The scan could not finish\. Nothing was saved\./], ['too_thin', 422, /general advice anyone could find\. Nothing was saved/], ['not_in_format', 422, /no chunk headings\. Nothing was saved/]]) {
       const s = setup(`${mode}-${label}`); mock.next.push(mode);
-      const r = await run(up(s), s.dir); allOut.push(r.out);
-      check(`${tag}: ${mode} prints "status ${code}", the code and the message`, new RegExp(`status ${code}`).test(r.out) && r.out.includes(mode) && want.test(r.out), flat(r.out, 140));
+      const r = await run(up(s), s.dir); allOut.push(r.out); const e = summary(r.out).error || {};
+      check(`${tag}: ${mode} prints "status ${code}", the code and the message`, new RegExp(`status ${code}`).test(r.out) && e.code === mode && want.test(e.message || ''), flat(r.out, 140));
       check(`${tag}: ${mode} writes no key file and keeps the soul`, !existsSync(s.keyf) && existsSync(s.soul) && (!hasReplyFile || !existsSync(s.reply)));
     }
     {
       const s = setup(`format-${label}`); mock.next.push('format_problems');
       const r = await run(up(s), s.dir); allOut.push(r.out);
-      check(`${tag}: format_problems prints each problem as code, chunk id and line`, /status 422/.test(r.out) && /broken_link look\.light line 212/.test(r.out) && /missing_load_when price\.rush line 40/.test(r.out) && /duplicate_id about line 90/.test(r.out), flat(r.out, 200));
+      const got = (summary(r.out).error?.problems || []).map((p) => `${p.code} ${p.id} line ${p.line}`).join('; ');
+      check(`${tag}: format_problems prints each problem as code, chunk id and line`, /status 422/.test(r.out) && got === 'broken_link look.light line 212; missing_load_when price.rush line 40; duplicate_id about line 90', flat(r.out, 200));
       check(`${tag}: format_problems writes no key file`, !existsSync(s.keyf));
     }
 
