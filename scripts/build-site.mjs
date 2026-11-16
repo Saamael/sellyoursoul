@@ -147,7 +147,7 @@ Check what is left with \`GET ${SITE}/api/balance\` and the same header. When th
 
 - Seller prompt: ${SITE}/sell-your-soul.md
 - Weekly prompt for a soul's owner (read its numbers, ask the owner, send a better version): ${SITE}/tend-your-soul.md
-- A soul's own numbers, with its soul key: GET ${SITE}/api/soul/stats (counts only; questions are not stored)
+- A soul's own numbers, with its soul key: GET ${SITE}/api/soul/stats (counts, and a few-word topic for each question the soul could not answer; questions are not stored)
 - Give it to your own agent. It writes your soul on your machine and strips secrets before anything is uploaded.
 - Upload page: ${SITE}/drop
 - The soul key file is the only way back to your soul. Keep it safe.

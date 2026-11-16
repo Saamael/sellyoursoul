@@ -23,6 +23,7 @@ import { purgeWatch, runWatch, SCAN_EVERY_MINUTES } from './watch/scan.ts';
 import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
 import { purgeOldAnswerText } from './answer/retention.ts';
+import { purgeOldGaps } from './answer/gaps.ts';
 
 export type { ApiDeps } from './api/keys.ts';
 
@@ -209,6 +210,8 @@ export function createWorker(deps: ApiDeps = {}) {
       // The watch's origin rows older than 90 days go at the same time.
       if (minute === 0) {
         ctx.waitUntil(purgeWatch(env.DB, Date.now()).catch((e: unknown) => log('watch.purge_failed', { class: e instanceof Error ? e.name : 'unknown' })));
+        // Topics of uncovered questions older than 90 days go too (src/answer/gaps.ts).
+        ctx.waitUntil(purgeOldGaps(env.DB, Date.now()).catch((e: unknown) => log('gaps.purge_failed', { class: e instanceof Error ? e.name : 'unknown' })));
         ctx.waitUntil(
           purgeOldAnswerText({ db: env.DB, now: Date.now() })
             .then((n) => {

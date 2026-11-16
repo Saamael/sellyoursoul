@@ -54,6 +54,8 @@ export async function deleteSoul(db: D1Database, bucket: R2Bucket, soulId: strin
     db.prepare("DELETE FROM soul_keys WHERE soul_id = ?").bind(soulId),
     db.prepare("DELETE FROM soul_chunks WHERE soul_id = ?").bind(soulId),
     db.prepare("DELETE FROM soul_versions WHERE soul_id = ?").bind(soulId),
+    // The topics of what this soul could not answer go with it (src/answer/gaps.ts).
+    db.prepare("DELETE FROM soul_gaps WHERE soul_id = ?").bind(soulId),
     db.prepare("UPDATE answers SET question = NULL, context = NULL, answer = NULL WHERE soul_id = ?").bind(soulId),
     db
       .prepare("UPDATE souls SET status = 'deleted', public = 0, live_version = NULL, name = NULL, domain = NULL, tags = '[]', summary = NULL, look_rev = NULL, look_type = NULL, updated_at = ?2 WHERE id = ?1")

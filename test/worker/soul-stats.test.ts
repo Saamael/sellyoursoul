@@ -206,7 +206,7 @@ async function seedAnswer(soulId: string, a: AnswerSeed): Promise<string> {
 
 const REPLY_KEYS = [
   "soul_id", "slug", "name", "state", "verification", "version", "chunk_count", "price_micro", "quality_score", "ask_url",
-  "totals", "rating", "last_7_days", "previous_7_days", "last_30_days", "chunks", "suggestions", "earnings", "payouts_on_hold",
+  "totals", "rating", "last_7_days", "previous_7_days", "last_30_days", "chunks", "suggestions", "gap_topics", "earnings", "payouts_on_hold",
   "generated_at", "note"
 ].sort();
 
@@ -325,13 +325,14 @@ describe("GET /api/soul/stats", () => {
         { id: "price.rush-jobs", title: "Rush jobs", words: 80, answers_30d: 0 }
       ],
       suggestions: [],
+      gap_topics: [],
       // Every answered paid or x402 answer, at any time: 7 of them at 35000 each.
       earnings: { balance_micro: 105000, lifetime_micro: 7 * 35000 },
       payouts_on_hold: false,
       generated_at: NOW,
-      note: "Questions are not stored. This view holds counts only."
+      note: "Questions are not stored. This view holds counts, and a short topic for each question the soul could not answer."
     });
-    expect(SOUL_STATS_STATEMENTS).toBe(2);
+    expect(SOUL_STATS_STATEMENTS).toBe(3);
 
     // The other soul sees only its own answers.
     const o = await stats(other.key);

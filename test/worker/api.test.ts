@@ -358,12 +358,21 @@ describe("router", () => {
     const worker = createWorker();
     const pending: Promise<unknown>[] = [];
     const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext;
-    await worker.scheduled({ cron: "* * * * *", scheduledTime: Date.now() } as ScheduledController, makeEnv(), ctx);
-    await Promise.all(pending);
-    expect(pending).toHaveLength(1);
-    const before = pending.length;
-    await worker.scheduled({ cron: "17 3 * * *", scheduledTime: Date.now() } as ScheduledController, makeEnv(), ctx);
-    expect(pending).toHaveLength(before);
+    // Fixed clock times: with the real clock this test failed whenever it ran in a minute that ends in 0.
+    const at = (minute: number) => Date.UTC(2026, 10, 16, 9, minute, 0);
+    const run = async (cron: string, minute: number) => {
+      const before = pending.length;
+      await worker.scheduled({ cron, scheduledTime: at(minute) } as ScheduledController, makeEnv(), ctx);
+      await Promise.all(pending);
+      return pending.length - before;
+    };
+    // An ordinary minute: the sweep only.
+    expect(await run("* * * * *", 7)).toBe(1);
+    // Every 10 minutes: the sweep and the farming watch.
+    expect(await run("* * * * *", 20)).toBe(2);
+    // On the hour: the sweep, the watch, and the three purges (answer text, origin rows, gap topics).
+    expect(await run("* * * * *", 0)).toBe(5);
+    expect(await run("17 3 * * *", 17)).toBe(0);
   });
 });
 
@@ -1091,6 +1100,121 @@ describe("the farming watch: side records and the founder's switches, end to end
     expect(held.payableMicro).toBe(0);
     expect((await act({ action: "release_payouts", soul_id: u.soulId })).json.changed).toBe(true);
     expect((await earnings()).blockers).not.toContain("under_review");
+  });
+});
+
+describe("what a soul could not answer: a short topic for its owner, never the question", () => {
+  const gapsOf = async (soulId: string) =>
+    (await db.prepare("SELECT kind, topic FROM soul_gaps WHERE soul_id = ? ORDER BY id").bind(soulId).all<{ kind: string; topic: string }>()).results;
+  const statsOf = async (soulKey: string) => (await call("GET", "/api/soul/stats", undefined, { headers: auth(soulKey) })).json;
+  const NONSENSE = "zzqx quuxplorg wibble";
+
+  it("no chunk fits: the pick step's topic is kept, cleaned, and shown in the owner's numbers; the question is nowhere", async () => {
+    const soul = await liveSoul("Gap Velvet Room");
+    const { apiKey } = await seedKey({ paid: 100_000 });
+    const ask = (topic: unknown, question = NONSENSE) =>
+      call("POST", "/api/ask", askBody(soul.soulId, { question, context: undefined }), {
+        client: fakeModel({ pick: { chunks: [], also_load: [], depends_on: [], ...(topic === undefined ? {} : { topic }) } }),
+        headers: auth(apiKey)
+      });
+
+    expect((await ask("Pricing a rush job")).json.status).toBe("not_covered");
+    expect((await ask("pricing  a rush JOB")).json.status).toBe("not_covered");
+    // A topic that could identify someone is not kept, and neither is a missing or odd one. The count still goes up.
+    expect((await ask("email jo.smith@acme-widgets.com about a quote")).json.status).toBe("not_covered");
+    expect((await ask(undefined)).json.status).toBe("not_covered");
+    expect((await ask(42)).json.status).toBe("not_covered");
+
+    expect(await gapsOf(soul.soulId)).toEqual([
+      { kind: "not_covered", topic: "Pricing a rush job" },
+      { kind: "not_covered", topic: "pricing a rush JOB" }
+    ]);
+    const stored = JSON.stringify((await db.prepare("SELECT * FROM soul_gaps WHERE soul_id = ?").bind(soul.soulId).all()).results);
+    for (const leak of ["quuxplorg", "wibble", "acme-widgets", "jo.smith"]) expect(stored.includes(leak), leak).toBe(false);
+    // The row holds the soul and the time only: nothing that points at the buyer or the answer.
+    const cols = (await db.prepare("SELECT name FROM pragma_table_info('soul_gaps')").all<{ name: string }>()).results.map((c) => c.name).sort();
+    expect(cols).toEqual(["created_at", "id", "kind", "soul_id", "topic"]);
+
+    const stats = await statsOf(soul.soulKey);
+    expect(stats.last_7_days.not_covered).toBe(5);
+    expect(stats.gap_topics).toHaveLength(1);
+    expect(stats.gap_topics[0]).toMatchObject({ kind: "not_covered", count: 2 });
+    expect(stats.gap_topics[0].topic.toLowerCase()).toBe("pricing a rush job");
+    expect(JSON.stringify(stats).includes("quuxplorg")).toBe(false);
+  });
+
+  it("the answer step's own words are kept when it covers nothing, or only part", async () => {
+    const soul = await liveSoul("Gap Lantern Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const none = okAnswerJson({ coverage: "not_covered", answer: "This soul does not cover that.", sections_used: [], not_in_soul: "lighting a night exterior" });
+    const r1 = await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel({ answers: [none] }), headers: auth(apiKey) });
+    expect(r1.json.status).toBe("not_covered");
+    const part = okAnswerJson({ coverage: "partial", not_in_soul: "how to quote it" });
+    const r2 = await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel({ answers: [part] }), headers: auth(apiKey) });
+    expect(r2.json.status).toBe("answered");
+    // A full answer leaves nothing, whatever the model put in the field.
+    const full = okAnswerJson({ coverage: "covered", not_in_soul: "should not be kept" });
+    const r3 = await call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel({ answers: [full] }), headers: auth(apiKey) });
+    expect(r3.json.status).toBe("answered");
+
+    expect(await gapsOf(soul.soulId)).toEqual([
+      { kind: "not_covered", topic: "lighting a night exterior" },
+      { kind: "partial", topic: "how to quote it" }
+    ]);
+    // The buyer's reply never carries the topic.
+    for (const r of [r1, r2, r3]) expect(r.text.includes("how to quote it") || r.text.includes("lighting a night exterior")).toBe(false);
+    const stats = await statsOf(soul.soulKey);
+    expect(stats.gap_topics.map((g: any) => [g.kind, g.topic, g.count])).toEqual([
+      ["partial", "how to quote it", 1],
+      ["not_covered", "lighting a night exterior", 1]
+    ]);
+  });
+
+  it("the owner sees 30 days of topics for their own soul only; topics go after 90 days and with the soul", async () => {
+    const mine = await liveSoul("Gap Mine Room");
+    const other = await liveSoul("Gap Other Room");
+    const now = Date.now();
+    const day = 86_400_000;
+    const put = (soulId: string, topic: string, at: number) =>
+      db.prepare("INSERT INTO soul_gaps (soul_id, kind, topic, created_at) VALUES (?, 'not_covered', ?, ?)").bind(soulId, topic, at).run();
+    await put(mine.soulId, "recent topic", now - 2 * day);
+    await put(mine.soulId, "old topic", now - 45 * day);
+    await put(mine.soulId, "ancient topic", now - 100 * day);
+    await put(other.soulId, "someone else's topic", now - day);
+
+    const stats = await statsOf(mine.soulKey);
+    expect(stats.gap_topics.map((g: any) => g.topic)).toEqual(["recent topic"]);
+
+    const { purgeOldGaps } = await import("../../src/answer/gaps.ts");
+    expect(await purgeOldGaps(db, now)).toBeGreaterThanOrEqual(1);
+    expect((await gapsOf(mine.soulId)).map((g) => g.topic)).toEqual(["recent topic", "old topic"]);
+
+    const del = await call("DELETE", "/api/soul", undefined, { headers: auth(mine.soulKey) });
+    expect(del.res.status).toBeLessThan(300);
+    expect(await gapsOf(mine.soulId)).toEqual([]);
+    expect((await gapsOf(other.soulId)).map((g) => g.topic)).toEqual(["someone else's topic"]);
+  });
+
+  it("the pick request asks for a topic only when no chunk is chosen, and the answer request tells the model what not_in_soul is for", async () => {
+    const soul = await liveSoul("Gap Prompt Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const seen: MessagesRequest[] = [];
+    const model = fakeModel();
+    const inner = model.message.bind(model);
+    (model as any).message = async (req: MessagesRequest) => {
+      seen.push(req);
+      return inner(req);
+    };
+    await call("POST", "/api/ask", askBody(soul.soulId), { client: model, headers: auth(apiKey) });
+    const pickReq = seen.find((r) => JSON.stringify(r.output_config?.format?.schema ?? {}).includes("depends_on"))!;
+    const answerReq = seen.find((r) => r !== pickReq)!;
+    const pickText = JSON.stringify(pickReq.system);
+    expect(pickText).toContain("topic: only when you choose no chunk at all");
+    expect(pickText).toContain("Never copy the question");
+    expect((pickReq.output_config as any).format.schema.required).toEqual(["chunks", "also_load", "depends_on"]);
+    const answerText = JSON.stringify(answerReq.system);
+    expect(answerText).toContain("not_in_soul is read by the soul's owner");
+    expect(answerText).toContain("Never copy the question");
   });
 });
 

@@ -76,7 +76,7 @@
 <h2 class="title title-sm" id="short">In <em>short</em>.</h2>
 <ul>
 <li>No account, no email address, no name. You use the site with a key, and we store only a scrambled form of it.</li>
-<li>We do not keep your question. We keep the answer for 30 days, then delete its text.</li>
+<li>We do not keep your question. When a soul cannot answer it, we keep its topic in a few words, so the owner can add what is missing. We keep the answer for 30 days, then delete its text.</li>
 <li>We never store your IP address as it is. Where we need it for a limit or to spot abuse, we store a scrambled form that we cannot turn back.</li>
 <li>When you take a free candle, we check the browser once, so each person gets one. <a class="link" href="#checks">How the check works</a>.</li>
 <li>No cookies, no advertising and no selling of data.</li>
@@ -89,6 +89,7 @@
 <ul>
 <li><b>Your API key.</b> We show it once and store only a keyed hash of it, so we cannot read it back. In a browser it is saved in that browser’s own storage, and the “Forget this key” button removes it.</li>
 <li><b>Your question.</b> It reaches our server, we use it to find the fitting parts of the soul, and we send it with those parts to our AI provider, which writes the answer. We do not save the question in our database.</li>
+<li><b>What a soul could not answer.</b> When a soul cannot answer your question, or answers only part of it, the AI writes the topic in a few words, such as “pricing a rush job”. We keep that topic for the soul’s owner, so they can add what is missing. The AI is told to leave out names, numbers and anything about you, and we throw a topic away when it holds an email address, a phone number, a link, a long number or a key. A topic is not linked to you, your key, your network or your answer. A very short question can read much like its topic.</li>
 <li><b>The answer.</b> We save its text for up to 30 days, so that a request sent twice is not charged twice. After 30 days the text is deleted. The record stays: which soul, when, the price, whether it was answered, and the setup details you gave, such as which tool you use.</li>
 <li><b>Your rating.</b> A score from 1 to 5 and an optional short note, kept with the answer record.</li>
 <li><b>Your credit.</b> The balance of the key and a line for every change to it.</li>
@@ -101,7 +102,7 @@
 <li><b>Your soul file.</b> We store it and the parts we cut it into. A scan reads it when you upload it, to look for keys, passwords, names and contact details, and to judge whether it holds real expertise. Part of that scan is done by our AI provider. Contact details the scan finds are replaced before the file is saved.</li>
 <li><b>When a buyer asks.</b> The parts that fit the question are sent to our AI provider with the question. No buyer sees the file or its parts.</li>
 <li><b>Your soul key.</b> Stored as a keyed hash only. The key file you download is the only copy.</li>
-<li><b>Your earnings.</b> Counts and sums: answers given, questions not covered, what the soul has earned. Never the text of a question.</li>
+<li><b>Your earnings and numbers.</b> Counts and sums: answers given, questions not covered, what the soul has earned, and how often each part was used. Also the topics of questions it could not answer, a few words each. Never the text of a question.</li>
 <li><b>A picture for your soul.</b> If we make one, an image service gets the soul’s name and topic words. It never gets the file.</li>
 <li><b>Payouts.</b> They are not live. When they start we will need a way to pay you, and this page will say what we store before we ask for it.</li>
 <li><b>Where it was uploaded from.</b> Beside a new soul we keep a scrambled form of the network it was uploaded from, for 90 days, so we can see when a soul’s paid questions come from its own owner.</li>
@@ -143,6 +144,7 @@
 <thead><tr><th scope="col">What</th><th scope="col">How long</th></tr></thead>
 <tbody>
 <tr><th scope="row">Your question</th><td>Not saved</td></tr>
+<tr><th scope="row">The topic of a question a soul could not answer</th><td>90 days, or until the soul is deleted</td></tr>
 <tr><th scope="row">Answer text</th><td>30 days</td></tr>
 <tr><th scope="row">Answer records, ratings, credit and earnings lines</th><td>For as long as we must keep accounts</td></tr>
 <tr><th scope="row">Scrambled network for the daily browser key limit</th><td>It changes every day</td></tr>

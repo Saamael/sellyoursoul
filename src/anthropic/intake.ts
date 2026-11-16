@@ -213,7 +213,9 @@ export const GATED_PICK_SCHEMA = {
   properties: {
     chunks: { type: "array", items: { type: "string" } },
     also_load: { type: "array", items: { type: "string" } },
-    depends_on: { type: "array", items: { type: "string" } }
+    depends_on: { type: "array", items: { type: "string" } },
+    // Only when no chunk is chosen: the question's topic in a few plain words, for the soul's owner (src/answer/gaps.ts).
+    topic: { type: "string" }
   }
 } as const;
 
@@ -232,6 +234,9 @@ Setup check
   itself states its value in words (for example "in Blender", "with V-Ray").
 - Return [] when none of the chosen chunks has a "setup:" part, when every field it names was given or stated, or when no chunk was chosen.
 - Never name a field the asker already gave. Use only field names from the intake list. At most 3 names.
+- topic: only when you choose no chunk at all. Say what the question is about in 3 to 8 plain words, as a subject
+  ("pricing a rush job"), so the soul's owner can see what was missing. Never copy the question. No names of people
+  or companies, no numbers, no contact details, nothing about who is asking. Leave it out when you choose a chunk.
 - Reply with the JSON only.`;
 }
 export interface GatedPickInput {
@@ -264,6 +269,8 @@ export interface GatedPick {
   chunks: string[];
   also_load: string[];
   depends_on: string[];
+  /** What the question is about, when no chunk was chosen. Untrusted text: src/answer/gaps.ts cleans it before it is kept. */
+  topic?: string;
 }
 
 export type GatedParse = { ok: true; pick: GatedPick } | { ok: false; reason: string };
@@ -278,7 +285,9 @@ export function parseGatedPick(text: string): GatedParse {
   if (!d || typeof d !== "object" || Array.isArray(d)) return { ok: false, reason: "not_object" };
   const list = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === "string");
   if (!list(d.chunks) || !list(d.also_load) || !list(d.depends_on)) return { ok: false, reason: "bad_lists" };
-  return { ok: true, pick: { chunks: d.chunks, also_load: d.also_load, depends_on: d.depends_on } };
+  // `topic` is optional and never makes a pick invalid: anything that is not a short string is dropped.
+  const topic = typeof d.topic === "string" && d.topic.length <= 400 ? d.topic : undefined;
+  return { ok: true, pick: { chunks: d.chunks, also_load: d.also_load, depends_on: d.depends_on, ...(topic ? { topic } : {}) } };
 }
 
 /** Keep only names that are intake fields the asker did not give. At most 3. */

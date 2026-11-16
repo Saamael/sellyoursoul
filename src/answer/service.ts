@@ -66,6 +66,7 @@ import { PICK_MAX_TOKENS, resolvePickParsed } from "../anthropic/pick.ts";
 import type { EarlierTurn, MessagesRequest } from "../anthropic/prompt.ts";
 import { mergePicks, type Hit } from "../anthropic/search.ts";
 import type { Stmt } from "../keys/db.ts";
+import { noteGap } from "./gaps.ts";
 import {
   buyerBalanceId,
   capture,
@@ -539,7 +540,12 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
       typeof head === "function"
         ? (await head.call(deps.search, live.soulId, live.version, q)) >= HEAD_SCORE_FLOOR
         : (hits[0]?.score ?? 0) >= NOT_COVERED_FLOOR;
-    if (!covered) return notCovered(given);
+    if (!covered) {
+      const res = await notCovered(given);
+      // For the soul's owner: what was asked for, as the pick step's few words (cleaned in gaps.ts). Never the question.
+      if (res.ok && res.reply.status === "not_covered") await noteGap(db, live.soulId, "not_covered", gp.pick.topic, now());
+      return res;
+    }
   }
 
   // 8. needs context: the picked chunks depend on setup the asker did not give
@@ -711,6 +717,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
     }
     const reply: AskReply = { status: "not_covered", answer_id: answerId, answer: NOT_COVERED_SENTENCE, ...(suggestion ? { suggestion } : {}), cost: NO_CHARGE };
     await releaseWith("not_covered", [keepReply(reply), countOf("not_covered_count")]);
+    await noteGap(db, live.soulId, "not_covered", passed.not_in_soul, now());
     return { ok: true, reply };
   }
 
@@ -757,5 +764,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
     if (cap.reason !== "not_pending" && cap.reason !== "already_settled" && cap.reason !== "no_answer") await releaseWith("failed");
     return fail("answer_failed");
   }
+  // An answer that covered only part: what was missing, for the soul's owner. After the capture, and never part of it.
+  if (passed.coverage === "partial") await noteGap(db, live.soulId, "partial", passed.not_in_soul, now());
   return { ok: true, reply: { ...stored, credit_left: await creditLeft(db, input.keyId, live.priceMicro) } };
 }

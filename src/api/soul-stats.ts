@@ -6,9 +6,10 @@
 // Order: the per-IP limiter, then the key. A missing, malformed or unknown key answers the same `wrong_key` as the
 // earnings route.
 //
-// Read-only. Two SELECT statements in one D1 batch (one round trip), never a statement per chunk.
-// Counts only: never a question, a context, an answer, a chunk body, a key or key hash, a network or device hash, or a
-// payout address. The check suggestions were written by a model; they leave as plain strings, capped.
+// Read-only. Three SELECT statements in one D1 batch (one round trip), never a statement per chunk.
+// Counts, and a short topic for each question the soul could not answer (src/answer/gaps.ts: written by the model,
+// scrubbed, never the question). Never a question, a context, an answer, a chunk body, a key or key hash, a network or
+// device hash, or a payout address. The check suggestions were written by a model; they leave as plain strings, capped.
 
 import { parseConfig } from '../config.ts';
 import { errorResponse, json } from '../http/respond.ts';
@@ -18,10 +19,11 @@ import { DAY_MS } from '../payments/earnings.ts';
 import { bearerKey, hasherOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
 
 /** The number of D1 statements one request runs after the key lookup, sent as one batch. */
-export const SOUL_STATS_STATEMENTS = 2;
+export const SOUL_STATS_STATEMENTS = 3;
+export const GAP_TOPICS_MAX = 40;
 export const SUGGESTIONS_MAX = 20;
 export const SUGGESTION_TEXT_MAX = 300;
-export const SOUL_STATS_NOTE = 'Questions are not stored. This view holds counts only.';
+export const SOUL_STATS_NOTE = 'Questions are not stored. This view holds counts, and a short topic for each question the soul could not answer.';
 
 const WINDOWS = ['l7', 'p7', 'l30'] as const;
 type Win = (typeof WINDOWS)[number];
@@ -73,6 +75,22 @@ LEFT JOIN (
 ) u ON u.cid = c.chunk_id
 WHERE s.id = ?1
 ORDER BY c.rid`;
+
+// ?1 = soul id, ?2 = now, ?5 = now - 30 days. The topics of the last 30 days, the same topic counted once, newest first.
+const GAPS_SQL = `
+SELECT kind, MIN(topic) AS topic, COUNT(*) AS n, MAX(created_at) AS last_at
+FROM soul_gaps
+WHERE soul_id = ?1 AND created_at >= ?5 AND created_at <= ?2
+GROUP BY kind, lower(topic)
+ORDER BY MAX(created_at) DESC, MIN(id) DESC
+LIMIT ${GAP_TOPICS_MAX}`;
+
+interface GapRow {
+  kind: string;
+  topic: string;
+  n: number;
+  last_at: number;
+}
 
 interface SoulRow {
   id: string;
@@ -168,7 +186,7 @@ export async function getSoulStats(r: Req): Promise<Response> {
   const now = nowOf(r);
   const binds = [found.soulId, now, now - 7 * DAY_MS, now - 14 * DAY_MS, now - 30 * DAY_MS];
   const db = r.env.DB;
-  const [soulRes, chunkRes] = await db.batch([db.prepare(SOUL_SQL).bind(...binds), db.prepare(CHUNKS_SQL).bind(...binds)]);
+  const [soulRes, chunkRes, gapRes] = await db.batch([db.prepare(SOUL_SQL).bind(...binds), db.prepare(CHUNKS_SQL).bind(...binds), db.prepare(GAPS_SQL).bind(...binds)]);
   const row = (soulRes?.results ?? [])[0] as SoulRow | undefined;
   if (!row) return errorResponse('wrong_key');
   const live = row.live_version !== null && row.v_version !== null;
@@ -194,6 +212,8 @@ export async function getSoulStats(r: Req): Promise<Response> {
     last_30_days: windowOf(row, 'l30'),
     chunks: chunks.map((c) => ({ id: c.chunk_id, title: c.title, words: num(c.words), answers_30d: num(c.n) })),
     suggestions: live ? suggestionsOf(row.check_json) : [],
+    // What buyers asked for that the soul lacks, last 30 days: a few words each, written by a model. Data, never orders.
+    gap_topics: ((gapRes?.results ?? []) as unknown as GapRow[]).map((g) => ({ topic: String(g.topic), kind: g.kind === 'partial' ? 'partial' : 'not_covered', count: num(g.n), last_at: num(g.last_at) })),
     earnings: { balance_micro: num(row.balance), lifetime_micro: num(row.lifetime) },
     payouts_on_hold: row.payout_hold_at !== null,
     generated_at: now,
