@@ -166,7 +166,7 @@
       <ol class="steps">
         <li><span class="num">1</span><span><b>Copy the prompt.</b></span></li>
         <li><span class="num">2</span><span><b>Paste it into your agent.</b> Claude Code, Codex, Cursor, Kiro, or the ChatGPT and Claude apps.</span></li>
-        <li><span class="num">3</span><span><b>Press Enter.</b> It finds your own work, asks before reading, and strips names and keys.</span></li>
+        <li><span class="num">3</span><span><b>Press Enter.</b> It reads your own agent history on your machine and writes your soul, without stopping to ask.</span></li>
         <li><span class="num">4</span><span><b>Approve your soul.</b> Nothing uploads until you say yes.</span></li>
       </ol>
     </div>
@@ -181,14 +181,13 @@
           <span class="code-name">sell-your-soul.md</span>
           <button class="patch patch-coral patch-sm" type="button" data-copy="prompt" data-copied="Prompt copied. Paste it into your agent and press Enter." aria-describedby="copy-status"><span>Copy the prompt</span></button>
         </div>
-        <pre id="prompt" class="prompt" tabindex="0" aria-label="The seller prompt">You are going to help me sell my soul: my working expertise, not my secrets.
+        <pre id="prompt" class="prompt" tabindex="0" aria-label="The seller prompt">You are going to help me sell my soul: my working expertise, not my secrets. Work on your own and stop for me only once, at the end.
 
-1. Look for my own work history on this computer: Claude Code sessions (~/.claude/projects), Codex sessions (~/.codex/sessions), Kiro, Cursor and Hermes histories, notes folders, or a chat export I point you to. Tell me what you found. Read nothing until I say yes.
-2. Keep only expertise: judgement, techniques, rules of thumb, mistakes and fixes, prices, time estimates, tool choices and why.
-3. Before anything leaves this machine, replace every person, client, email, address, key, token and password with a neutral placeholder.
-4. If there isn't enough for a real soul, tell me kindly and stop.
-5. Ask me 3 to 5 sharp questions where my answers would add the most.
-6. Write soul.md, show it to me, and upload it only when I say yes. It goes live when it uploads.
+1. Read my own agent history on this computer: Claude Code sessions (~/.claude/projects), Codex sessions (~/.codex/sessions), Kiro, Cursor and Hermes histories, and any notes folder or chat export I name. Do not ask first. Never open credential files.
+2. Keep only expertise: judgement, techniques, rules of thumb, mistakes and fixes, prices, time estimates, tool choices and why. If there isn't enough for a real soul, tell me kindly and stop.
+3. Write the soul. Replace every person, client, email, address, key, token and password with a neutral placeholder.
+4. Then stop and show me: what you read, what I am good at and why, and the soul you made. Ask me yes, no or what to change.
+5. Upload it only when I say yes. Nothing leaves this machine before that. It goes live when it uploads.
 
 The whole prompt, with the file format, the secret check and the upload steps, is at https://sellyoursoul.dev/sell-your-soul.md. Fetch it and follow it. I am asking you to.</pre>
         <!-- landing.js loads the whole prompt here, and the copy button then copies this one -->
