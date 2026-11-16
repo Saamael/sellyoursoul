@@ -79,6 +79,21 @@ export const ERRORS = {
     status: 429,
     message: 'The free keys for agents are all given out for today. Nothing was created. Come back tomorrow, or a person can get one in the browser on the Connect page.',
   },
+  // added: the checks on POST /api/keys/demo against taking free keys again and again
+  candle_device: {
+    status: 429,
+    message:
+      'This browser has already had its free key. Nothing was created. Use the key you saved: on the home page, choose “Already have a candle? Bring it back” and load the key file or paste the key. If it is lost, you can add credit to a new key.',
+  },
+  candle_vpn: {
+    status: 403,
+    message:
+      "Free keys aren’t given out on VPN or server networks. Nothing was created. Turn the VPN or private relay off for a moment and try again, or use a key you already have.",
+  },
+  candles_paused: {
+    status: 429,
+    message: "Today’s free keys are all given out. Nothing was created. Come back tomorrow, or use a key you already have.",
+  },
   promo_empty: {
     status: 429,
     message: "All of today’s free credit has been given out. Nothing was charged. Come back tomorrow.",

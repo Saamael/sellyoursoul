@@ -1,7 +1,9 @@
 // Key routes (task 1.14) and the helpers every REST handler shares: the request context, the
 // Authorization header, per-IP and per-key rate limits.
 //
-//   POST /api/keys/demo   Turnstile token in the body -> one free API key ($1, starter edition, candle).
+//   POST /api/keys/demo   Turnstile token (and, optionally, a device mark) in the body -> one free API key ($1,
+//                         starter edition, candle). Refused on hosting and VPN networks, for a device mark that
+//                         already had its keys, and over the daily ceiling for everyone (src/keys/mint.ts).
 //   POST /api/keys/agent  a computer's name in the body -> the same free key, for an agent with no browser
 //                         (one per computer, a few per network per 30 days, a daily limit for everyone).
 //   GET  /api/balance     API key -> paid and free credit apart, candle, edition when there is one.
@@ -19,7 +21,8 @@ import { parseBody } from '../http/validate.ts';
 import type { Db } from '../keys/db.ts';
 import { candleLevel } from '../keys/edition.ts';
 import { hasherFromEnv, hashIp, type KeyHasher } from '../keys/hash.ts';
-import { mintDemoKey } from '../keys/mint.ts';
+import { BROWSER_KEYS_PER_DAY_DEFAULT, countRefusal, DEVICE_MARK_RE, mintDemoKey, refusalKindOf } from '../keys/mint.ts';
+import { cfOf, deviceMarkWanted, hostingBlockOn, isHostingNetwork } from '../keys/network-kind.ts';
 import { AGENT_KEYS_PER_DAY_DEFAULT, DEVICE_NAME_RE, mintAgentKey } from '../keys/agent-mint.ts';
 import { lookupApiKey } from '../keys/store.ts';
 import { containsKeyShaped } from '../answer/guards.ts';
@@ -107,7 +110,17 @@ export async function authApiKey(r: Req): Promise<Auth> {
 
 // ---------- POST /api/keys/demo ----------
 
-const MINT_BODY = v.object({ turnstile_token: v.string({ minBytes: 1, maxBytes: 2048 }) });
+// `device_mark` stays optional: a page with an older api.js sends the token alone, and must keep working.
+const MINT_BODY = v.object({
+  turnstile_token: v.string({ minBytes: 1, maxBytes: 2048 }),
+  device_mark: v.optional(v.string({ minBytes: 66, maxBytes: 66, pattern: DEVICE_MARK_RE })),
+});
+
+/** BROWSER_KEYS_PER_DAY: a whole number from 0 to 10,000. Anything else reads as the default. */
+function browserKeysPerDay(env: Env): number {
+  const raw = (env.BROWSER_KEYS_PER_DAY ?? '').trim();
+  return /^\d{1,5}$/.test(raw) && Number(raw) <= 10_000 ? Number(raw) : BROWSER_KEYS_PER_DAY_DEFAULT;
+}
 
 export async function mintDemo(r: Req): Promise<Response> {
   if (await overLimit(r.env.RL_MINT, await ipKeyOf(r))) return errorResponse('rate_limited');
@@ -119,17 +132,34 @@ export async function mintDemo(r: Req): Promise<Response> {
   const verified = await verifyTurnstile(r.env.TURNSTILE_SECRET_KEY ?? '', body.value.turnstile_token, clientIp(r.request), r.deps.fetchImpl);
   if (!verified) return errorResponse('turnstile_failed');
 
+  // Only after Turnstile, so a script cannot probe which networks are refused without passing it.
+  const net = cfOf(r.request);
+  const now = new Date(nowOf(r));
+  if (hostingBlockOn(r.env) && isHostingNetwork(net.asn, net.org)) {
+    await countRefusal(dbOf(r.env), 'hosting', now);
+    return errorResponse('candle_vpn');
+  }
+  // A mark is used only where the page is asked for one (DEVICE_MARK and the visitor's country); otherwise it is dropped unread.
+  const deviceMark = deviceMarkWanted(r.env, net) ? (body.value.device_mark ?? null) : null;
+
   const res = await mintDemoKey({
     db: dbOf(r.env),
     hasher: hasherOf(r.env),
     ledger: grantLedger,
     ipSalt: r.env.IP_SALT ?? '',
     ip: clientIp(r.request),
-    now: new Date(nowOf(r)),
+    now,
     grantMicro: DEMO_GRANT_MICRO,
     edition: true,
+    deviceMark,
+    asn: net.asn,
+    maxBrowserPerDay: browserKeysPerDay(r.env),
   });
-  if (!res.ok) return errorResponse(res.error);
+  if (!res.ok) {
+    const kind = refusalKindOf(res.error);
+    if (kind) await countRefusal(dbOf(r.env), kind, now);
+    return errorResponse(res.error);
+  }
   log('key_minted', { kind: 'demo' });
   return json(
     {
@@ -176,6 +206,7 @@ export async function mintAgent(r: Req): Promise<Response> {
     now: new Date(nowOf(r)),
     grantMicro: DEMO_GRANT_MICRO,
     maxPerDay: agentKeysPerDay(r.env),
+    asn: cfOf(r.request).asn,
   });
   if (!res.ok) return errorResponse(res.error);
   log('key_minted', { kind: 'agent' });

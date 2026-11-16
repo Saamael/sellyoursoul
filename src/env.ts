@@ -32,6 +32,12 @@ export interface Env extends PaymentsEnv {
   IP_SALT?: string;
   /** Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). Default 25; 0 switches it off. */
   AGENT_KEYS_PER_DAY?: string;
+  /** Free browser keys per UTC day, for everyone (POST /api/keys/demo). Default 50; 0 switches them off. */
+  BROWSER_KEYS_PER_DAY?: string;
+  /** Ask the page for a device mark before a free key: "off", "non_eu" (default) or "all". */
+  DEVICE_MARK?: string;
+  /** "on" (default) refuses free browser keys on hosting and VPN networks; "off" does not. */
+  CANDLE_HOSTING_BLOCK?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_SECRET?: string;
 
