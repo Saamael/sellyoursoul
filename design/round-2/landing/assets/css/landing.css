@@ -409,6 +409,18 @@ html { scroll-behavior: smooth; }
 .foot-home .fc-line .link-button { font-size: 14.5px; min-height: 28px; }
 .foot-home .fc-actions { gap: 10px 12px; }
 .foot-home .fc-note { margin-top: 8px; font-size: 14px; }
+/* A lit candle keeps the offer's shape: its three actions go up on the title's row, where "Light my candle" was,
+   once the panel is wide enough to hold them; narrower, they sit right under the title. The panel widens for them. */
+@media (min-width: 861px) {
+  .foot-cols:has(.free-candle.is-lit) { grid-template-columns: minmax(0, auto) minmax(0, 760px); }
+}
+.foot-home .free-candle.is-lit { container-type: inline-size; }
+.foot-home .free-candle.is-lit .fc-lit { display: contents; }
+.foot-home .free-candle.is-lit :is(.fc-actions, .fc-help, .fc-lit-status, .fc-note) { grid-column: 1 / -1; }
+.foot-home .free-candle.is-lit .fc-note { margin-top: 2px; }
+@container (min-width: 690px) {
+  .foot-home .free-candle.is-lit .fc-actions { grid-row: 1; grid-column: 3; flex-wrap: nowrap; }
+}
 @media (max-width: 860px) {
   .foot-cols { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .foot-brand { align-items: center; text-align: center; }
@@ -416,7 +428,10 @@ html { scroll-behavior: smooth; }
 }
 
 /* ---------- the last call, before the shared footer ---------- */
-.cta { text-align: center; padding-bottom: clamp(50px, 6vw, 90px); }
+/* The footer's wave covers the bottom of this block, so it gets more padding below than above: the title and the two
+   buttons sit in the middle of the night that shows. */
+.cta { text-align: center; padding-top: clamp(70px, 7vw, 100px); padding-bottom: clamp(50px, 8vw, 116px); }
+.cta .title { margin-bottom: .42em; }
 .cta .doors { justify-content: center; }
 
 /* the free candle: the starter offer, with the live count from GET /api/pool */
@@ -440,7 +455,8 @@ html { scroll-behavior: smooth; }
 .fc-q:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .fc-help { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px 15px 11px 14px; background: rgba(0, 0, 0, .22); font-size: 15px; line-height: 1.45; color: var(--cream); }
 .fc-help[hidden] { display: none; }
-.fc-lit-status { min-height: 1.5em; margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--mint); }
+.fc-lit-status { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--mint); }
+.fc-lit-status:empty { margin: 0; }   /* no blank line while there is nothing to say; still there for screen readers */
 .fc-note { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--lilac-text); }
 .fc-note b { color: var(--amber); }
 /* bring back a candle you saved: the file, or the key itself */
