@@ -742,6 +742,7 @@ Kiro demo: `.kiro/settings/mcp.json` holds the header entry for the credit rail 
 |---|---|---|
 | genesis | `ext:genesis` −P, `promo` +P | migration 0002, once |
 | grant | `promo` −1,000,000, `free:key` +1,000,000 | free key mint, same batch as the quota bump (needs a passed Turnstile) |
+| grant (gift candle) | `promo` −n, `free:key` +n, id `gift:<idem_key>`, n = US$1 to US$50 | founder's `POST /api/admin/keys/gift` (ADMIN_SECRET), same batch as the key row; migration 0010 |
 | topup | `ext:stripe` −N, `buyer:key` +N | verified webhook |
 | hold (paid) | `buyer:key` −p, `escrow` +p | before the answer call, funding paid |
 | capture (paid) | `escrow` −p, `seller:soul` +s, `house` +h | delivered, billable |
@@ -772,6 +773,7 @@ Notes:
 - Release of a free hold returns the taste count, so a withdrawn answer does not use one up.
 - A free key that has used its 5 tastes on a soul gets `free_limit` (free, before any model call). `get_balance` shows free and paid credit separately.
 - The 5-per-soul limit also blunts scraping through free keys, together with the 1-key-per-IP-hash rule.
+- Gift candles (migration 0010): the one exception to rule 4. The founder mints a key by hand with `POST /api/admin/keys/gift` (ADMIN_SECRET, no Turnstile), US$1 to US$50 of free credit from `promo`, and its own per-soul limit of 5 to 100 in `api_keys.per_soul_max`. `free_taste` carries the key's limit and `CHECK (count <= per_soul_max)`; every public key keeps 5. Rule 1 is unchanged: gift answers are free answers and pay the soul 0. No starter edition, no public-door quota, no `key_origins` row.
 - Honest labels: where a result is a free taste, the cost line says "Free taste: nothing goes to the soul." (copy checked against `voice.md`).
 
 ## 9c. Ratings and fair routing

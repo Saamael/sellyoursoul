@@ -14,6 +14,8 @@ import type { Usage } from "../../src/anthropic/cost.ts";
 import type { MessagesRequest } from "../../src/anthropic/prompt.ts";
 import { hashChunks, parseSoul, sha256Hex } from "../../src/anthropic/soul-format.ts";
 import { checkVerbatim } from "../../src/anthropic/verbatim.ts";
+import { hasherFromEnv } from "../../src/keys/hash.ts";
+import { mintGiftKey } from "../../src/keys/gift.ts";
 import { post } from "../../src/ledger/post.ts";
 import { buyerBalanceId, freeBalanceId, grant, sweepExpired } from "../../src/ledger/service.ts";
 import { setSink } from "../../src/log/redact.ts";
@@ -370,6 +372,36 @@ describe("free credit", () => {
     expect(w.status).toBe("refused");
     expect((await one<{ count: number }>("SELECT count FROM free_taste WHERE key_id = ? AND soul_id = ?", k2, soulId)).count).toBe(0);
     expect(await amount(freeBalanceId(k2))).toBe(1_000_000);
+  });
+
+  it("a gift candle takes its own per_soul_max free answers, pays the soul 0, and its limit message says its number", async () => {
+    const { soulId } = await seedSoul();
+    const hasher = hasherFromEnv({ KEY_PEPPER: env.KEY_PEPPER } as never);
+    const g = await mintGiftKey({ db: db as never, hasher, idemKey: uid("gift"), amountMicro: 2_000_000, perSoulMax: 7, now: Date.now() });
+    if (!g.ok) throw new Error(`gift mint failed: ${g.reason}`);
+    const model = fakeModel();
+    for (let i = 0; i < 7; i++) {
+      const r = okReply(await askSoul(deps(model), input(g.keyId, soulId)));
+      expect(r.status === "answered" && r.funding).toBe("free");
+      expect(r.status === "answered" && r.cost.to_soul_micro).toBe(0);
+    }
+    const callsBefore = model.rec.length;
+    const eighth = await askSoul(deps(model), input(g.keyId, soulId));
+    expect(code(eighth)).toBe("free_limit");
+    expect(!eighth.ok && eighth.error.message).toBe("You've had 7 free answers from this soul. Nothing was charged. Ask another soul, or add credit.");
+    expect(!eighth.ok && eighth.error.charged_micro).toBe(0);
+    expect(model.rec.length).toBe(callsBefore);
+    expect(await amount(`seller:${soulId}`)).toBe(0);
+    expect(await amount(freeBalanceId(g.keyId))).toBe(2_000_000 - 7 * PRICE);
+  });
+
+  it("a public free key's limit message still says 5", async () => {
+    const { soulId } = await seedSoul();
+    const keyId = await seedKey({ free: 1_000_000 });
+    const model = fakeModel();
+    for (let i = 0; i < 5; i++) okReply(await askSoul(deps(model), input(keyId, soulId)));
+    const sixth = await askSoul(deps(model), input(keyId, soulId));
+    expect(!sixth.ok && sixth.error.message).toBe("You've had 5 free answers from this soul. Nothing was charged. Ask another soul, or add credit.");
   });
 });
 
