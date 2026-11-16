@@ -689,3 +689,13 @@ code { font-size: .92em; }
 .badge.badge-sm.unverified { padding: 0 4px 1px; border-width: 1.5px; }
 /* An Unverified badge on a cream tag that hangs on night: ink, not cream. Put .on-cream on the tag. */
 .night .on-cream .badge.unverified, .on-night .on-cream .badge.unverified, .hangtag .badge.unverified { color: var(--ink); border-color: rgba(42, 27, 61, .6); }
+
+/* ================= device check question (api.js askDeviceCheck) =================
+   Asked before a free key where reading a device needs consent. Text takes the panel's own colour, so it reads
+   on night and on cream. The two answers are the same size and weight: no is as easy as yes. */
+.dc-ask { margin: 8px 0 0; max-width: 46ch; }
+.dc-line { margin: 0 0 12px; font-size: 15px; line-height: 1.4; color: inherit; }
+.dc-link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.dc-link:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 4px; }
+.dc-buttons { display: flex; flex-wrap: wrap; gap: 12px 14px; }
+.dc-btn { flex: 1 1 9.5rem; }

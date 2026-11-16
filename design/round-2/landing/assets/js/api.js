@@ -103,7 +103,10 @@
   }
 
   /* ---------- device mark: so one person gets one free key, even after clearing cookies or changing network ----------
-     Computed only inside mintFree, after the button was pressed, and only when GET /api/site says device_mark.
+     Computed only inside mintFree (and summon.js's own mint), after the button was pressed, and only when
+     GET /api/site says so: `device_mark` computes it without asking; `device_mark_ask` (the EU, the EEA, the UK and
+     Switzerland) first asks the visitor with askDeviceCheck, computes it only on a yes and sends it with
+     device_consent: true. On a no nothing is read and the key is made without it. The server never sets both.
      It reads how this browser draws and what its screen, language, time zone and hardware report; nothing about
      the network. Only a SHA-256 of all of it leaves the browser, never the readings themselves. */
   const FAIL = '!';                                   // what a probe that throws contributes
@@ -165,18 +168,64 @@
     } catch { return null; }
   }
 
+  /** Asks, inside `box`, whether this browser may be checked once. Resolves true (yes) or false (no), then clears
+      what it drew. The two answers are the same size and weight: saying no is as easy as saying yes. */
+  function askDeviceCheck(box) {
+    return new Promise((resolve) => {
+      const group = document.createElement('div');
+      group.className = 'dc-ask';
+      group.setAttribute('role', 'group');
+      const line = document.createElement('p');
+      line.className = 'dc-line';
+      line.id = `dc-line-${uuid()}`;
+      line.textContent = 'May we check this browser once? It keeps free candles to one each. Only a scrambled value leaves your browser, and you get your candle either way. ';
+      const link = document.createElement('a');
+      link.className = 'dc-link';
+      link.href = 'privacy.html#checks';
+      link.textContent = 'What it reads';
+      line.append(link);
+      group.setAttribute('aria-labelledby', line.id);
+      const row = document.createElement('div');
+      row.className = 'dc-buttons';
+      const button = (text, answer) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'patch patch-cream patch-xs dc-btn';
+        const s = document.createElement('span');
+        s.textContent = text;
+        b.append(s);
+        b.addEventListener('click', () => { group.remove(); resolve(answer); });
+        return b;
+      };
+      const yes = button('Yes, check it', true);
+      row.append(yes, button('No, skip it', false));
+      group.append(line, row);
+      box.replaceChildren(group);
+      try { yes.focus(); } catch { /* not focusable yet */ }
+    });
+  }
+
   /** One free key for this browser: 20 answers of free credit, one per network a day. Keeps the key and returns the reply. */
   async function mintFree(box, onStep = () => {}) {
     const cfg = await site();
     if (!cfg.free_keys || !cfg.turnstile_site_key) {
       throw new ApiError('free_keys_off', 'Free keys aren’t switched on here yet. Nothing was created.');
     }
+    // Where the page must ask first, the question comes before the browser check, and a no reads nothing.
+    let consent = false;
+    if (cfg.device_mark !== true && cfg.device_mark_ask === true) {
+      onStep('ask');
+      consent = await askDeviceCheck(box);
+    }
     onStep('check');
     const token = await turnstileToken(box, cfg.turnstile_site_key);
-    const mark = cfg.device_mark === true ? await deviceMark() : null;
+    const mark = cfg.device_mark === true || consent ? await deviceMark() : null;
     onStep('mint');
     const body = { turnstile_token: token };
-    if (mark && /^[dm]:[0-9a-f]{64}$/.test(mark)) body.device_mark = mark;
+    if (mark && /^[dm]:[0-9a-f]{64}$/.test(mark)) {
+      body.device_mark = mark;
+      if (consent) body.device_consent = true;
+    }
     const data = await request('POST', '/api/keys/demo', { body });
     key.set(data.api_key);
     const { api_key: _drop, ...rest } = data;            // the page keeps the key in storage, not in the result
@@ -212,5 +261,5 @@
   const usd = (micro) => `$${(Math.floor(Math.max(0, micro) / 10_000) / 100).toFixed(2)}`;
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
 
-  window.SysApi = { key, request, site, mintFree, deviceMark, saveKeyFile, balance, pool, usd, uuid, ApiError };
+  window.SysApi = { key, request, site, mintFree, deviceMark, askDeviceCheck, saveKeyFile, balance, pool, usd, uuid, ApiError };
 })();
