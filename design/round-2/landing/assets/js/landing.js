@@ -232,12 +232,27 @@
     });
     // The key itself, for a password manager. It goes to the clipboard and nowhere on the page.
     const fcCopyKey = document.getElementById('fc-copy-key');
+    const litStatus = document.getElementById('fc-lit-status') || fcStatus;   // under the buttons, so they stay put
     if (A && F && fcCopyKey) fcCopyKey.addEventListener('click', async () => {
       const k = A.key.get();
       const ok = k ? await F.copyText(k) : false;
-      fcStatus.textContent = ok ? 'The key is copied. Paste it somewhere only you can read, such as a password manager.'
+      litStatus.textContent = ok ? 'The key is copied. Paste it somewhere only you can read, such as a password manager.'
         : k ? 'Copy did not work here. Save the key file instead.' : 'This browser holds no key any more. Reload the page.';
     });
+
+    // "Copied" is shorter than a label. A button keeps the width it has when it is pressed, so the row never jumps.
+    fc.querySelectorAll('.fc-actions .patch').forEach((b) => b.addEventListener('click', () => { if (b.offsetWidth) b.style.minWidth = `${b.offsetWidth}px`; }));
+
+    // The "?" next to each action: one line of help under the row, shown for the one that was pressed.
+    const fcHelp = document.getElementById('fc-help');
+    const qs = [...fc.querySelectorAll('.fc-q')];
+    qs.forEach((q) => q.addEventListener('click', () => {
+      const open = q.getAttribute('aria-expanded') !== 'true';
+      qs.forEach((o) => o.setAttribute('aria-expanded', 'false'));
+      q.setAttribute('aria-expanded', String(open));
+      fcHelp.textContent = open ? q.dataset.help : '';
+      fcHelp.hidden = !open;
+    }));
 
     // A candle saved earlier comes back from its file or from the key itself. The key is checked with
     // GET /api/balance before this browser keeps it, and it is never written into the page.
@@ -287,7 +302,7 @@
     }
 
     if (A && fcSave) fcSave.addEventListener('click', () => {
-      fcStatus.textContent = A.saveKeyFile(edition)
+      litStatus.textContent = A.saveKeyFile(edition)
         ? 'Your browser is saving summoning-candle.apikey. Keep it somewhere safe.'
         : 'This browser holds no key any more. Reload the page.';
     });

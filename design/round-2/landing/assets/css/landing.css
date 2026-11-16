@@ -381,7 +381,16 @@ html { scroll-behavior: smooth; }
 .fc-check, .fc-status, .fc-lit { grid-column: 1 / -1; }
 .fc-check:empty, .fc-status:empty { display: none; }
 .fc-status { margin: 0; font-size: 16px; font-weight: 700; color: var(--cream); }
-.fc-actions { gap: 10px 12px; }
+.fc-actions { gap: 12px 16px; }
+.fc-act { display: inline-flex; align-items: center; gap: 6px; }
+.fc-actions .patch { justify-content: center; }
+/* the "?" beside an action: what it does, shown in one line under the row */
+.fc-q { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px dashed rgba(251, 241, 225, .55); background: rgba(0, 0, 0, .2); color: var(--cream); font: 800 16px/1 var(--body); cursor: pointer; }
+.fc-q:hover, .fc-q[aria-expanded="true"] { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+.fc-q:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.fc-help { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px 15px 11px 14px; background: rgba(0, 0, 0, .22); font-size: 15px; line-height: 1.45; color: var(--cream); }
+.fc-help[hidden] { display: none; }
+.fc-lit-status { min-height: 1.5em; margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--mint); }
 .fc-note { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--lilac-text); }
 .fc-note b { color: var(--amber); }
 /* bring back a candle you saved: the file, or the key itself */

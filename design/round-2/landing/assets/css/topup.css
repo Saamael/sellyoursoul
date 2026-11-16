@@ -24,6 +24,10 @@
 .step-title { margin: 0 0 14px; font: 400 40px/1 var(--display); color: var(--cream); }
 .step-title:focus { outline: none; }
 .step p { margin: 0 0 14px; }
+.step .ts-box:empty { display: none; }
+.step .ts-box { margin: 10px 0 0; }
+#key-made b { color: var(--amber); }
+#key-made .copy-status, #need-key .copy-status { margin: 10px 0 0; }
 .step .choices { margin-bottom: 16px; }
 .amounts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .choice.amount b { font: 400 30px/1 var(--display); color: var(--amber); }

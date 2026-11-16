@@ -62,11 +62,24 @@
 
     <div id="mode-banner"></div>
 
-    <!-- no key in this browser yet -->
+    <!-- a key was just made on this page: say to save it, before anything else -->
+    <section class="panel panel-night step" id="key-made" aria-labelledby="made-title" hidden>
+      <h2 class="step-title" id="made-title" tabindex="-1">Your key is ready</h2>
+      <p><b>Save it now.</b> There is no account and no reset: the key file, or the key itself, is the only way back to this key and its credit.</p>
+      <div class="patch-row">
+        <button class="patch patch-coral patch-sm" type="button" id="made-save"><span>Save the key file</span></button>
+        <button class="patch patch-cream patch-sm" type="button" id="made-copy"><span>Copy the key</span></button>
+      </div>
+      <p class="copy-status" id="made-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- no key in this browser yet: one is made right here, with no trip to another page -->
     <section class="panel panel-night step" id="need-key" aria-labelledby="need-title" hidden>
       <h2 class="step-title" id="need-title">First, a key</h2>
-      <p>Credit goes on an API key. This browser doesn’t have one yet.</p>
-      <div class="patch-row"><a class="patch patch-coral patch-sm" href="summon.html"><span>Get a free key on Summon</span></a></div>
+      <p>Credit goes on an API key. This browser doesn’t have one yet. A free key is worth 20 answers. No card and no account needed.</p>
+      <div class="patch-row"><button class="patch patch-coral patch-sm" type="button" id="mint-key"><span>Get a free key</span></button></div>
+      <div class="ts-box" id="mint-check"></div>
+      <p class="copy-status" id="mint-status" role="status" aria-live="polite"></p>
       <form class="paste-form" id="paste-form" novalidate>
         <label class="field-label" for="paste-key">Or use a key you already have</label>
         <div class="keyline">

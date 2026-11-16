@@ -262,6 +262,42 @@
     focus('done-title');
   }
 
+  // With a key in the browser the page goes on: to the amounts when top-ups are open, to "opens soon" when not.
+  let isOpen = false;
+  const afterKey = () => { if (isOpen) start(); else show('closed'); };
+
+  /* ---------- a free key made here: the browser check, then the key, with no trip to another page ---------- */
+  let keyEdition = null;
+  $('mint-key').addEventListener('click', async () => {
+    const btn = $('mint-key');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $('mint-status').textContent = 'Checking this browser…';
+    try {
+      const reply = await A.mintFree($('mint-check'), (step) => { if (step === 'mint') $('mint-status').textContent = 'Making your free key…'; });
+      keyEdition = Number.isInteger(reply.edition) ? reply.edition : null;
+      $('mint-status').textContent = '';
+      $('key-made').hidden = false;
+      await refreshBalance();
+      afterKey();
+      F.announce('Your free key is ready. Save the key file or copy the key now.');
+      focus('made-title');
+    } catch (e) {
+      $('mint-status').textContent = (e && e.message) || 'We couldn’t make a key. Nothing was created. Try again in a moment.';
+    } finally { btn.disabled = false; }
+  });
+  $('made-save').addEventListener('click', () => {
+    $('made-status').textContent = A.saveKeyFile(keyEdition)
+      ? 'Your browser is saving summoning-candle.apikey. Keep it somewhere safe.'
+      : 'This browser holds no key any more. Reload the page.';
+  });
+  $('made-copy').addEventListener('click', async () => {
+    const k = A.key.get();
+    const ok = k ? await F.copyText(k) : false;
+    $('made-status').textContent = ok ? 'The key is copied. Paste it somewhere only you can read, such as a password manager.'
+      : k ? 'Copy did not work here. Save the key file instead.' : 'This browser holds no key any more. Reload the page.';
+  });
+
   /* ---------- a key pasted here ---------- */
   $('paste-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -269,7 +305,7 @@
     $('paste-key').value = '';
     if (!A.key.set(v)) { $('paste-status').textContent = 'That isn’t an API key. They start with sak_.'; return; }
     $('paste-status').textContent = '';
-    if ((await refreshBalance()) !== null) start();
+    if ((await refreshBalance()) !== null) afterKey();
   });
 
   /* ---------- PayPal coming back: /topup?topup=<id>&paypal=return|cancel ---------- */
@@ -306,6 +342,7 @@
     if (backId || backHow) history.replaceState(null, '', location.pathname);   // drops PayPal's token from the address bar
     try { top = (await A.site()).top_ups || top; } catch { /* coming soon */ }
     const open = renderMode();
+    isOpen = Boolean(open);
     if (!A.key.get()) { show('need-key'); return; }
     await refreshBalance();
     if (document.body.dataset.state === 'need-key') return;

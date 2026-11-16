@@ -540,12 +540,22 @@ The whole prompt, with the file format, the secret check and the upload steps, i
       <p class="fc-status" id="fc-status" role="status" aria-live="polite"></p>
       <div class="fc-lit" id="fc-lit" hidden>
         <div class="patch-row fc-actions">
-          <button class="patch patch-coral patch-sm" type="button" id="fc-save"><span>Save the key file</span></button>
-          <button class="patch patch-cream patch-sm" type="button" id="fc-copy-key"><span>Copy the key</span></button>
-          <a class="patch patch-cream patch-sm" href="summon.html"><span>Summon a soul</span></a>
-          <button class="patch patch-cream patch-sm" type="button" data-copy="fc-prompt" data-copied="Copied. Paste it to your agent, and it connects itself." aria-describedby="fc-status"><span>Copy the prompt for my agent</span></button>
+          <span class="fc-act">
+            <button class="patch patch-coral patch-sm" type="button" id="fc-save"><span>Save key file</span></button>
+            <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Save key file do?" data-help="Downloads a small file, summoning-candle.apikey, with your key in it. Load that file on the Summon page to bring this candle back in any browser.">?</button>
+          </span>
+          <span class="fc-act">
+            <button class="patch patch-cream patch-sm" type="button" id="fc-copy-key"><span>Copy key</span></button>
+            <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Copy key do?" data-help="Puts the key itself on your clipboard, to paste into a password manager. Anyone who has the key can spend this candle, so paste it only where you alone can read it.">?</button>
+          </span>
+          <span class="fc-act">
+            <button class="patch patch-cream patch-sm" type="button" data-copy="fc-prompt" data-copied="Copied. Paste it to your agent, and it connects itself." aria-describedby="fc-lit-status"><span>Agent prompt</span></button>
+            <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Agent prompt do?" data-help="Copies a short instruction for your AI agent, such as Claude Code or Cursor. Paste it there: the agent reads the key from the saved key file and connects itself to Sell Your Soul. The key is not in the prompt. Save the key file first.">?</button>
+          </span>
         </div>
-        <p class="fc-note"><b>Save it now.</b> There is no account and no reset: the key file, or the key itself, is the only way back to this candle. Lose both and the candle is gone. Either one brings it back in any browser, and your agent reads the key from the file.</p>
+        <p class="fc-help" id="fc-help" hidden></p>
+        <p class="fc-lit-status" id="fc-lit-status" role="status" aria-live="polite"></p>
+        <p class="fc-note"><b>Save it now.</b> There is no account and no reset: the key file, or the key itself, is the only way back to this candle. Lose both and the candle is gone.</p>
         <pre id="fc-prompt" hidden>Add the Sell Your Soul MCP server to your own configuration.
 
 Address: https://sellyoursoul.dev/mcp (a remote MCP server over streamable HTTP).
