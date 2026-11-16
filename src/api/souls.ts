@@ -26,6 +26,7 @@ import { publishWithKey } from '../souls/publish.ts';
 import { deleteWithKey } from '../souls/delete.ts';
 import { LOOK_CONTENT_TYPE, LOOK_MAX_BYTES, lookUrl, readLook, storeLook } from '../souls/look.ts';
 import { findSouls, ratingOf } from '../mcp/tools.ts';
+import { originNet } from '../keys/origin.ts';
 import { handleUpload, uploadSlot, uploadSlotBack, type UploadDeps } from '../souls/upload.ts';
 import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
 
@@ -66,7 +67,7 @@ export async function postSoul(r: Req): Promise<Response> {
   } catch {
     return errorResponse('scan_unavailable');
   }
-  return handleUpload(r.request, deps);
+  return handleUpload(r.request, { ...deps, originNet: await originNet(r.env.IP_SALT ?? '', clientIp(r.request)).catch(() => undefined) });
 }
 
 /**
@@ -225,7 +226,8 @@ function publicSoul(s: SoulRow) {
 
 const PUBLIC_COLUMNS =
   's.id, s.slug, s.name, s.domain, s.tags, s.verification, s.is_demo, s.price_micro, s.paying_buyers, s.rating_sum, s.rating_count, s.look_rev';
-const PUBLIC_WHERE = "s.status = 'listed' AND s.public = 1 AND s.is_test = 0 AND s.live_version IS NOT NULL";
+// A soul the founder blocked (souls.blocked_at) is not listed and has no card.
+const PUBLIC_WHERE = "s.status = 'listed' AND s.public = 1 AND s.is_test = 0 AND s.live_version IS NOT NULL AND s.blocked_at IS NULL";
 const TEXT_COLUMNS = "(lower(coalesce(s.name, '')) || ' ' || lower(coalesce(s.domain, '')) || ' ' || lower(s.tags))";
 
 export async function listSouls(r: Req): Promise<Response> {

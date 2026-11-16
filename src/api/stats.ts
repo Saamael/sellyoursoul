@@ -18,7 +18,7 @@ export async function stats(r: Req): Promise<Response> {
   const [row, bound, last] = await Promise.all([
     db.prepare('SELECT paid_answers, free_tastes, paid_to_souls_micro FROM stats WHERE id = 1').first<StatsRow>(),
     db
-      .prepare("SELECT COUNT(*) AS n FROM souls WHERE status = 'listed' AND public = 1 AND is_test = 0 AND live_version IS NOT NULL")
+      .prepare("SELECT COUNT(*) AS n FROM souls WHERE status = 'listed' AND public = 1 AND is_test = 0 AND live_version IS NOT NULL AND blocked_at IS NULL")
       .first<{ n: number }>(),
     db
       .prepare(

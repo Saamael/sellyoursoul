@@ -211,6 +211,11 @@ export interface AskSoulDeps {
   maxLookups?: number;
   now?: () => number;
   newId?: () => string;
+  /**
+   * The asker's scrambled network (src/keys/origin.ts), when the route knows it. Stored beside the answer id for
+   * the farming watch (answer_origins), never in the answer row. A failure to store it never fails the ask.
+   */
+  originNet?: string;
   /** How long a replay waits for an answer that is still running. Default 20,000 ms. */
   replayWaitMs?: number;
   sleep?: (ms: number) => Promise<void>;
@@ -387,7 +392,25 @@ export async function askSoul(deps: AskSoulDeps, input: AskSoulInput): Promise<A
     return fail("answer_failed");
   });
   deps.waitUntil?.(run.then(() => undefined));
+  if (deps.originNet) {
+    const noted = run.then((res) => noteOrigin(deps, input, res));
+    if (deps.waitUntil) deps.waitUntil(noted);
+    else await noted;
+  }
   return run;
+}
+
+/** One row per answer id: which soul, which key, which scrambled network. The first write for an id stands. */
+async function noteOrigin(deps: AskSoulDeps, input: AskSoulInput, res: AskSoulResult): Promise<void> {
+  if (!res.ok || !deps.originNet || typeof input.keyId !== "string" || typeof input.soulId !== "string") return;
+  try {
+    await deps.db
+      .prepare("INSERT INTO answer_origins (answer_id, soul_id, key_id, net, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (answer_id) DO NOTHING")
+      .bind(res.reply.answer_id, input.soulId, input.keyId, deps.originNet, (deps.now ?? Date.now)())
+      .run();
+  } catch (e) {
+    log("answer.origin_failed", { error: e instanceof Error ? e.name : "unknown" });
+  }
 }
 
 async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoulResult> {

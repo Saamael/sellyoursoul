@@ -1021,6 +1021,79 @@ afterAll(() => {
   recorded.length = 0;
 });
 
+describe("the farming watch: side records and the founder's switches, end to end", () => {
+  const WATCH_ADMIN = "admin-" + "w".repeat(40);
+  const watchEnv = () => makeEnv({ ADMIN_SECRET: WATCH_ADMIN });
+  const act = (b: Record<string, unknown>) => call("POST", "/api/admin/watch/act", b, { env: watchEnv(), headers: { Authorization: `Bearer ${WATCH_ADMIN}` } });
+
+  it("an upload and a question each leave a scrambled network beside them: the same value from the same address, never the address", async () => {
+    const ip = newIp();
+    const u = await upload(velvetText("The Origin Room"), { ip });
+    await publishIt(u);
+    const { apiKey, keyId } = await seedKey({ paid: 1_000_000 });
+    const same = await call("POST", "/api/ask", askBody(u.soulId), { client: fakeModel(), headers: auth(apiKey), ip });
+    expect(same.json.status).toBe("answered");
+    const other = await call("POST", "/api/ask", askBody(u.soulId), { client: fakeModel(), headers: auth(apiKey), ip: newIp() });
+    expect(other.json.status).toBe("answered");
+
+    const soulNet = (await db.prepare("SELECT net FROM soul_origins WHERE soul_id = ?").bind(u.soulId).first<{ net: string }>())?.net;
+    expect(soulNet).toMatch(/^[0-9a-f]{64}$/);
+    const row = (id: string) => db.prepare("SELECT soul_id, key_id, net FROM answer_origins WHERE answer_id = ?").bind(id).first<{ soul_id: string; key_id: string; net: string }>();
+    expect(await row(same.json.answer_id)).toEqual({ soul_id: u.soulId, key_id: keyId, net: soulNet });
+    const far = await row(other.json.answer_id);
+    expect(far?.net).toMatch(/^[0-9a-f]{64}$/);
+    expect(far?.net).not.toBe(soulNet);
+    const stored = JSON.stringify((await db.prepare("SELECT * FROM answer_origins WHERE soul_id = ?").bind(u.soulId).all()).results) + soulNet;
+    expect(stored.includes(ip)).toBe(false);
+
+    // A founder upload leaves no origin: the founder's own questions must not look like an owner farming.
+    const seeded = await call("POST", "/api/admin/souls", velvetText("The Founder Origin Room"), {
+      env: watchEnv(),
+      client: createStubClient([{ text: checkJson() }]),
+      headers: { "Content-Type": "text/markdown", Authorization: `Bearer ${WATCH_ADMIN}` },
+      ip
+    });
+    expect(seeded.res.status).toBe(201);
+    noteKey(seeded.json.soul_key);
+    recorded[recorded.length - 1]!.creates = seeded.json.soul_key;
+    expect(await db.prepare("SELECT net FROM soul_origins WHERE soul_id = ?").bind(seeded.json.soul_id).first()).toBeNull();
+  });
+
+  it("a blocked soul is not listed, has no card and answers nothing, at no charge; unblocking brings it back", async () => {
+    const u = await liveSoul("Copper Kettle Studio");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const listed = async () => (await call("GET", "/api/souls?q=copper%20kettle")).json.souls.length;
+    expect(await listed()).toBe(1);
+
+    expect((await act({ action: "block_soul", soul_id: u.soulId })).json).toEqual({ action: "block_soul", ref_id: u.soulId, changed: true });
+    expect(await listed()).toBe(0);
+    expect((await call("GET", `/api/souls/${u.slug}`)).res.status).toBe(404);
+    const model = fakeModel();
+    const no = await call("POST", "/api/ask", askBody(u.soulId), { client: model, headers: auth(apiKey) });
+    expect(no.res.status).toBe(404);
+    expect(no.json.error.code).toBe("soul_unavailable");
+    expect(model.picks + model.answers).toBe(0);
+    expect((await call("GET", "/api/balance", undefined, { headers: auth(apiKey) })).json.paid_micro_usd).toBe(1_000_000);
+
+    expect((await act({ action: "unblock_soul", soul_id: u.soulId })).json.changed).toBe(true);
+    expect(await listed()).toBe(1);
+    const yes = await call("POST", "/api/ask", askBody(u.soulId), { client: fakeModel(), headers: auth(apiKey) });
+    expect(yes.json.status).toBe("answered");
+  });
+
+  it("a payout hold shows the owner `under_review` and takes nothing; releasing it removes the line", async () => {
+    const u = await liveSoul("The Held Room");
+    const earnings = async () => (await call("GET", "/api/soul/earnings", undefined, { headers: auth(u.soulKey) })).json;
+    expect((await earnings()).blockers).not.toContain("under_review");
+    expect((await act({ action: "hold_payouts", soul_id: u.soulId })).json.changed).toBe(true);
+    const held = await earnings();
+    expect(held.blockers).toContain("under_review");
+    expect(held.payableMicro).toBe(0);
+    expect((await act({ action: "release_payouts", soul_id: u.soulId })).json.changed).toBe(true);
+    expect((await earnings()).blockers).not.toContain("under_review");
+  });
+});
+
 describe("POST /api/admin/souls", () => {
   const ADMIN = "admin-" + "s".repeat(40);
   const adminEnv = () => makeEnv({ ADMIN_SECRET: ADMIN });

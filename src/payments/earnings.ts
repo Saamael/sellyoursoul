@@ -4,7 +4,8 @@
 // PAYOUT_HOLD_DAYS (default 30) is held, so a refund or a chargeback can still be met before anything leaves.
 //   available = max(0, balance - earned in the hold window)
 // A payout is possible when the available amount reaches the minimum and nothing blocks it: a tax form on file, a
-// payout address that has passed its 7-day wait, not a demo or test soul, and the sanctions screen (run by the script).
+// payout address that has passed its 7-day wait, not a demo or test soul, no hold from the founder or the farming
+// watch (`under_review`), and the sanctions screen (run by the script).
 
 import type { Db } from '../keys/db.ts';
 
@@ -15,7 +16,7 @@ export const ADDRESS_WAIT_MS = 7 * DAY_MS;
 export const SELF_DEALING_SHARE = 0.5;
 export const SELF_DEALING_MIN_ANSWERS = 20;
 
-export type Blocker = 'payouts_off' | 'below_minimum' | 'no_payout_address' | 'address_waiting' | 'no_tax_form' | 'demo_or_test_soul' | 'nothing_available';
+export type Blocker = 'payouts_off' | 'below_minimum' | 'no_payout_address' | 'address_waiting' | 'no_tax_form' | 'demo_or_test_soul' | 'nothing_available' | 'under_review';
 
 export interface EarningsFacts {
   balanceMicro: number;
@@ -26,6 +27,8 @@ export interface EarningsFacts {
   addressActive: boolean;
   taxFormOk: boolean;
   demoOrTest: boolean;
+  /** The founder, or the farming watch, put this soul's payouts on hold (souls.payout_hold_at). */
+  onHold?: boolean;
 }
 
 export interface Payable {
@@ -45,6 +48,7 @@ export function payable(f: EarningsFacts): Payable {
   if (!f.hasAddress) blockers.push('no_payout_address');
   else if (!f.addressActive) blockers.push('address_waiting');
   if (!f.taxFormOk) blockers.push('no_tax_form');
+  if (f.onHold) blockers.push('under_review');
   return { availableMicro: available, payableMicro: blockers.length === 0 ? available : 0, blockers };
 }
 
@@ -87,6 +91,7 @@ interface Row {
   active_from: number | null;
   tax_form: string | null;
   tax_status: string | null;
+  payout_hold_at: number | null;
 }
 
 const EARNED = "a.soul_id = s.id AND a.status = 'answered' AND a.funding IN ('paid','x402') AND COALESCE(a.seller_micro, 0) > 0";
@@ -99,7 +104,7 @@ SELECT s.id AS soul_id, s.name, s.slug, s.is_demo, s.is_test,
   (SELECT COALESCE(SUM(p.amount_micro), 0) FROM payouts p WHERE p.soul_id = s.id AND p.status = 'sent') AS paid_out,
   (SELECT COUNT(*) FROM answers a WHERE ${EARNED}) AS paid_answers,
   s.free_tastes_count AS free_answers,
-  pm.address, pm.active_from, tp.form AS tax_form, tp.status AS tax_status
+  pm.address, pm.active_from, tp.form AS tax_form, tp.status AS tax_status, s.payout_hold_at
 FROM souls s
 LEFT JOIN payout_methods pm ON pm.soul_id = s.id
 LEFT JOIN tax_profiles tp ON tp.soul_id = s.id`;
@@ -126,6 +131,7 @@ function shape(row: Row, now: number, cfg: { holdDays: number; minMicro: number;
     addressActive: row.active_from !== null && row.active_from <= now,
     taxFormOk: row.tax_form !== null && row.tax_status === 'received',
     demoOrTest: row.is_demo === 1 || row.is_test === 1,
+    onHold: row.payout_hold_at !== null && row.payout_hold_at !== undefined,
   });
   const flags: string[] = [];
   if (share.answers >= SELF_DEALING_MIN_ANSWERS && share.share > SELF_DEALING_SHARE) flags.push('one_buyer_majority');

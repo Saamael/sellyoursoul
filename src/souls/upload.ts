@@ -48,6 +48,8 @@ export interface UploadDeps {
   returnSlot?: () => Promise<void>;
   /** Founder seeding (POST /api/admin/souls?demo=1): the soul is labelled "Demo soul". */
   markDemo?: boolean;
+  /** The uploader's scrambled network (src/keys/origin.ts), kept beside a NEW soul for the farming watch. Not set on founder uploads. */
+  originNet?: string;
   /** False keeps a passing upload as a draft (the admin demo route renames the soul before it publishes). Default: live at once. */
   publish?: boolean;
 }
@@ -371,6 +373,14 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
   // Q6: the provided sample soul stays a private test soul (publish sets public = 0 when is_test = 1).
   if (await isSampleSoul(stripped)) await deps.db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(soulId).run();
   if (deps.markDemo) await deps.db.prepare("UPDATE souls SET is_demo = 1 WHERE id = ?").bind(soulId).run();
+  // Where a new soul came from, for the farming watch. A side record: a failure here never fails the upload.
+  if (deps.originNet && soulKey) {
+    await deps.db
+      .prepare("INSERT INTO soul_origins (soul_id, net, created_at) VALUES (?, ?, ?) ON CONFLICT (soul_id) DO NOTHING")
+      .bind(soulId, deps.originNet, created)
+      .run()
+      .catch(() => undefined);
+  }
   // A passing upload is live at once: there is no separate confirm step (founder's decision, 15 Nov 2026).
   // The owner replaces or deletes it later with the soul key. Publishing is its own batch, after the commit
   // batch and after is_test is set (a test soul must never list publicly). If it fails, the upload stands as

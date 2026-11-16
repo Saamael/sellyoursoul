@@ -34,6 +34,10 @@ export interface Env extends PaymentsEnv {
   AGENT_KEYS_PER_DAY?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_SECRET?: string;
+  /** The farming watch's email to the founder (src/watch/notify.ts). All three, or nothing is sent. */
+  RESEND_API_KEY?: string;
+  ALERT_EMAIL_TO?: string;
+  ALERT_EMAIL_FROM?: string;
 
   // Public, not secret: the Turnstile site key the pages show (GET /api/site). Set it as a var or a secret.
   TURNSTILE_SITE_KEY?: string;

@@ -128,6 +128,7 @@
     no_payout_address: () => 'Add a USDC address on Base below so we know where to pay you.',
     address_waiting: (e) => (e.address_active_from ? `Your new address can be paid from ${day(e.address_active_from)}.` : 'Your new address is in its 7-day wait.'),
     no_tax_form: () => 'Before your first payout we need a tax form: a W-9 in the US, a W-8BEN elsewhere. We’ll explain how to send it once payouts open.',
+    under_review: () => 'Payouts for this soul are on hold while we review its recent answers. Your earnings are still counted, and nothing has been taken. Write to us if this goes on for more than a few days.',
   };
   function render(e) {
     $('soul-name').textContent = e.name || 'Your soul';

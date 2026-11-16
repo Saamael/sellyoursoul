@@ -80,7 +80,7 @@ interface SoulPrice {
 
 async function soulPrice(db: D1Database, soulId: string): Promise<number | null> {
   const row = await db
-    .prepare("SELECT price_micro FROM souls WHERE id = ? AND status = 'listed' AND live_version IS NOT NULL")
+    .prepare("SELECT price_micro FROM souls WHERE id = ? AND status = 'listed' AND live_version IS NOT NULL AND blocked_at IS NULL")
     .bind(soulId)
     .first<SoulPrice>();
   return row?.price_micro ?? null;

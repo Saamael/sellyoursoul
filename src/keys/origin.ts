@@ -9,11 +9,11 @@ import { hashScoped, networkOf } from './hash.ts';
 export const ORIGIN_KEEP_DAYS = 90;
 
 /** The scrambled network of an address (an IPv4 address, or the /64 of an IPv6 one). */
-export function originNet(ipSalt: string, ip: string): Promise<string> {
+export async function originNet(ipSalt: string, ip: string): Promise<string> {
   return hashScoped(ipSalt, `origin-net|${networkOf(ip)}`);
 }
 
 /** The scrambled form of a device mark the page sent. */
-export function originMark(ipSalt: string, mark: string): Promise<string> {
+export async function originMark(ipSalt: string, mark: string): Promise<string> {
   return hashScoped(ipSalt, `origin-mark|${mark}`);
 }

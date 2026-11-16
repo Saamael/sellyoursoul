@@ -151,6 +151,8 @@ export async function adminRecordPayout(r: Req): Promise<Response> {
   const e = await soulEarnings(db, soulId, now, cfgOf(r.env));
   if (!e) return errorResponse('invalid_input', { extra: { field: 'soul_id' } });
   if (!e.payout_address || e.address_active_from === null || e.address_active_from > now) return errorResponse('invalid_input', { extra: { field: 'soul_id', reason: 'no_active_address' } });
+  // A soul under review is paid nothing until the founder releases the hold on the watch page.
+  if (e.blockers.includes('under_review')) return errorResponse('invalid_input', { extra: { field: 'soul_id', reason: 'payouts_on_hold' } });
   if (amount > e.availableMicro) return errorResponse('invalid_input', { extra: { field: 'amount_micro', reason: 'more_than_available', available_micro: e.availableMicro } });
 
   // The transfer must be on chain: from the house wallet, to the seller's address, at least the amount.

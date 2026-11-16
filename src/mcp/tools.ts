@@ -47,6 +47,8 @@ export interface ToolDeps {
   /** Set only when the client declared elicitation and the request can carry a server request. */
   elicit?: AskSoulDeps["elicit"];
   now?: () => number;
+  /** The asker's scrambled network, for the farming watch (src/keys/origin.ts). */
+  originNet?: string;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -213,7 +215,7 @@ export async function findSouls(db: D1Database, question: string, limit: number,
       `SELECT s.id, s.name, s.slug, s.domain, s.tags, s.verification, s.is_demo, s.price_micro, s.live_version,
               s.paying_buyers, s.rating_sum, s.rating_count, v.intake_json
          FROM souls s JOIN soul_versions v ON v.soul_id = s.id AND v.version = s.live_version AND v.state = 'live'
-        WHERE s.id IN (${ids.map(() => "?").join(", ")}) AND s.status = 'listed' AND s.public = 1 AND s.is_test = 0 AND s.live_version IS NOT NULL`
+        WHERE s.id IN (${ids.map(() => "?").join(", ")}) AND s.status = 'listed' AND s.public = 1 AND s.is_test = 0 AND s.live_version IS NOT NULL AND s.blocked_at IS NULL`
     )
     .bind(...ids)
     .all<SoulRow>();
@@ -408,7 +410,8 @@ export async function askSoulTool(deps: ToolDeps, input: AskToolInput): Promise<
       const [s] = await findSouls(deps.db, q, 1, exclude);
       return s ? { soul_id: s.soul_id, name: s.name, reason: s.reason } : undefined;
     },
-    now: deps.now
+    now: deps.now,
+    originNet: deps.originNet
   };
   const result = await askSoul(askDeps, {
     keyId: deps.keyId,

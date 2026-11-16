@@ -46,7 +46,7 @@ export async function storeLook(db: D1Database, bucket: R2Bucket, soulId: string
 /** The look of a listed, public soul, by slug. Null when the soul is not public or has no picture. */
 export async function readLook(db: D1Database, bucket: R2Bucket, slug: string): Promise<{ body: ReadableStream; type: LookType; size: number } | null> {
   const row = await db
-    .prepare("SELECT id, look_rev, look_type FROM souls WHERE slug = ? AND status = 'listed' AND public = 1 AND is_test = 0 AND live_version IS NOT NULL AND look_rev IS NOT NULL")
+    .prepare("SELECT id, look_rev, look_type FROM souls WHERE slug = ? AND status = 'listed' AND public = 1 AND is_test = 0 AND live_version IS NOT NULL AND look_rev IS NOT NULL AND blocked_at IS NULL")
     .bind(slug)
     .first<{ id: string; look_rev: number; look_type: LookType | null }>();
   if (!row || !row.look_type) return null;

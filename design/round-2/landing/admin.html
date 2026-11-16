@@ -70,6 +70,41 @@
 
       <div class="ov-cards" id="ov-cards"></div>
 
+      <!-- the farming watch: alerts, what is on hold, and the switches -->
+      <section class="ov-part" aria-labelledby="watch-title">
+        <div class="ov-head">
+          <h2 class="title title-sm" id="watch-title">Watch</h2>
+          <button class="patch patch-cream patch-xs" type="button" id="watch-scan"><span>Scan now</span></button>
+        </div>
+        <p class="field-note" id="watch-note"></p>
+        <p class="admin-status" id="watch-status" role="status" aria-live="polite"></p>
+        <div class="watch-list" id="watch-alerts"></div>
+
+        <h3 class="watch-sub" id="held-title">Souls on hold or blocked</h3>
+        <div class="table-box on-cream" tabindex="0" role="region" aria-labelledby="held-title">
+          <table class="ov-table">
+            <thead><tr><th scope="col">Soul</th><th scope="col">Payouts</th><th scope="col">Answering</th><th scope="col" class="num">Balance</th><th scope="col">Change</th></tr></thead>
+            <tbody id="watch-held"></tbody>
+          </table>
+        </div>
+
+        <h3 class="watch-sub" id="frozen-title">Frozen keys</h3>
+        <div class="table-box on-cream" tabindex="0" role="region" aria-labelledby="frozen-title">
+          <table class="ov-table">
+            <thead><tr><th scope="col">Key</th><th scope="col">Frozen (UTC)</th><th scope="col">Why</th><th scope="col" class="num">Questions asked</th><th scope="col">Change</th></tr></thead>
+            <tbody id="watch-frozen"></tbody>
+          </table>
+        </div>
+
+        <h3 class="watch-sub">Free keys today</h3>
+        <div class="ov-cards" id="watch-candles"></div>
+
+        <details class="watch-done">
+          <summary>Alerts already handled</summary>
+          <ul id="watch-resolved"></ul>
+        </details>
+      </section>
+
       <section class="ov-part" aria-labelledby="ans-title">
         <h2 class="title title-sm" id="ans-title">Answers</h2>
         <div class="table-box on-cream" tabindex="0" role="region" aria-labelledby="ans-title">

@@ -1,4 +1,5 @@
-/* Founder overview: every soul with its counts and money, and the site's totals (GET /api/admin/overview).
+/* Founder overview: every soul with its counts and money, the site's totals (GET /api/admin/overview), and the
+   farming watch with its switches (GET /api/admin/watch, POST /api/admin/watch/scan, POST /api/admin/watch/act).
    The admin secret is typed into a password field, read once, and the field is cleared at once. From then on it
    lives only in this closure, and goes out only in the Authorization header of a same-origin request. It is never
    stored, never put in a URL or the page, and never logged. Lock, a refused secret, leaving the page or 15 quiet
@@ -61,6 +62,7 @@
     cards.replaceChildren();
     $('ov-generated').textContent = '';
     $('souls-count').textContent = '';
+    clearWatch();
     more.hidden = true;
     opened.hidden = true;
     locked.hidden = false;
@@ -149,6 +151,7 @@
       $('ov-title').focus();
     }
     say('');
+    if (!older) loadWatch();
   }
 
   function setBusy(on) {
@@ -234,6 +237,215 @@
       F.el('td', { text: yesNo(s.has_payout_address) }),
       F.el('td', { text: yesNo(s.has_look) }));
   }
+
+  /* ---------- the watch: alerts, holds, and the switches (GET /api/admin/watch, POST .../scan, POST .../act) ----------
+     Every switch has its opposite and none moves money or deletes anything. The two that stop something for a
+     buyer or a seller (block a soul, freeze a key) need a second click. Ids shown here are handles, not keys. */
+  const WATCH = '/api/admin/watch';
+  const wAlerts = $('watch-alerts'), wHeld = $('watch-held'), wFrozen = $('watch-frozen'), wCandles = $('watch-candles'), wResolved = $('watch-resolved');
+  const wNote = $('watch-note'), wStatus = $('watch-status'), wScan = $('watch-scan');
+  let watchBusy = false;
+
+  function wSay(msg) {
+    wStatus.textContent = msg;
+    if (msg) F.announce(msg);
+  }
+
+  async function api(method, path, body) {
+    let res;
+    try {
+      res = await fetch(path, {
+        method,
+        headers: { Accept: 'application/json', Authorization: `Bearer ${secret}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
+      });
+    } catch {
+      return { error: 'network' };
+    }
+    let data = null;
+    try { data = await res.json(); } catch { /* not JSON */ }
+    if (res.status === 401 || res.status === 403) return { error: 'closed' };
+    if (res.status === 429) return { error: 'slow' };
+    if (!res.ok || !data || typeof data !== 'object') {
+      return { error: 'other', message: data && data.error && typeof data.error.message === 'string' ? data.error.message : '' };
+    }
+    return { data };
+  }
+  const failText = (r) => (r.error === 'other' && r.message ? r.message : MESSAGES[r.error]);
+
+  function setWatchBusy(on) {
+    watchBusy = on;
+    wScan.disabled = on;
+    for (const b of document.querySelectorAll('.watch-btn')) b.disabled = on;
+  }
+
+  function clearWatch() {
+    for (const n of [wAlerts, wHeld, wFrozen, wCandles, wResolved]) n.replaceChildren();
+    wNote.textContent = '';
+    wStatus.textContent = '';
+  }
+
+  async function loadWatch(msg) {
+    if (!secret) return;
+    const mine = gen;
+    const r = await api('GET', WATCH);
+    if (mine !== gen) return;
+    if (r.error) { wSay(failText(r)); return; }
+    stillHere();
+    renderWatch(r.data);
+    wSay(msg || '');
+  }
+
+  async function act(body, done) {
+    if (!secret || watchBusy) return;
+    const mine = gen;
+    setWatchBusy(true);
+    const r = await api('POST', `${WATCH}/act`, body);
+    setWatchBusy(false);
+    if (mine !== gen) return;
+    if (r.error) { wSay(failText(r)); return; }
+    await loadWatch(r.data.changed === true ? done : 'Nothing changed: it was already that way.');
+  }
+
+  /* A button. With `confirm`, the first click only arms it for 5 seconds and the second click acts. */
+  function button(label, go, o = {}) {
+    const b = F.el('button', { class: o.strong ? 'watch-btn is-strong' : 'watch-btn', type: 'button', text: label });
+    let armed = 0;
+    b.addEventListener('click', () => {
+      if (o.confirm && !armed) {
+        b.textContent = o.confirm;
+        b.classList.add('is-armed');
+        armed = setTimeout(() => { armed = 0; b.textContent = label; b.classList.remove('is-armed'); }, 5000);
+        return;
+      }
+      clearTimeout(armed);
+      go();
+    });
+    return b;
+  }
+  const holdBtn = (id, on) => (on
+    ? button('Release payouts', () => act({ action: 'release_payouts', soul_id: id }, 'Payouts released.'))
+    : button('Hold payouts', () => act({ action: 'hold_payouts', soul_id: id }, 'Payouts are on hold. Nothing was taken.')));
+  const blockBtn = (id, on) => (on
+    ? button('Unblock soul', () => act({ action: 'unblock_soul', soul_id: id }, 'The soul answers again.'))
+    : button('Block soul', () => act({ action: 'block_soul', soul_id: id }, 'The soul is blocked: it answers nothing and is not listed.'), { confirm: 'Click again to block' }));
+  const freezeBtn = (id, on) => (on
+    ? button('Unfreeze key', () => act({ action: 'unfreeze_key', key_id: id }, 'Key unfrozen.'))
+    : button('Freeze key', () => act({ action: 'freeze_key', key_id: id }, 'Key frozen. It runs nothing until you unfreeze it.'), { confirm: 'Click again to freeze' }));
+
+  const FACTS = [
+    ['paid_answers', 'paid answers'], ['answers', 'answers'], ['top_buyer_answers', 'from the top buyer'], ['buyers', 'buyers'],
+    ['keys', 'keys'], ['new_single_soul_keys', 'new keys that ask only this soul'], ['paid_answers_from_them', 'paid answers from them'],
+    ['networks', 'networks'], ['questions', 'questions'], ['questions_last_hour', 'questions in the last hour'],
+    ['questions_last_24h', 'questions in the last 24 hours'], ['free_keys', 'free keys'], ['from_browser', 'from a browser'],
+    ['from_agent', 'from agents'], ['given', 'given'], ['ceiling', 'is the ceiling'],
+  ];
+  function factsLine(f) {
+    const span = typeof f.days === 'number' ? `Last ${f.days} days` : typeof f.hours === 'number' ? `Last ${f.hours} hours` : typeof f.day === 'string' ? f.day : '';
+    return [span, ...FACTS.filter(([k]) => typeof f[k] === 'number').map(([k, label]) => `${count(f[k])} ${label}`)].filter(Boolean).join(' · ');
+  }
+  const whoOf = (a) => (a.soul
+    ? `${typeof a.soul.name === 'string' && a.soul.name ? a.soul.name : 'No name'} (${typeof a.soul.slug === 'string' ? a.soul.slug : a.subject_id})`
+    : a.subject_kind === 'place' ? 'One network' : 'The site');
+
+  function keyRow(k, frozenNow) {
+    const id = String(k.key_id);
+    const bits = [`${count(k.asks)} ${int(k.asks) === 1 ? 'question' : 'questions'}`];
+    if (typeof k.paid === 'number') bits.push(`${count(k.paid)} paid`);
+    if (typeof k.free === 'number') bits.push(`${count(k.free)} free`);
+    if (typeof k.door === 'string') bits.push(k.door === 'agent' ? 'taken by an agent' : 'taken in a browser');
+    if (typeof k.key_created_at === 'number') bits.push(`made ${when(k.key_created_at)}`);
+    return F.el('li', {}, F.el('span', {}, F.el('span', { class: 'mono', text: id }), ` ${bits.join(', ')}`), freezeBtn(id, frozenNow.has(id)));
+  }
+
+  function alertCard(a, frozenNow) {
+    const hold = a.severity === 'hold';
+    const s = a.soul;
+    const facts = a.facts && typeof a.facts === 'object' ? a.facts : {};
+    const keys = Array.isArray(facts.top_keys) ? facts.top_keys.filter((k) => k && typeof k.key_id === 'string') : [];
+    const state = s ? [
+      `Balance ${usd(s.balance_micro)}`,
+      s.payouts_on_hold ? (a.auto_action === 'payouts_held' ? 'Payouts held by the watch' : 'Payouts on hold') : 'Payouts not on hold',
+      s.blocked ? 'Blocked: answers nothing' : 'Answering',
+      s.demo_or_test ? 'Demo or test soul' : null,
+    ].filter(Boolean).join(' · ') : '';
+    return F.el('article', { class: hold ? 'watch-card is-hold' : 'watch-card' },
+      F.el('h4', {}, F.el('span', { class: 'watch-tag', text: hold ? 'Money involved' : 'Look' }), whoOf(a)),
+      F.el('p', { text: typeof a.rule_text === 'string' ? a.rule_text : String(a.rule) }),
+      F.el('p', { class: 'watch-facts', text: factsLine(facts) }),
+      s ? F.el('p', { class: 'watch-state', text: state }) : null,
+      F.el('p', { class: 'watch-facts', text: `Opened ${when(a.created_at)} UTC, last seen ${when(a.updated_at)} UTC.${typeof a.emailed_at === 'number' ? ' Emailed to you.' : ''}` }),
+      keys.length ? F.el('ul', { class: 'watch-keys' }, keys.map((k) => keyRow(k, frozenNow))) : null,
+      F.el('div', { class: 'watch-acts' },
+        s ? holdBtn(s.soul_id, s.payouts_on_hold === true) : null,
+        s ? blockBtn(s.soul_id, s.blocked === true) : null,
+        button('Nothing wrong', () => act({ action: 'clear_alert', alert_id: a.id }, 'Alert cleared. The same alert stays quiet for 7 days.')),
+        button('Dealt with', () => act({ action: 'close_alert', alert_id: a.id }, 'Alert closed.'), { strong: true })));
+  }
+
+  const noneRow = (cols, text) => F.el('tr', {}, F.el('td', { colspan: String(cols), text }));
+
+  function renderWatch(d) {
+    const frozen = Array.isArray(d.frozen_keys) ? d.frozen_keys : [];
+    const frozenNow = new Set(frozen.map((k) => String(k.key_id)));
+    const email = d.email && d.email.configured === true
+      ? 'New alerts are emailed to you.'
+      : 'Email is off: alerts show only here until RESEND_API_KEY, ALERT_EMAIL_TO and ALERT_EMAIL_FROM are set.';
+    wNote.textContent = `${typeof d.last_scan_at === 'number' ? `Last scan ${when(d.last_scan_at)} UTC.` : 'No scan has run yet.'} The watch runs every ${int(d.scan_every_minutes) || 10} minutes. ${email}`;
+
+    const alerts = Array.isArray(d.alerts) ? d.alerts : [];
+    wAlerts.replaceChildren(...(alerts.length ? alerts.map((a) => alertCard(a, frozenNow)) : [F.el('p', { class: 'watch-empty', text: 'No open alerts.' })]));
+
+    const held = Array.isArray(d.souls_on_hold) ? d.souls_on_hold : [];
+    wHeld.replaceChildren(...(held.length ? held.map((s) => F.el('tr', {},
+      F.el('th', { scope: 'row', class: 'soul-cell' }, F.el('b', { text: typeof s.name === 'string' && s.name ? s.name : 'No name' }), F.el('small', { text: typeof s.slug === 'string' ? s.slug : '' })),
+      F.el('td', { text: s.payouts_on_hold ? `On hold since ${when(s.payout_hold_at)}${s.payout_hold_reason === 'founder' ? ', by you' : ', by the watch'}` : 'Not on hold' }),
+      F.el('td', { text: s.blocked ? `Blocked since ${when(s.blocked_at)}` : 'Answering' }),
+      F.el('td', { class: 'num', text: usd(s.balance_micro) }),
+      F.el('td', {}, F.el('div', { class: 'watch-acts' }, holdBtn(s.soul_id, s.payouts_on_hold === true), blockBtn(s.soul_id, s.blocked === true))))) : [noneRow(5, 'None.')]));
+
+    wFrozen.replaceChildren(...(frozen.length ? frozen.map((k) => F.el('tr', {},
+      F.el('th', { scope: 'row' }, F.el('span', { class: 'mono', text: String(k.key_id) })),
+      F.el('td', { text: when(k.frozen_at) }),
+      F.el('td', { text: k.reason === 'fraud' ? 'Frozen from this page' : k.reason === 'dispute' ? 'Payment dispute' : k.reason === 'refund' ? 'Refund already spent' : 'Unknown' }),
+      F.el('td', { class: 'num', text: count(k.asks) }),
+      F.el('td', {}, k.reason === 'fraud' ? freezeBtn(String(k.key_id), true) : 'Lifted by the payment flow'))) : [noneRow(5, 'None.')]));
+
+    const fk = d.free_keys_today || {}, br = fk.browser || {}, ag = fk.agent || {}, rf = fk.refused || {};
+    const ceiling = (v) => (typeof v === 'number' ? count(v) : 'Not reached today');
+    wCandles.replaceChildren(
+      card('Browser keys', count(br.given), 'given today', [['Given', count(br.given)], ['Daily ceiling', ceiling(br.ceiling)]]),
+      card('Agent keys', count(ag.given), 'given today', [['Given', count(ag.given)], ['Daily ceiling', ceiling(ag.ceiling)]]),
+      card('Refused today', count(int(rf.vpn_or_server_network) + int(rf.same_device) + int(rf.same_network) + int(rf.daily_ceiling)), 'in all', [
+        ['VPN or server network', count(rf.vpn_or_server_network)],
+        ['Same device', count(rf.same_device)],
+        ['Same network', count(rf.same_network)],
+        ['Daily ceiling', count(rf.daily_ceiling)],
+      ]),
+    );
+
+    const done = Array.isArray(d.resolved) ? d.resolved : [];
+    wResolved.replaceChildren(...(done.length
+      ? done.map((a) => F.el('li', { text: `${when(a.resolved_at)}: ${whoOf(a)}. ${typeof a.rule_text === 'string' ? a.rule_text : ''} ${a.status === 'cleared' ? 'Nothing wrong.' : 'Dealt with.'}` }))
+      : [F.el('li', { text: 'None yet.' })]));
+  }
+
+  wScan.addEventListener('click', async () => {
+    if (!secret || watchBusy) return;
+    const mine = gen;
+    setWatchBusy(true);
+    wSay('Scanning…');
+    const r = await api('POST', `${WATCH}/scan`);
+    setWatchBusy(false);
+    if (mine !== gen) return;
+    if (r.error) { wSay(failText(r)); return; }
+    const opened = int(r.data.opened), heldNow = int(r.data.payouts_held);
+    await loadWatch(`Scan done: ${count(opened)} new ${opened === 1 ? 'alert' : 'alerts'}${heldNow > 0 ? `, payouts held on ${count(heldNow)} ${heldNow === 1 ? 'soul' : 'souls'}` : ''}.`);
+  });
 
   /* ---------- controls ---------- */
   form.addEventListener('submit', (e) => {

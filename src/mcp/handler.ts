@@ -23,6 +23,7 @@ import { ConfigError, parseConfig, type Config } from "../config.ts";
 import type { Env } from "../env.ts";
 import { json } from "../http/respond.ts";
 import { hasherFromEnv, type KeyHasher } from "../keys/hash.ts";
+import { originNet } from "../keys/origin.ts";
 import { lookupApiKey } from "../keys/store.ts";
 import { createAnthropicClient, type AnthropicClient } from "../anthropic/client.ts";
 import { clientSupportsFormElicitation, type ElicitRequest, type ElicitResult } from "../anthropic/intake.ts";
@@ -267,7 +268,8 @@ export async function handleMcp(request: Request, env: Env, ctx: Ctx, options: M
     keyId,
     topUps: topUpsLabel(env),
     waitUntil: (p) => ctx.waitUntil(p),
-    now: options.now
+    now: options.now,
+    originNet: await originNet(env.IP_SALT ?? "", request.headers.get("CF-Connecting-IP") ?? request.headers.get("X-Real-IP") ?? "local").catch(() => undefined)
   };
 
   const handler = createMcpHandler(() => buildServer(deps), {

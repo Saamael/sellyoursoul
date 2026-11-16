@@ -45,6 +45,7 @@ interface SoulRow {
   price_micro: number;
   live_version: number | null;
   nonce: string;
+  blocked_at: number | null;
   intake_json: string | null;
 }
 
@@ -93,17 +94,18 @@ export function statusLabelOf(s: { is_demo: number; verification: string }): Sta
   return s.verification === "verified" ? "Verified" : "Unverified";
 }
 
-/** The live version of a listed soul, or null when the soul is missing, not listed, or has no live version. */
+/** The live version of a listed soul, or null when the soul is missing, not listed, blocked, or has no live version. */
 export async function loadLiveSoul(db: D1Database, soulId: string): Promise<LiveSoul | null> {
   const s = await db
     .prepare(
-      `SELECT s.id, s.slug, s.name, s.status, s.verification, s.is_demo, s.price_micro, s.live_version, s.nonce, v.intake_json
+      `SELECT s.id, s.slug, s.name, s.status, s.verification, s.is_demo, s.price_micro, s.live_version, s.nonce, s.blocked_at, v.intake_json
          FROM souls s LEFT JOIN soul_versions v ON v.soul_id = s.id AND v.version = s.live_version AND v.state = 'live'
         WHERE s.id = ?`
     )
     .bind(soulId)
     .first<SoulRow>();
-  if (!s || s.status !== "listed" || s.live_version === null || s.intake_json === null) return null;
+  // A soul the founder blocked answers nothing (souls.blocked_at, set from the watch page).
+  if (!s || s.status !== "listed" || s.live_version === null || s.intake_json === null || s.blocked_at !== null) return null;
 
   const about = await db
     .prepare("SELECT body FROM soul_chunks WHERE soul_id = ? AND version = ? AND chunk_id = 'about'")

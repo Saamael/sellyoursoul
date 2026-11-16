@@ -13,7 +13,8 @@ import { errorBody, isErrorCode } from '../http/errors.ts';
 import { errorResponse, json } from '../http/respond.ts';
 import { v } from '../http/index.ts';
 import { parseBody, type Schema } from '../http/validate.ts';
-import { authApiKey, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
+import { originNet } from '../keys/origin.ts';
+import { authApiKey, clientIp, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
 import { suggestSoul } from './souls.ts';
 
 export const MAX_ASK_BODY_BYTES = 16_000;
@@ -31,6 +32,15 @@ const ASK_BODY = v.object({
   idem_key: v.string({ minBytes: 8, maxBytes: 64, pattern: /^[\x21-\x7e]+$/ }),
   history: v.optional(v.array(v.object({ q: v.string({ maxBytes: 2000 }), a: v.string({ maxBytes: 4000 }) }), 2)),
 });
+
+/** The asker's scrambled network for the farming watch, or undefined when the salt is not set. */
+export async function askerNet(r: Pick<Req, 'env' | 'request'>): Promise<string | undefined> {
+  try {
+    return await originNet(r.env.IP_SALT ?? '', clientIp(r.request));
+  } catch {
+    return undefined;
+  }
+}
 
 export async function postAsk(r: Req): Promise<Response> {
   if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
@@ -60,6 +70,7 @@ export async function postAsk(r: Req): Promise<Response> {
       waitUntil: (p) => r.ctx.waitUntil(p),
       suggest: (question, exclude) => suggestSoul(r.env.DB, search, question, exclude),
       now: () => nowOf(r),
+      originNet: await askerNet(r),
     },
     {
       keyId: auth.keyId,

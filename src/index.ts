@@ -17,6 +17,8 @@ import { captureTopup, claimTopup, getTopupRoute, payTopup, paypalWebhook, postT
 import { stats } from './api/stats.ts';
 import { postDemoSoul } from './api/admin.ts';
 import { adminOverview } from './api/admin-overview.ts';
+import { adminWatch, adminWatchAct, adminWatchScan } from './api/admin-watch.ts';
+import { purgeWatch, runWatch, SCAN_EVERY_MINUTES } from './watch/scan.ts';
 import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
 import { purgeOldAnswerText } from './answer/retention.ts';
@@ -89,6 +91,9 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/stats', handler: stats },
   { method: 'POST', path: '/api/admin/demo-souls', handler: postDemoSoul },
   { method: 'GET', path: '/api/admin/overview', handler: adminOverview },
+  { method: 'GET', path: '/api/admin/watch', handler: adminWatch },
+  { method: 'POST', path: '/api/admin/watch/scan', handler: adminWatchScan },
+  { method: 'POST', path: '/api/admin/watch/act', handler: adminWatchAct },
   { method: 'GET', path: '/api/site', handler: site },
 ];
 
@@ -176,7 +181,7 @@ export function createWorker(deps: ApiDeps = {}) {
       }
     },
 
-    /** Every minute: release holds that passed their time. The rest of the design 11 jobs belong to other tasks. */
+    /** Every minute: release holds that passed their time. Every 10 minutes: the farming watch. Hourly: the purges. */
     async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
       if (controller.cron !== '* * * * *') return;
       ctx.waitUntil(
@@ -186,8 +191,22 @@ export function createWorker(deps: ApiDeps = {}) {
           })
           .catch((e: unknown) => log('sweep_failed', { class: e instanceof Error ? e.name : 'unknown' })),
       );
+      const minute = new Date(controller.scheduledTime).getUTCMinutes();
+      // Every 10 minutes: the farming watch reads the recent answers, opens alerts, holds payouts where paid
+      // answers are involved, and emails the founder (src/watch/).
+      if (minute % SCAN_EVERY_MINUTES === 0) {
+        ctx.waitUntil(
+          runWatch({ db: env.DB, now: Date.now(), env })
+            .then((r) => {
+              if (r.opened > 0 || r.payouts_held > 0) log('watch.scan', { opened: r.opened, held: r.payouts_held, notify: r.notify });
+            })
+            .catch((e: unknown) => log('watch.scan_failed', { class: e instanceof Error ? e.name : 'unknown' })),
+        );
+      }
       // Once an hour: answer text older than 30 days is deleted (R-S7). The rows, the costs and the ledger stay.
-      if (new Date(controller.scheduledTime).getUTCMinutes() === 0) {
+      // The watch's origin rows older than 90 days go at the same time.
+      if (minute === 0) {
+        ctx.waitUntil(purgeWatch(env.DB, Date.now()).catch((e: unknown) => log('watch.purge_failed', { class: e instanceof Error ? e.name : 'unknown' })));
         ctx.waitUntil(
           purgeOldAnswerText({ db: env.DB, now: Date.now() })
             .then((n) => {
