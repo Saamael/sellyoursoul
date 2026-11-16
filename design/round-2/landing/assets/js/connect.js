@@ -33,7 +33,15 @@
   const fixed = Boolean(STATE);
   let key = fixed ? (['has-key', 'shown'].includes(STATE) ? F.keys.mint('api') : null) : A.key.get();   // review states: a look-alike
   let bal = fixed ? { paid_micro_usd: 0, free_micro_usd: 850_000, answers_left: 17 } : null;
-  if (!fixed) A.site().then((c) => { if (c && typeof c.mcp_url === 'string' && /^https:\/\/[^\s"'<>]+\/mcp$/.test(c.mcp_url)) fillUrl(c.mcp_url); });
+  // The key door (claude.ai, Claude Desktop, ChatGPT): the page says "soon" until the server says the door is open.
+  const doorOpen = (open) => {
+    document.querySelectorAll('[data-door-shut]').forEach((n) => { n.hidden = open; });
+    document.querySelectorAll('[data-door-open]').forEach((n) => { n.hidden = !open; });
+  };
+  if (!fixed) A.site().then((c) => {
+    if (c && typeof c.mcp_url === 'string' && /^https:\/\/[^\s"'<>]+\/mcp$/.test(c.mcp_url)) fillUrl(c.mcp_url);
+    doorOpen(Boolean(c && c.key_door === true));
+  });
 
   /* ---------- the key panel ---------- */
   let shown = false;

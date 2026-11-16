@@ -38,3 +38,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .auth-copy .title { font-size: 46px; }
   .req-who { font-size: 18px; }
 }
+
+/* The browser check (Cloudflare Turnstile) renders here when someone asks for a free key. Empty until then. */
+.page-authorize .ts-box:empty { display: none; }
+.page-authorize .ts-box { margin: 8px 0 0; }

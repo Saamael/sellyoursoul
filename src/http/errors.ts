@@ -207,6 +207,11 @@ export const ERRORS = {
     status: 401,
     message: 'This address is for the founder only. Nothing was changed.',
   },
+  // added: the key door (src/mcp/door.ts). The request from the agent is too old, was already used, or was opened in another browser.
+  door_expired: {
+    status: 400,
+    message: 'This request has faded away. Nothing was charged or shared. Go back to your agent and choose Connect again.',
+  },
   server_error: {
     status: 500,
     message: 'Something went wrong on our side. Nothing was charged. Try again in a moment.',

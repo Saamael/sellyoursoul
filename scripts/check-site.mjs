@@ -67,13 +67,30 @@ const jsonOk = (r, h, body) => h['cache-control'] === 'no-store' && (h['content-
   try { body = await r.json(); } catch {}
   check('/x402/mcp refuses GET with 405 JSON, no-store, headers', r.status() === 405 && jsonOk(r, h, body.error));
 }
-// Not built yet: OAuth. Unknown API paths answer 503 too.
-for (const p of ['/api/x', '/oauth/token', '/.well-known/oauth-authorization-server']) {
+// The key door (OAuth, src/mcp/door.ts). /api/site says whether it is open. Shut: its paths answer 503, as they did
+// before it was built. Open: the two discovery documents answer and /mcp's 401 names them. Unknown API paths answer 503 either way.
+let keyDoor = false;
+try { keyDoor = (await (await req.get(base + '/api/site')).json()).key_door === true; } catch {}
+for (const p of keyDoor ? ['/api/x'] : ['/api/x', '/oauth/token', '/.well-known/oauth-authorization-server']) {
   const r = await req.get(base + p);
   const h = r.headers();
   let body = {};
   try { body = await r.json(); } catch {}
   check(`${p} answers 503 JSON, no-store, headers`, r.status() === 503 && jsonOk(r, h, body.error || body));
+}
+if (keyDoor) {
+  const a = await req.get(base + '/.well-known/oauth-authorization-server');
+  let ab = {};
+  try { ab = await a.json(); } catch {}
+  check('key door: the authorization server document names /authorize and /oauth/token', a.status() === 200 && typeof ab.issuer === 'string' && String(ab.authorization_endpoint).endsWith('/authorize') && String(ab.token_endpoint).endsWith('/oauth/token'), `status ${a.status()}`);
+  const p = await req.get(base + '/.well-known/oauth-protected-resource/mcp');
+  let pb = {};
+  try { pb = await p.json(); } catch {}
+  check('key door: the resource document names /mcp and its authorization server', p.status() === 200 && String(pb.resource).endsWith('/mcp') && Array.isArray(pb.authorization_servers) && pb.authorization_servers[0] === ab.issuer, `status ${p.status()}`);
+  const m = await req.post(base + '/mcp', { headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, data: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } });
+  check('key door: /mcp without a key answers 401 and names the resource document', m.status() === 401 && (m.headers()['www-authenticate'] || '').includes('resource_metadata="'), `status ${m.status()}`);
+  const t = await req.get(base + '/oauth/token');
+  check('key door: /oauth/token refuses a GET', t.status() >= 400 && t.status() < 500, `status ${t.status()}`);
 }
 // Live: /mcp wants an API key; /api/site is public; a bad upload is refused with a JSON error and nothing saved.
 {

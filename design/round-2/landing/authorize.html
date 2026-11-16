@@ -92,6 +92,7 @@
         <div class="request panel panel-night">
           <p class="req-who"><b id="req-client">Claude</b> wants to ask souls with your credit, at 5¢ an answer.</p>
           <p class="req-back">When you choose, it sends you back to <code id="req-host">claude.ai</code>.</p>
+          <p class="req-back" id="req-note" hidden></p>
         </div>
         <div id="loopback" hidden class="banner on-night warn">
           <span class="banner-mark" aria-hidden="true">!</span>
@@ -104,14 +105,15 @@
         <form id="choose" novalidate>
           <fieldset class="choices" id="choices">
             <legend>Which key should it use?</legend>
-            <label class="choice" id="choice-browser"><input type="radio" name="k" value="browser" checked><b id="browser-label">Use this key ($0.85 left)</b><span>The free key already in this browser, from Summon.</span></label>
+            <label class="choice" id="choice-browser"><input type="radio" name="k" value="browser" checked><b id="browser-label">Use the key in this browser</b><span>The API key this browser already holds, from Summon or Connect.</span></label>
             <label class="choice"><input type="radio" name="k" value="paste" id="k-paste"><b>Paste a different key</b><span>An API key from another browser or agent.</span></label>
           </fieldset>
           <div class="paste-box" id="paste-box">
             <label class="field" for="paste"><span class="field-label">Your API key</span></label>
             <span class="felt-input on-night"><input type="password" id="paste" name="paste" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="auth-status"></span>
             <p class="field-note">No key yet? <button class="link-button inline" type="button" id="get-key">Get a free key</button>, worth 20 answers.</p>
-            <div class="felt-standin" id="check-box" hidden><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check goes here (Cloudflare Turnstile).</span></div>
+            <div class="felt-standin" id="check-box" hidden><i aria-hidden="true"></i><span id="turnstile-text">A quick browser check from Cloudflare Turnstile.</span></div>
+            <div class="ts-box" id="ts-box"></div>
           </div>
           <p class="key-status" id="auth-status" role="status" aria-live="polite"></p>
           <div id="auth-banner"></div>
@@ -125,7 +127,7 @@
       <!-- a new key, shown once -->
       <section id="minted" aria-labelledby="minted-title" hidden>
         <h1 class="title title-md" id="minted-title" tabindex="-1">Here is <em>your key</em>.</h1>
-        <p class="lede">It is worth 20 answers. Save it now if you want to use it in other agents. We show it once.</p>
+        <p class="lede" id="minted-lede">It is worth 20 answers. Save it now if you want to use it in other agents. We show it once.</p>
         <div class="codeblock once">
           <div class="code-head"><span class="code-name">Your API key</span><button class="patch patch-cream patch-xs" type="button" id="minted-copy" aria-describedby="minted-status"><span>Copy</span></button></div>
           <code class="once-key" id="minted-key"></code>
@@ -154,7 +156,6 @@
   <div class="wrap foot-row">
     <span class="brand-small">Sell Your Soul</span>
     <span>Built with Kiro for Kiroween 2026.</span>
-    <span>Prototype: demo keys, and payouts are not live yet.</span>
     <span>© 2026 Supering Technology LLC</span>
     <a class="link" href="privacy.html">Privacy</a>
     <a class="link" href="terms.html">Terms</a>
@@ -162,6 +163,7 @@
 </footer>
 
 <script src="assets/js/felt.js" defer></script>
+<script src="assets/js/api.js" defer></script>
 <script src="assets/js/authorize.js" defer></script>
 </body>
 </html>

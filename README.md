@@ -20,11 +20,12 @@ Deploying is described in `docs/deploy/DEPLOY.md`.
 
 ## Dependencies
 
-Three runtime packages ship in the Worker (added for the MCP server, task 1.15). Nothing ships to the browser. Versions are pinned exactly.
+Four runtime packages ship in the Worker (three for the MCP server, task 1.15; one for the key door, task 3.2). Nothing ships to the browser. Versions are pinned exactly.
 
 - **agents** (0.33.0, Cloudflare): `createMcpHandler` from `agents/mcp/server` serves the stateless Streamable HTTP MCP endpoint at `/mcp`.
 - **@modelcontextprotocol/server** (2.4.0, Model Context Protocol project): `McpServer`, the tool registry and the JSON-RPC protocol layer under it.
 - **zod** (4.6.7): input and output schemas for the four MCP tools. The MCP SDK turns them into JSON Schema for clients.
+- **@cloudflare/workers-oauth-provider** (1.2.4, Cloudflare): the OAuth 2.1 authorization server behind the key door (`src/mcp/door.ts`), so claude.ai, Claude Desktop and ChatGPT can connect. It keeps clients, grants and tokens in the KV namespace bound as `OAUTH_KV`.
 
 The rest are dev dependencies.
 

@@ -5,6 +5,7 @@ import type { D1Migration } from "cloudflare:test";
 export interface TestEnv {
   DB: D1Database;
   SOULS: R2Bucket;
+  OAUTH_KV: KVNamespace;
   TEST_MIGRATIONS: D1Migration[];
   MODEL_STUB: string;
   KEY_PEPPER: string;

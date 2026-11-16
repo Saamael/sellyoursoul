@@ -5,6 +5,7 @@ declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
     SOULS: R2Bucket;
+    OAUTH_KV: KVNamespace;
     TEST_MIGRATIONS: import("cloudflare:test").D1Migration[];
     MODEL_STUB: string;
     KEY_PEPPER: string;

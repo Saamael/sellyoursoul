@@ -313,7 +313,8 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: M2.
   - _Requirements: R-M1, R-M5_
 
-- [ ] 3.2 Key door (Group H)
+- [x] 3.2 Key door (Group H)
+  - Built 17 Nov 2026 with `OAuthAuthorizationServer` from `@cloudflare/workers-oauth-provider` 1.2.4 (the 3.1 spike was not run; `test/worker/door.test.ts` walks a whole sign-in instead). The page decides with `POST /oauth/approve`; a free key comes from `POST /api/keys/demo`, so it is the same mint with the same limits. Codes and tokens carry a keyed hash of the key id, not the id. `GET /api/site` says `key_door`, and the Connect page shows the Claude and ChatGPT steps as working only then. Not done here: the candle on this page (2.13 is not built), and a try from the real claude.ai and ChatGPT apps, which needs the door open in production.
   - `src/mcp/door.ts` with `validateToken`, OAuth props with `api_key_id` only, token lifetimes of design 8.5, KV binding. `authorize.html` and `authorize.js`: browser key, paste a key, free key with Turnstile (the person passes it once; the door calls `mintDemoKey` from 1.6, so 1 free key per IP hash a day and 5 answers per soul apply), client name and redirect host, loopback warning. One $1 per key. This is the only way an agent gets free credit; agents with a wallet use x402. The candle markup from 2.13 is wired to the key the door hands over (`Candle.update` with its balance, level and edition); a free key claimed here shows "You hold free key No. N. It starts with $1." and the pool count updates.
   - Owns: `src/mcp/door.ts`, `design/round-2/landing/authorize.html`, `assets/js/authorize.js`, `assets/css/authorize.css`, `wrangler.jsonc` (KV binding lines; coordinate with 1.2's owner).
   - Depends: 3.1, 2.13.

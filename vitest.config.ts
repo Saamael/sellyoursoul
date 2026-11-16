@@ -15,6 +15,8 @@ export default defineConfig(async () => {
           compatibilityFlags: ["nodejs_compat"],
           d1Databases: ["DB"],
           r2Buckets: ["SOULS"],
+          // The key door's storage (src/mcp/door.ts). Only test/worker/door.test.ts passes it on to the Worker.
+          kvNamespaces: ["OAUTH_KV"],
           bindings: {
             TEST_MIGRATIONS: migrations,
             MODEL_STUB: "1",
