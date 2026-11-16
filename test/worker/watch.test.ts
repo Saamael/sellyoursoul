@@ -297,7 +297,18 @@ describe("watch scan", () => {
     const newKey = await seedKey({ at: now - 10 * DAY_MS, origin: net() });
     await seedAnswers(soul, oldKey, 1, { at: now - 100 * DAY_MS, net: net() });
     await seedAnswers(fresh, newKey, 1, { at: now - 10 * DAY_MS, net: net() });
-    expect(await purgeWatch(db, now)).toBeGreaterThanOrEqual(3);
+    // A device mark's counter: one from a 30-day window that began more than 90 days ago, one from this window,
+    // and a counter of another kind with an old day, which is not this purge's to delete.
+    const W = 30 * DAY_MS, oldMark = `mark:${net()}`, newMark = `mark:${net()}`, other = `mint:${net()}`;
+    const put = (bucket: string, day: string) => db.prepare('INSERT INTO quotas (bucket, day, count, max) VALUES (?, ?, 1, 2)').bind(bucket, day).run();
+    await put(oldMark, `w${Math.floor((now - 100 * DAY_MS) / W) - 1}`);
+    await put(newMark, `w${Math.floor(now / W)}`);
+    await put(other, '2001-01-01');
+    expect(await purgeWatch(db, now)).toBeGreaterThanOrEqual(4);
+    const q = async (bucket: string) => (await db.prepare('SELECT COUNT(*) AS n FROM quotas WHERE bucket = ?').bind(bucket).first<{ n: number }>())?.n;
+    expect(await q(oldMark)).toBe(0);
+    expect(await q(newMark)).toBe(1);
+    expect(await q(other)).toBe(1);
     const n = async (sql: string, id: string) => (await db.prepare(sql).bind(id).first<{ n: number }>())?.n;
     expect(await n("SELECT COUNT(*) AS n FROM soul_origins WHERE soul_id = ?", soul)).toBe(0);
     expect(await n("SELECT COUNT(*) AS n FROM soul_origins WHERE soul_id = ?", fresh)).toBe(1);

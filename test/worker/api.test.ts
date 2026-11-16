@@ -756,7 +756,7 @@ describe("GET /api/site", () => {
   it("gives the pages the MCP address and price, and switches free keys on only with both Turnstile keys", async () => {
     const off = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: undefined }) });
     expect(off.res.status).toBe(200);
-    expect(off.json).toEqual({ mcp_url: "https://example.test/mcp", price_micro: 50_000, turnstile_site_key: null, free_keys: false, device_mark: true, top_ups: { state: "coming soon", methods: [], network: null, min_cents: 1000, max_cents: 50000 } });
+    expect(off.json).toEqual({ mcp_url: "https://example.test/mcp", price_micro: 50_000, turnstile_site_key: null, free_keys: false, device_mark: true, device_mark_ask: false, top_ups: { state: "coming soon", methods: [], network: null, min_cents: 1000, max_cents: 50000 } });
     const on = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: "1x00000000000000000000AA" }) });
     expect(on.json).toMatchObject({ turnstile_site_key: "1x00000000000000000000AA", free_keys: true });
     const noSecret = await call("GET", "/api/site", undefined, { env: makeEnv({ TURNSTILE_SITE_KEY: "1x00000000000000000000AA", TURNSTILE_SECRET_KEY: undefined }) });

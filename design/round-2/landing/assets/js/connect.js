@@ -93,6 +93,9 @@
     $('turnstile-text').textContent = 'Checking this browser…';
     try {
       const reply = await A.mintFree($('ts-box'), (stepName) => {
+        // Where the page asks before reading this browser, the question stands alone until it is answered.
+        if (stepName === 'ask') { $('mint-status').textContent = ''; $('turnstile-text').textContent = 'One question first.'; }
+        if (stepName === 'check') { $('mint-status').textContent = 'Checking this browser…'; $('turnstile-text').textContent = 'Checking this browser…'; }
         if (stepName === 'mint') { $('check-box').classList.add('is-ok'); $('turnstile-text').textContent = 'Browser checked.'; $('mint-status').textContent = 'Making your free key…'; }
       });
       key = A.key.get();

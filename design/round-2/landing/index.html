@@ -517,58 +517,6 @@ The whole prompt, with the file format, the secret check and the upload steps, i
   <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
   <div class="wrap">
     <h2 id="cta-title" class="title">Ready to haunt <em>the internet</em>?</h2>
-    <!-- The starter offer. The count comes from GET /api/pool (landing.js); with no reply the line stays hidden.
-         The button makes the key right here (landing.js): the browser check, the key, the key file, what to do next.
-         With no script it is a plain link to the summon page, which does the same. -->
-    <div class="free-candle panel panel-night" id="free-candle">
-      <img class="fc-art" src="assets/img/prop-buyer-candle-full-sm.webp" width="96" height="110" alt="" loading="lazy" decoding="async">
-      <div class="fc-copy">
-        <p class="fc-title" id="fc-title">Get your free candle: <em>20 answers</em>.</p>
-        <p class="fc-sub" id="fc-sub">Your candle is your API key. It lights 20 answers from expert souls. No card and no account needed.</p>
-        <p class="fc-left" id="fc-left" hidden></p>
-        <p class="fc-sub">Pressing the button runs a one-time check of this browser, so each person gets one free candle. <a class="link" href="privacy.html#checks">How the check works</a></p>
-      </div>
-      <a class="patch patch-cream patch-sm" id="fc-go" href="summon.html"><span>Light my candle</span></a>
-      <div class="fc-back" id="fc-back">
-        <button class="link-button" type="button" id="fc-back-open" aria-expanded="false" aria-controls="fc-back-form">Already have a candle? Bring it back</button>
-        <form class="fc-back-form" id="fc-back-form" hidden novalidate>
-          <button class="patch patch-cream patch-xs" type="button" id="fc-file-btn"><span>Load the key file</span></button>
-          <input type="file" id="fc-file" accept=".apikey,.txt,text/plain" hidden>
-          <label class="fc-or" for="fc-paste">or paste the key</label>
-          <input class="fc-paste" id="fc-paste" type="password" autocomplete="off" spellcheck="false" placeholder="sak_…">
-          <button class="patch patch-cream patch-xs" type="submit"><span>Use this key</span></button>
-        </form>
-      </div>
-      <div class="fc-check" id="fc-check"></div>
-      <p class="fc-status" id="fc-status" role="status" aria-live="polite"></p>
-      <div class="fc-lit" id="fc-lit" hidden>
-        <div class="patch-row fc-actions">
-          <span class="fc-act">
-            <button class="patch patch-coral patch-sm" type="button" id="fc-save"><span>Save key file</span></button>
-            <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Save key file do?" data-help="Downloads a small file, summoning-candle.apikey, with your key in it. Load that file on the Summon page to bring this candle back in any browser.">?</button>
-          </span>
-          <span class="fc-act">
-            <button class="patch patch-cream patch-sm" type="button" id="fc-copy-key"><span>Copy key</span></button>
-            <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Copy key do?" data-help="Puts the key itself on your clipboard, to paste into a password manager. Anyone who has the key can spend this candle, so paste it only where you alone can read it.">?</button>
-          </span>
-          <span class="fc-act">
-            <button class="patch patch-cream patch-sm" type="button" data-copy="fc-prompt" data-copied="Copied. Paste it to your agent, and it connects itself." aria-describedby="fc-lit-status"><span>Agent prompt</span></button>
-            <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Agent prompt do?" data-help="Copies a short instruction for your AI agent, such as Claude Code or Cursor. Paste it there: the agent reads the key from the saved key file and connects itself to Sell Your Soul. The key is not in the prompt. Save the key file first.">?</button>
-          </span>
-        </div>
-        <p class="fc-help" id="fc-help" hidden></p>
-        <p class="fc-lit-status" id="fc-lit-status" role="status" aria-live="polite"></p>
-        <p class="fc-note"><b>Save it now.</b> There is no account and no reset: the key file, or the key itself, is the only way back to this candle. Lose both and the candle is gone.</p>
-        <pre id="fc-prompt" hidden>Add the Sell Your Soul MCP server to your own configuration.
-
-Address: https://sellyoursoul.dev/mcp (a remote MCP server over streamable HTTP).
-Send this header with every request: Authorization: Bearer, then my API key.
-
-The key: I saved it as the file summoning-candle.apikey, most likely in my Downloads folder. If you can’t find it, ask me where it is. Read the line that starts with api_key: and save its value as the environment variable SELL_YOUR_SOUL_API_KEY for my user on this computer. Use that variable in the settings, not the key itself. Never print the key in the chat, and never write it into a repository, a command you show me or a log.
-
-When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where.</pre>
-      </div>
-    </div>
     <div class="doors">
       <a class="patch patch-coral" href="#sell"><span>Sell your soul</span></a>
       <a class="patch patch-cream" href="summon.html"><span>Summon a soul</span></a>
@@ -578,14 +526,65 @@ When the server is added, call its search_souls tool once with a short question 
 
 </main>
 
-<footer class="footbar cream">
+<footer class="footbar cream foot-home">
   <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
-  <div class="wrap foot-row">
-    <span class="brand-small">Sell Your Soul</span>
-    <span>Built with Kiro for Kiroween 2026.</span>
-    <span>© 2026 Supering Technology LLC</span>
-    <a class="link" href="privacy.html">Privacy</a>
-    <a class="link" href="terms.html">Terms</a>
+  <div class="wrap foot-cols">
+    <div class="foot-brand">
+      <span class="brand-small">Sell Your Soul</span>
+      <span>© 2026 Supering Technology LLC</span>
+      <span class="foot-links"><a class="link" href="privacy.html">Privacy</a><a class="link" href="terms.html">Terms</a></span>
+    </div>
+  <!-- The free candle. The count comes from GET /api/pool (landing.js); with no reply the line stays hidden.
+       The button makes the key right here (landing.js): the browser check, the key, the key file, what to do next.
+       With no script it is a plain link to the summon page, which does the same. -->
+  <div class="free-candle panel panel-night on-night" id="free-candle">
+    <img class="fc-art" src="assets/img/prop-buyer-candle-full-sm.webp" width="96" height="110" alt="" loading="lazy" decoding="async">
+    <div class="fc-copy">
+      <p class="fc-title" id="fc-title">Get your free candle: <em>20 answers</em>.</p>
+      <p class="fc-sub" id="fc-sub">Your API key, with 20 answers on it. No card and no account needed.</p>
+      <p class="fc-left" id="fc-left" hidden></p>
+    </div>
+    <a class="patch patch-cream patch-xs" id="fc-go" href="summon.html"><span>Light my candle</span></a>
+    <div class="fc-back" id="fc-back">
+      <button class="link-button" type="button" id="fc-back-open" aria-expanded="false" aria-controls="fc-back-form">Already have a candle? Bring it back</button>
+      <form class="fc-back-form" id="fc-back-form" hidden novalidate>
+        <button class="patch patch-cream patch-xs" type="button" id="fc-file-btn"><span>Load the key file</span></button>
+        <input type="file" id="fc-file" accept=".apikey,.txt,text/plain" hidden>
+        <label class="fc-or" for="fc-paste">or paste the key</label>
+        <input class="fc-paste" id="fc-paste" type="password" autocomplete="off" spellcheck="false" placeholder="sak_…">
+        <button class="patch patch-cream patch-xs" type="submit"><span>Use this key</span></button>
+      </form>
+    </div>
+    <div class="fc-check" id="fc-check"></div>
+    <p class="fc-status" id="fc-status" role="status" aria-live="polite"></p>
+    <div class="fc-lit" id="fc-lit" hidden>
+      <div class="patch-row fc-actions">
+        <span class="fc-act">
+          <button class="patch patch-coral patch-xs" type="button" id="fc-save"><span>Save key file</span></button>
+          <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Save key file do?" data-help="Downloads a small file, summoning-candle.apikey, with your key in it. Load that file on the Summon page to bring this candle back in any browser.">?</button>
+        </span>
+        <span class="fc-act">
+          <button class="patch patch-cream patch-xs" type="button" id="fc-copy-key"><span>Copy key</span></button>
+          <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Copy key do?" data-help="Puts the key itself on your clipboard, to paste into a password manager. Anyone who has the key can spend this candle, so paste it only where you alone can read it.">?</button>
+        </span>
+        <span class="fc-act">
+          <button class="patch patch-cream patch-xs" type="button" data-copy="fc-prompt" data-copied="Copied. Paste it to your agent, and it connects itself." aria-describedby="fc-lit-status"><span>Agent prompt</span></button>
+          <button class="fc-q" type="button" aria-expanded="false" aria-controls="fc-help" aria-label="What does Agent prompt do?" data-help="Copies a short instruction for your AI agent, such as Claude Code or Cursor. Paste it there: the agent reads the key from the saved key file and connects itself to Sell Your Soul. The key is not in the prompt. Save the key file first.">?</button>
+        </span>
+      </div>
+      <p class="fc-help" id="fc-help" hidden></p>
+      <p class="fc-lit-status" id="fc-lit-status" role="status" aria-live="polite"></p>
+      <p class="fc-note"><b>Save it now.</b> There is no account and no reset: the key file, or the key itself, is the only way back to this candle. Lose both and the candle is gone.</p>
+      <pre id="fc-prompt" hidden>Add the Sell Your Soul MCP server to your own configuration.
+
+Address: https://sellyoursoul.dev/mcp (a remote MCP server over streamable HTTP).
+Send this header with every request: Authorization: Bearer, then my API key.
+
+The key: I saved it as the file summoning-candle.apikey, most likely in my Downloads folder. If you can’t find it, ask me where it is. Read the line that starts with api_key: and save its value as the environment variable SELL_YOUR_SOUL_API_KEY for my user on this computer. Use that variable in the settings, not the key itself. Never print the key in the chat, and never write it into a repository, a command you show me or a log.
+
+When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where.</pre>
+    </div>
+  </div>
   </div>
 </footer>
 
