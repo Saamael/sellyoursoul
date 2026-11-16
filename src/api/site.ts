@@ -2,7 +2,10 @@
 // production. Nothing here is secret: the Turnstile site key is public by design (it sits in every page that
 // shows the widget). No key, hash, balance or buyer data.
 //
-//   { mcp_url, price_micro, turnstile_site_key, free_keys, device_mark, device_mark_ask, top_ups }
+//   { mcp_url, price_micro, turnstile_site_key, free_keys, device_mark, device_mark_ask, key_door, top_ups }
+//
+// `key_door` is true when agents that cannot send a key (claude.ai, Claude Desktop, ChatGPT) can connect through
+// the key door. The Connect page shows those steps as working only then.
 //
 // `device_mark` says whether the page computes a device mark, without asking, when someone asks for a free key.
 // `device_mark_ask` says the page must ask the visitor first, and send the mark only with device_consent on a yes.
@@ -22,6 +25,7 @@ import { parsePayments, topUpsOpen, type TopupMethod, type TopUpsState } from '.
 import { json } from '../http/respond.ts';
 import type { Req } from './keys.ts';
 import { cfOf, deviceMarkRule } from '../keys/network-kind.ts';
+import { doorIsOpen } from '../mcp/door.ts';
 
 const SITE_KEY_RE = /^[0-9A-Za-z_-]{1,100}$/;
 
@@ -32,6 +36,8 @@ export interface SiteBody {
   free_keys: boolean;
   device_mark: boolean;
   device_mark_ask: boolean;
+  /** True when the key door is open, so claude.ai, Claude Desktop and ChatGPT can connect (src/mcp/door.ts). */
+  key_door: boolean;
   top_ups: {
     state: TopUpsState;
     methods: TopupMethod[];
@@ -41,7 +47,7 @@ export interface SiteBody {
   };
 }
 
-export function siteBody(env: Req['env'], origin: string, markRule: 'read' | 'ask' | 'off' = 'off'): SiteBody {
+export function siteBody(env: Req['env'], origin: string, markRule: 'read' | 'ask' | 'off' = 'off', keyDoor = false): SiteBody {
   const cfg = parseConfig(env);
   const raw = (env.TURNSTILE_SITE_KEY ?? '').trim();
   const siteKey = SITE_KEY_RE.test(raw) ? raw : null;
@@ -53,12 +59,13 @@ export function siteBody(env: Req['env'], origin: string, markRule: 'read' | 'as
     free_keys: siteKey !== null && Boolean(env.TURNSTILE_SECRET_KEY),
     device_mark: markRule === 'read',
     device_mark_ask: markRule === 'ask',
+    key_door: keyDoor,
     top_ups: topUpsBody(env),
   };
 }
 
 export async function site(r: Req): Promise<Response> {
-  const res = json(siteBody(r.env, r.url.origin, deviceMarkRule(r.env, cfOf(r.request))));
+  const res = json(siteBody(r.env, r.url.origin, deviceMarkRule(r.env, cfOf(r.request)), doorIsOpen(r.env, r.url)));
   // Private: the reply depends on the visitor's country, so no shared cache may hand it to someone else.
   res.headers.set('Cache-Control', 'private, max-age=60');
   return res;

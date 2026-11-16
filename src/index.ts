@@ -10,6 +10,7 @@ import { postAsk } from './api/ask.ts';
 import { balance, mintAgent, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
 import { adminPostSoul, adminPutLook, deleteSoulRoute, listSouls, postSoul, publish, putSoul, soulCard, soulLook } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
+import { handleDoor } from './mcp/door.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
 import { postX402Ask } from './api/x402.ts';
 import { adminPayoutReport, adminRecordPayout, adminResolveTopup, adminSetTax, getEarnings, putPayoutMethod } from './api/earnings.ts';
@@ -167,6 +168,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, deps: Ap
     if (allowed.length > 0) return errorResponse('method_not_allowed', {}, { Allow: allowed.join(', ') });
     return notLive();
   }
+
+  // The key door (task 3.2): /authorize, /oauth/* and the two discovery documents. Null when the path is not
+  // the door's or the door is shut (no OAUTH_KV), and then the answers below are the ones from before it was built.
+  const door = await handleDoor(request, env, ctx, path);
+  if (door) return door;
 
   const backend =
     path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-');

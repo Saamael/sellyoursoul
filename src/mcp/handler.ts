@@ -1,5 +1,6 @@
 // The MCP server (task 1.15, design 8.1): stateless Streamable HTTP at /mcp, built with `createMcpHandler` from the
-// Agents SDK and `McpServer` from the MCP SDK v2. Bearer API key only (the key door is 3.2); /x402/mcp is the wallet door in x402-door.ts.
+// Agents SDK and `McpServer` from the MCP SDK v2. The bearer is an API key, or a key door token that stands for one
+// (door.ts, task 3.2); /x402/mcp is the wallet door in x402-door.ts.
 //
 // ---------------------------------------------------------------------------------------------------------------
 // INTERFACE
@@ -9,8 +10,9 @@
 //   Mounts (src/index.ts, task 1.14):
 //     if (path === "/mcp" || path.startsWith("/mcp/") || path === "/x402/mcp" || path.startsWith("/x402/mcp/")) return handleMcp(request, env, ctx);
 //
-//   Order: /x402/mcp goes to the wallet door (x402-door.ts), OPTIONS answers 204, then the bearer key is looked up (wrong key: 401, no
-//   tool handler runs, P14), then the per-key rate limit (RL_KEY, when bound), then the MCP handler runs. Every response
+//   Order: /x402/mcp goes to the wallet door (x402-door.ts), OPTIONS answers 204, then the bearer is resolved to a key id (an API
+//   key by its hash, a door token through door.ts; wrong or unknown: 401, no tool handler runs, P14), then the per-key rate limit
+//   (RL_KEY, when bound), then the MCP handler runs. Every response
 //   body is checked once more for key-shaped text before it leaves (P13).
 //
 //   options (tests): { client } replaces the model client, { now } the clock. Production passes nothing.
@@ -47,6 +49,7 @@ import {
   SearchSoulsOutput
 } from "./schemas.ts";
 import { handleX402Mcp } from "./x402-door.ts";
+import { doorKeyId, mcpChallenge } from "./door.ts";
 import { isFrozen } from "../payments/topups.ts";
 import { parsePayments, topUpsOpen, type TopUpsState } from "../payments/config.ts";
 import { askSoulTool, getBalance, rateAnswer, searchSouls, toolError, type ToolDeps, type ToolOutput } from "./tools.ts";
@@ -243,13 +246,27 @@ export async function handleMcp(request: Request, env: Env, ctx: Ctx, options: M
     return refuse(503, "not_live", "The server is not ready. Nothing was charged. Try again in a minute.", { "Retry-After": "60" });
   }
 
-  // P14: nothing runs before the key is a live API key.
+  // P14: nothing runs before the bearer is a live API key, or a key door token that stands for one (design 8.5).
+  // A value that starts with `sak_` is looked up as an API key; anything else is asked of the key door.
   const bearer = bearerOf(request);
-  const found = bearer ? await lookupApiKey(env.DB, hasher, bearer) : { found: false as const };
-  if (!found.found) {
-    return refuse(401, "wrong_key", WRONG_KEY_MESSAGE, { "WWW-Authenticate": 'Bearer realm="sell-your-soul"' });
+  const here = new URL(request.url);
+  let keyId: string | null = null;
+  if (bearer && /^sak_/i.test(bearer)) {
+    const found = await lookupApiKey(env.DB, hasher, bearer);
+    if (found.found) keyId = found.keyId;
+  } else if (bearer) {
+    try {
+      keyId = await doorKeyId(env, here, bearer);
+    } catch (e) {
+      // The door's storage did not answer. Closed, not open: nothing runs.
+      log("mcp.door_failed", { error: e instanceof Error ? e.name : "unknown" });
+      return refuse(503, "not_live", "The server is not ready. Nothing was charged. Try again in a minute.", { "Retry-After": "60" });
+    }
   }
-  const keyId = found.keyId;
+  if (!keyId) {
+    // With the door open the challenge names its metadata, so an agent that cannot send a key finds the door.
+    return refuse(401, "wrong_key", WRONG_KEY_MESSAGE, { "WWW-Authenticate": mcpChallenge(env, here) });
+  }
   if (await isFrozen(env.DB as never, keyId)) {
     return refuse(403, "key_frozen", "Paid credit on this key is on hold while a payment dispute is open. Nothing was charged. Write to support to sort it out.");
   }

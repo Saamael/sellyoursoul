@@ -15,6 +15,8 @@ export interface Env extends PaymentsEnv {
   RL_UP: RateLimit;
   /** Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts). Optional. */
   IMAGES?: ImagesBinding;
+  /** The key door's storage: OAuth clients, grants and tokens (src/mcp/door.ts). Without it the door is shut and /mcp takes keys only. */
+  OAUTH_KV?: KVNamespace;
 
   // Vars (wrangler.jsonc). All strings.
   SITE_URL: string;

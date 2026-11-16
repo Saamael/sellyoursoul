@@ -15,7 +15,8 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    // The Worker runs first only for these paths. /authorize stays a static page.
+    // The Worker runs first only for these paths. /authorize is the key door (src/mcp/door.ts): the Worker adds
+    // the agent's request to the static page, or hands the page on as it is when nobody is asking.
     "run_worker_first": [
       "/api/*",
       "/mcp",
@@ -23,6 +24,8 @@
       "/x402/mcp",
       "/x402/mcp/*",
       "/oauth/*",
+      "/authorize",
+      "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/mcp",
       "/.well-known/oauth-authorization-server"
     ]
@@ -50,6 +53,10 @@
     }
   ],
   "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-prod" }],
+  // The key door's storage (src/mcp/door.ts): OAuth clients, grants and tokens, as hashes. Without this binding
+  // the door stays shut. The id is the namespace the first deploy made (17 Nov 2026); keep it, or every agent that
+  // came through the door has to come through again. Preview has no id: wrangler makes its namespace on first deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "aa9d3eca4c5747e4bafecb2f43f70541" }],
   // Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts).
   "images": { "binding": "IMAGES" },
   // Burst guards only. Credit, quotas and the promo pool are the real limits.
@@ -115,6 +122,7 @@
         }
       ],
       "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-preview" }],
+      "kv_namespaces": [{ "binding": "OAUTH_KV" }],
       "images": { "binding": "IMAGES" },
       "ratelimits": [
         { "name": "RL_IP", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },

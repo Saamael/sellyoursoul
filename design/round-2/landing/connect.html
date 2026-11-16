@@ -149,8 +149,8 @@
         <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="true" data-tab="claude-code">Claude Code</button>
         <button class="tab" role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false" data-tab="cursor">Cursor</button>
         <button class="tab" role="tab" id="t-kiro" aria-controls="p-kiro" aria-selected="false" data-tab="kiro">Kiro</button>
-        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="false" data-tab="claude">Claude <small class="tab-soon">soon</small></button>
-        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT <small class="tab-soon">soon</small></button>
+        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="false" data-tab="claude">Claude <small class="tab-soon" data-door-shut>soon</small></button>
+        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT <small class="tab-soon" data-door-shut>soon</small></button>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" tabindex="0" hidden>
@@ -162,7 +162,7 @@
           <li>Choose <b>Use this key</b>, then <b>Let it in</b>. Claude can ask souls now.</li>
         </ol>
         <p class="note">Claude can’t send a key itself, so the key door hands it over for you. On the Free plan you can add 1 custom connector.</p>
-        <p class="note plan">The key door isn’t open yet, so this way doesn’t work today. Claude Code, Cursor and Kiro work now, with your key in a header.</p>
+        <p class="note plan" data-door-shut>The key door isn’t open yet, so this way doesn’t work today. Claude Code, Cursor and Kiro work now, with your key in a header.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0">
@@ -176,7 +176,8 @@
           <pre id="c-claude-code" data-tpl="claude mcp add --transport http sell-your-soul {URL} --header &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot;"></pre>
           <p class="copy-status" id="s-claude-code" role="status" aria-live="polite"></p>
         </div>
-        <p class="note">Once the key door opens, you can leave out <code>--header</code>, run <code>/mcp</code>, and go through it instead.</p>
+        <p class="note" data-door-shut>Once the key door opens, you can leave out <code>--header</code>, run <code>/mcp</code>, and go through it instead.</p>
+        <p class="note" data-door-open hidden>No key at hand? Leave out <code>--header</code>, run <code>/mcp</code> in Claude Code, and go through the key door instead.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" tabindex="0" hidden>
@@ -188,7 +189,7 @@
           <li>Choose <b>Let it in</b>. In a chat, type <code>@Sell Your Soul</code>.</li>
         </ol>
         <p class="note plan">Adding a custom server may need a Business plan. OpenAI lists Business and Enterprise; we haven’t confirmed Plus or Pro yet.</p>
-        <p class="note plan">The key door isn’t open yet, so this way doesn’t work today.</p>
+        <p class="note plan" data-door-shut>The key door isn’t open yet, so this way doesn’t work today.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-kiro" aria-labelledby="t-kiro" tabindex="0" hidden>
@@ -211,7 +212,7 @@
 }'></pre>
           <p class="copy-status" id="s-kiro" role="status" aria-live="polite"></p>
         </div>
-        <p class="note">Once the key door opens, you can give Kiro the address alone instead.</p>
+        <p class="note" data-door-shut>Once the key door opens, you can give Kiro the address alone instead.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" tabindex="0" hidden>
