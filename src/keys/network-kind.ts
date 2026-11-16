@@ -73,16 +73,30 @@ export function cfOf(request: Request): RequestNetwork {
 /** Countries outside the EU where the same consent rule for reading a device applies (EEA and UK, Switzerland). */
 const CONSENT_COUNTRIES: ReadonlySet<string> = new Set(['GB', 'CH', 'NO', 'IS', 'LI']);
 
+/** In the EU, the EEA, the UK or Switzerland, where reading a device for a mark needs consent. */
+function inConsentCountry(net: RequestNetwork): boolean {
+  return net.isEU || (net.country !== null && CONSENT_COUNTRIES.has(net.country));
+}
+
 /**
- * Whether this visitor's page is asked for a device mark (GET /api/site `device_mark`), and whether the server
- * takes one from them. DEVICE_MARK: "off", "all", or "non_eu" (the default, and what any other value reads as):
- * not asked in the EU, the EEA, the UK or Switzerland, where reading a device for a mark needs consent.
+ * How this visitor's page treats the device mark, and whether the server takes one from them:
+ *   read  the page computes a mark without asking (GET /api/site `device_mark`), and the server uses it;
+ *   ask   the page asks first (`device_mark_ask`); the server uses a mark only when it comes with device_consent;
+ *   off   no mark: one that is sent anyway is dropped unread.
+ * DEVICE_MARK: "off"; "all" (read everywhere); "ask_eu" (read, but ask in the consent countries); or "non_eu"
+ * (the default, and what any other value reads as: read, but off in the consent countries).
  */
-export function deviceMarkWanted(env: { DEVICE_MARK?: string }, net: RequestNetwork): boolean {
+export function deviceMarkRule(env: { DEVICE_MARK?: string }, net: RequestNetwork): 'read' | 'ask' | 'off' {
   const mode = (env.DEVICE_MARK ?? '').trim().toLowerCase();
-  if (mode === 'off') return false;
-  if (mode === 'all') return true;
-  return !net.isEU && !(net.country !== null && CONSENT_COUNTRIES.has(net.country));
+  if (mode === 'off') return 'off';
+  if (mode === 'all') return 'read';
+  if (mode === 'ask_eu') return inConsentCountry(net) ? 'ask' : 'read';
+  return inConsentCountry(net) ? 'off' : 'read';
+}
+
+/** True when the page computes a mark without asking (the rule is "read"). */
+export function deviceMarkWanted(env: { DEVICE_MARK?: string }, net: RequestNetwork): boolean {
+  return deviceMarkRule(env, net) === 'read';
 }
 
 /** CANDLE_HOSTING_BLOCK: "off" switches the hosting refusal off; anything else leaves it on. */

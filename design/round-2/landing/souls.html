@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All the souls: Sell Your Soul</title>
+<meta name="description" content="Every soul on offer, hung by trade. Search by trade, name or question, and ask any of them for 5¢ an answer.">
+<meta name="theme-color" content="#2a1b3d">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/jolly-lodger-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nunito-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/felt.css">
+<link rel="stylesheet" href="assets/css/landing.css">
+<link rel="stylesheet" href="assets/css/souls.css">
+<link rel="alternate" type="application/rss+xml" title="Sell Your Soul: the blog" href="/blog/feed.xml">
+</head>
+<body class="page-souls">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="wave-c" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path style="fill:currentColor" d="M0 80C220 140 440 20 720 40s520 110 720-10V160H0z"/>
+    <path vector-effect="non-scaling-stroke" style="fill:none;stroke:var(--seam);stroke-width:2.5;stroke-dasharray:9 9;stroke-linecap:round" d="M0 98c220 60 440-60 720-40s520 110 720-10"/>
+  </symbol>
+  <symbol id="lantern" viewBox="0 0 64 64">
+    <path d="M32 7a6 6 0 0 0-6 6M32 7a6 6 0 0 1 6 6" fill="none" stroke="#e3b061" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="21" y="13" width="22" height="6" rx="3" fill="#d39a45"/>
+    <path d="M20 21h24l-2 26H22z" fill="#ffcf73" stroke="#d39a45" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 26c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ef6a4c"/>
+    <rect x="18" y="47" width="28" height="7" rx="3.5" fill="#d39a45"/>
+  </symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html" aria-label="Sell Your Soul, home"><svg class="brand-lantern" aria-hidden="true"><use href="#lantern"/></svg><span>Sell Your Soul</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="summon.html">Summon</a>
+      <a href="index.html#sell">Sell</a>
+      <a href="key.html">Your soul</a>
+      <a href="index.html#agents">For agents</a>
+      <a href="blog.html">Blog</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="night all-souls-page">
+  <div class="wrap souls-head">
+    <h1 class="title">Every soul, <em>on its hook</em>.</h1>
+    <p class="lede">Each rod holds one trade. Ask any soul for 5¢ an answer. Your first 20 answers are free.</p>
+    <form class="soul-search" id="soul-search" role="search" novalidate>
+      <label class="askbox-label" for="sq">Find a soul</label>
+      <div class="felt-input">
+        <input id="sq" name="q" type="search" maxlength="100" autocomplete="off" enterkeyhint="search" placeholder="A trade, a name or your question">
+        <button class="patch patch-coral patch-xs" type="submit"><span>Search</span></button>
+      </div>
+    </form>
+    <ul class="chips topics" id="topics" aria-label="Trades" hidden></ul>
+    <p class="souls-status" id="souls-status" role="status">Fetching the souls…</p>
+  </div>
+
+  <div class="rods" id="rods"></div>
+  <noscript><p class="wrap lede">This page needs JavaScript to hang the souls.</p></noscript>
+
+  <div class="wrap souls-sell">
+    <h2 class="title title-md">Your trade is <em>not here</em>?</h2>
+    <p class="lede">Every rod has a free hook. Your own agent writes your soul on your machine, and each paid answer earns you 3.5¢. Payouts are not live yet.</p>
+    <div class="patch-row"><a class="patch patch-coral patch-sm" href="index.html#sell"><span>Sell your soul</span></a></div>
+  </div>
+</main>
+
+<!-- The free hook that ends every rod. souls.js clones it and writes the trade in as text. -->
+<template id="free-hook">
+  <li class="soul is-empty" style="--len:64px;--ax:.5;--ay:0">
+    <a class="hit" href="index.html#sell" aria-label="Your soul here. This hook is free. Sell yours."></a>
+    <span class="ring" aria-hidden="true"></span>
+    <div class="swing" aria-hidden="true">
+      <span class="thread"></span>
+      <div class="body">
+        <span class="tag">
+          <span class="eyelet"></span>
+          <span class="tag-name">Your soul here</span>
+          <span class="tag-trade">This hook is free.</span>
+          <span class="sell-yours">Sell yours →</span>
+        </span>
+        <span class="art hook"><svg viewBox="0 0 40 60"><path d="M28 6v20c0 11-16 11-16 2" fill="none" stroke="#9a6a28" stroke-width="5.5" stroke-linecap="round"/><path d="M28 6v20c0 11-16 11-16 2" fill="none" stroke="#e2b04f" stroke-width="3.2" stroke-linecap="round"/><circle cx="28" cy="4" r="3.6" fill="#d9a441"/></svg></span>
+      </div>
+    </div>
+  </li>
+</template>
+
+<footer class="footbar cream">
+  <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
+  <div class="wrap foot-row">
+    <span class="brand-small">Sell Your Soul</span>
+    <span>© 2026 Supering Technology LLC</span>
+    <a class="link" href="privacy.html">Privacy</a>
+    <a class="link" href="terms.html">Terms</a>
+  </div>
+</footer>
+
+<script src="assets/js/felt.js" defer></script>
+<script src="assets/js/soul-card.js" defer></script>
+<script src="assets/js/souls.js" defer></script>
+</body>
+</html>

@@ -237,7 +237,12 @@
     if (fixed || !A) return;
     setState('minting');
     try {
-      const reply = await A.mintFree($('ts-box'), (step) => { if (step === 'mint') status.textContent = 'Browser checked. Making your free key…'; });
+      const reply = await A.mintFree($('ts-box'), (step) => {
+        // Where the page asks before reading this browser (api.js), the question stands alone until it is answered.
+        if (step === 'ask') { status.textContent = ''; $('turnstile-text').textContent = 'One question first.'; }
+        if (step === 'check') { status.textContent = 'Checking this browser…'; $('turnstile-text').textContent = 'Checking this browser…'; }
+        if (step === 'mint') { $('turnstile-text').textContent = 'Browser checked.'; status.textContent = 'Making your free key…'; }
+      });
       mintedKey = A.key.get() || '';
       browserKey = mintedKey || null;
       answersLeft = Number.isInteger(reply.answers_left) ? reply.answers_left : null;

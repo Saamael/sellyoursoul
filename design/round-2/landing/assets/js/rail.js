@@ -18,6 +18,8 @@
    CSS rotate() is clockwise, which moves a hanging bottom to the LEFT, so we write rotate(-θ). */
 (() => {
   'use strict';
+  // The rail reads its cards once, so it starts after rail-live.js has hung the real souls (window.SysRailReady).
+  const boot = () => {
   const F = window.Felt, D = window.SoulsData;
   const section = document.getElementById('souls');
   if (!F || !section) return;
@@ -537,4 +539,7 @@
     stats.last = { t: now, x: rail.x, v: rail.vF, a: rail.aF, mean: vis ? sum / vis : 0, max, cost };
     if (stats.record) stats.samples.push(stats.last);
   });
+  };
+  const ready = window.SysRailReady;
+  if (ready && typeof ready.then === 'function') ready.then(boot, boot); else boot();
 })();

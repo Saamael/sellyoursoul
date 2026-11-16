@@ -86,12 +86,13 @@
     // Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). 0 switches it off.
     "AGENT_KEYS_PER_DAY": "25",
     // Free browser keys (POST /api/keys/demo): a ceiling for everyone per UTC day (0 switches them off), the device
-    // mark ("off", "non_eu": not asked in the EU, EEA, UK or Switzerland, "all"), and the refusal on hosting and
+    // mark ("off"; "non_eu": not read in the EU, EEA, UK or Switzerland; "ask_eu": read only on a yes there; "all"),
+    // and the refusal on hosting and
     // VPN networks ("on" or "off").
     "BROWSER_KEYS_PER_DAY": "50",
     // The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
     "LOOKS_PER_DAY": "20",
-    "DEVICE_MARK": "non_eu",
+    "DEVICE_MARK": "ask_eu",
     "CANDLE_HOSTING_BLOCK": "on",
     "TOPUPS_ENABLED": "false",
     "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
@@ -149,7 +150,7 @@
         "BROWSER_KEYS_PER_DAY": "50",
         // The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
         "LOOKS_PER_DAY": "20",
-        "DEVICE_MARK": "non_eu",
+        "DEVICE_MARK": "ask_eu",
         "CANDLE_HOSTING_BLOCK": "on",
         "TOPUPS_ENABLED": "true",
         "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",

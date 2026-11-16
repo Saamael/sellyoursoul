@@ -218,7 +218,7 @@
       fcGo.setAttribute('aria-disabled', 'true');
       fcStatus.textContent = 'Checking this browser…';
       try {
-        const reply = await A.mintFree(fcCheck, (step) => { if (step === 'mint') fcStatus.textContent = 'Lighting your candle…'; });
+        const reply = await A.mintFree(fcCheck, (step) => { fcStatus.textContent = step === 'ask' ? '' : step === 'mint' ? 'Lighting your candle…' : 'Checking this browser…'; });
         fcStatus.textContent = '';
         lit(reply);
         if (F && F.announce) F.announce('Your candle is lit. Save the key file, then summon a soul.');

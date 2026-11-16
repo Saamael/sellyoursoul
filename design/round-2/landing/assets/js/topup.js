@@ -276,7 +276,7 @@
     btn.disabled = true;
     $('mint-status').textContent = 'Checking this browser…';
     try {
-      const reply = await A.mintFree($('mint-check'), (step) => { if (step === 'mint') $('mint-status').textContent = 'Making your free key…'; });
+      const reply = await A.mintFree($('mint-check'), (step) => { $('mint-status').textContent = step === 'ask' ? '' : step === 'mint' ? 'Making your free key…' : 'Checking this browser…'; });
       keyEdition = Number.isInteger(reply.edition) ? reply.edition : null;
       $('mint-status').textContent = '';
       $('key-made').hidden = false;

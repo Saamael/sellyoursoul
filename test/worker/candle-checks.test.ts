@@ -251,4 +251,102 @@ describe("GET /api/site device_mark", () => {
     expect((await site({ country: "US" }, makeEnv({ DEVICE_MARK: "off" }))).json.device_mark).toBe(false);
     expect((await site({ country: "DE", isEUCountry: "1" }, makeEnv({ DEVICE_MARK: "all" }))).json.device_mark).toBe(true);
   });
+
+  it("device_mark_ask: true only where the page must ask; device_mark stays false there", async () => {
+    const ask = makeEnv({ DEVICE_MARK: "ask_eu" });
+    for (const cf of [{ country: "DE", isEUCountry: "1" }, { country: "GB" }, { country: "CH" }, { country: "NO" }]) {
+      const r = await site(cf, ask);
+      expect([r.json.device_mark, r.json.device_mark_ask], cf.country).toEqual([false, true]);
+      expect(r.res.headers.get("Cache-Control")).toBe("private, max-age=60");
+    }
+    for (const cf of [{ country: "US", isEUCountry: "0" }, undefined]) {
+      const r = await site(cf, ask);
+      expect([r.json.device_mark, r.json.device_mark_ask]).toEqual([true, false]);
+    }
+    const nonEu = await site({ country: "DE", isEUCountry: "1" }, makeEnv({ DEVICE_MARK: "non_eu" }));
+    expect([nonEu.json.device_mark, nonEu.json.device_mark_ask]).toEqual([false, false]);
+    const off = await site({ country: "DE", isEUCountry: "1" }, makeEnv({ DEVICE_MARK: "off" }));
+    expect([off.json.device_mark, off.json.device_mark_ask]).toEqual([false, false]);
+  });
+});
+
+describe("DEVICE_MARK=ask_eu: the mark only on a yes in the consent countries", () => {
+  const ask = () => makeEnv({ DEVICE_MARK: "ask_eu" });
+  const EU = { country: "FR", isEUCountry: "1" };
+  const mintWith = (o: Opts & { mark?: string; consent?: unknown }) =>
+    call("POST", "/api/keys/demo", {
+      turnstile_token: "tok",
+      ...(o.mark ? { device_mark: o.mark } : {}),
+      ...(o.consent !== undefined ? { device_consent: o.consent } : {}),
+    }, o);
+
+  it("a yes (device_consent: true) with a mark stores the mark, and the per-mark limit applies to later mints", async () => {
+    const now = freshDay();
+    const mark = `d:${hex()}`;
+    const e = ask();
+    for (let i = 0; i < DEVICE_MARK_MAX_DESKTOP; i++) {
+      const r = await mintWith({ now, mark, consent: true, cf: EU, env: e });
+      expect(r.res.status, `key ${i + 1}`).toBe(201);
+      expect((await originOf(r.json))?.mark).toBe(await originMark(env.IP_SALT, mark));
+    }
+    const before = await snapshot();
+    const r = await mintWith({ now: new Date(now.getTime() + 86_400_000), mark, consent: true, cf: { country: "GB" }, env: e });
+    expect(r.res.status).toBe(429);
+    expect(r.json.error.code).toBe("candle_device");
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("a mark without the consent flag, or with device_consent: false, is dropped: the key is made and mark is NULL", async () => {
+    const now = freshDay();
+    const mark = `d:${hex()}`;
+    const e = ask();
+    // more than the per-mark limit, so a mark that was used would have refused one of them
+    for (let i = 0; i < DEVICE_MARK_MAX_DESKTOP + 1; i++) {
+      for (const consent of [undefined, false]) {
+        const r = await mintWith({ now, mark, consent, cf: EU, env: e });
+        expect(r.res.status, `key ${i + 1} consent ${consent}`).toBe(201);
+        expect((await originOf(r.json))?.mark).toBeNull();
+      }
+    }
+  });
+
+  it("a no sends neither field, and still gets its key", async () => {
+    const r = await mintWith({ now: freshDay(), cf: { country: "CH" }, env: ask() });
+    expect(r.res.status).toBe(201);
+    expect((await originOf(r.json))?.mark).toBeNull();
+  });
+
+  it("device_consent that is not a boolean is invalid_input, and makes nothing", async () => {
+    const before = await snapshot();
+    for (const bad of ["true", 1, null]) {
+      const r = await mintWith({ now: freshDay(), mark: `d:${hex()}`, consent: bad, cf: EU, env: ask() });
+      expect(r.res.status).toBe(400);
+      expect(r.json.error.code).toBe("invalid_input");
+    }
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("non_eu in a consent country ignores the consent flag: mark NULL", async () => {
+    const now = freshDay();
+    const mark = `d:${hex()}`;
+    for (const e of [makeEnv({ DEVICE_MARK: "non_eu" }), makeEnv()]) {
+      for (let i = 0; i < DEVICE_MARK_MAX_DESKTOP + 1; i++) {
+        const r = await mintWith({ now, mark, consent: true, cf: EU, env: e });
+        expect(r.res.status, `key ${i + 1}`).toBe(201);
+        expect((await originOf(r.json))?.mark).toBeNull();
+      }
+    }
+  });
+
+  it("outside the consent countries nothing changed: a mark without device_consent is stored and limited", async () => {
+    const now = freshDay();
+    const mark = `d:${hex()}`;
+    const e = ask();
+    for (let i = 0; i < DEVICE_MARK_MAX_DESKTOP; i++) {
+      const r = await mintWith({ now, mark, cf: { country: "US", isEUCountry: "0" }, env: e });
+      expect(r.res.status, `key ${i + 1}`).toBe(201);
+      expect((await originOf(r.json))?.mark).toBe(await originMark(env.IP_SALT, mark));
+    }
+    expect((await mintWith({ now, mark, cf: { country: "US" }, env: e })).json.error.code).toBe("candle_device");
+  });
 });

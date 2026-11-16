@@ -13,6 +13,7 @@
 
 import { log } from '../log/redact.ts';
 import { ORIGIN_KEEP_DAYS } from '../keys/origin.ts';
+import { AGENT_WINDOW_MS } from '../keys/agent-mint.ts';
 import { DAY_MS, detect, type Finding, type Severity } from './detect.ts';
 import { notifyNewAlerts, type NotifyEnv, type NotifyResult } from './notify.ts';
 
@@ -118,6 +119,9 @@ export async function purgeWatch(db: D1Database, now: number): Promise<number> {
     db.prepare('DELETE FROM answer_origins WHERE created_at < ?').bind(cut),
     db.prepare('DELETE FROM soul_origins WHERE created_at < ?').bind(cut),
     db.prepare('DELETE FROM key_origins WHERE created_at < ?').bind(cut),
+    // The per-mark counters (src/keys/mint.ts: bucket "mark:<hash>", day "w<30-day window>"): a window that began
+    // before the cut is long over, so its counter is of no use and goes with the rest.
+    db.prepare("DELETE FROM quotas WHERE bucket LIKE 'mark:%' AND CAST(substr(day, 2) AS INTEGER) < ?").bind(Math.ceil(cut / AGENT_WINDOW_MS)),
     db.prepare("DELETE FROM watch_alerts WHERE status <> 'open' AND resolved_at < ?").bind(now - 365 * DAY_MS),
   ]);
   return res.reduce((s, r) => s + (r.meta?.changes ?? 0), 0);
