@@ -39,7 +39,12 @@ Files go in `./my-soul/`: `<slug>.soul.md` and its key, `<slug>.soulkey`. The sl
 
 ### 1. Find and read my material
 
-Do not ask first. Look in these places and read what is there, newest first. In chat logs, read my own messages first: they hold my corrections and decisions. Stop when more material adds nothing new. Do not search the rest of my disk.
+Do not ask first. Look in these places, newest first. A chat log is mostly the agent's output, so never read one whole. Read it in two passes:
+
+1. My own messages. They are the map: a correction, a decision, "still broken", "that worked".
+2. Around each of those moments: what was tried, what failed, and what finally fixed it.
+
+Keep a fix only if I confirmed it: I said it worked, or I moved on and never came back to it. A number or a setting that only the agent stated, and I never confirmed, gets `[CHECK]`. Stop when more material adds nothing new. Do not search the rest of my disk.
 
 - Claude Code: `~/.claude/projects/*/*.jsonl`
 - Codex: `~/.codex/sessions/` or `$CODEX_HOME/sessions`
@@ -50,7 +55,7 @@ Do not ask first. Look in these places and read what is there, newest first. In 
 
 ### 2. Keep expertise only
 
-Keep judgement, techniques, rules of thumb with numbers, mistakes and fixes, prices, time estimates, tool choices and why. Look hardest where I corrected an agent, decided the same way twice, typed my own numbers, or refused something. If you could write a line without my material, leave it out. Leave out who I am, where I live, who I work for, what I earn.
+Keep judgement, techniques, rules of thumb with numbers, mistakes and fixes, prices, time estimates, tool choices and why. Look hardest where I corrected an agent, decided the same way twice, typed my own numbers, refused something, or where a problem took several tries: keep what failed and what fixed it. If you could write a line without my material, leave it out. Leave out who I am, where I live, who I work for, what I earn.
 
 One soul, one field a buyer would search for. If my material covers unrelated fields, pick the strongest, and tell me in step 6 what could be a second soul.
 

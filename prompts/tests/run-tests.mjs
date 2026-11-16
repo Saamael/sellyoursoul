@@ -40,7 +40,7 @@ try {
   // =========================================================================
   {
     const words = (md.match(/\S+/g) || []).length;
-    check('prompt is at most 2,150 words (wc -w)', words <= 2150, `${words} words`);
+    check('prompt is at most 2,250 words (wc -w)', words <= 2250, `${words} words`);
 
     // No code to run. The one fenced block is the example of a soul file.
     check('the only fenced block is the markdown example of a soul', fences.length === 1 && fences[0].lang === 'markdown' && /^# The Night Window/.test(fences[0].body), fences.map((f) => f.lang || '(none)').join(', '));
@@ -131,6 +131,14 @@ try {
       const missing = Object.entries(facts).filter(([, re]) => !re.test(from)).map(([k]) => k);
       check(name, missing.length === 0, missing.join('; '));
     };
+    group('chat logs are read in two passes, and only confirmed fixes are kept', {
+      'never a whole log': /A chat log is mostly the agent's output, so never read one whole\. Read it in two passes/,
+      'pass 1: my messages are the map': /1\. My own messages\. They are the map: a correction, a decision, "still broken", "that worked"/,
+      'pass 2: what was tried, what failed, what fixed it': /2\. Around each of those moments: what was tried, what failed, and what finally fixed it/,
+      'a fix needs my confirmation': /Keep a fix only if I confirmed it: I said it worked, or I moved on and never came back to it/,
+      'unconfirmed agent claims are marked': /A number or a setting that only the agent stated, and I never confirmed, gets `\[CHECK\]`/,
+      'problems that took several tries': /where a problem took several tries: keep what failed and what fixed it/,
+    });
     group('a short name, and one field for one soul', {
       'a short name like a character': /Name the soul like a character from my trade: 1 or 2 words, 16 characters at most/,
       'one soul, one field': /One soul, one field a buyer would search for/,
