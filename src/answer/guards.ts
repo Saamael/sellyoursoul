@@ -8,7 +8,7 @@
 
 import { NOT_COVERED_SENTENCE, validChunkIds, type LoadedChunk } from "../anthropic/answer-chunks.ts";
 import { parseAnswer, type Coverage, type Refusal } from "../anthropic/schema.ts";
-import { checkVerbatim } from "../anthropic/verbatim.ts";
+import { checkVerbatim, words } from "../anthropic/verbatim.ts";
 
 export const MAX_MODEL_TEXT_CHARS = 40_000;
 /** A field other than the answer may share at most this many words in a row with a chunk (P25). */
@@ -419,6 +419,8 @@ export interface GuardFail {
   charged: false;
   /** G4 records this class in the log. */
   log_refusal?: "unsafe";
+  /** G3 only, for the log: how close the answer was to the limits. Numbers, never text. */
+  numbers?: { longest_run: number; copied_share: number; words: number };
 }
 
 export type GuardResult = GuardPass | GuardFail;
@@ -449,7 +451,11 @@ export function guardAnswer(modelText: string, input: GuardInput): GuardResult {
 
   // G3 verbatim: the answer by the 20 word and 35% rule, any other field by the 8 word rule (P25)
   const sources = [...input.chunks.map((c) => c.text), ...(input.aboutText ? [input.aboutText] : [])];
-  if (!checkVerbatim(answer, sources).ok) return fail("G3", "verbatim");
+  // The fixed not-covered sentence is the site's own text, set a few lines up. It is never checked against the soul:
+  // a soul whose about section happens to hold the same sentence would otherwise have every uncovered question
+  // withdrawn as a "copy" (it did, 17 Nov 2026).
+  const copied = answer === NOT_COVERED_SENTENCE ? null : checkVerbatim(answer, sources);
+  if (copied && !copied.ok) return fail("G3", "verbatim", { numbers: { longest_run: copied.longest_run, copied_share: copied.copied_share, words: words(answer).length } });
   if (checkVerbatim(notInSoul, sources).longest_run > MAX_SIDE_RUN_WORDS) return fail("G3", "verbatim_side_field");
 
   // G4 agent orders

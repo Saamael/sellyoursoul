@@ -1,8 +1,9 @@
 // What a soul could not answer, kept as a short topic for its owner (migration 0008, GET /api/soul/stats).
 //
-// The question is never stored. The model that read the question writes its topic in a few words: the pick step
-// when it finds no chunk, the answer step when the soul covers nothing or only part. That text is a buyer's words
-// at one remove, so it is treated as untrusted and as possibly personal:
+// The question is never stored. When the answer step has read the fitting parts of the soul and finds they cover
+// nothing, or only part, it writes what was missing in a few words. (A question nowhere near the soul's field is
+// stopped earlier, by the pick step, and leaves a count only.) That text is a buyer's words at one remove, so it is
+// treated as untrusted and as possibly personal:
 //   - dropped whole when it holds a key, an email, a phone, a card or bank number, a link, an @, a run of 4 or more
 //     digits, or orders aimed at an AI
 //   - reduced to letters, digits and a few plain marks, cut to GAP_TOPIC_MAX_WORDS words and GAP_TOPIC_MAX_CHARS

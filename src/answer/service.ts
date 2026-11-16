@@ -540,12 +540,9 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
       typeof head === "function"
         ? (await head.call(deps.search, live.soulId, live.version, q)) >= HEAD_SCORE_FLOOR
         : (hits[0]?.score ?? 0) >= NOT_COVERED_FLOOR;
-    if (!covered) {
-      const res = await notCovered(given);
-      // For the soul's owner: what was asked for, as the pick step's few words (cleaned in gaps.ts). Never the question.
-      if (res.ok && res.reply.status === "not_covered") await noteGap(db, live.soulId, "not_covered", gp.pick.topic, now());
-      return res;
-    }
+    // No topic is kept here: nothing in the soul is near the question, so it is off the soul's field, and asking the
+    // pick step for a topic made it write ten times more and sometimes run out of room (17 Nov 2026).
+    if (!covered) return notCovered(given);
   }
 
   // 8. needs context: the picked chunks depend on setup the asker did not give
@@ -656,7 +653,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
       passed = g;
       break;
     }
-    log("answer.guard_failed", { answer_id: answerId, guard: g.guard, reason: g.reason, retry: g.retryable && attempt === 0 });
+    log("answer.guard_failed", { answer_id: answerId, guard: g.guard, reason: g.reason, retry: g.retryable && attempt === 0, ...(g.numbers ?? {}) });
     if (!(g.retryable && attempt === 0)) {
       await releaseWith("withdrawn");
       return { ok: true, reply: { status: "refused", answer_id: answerId, message: WITHDRAWN_MESSAGE, cost: NO_CHARGE } };

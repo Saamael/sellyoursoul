@@ -1109,38 +1109,49 @@ describe("what a soul could not answer: a short topic for its owner, never the q
   const statsOf = async (soulKey: string) => (await call("GET", "/api/soul/stats", undefined, { headers: auth(soulKey) })).json;
   const NONSENSE = "zzqx quuxplorg wibble";
 
-  it("no chunk fits: the pick step's topic is kept, cleaned, and shown in the owner's numbers; the question is nowhere", async () => {
+  it("nothing in the soul is near the question: the count goes up and no topic is kept, whatever the pick step says", async () => {
     const soul = await liveSoul("Gap Velvet Room");
     const { apiKey } = await seedKey({ paid: 100_000 });
-    const ask = (topic: unknown, question = NONSENSE) =>
-      call("POST", "/api/ask", askBody(soul.soulId, { question, context: undefined }), {
-        client: fakeModel({ pick: { chunks: [], also_load: [], depends_on: [], ...(topic === undefined ? {} : { topic }) } }),
+    const ask = (extra: Record<string, unknown>) =>
+      call("POST", "/api/ask", askBody(soul.soulId, { question: NONSENSE, context: undefined }), {
+        client: fakeModel({ pick: { chunks: [], also_load: [], depends_on: [], ...extra } }),
         headers: auth(apiKey)
       });
+    expect((await ask({})).json.status).toBe("not_covered");
+    // A pick reply that carries a topic anyway (an older or a confused model) is still a valid pick, and the topic is ignored.
+    expect((await ask({ topic: "pricing a rush job" })).json.status).toBe("not_covered");
+    expect(await gapsOf(soul.soulId)).toEqual([]);
+    const cols = (await db.prepare("SELECT name FROM pragma_table_info('soul_gaps')").all<{ name: string }>()).results.map((c) => c.name).sort();
+    expect(cols).toEqual(["created_at", "id", "kind", "soul_id", "topic"]);
+    const stats = await statsOf(soul.soulKey);
+    expect(stats.last_7_days.not_covered).toBe(2);
+    expect(stats.gap_topics).toEqual([]);
+  });
 
+  it("the answer step's topic is cleaned before it is kept, the same topic counts once, and the question is nowhere", async () => {
+    const soul = await liveSoul("Gap Clean Room");
+    const { apiKey } = await seedKey({ paid: 1_000_000 });
+    const none = (topic: string) => okAnswerJson({ coverage: "not_covered", answer: "This soul does not cover that.", sections_used: [], not_in_soul: topic });
+    const ask = (topic: string) => call("POST", "/api/ask", askBody(soul.soulId), { client: fakeModel({ answers: [none(topic)] }), headers: auth(apiKey) });
     expect((await ask("Pricing a rush job")).json.status).toBe("not_covered");
     expect((await ask("pricing  a rush JOB")).json.status).toBe("not_covered");
-    // A topic that could identify someone is not kept, and neither is a missing or odd one. The count still goes up.
+    // A topic that could identify someone is not kept. The count still goes up.
     expect((await ask("email jo.smith@acme-widgets.com about a quote")).json.status).toBe("not_covered");
-    expect((await ask(undefined)).json.status).toBe("not_covered");
-    expect((await ask(42)).json.status).toBe("not_covered");
+    expect((await ask("")).json.status).toBe("not_covered");
 
     expect(await gapsOf(soul.soulId)).toEqual([
       { kind: "not_covered", topic: "Pricing a rush job" },
       { kind: "not_covered", topic: "pricing a rush JOB" }
     ]);
     const stored = JSON.stringify((await db.prepare("SELECT * FROM soul_gaps WHERE soul_id = ?").bind(soul.soulId).all()).results);
-    for (const leak of ["quuxplorg", "wibble", "acme-widgets", "jo.smith"]) expect(stored.includes(leak), leak).toBe(false);
-    // The row holds the soul and the time only: nothing that points at the buyer or the answer.
-    const cols = (await db.prepare("SELECT name FROM pragma_table_info('soul_gaps')").all<{ name: string }>()).results.map((c) => c.name).sort();
-    expect(cols).toEqual(["created_at", "id", "kind", "soul_id", "topic"]);
+    for (const leak of ["velvet sofa", "plastic", "acme-widgets", "jo.smith"]) expect(stored.includes(leak), leak).toBe(false);
 
     const stats = await statsOf(soul.soulKey);
-    expect(stats.last_7_days.not_covered).toBe(5);
+    expect(stats.last_7_days.not_covered).toBe(4);
     expect(stats.gap_topics).toHaveLength(1);
     expect(stats.gap_topics[0]).toMatchObject({ kind: "not_covered", count: 2 });
     expect(stats.gap_topics[0].topic.toLowerCase()).toBe("pricing a rush job");
-    expect(JSON.stringify(stats).includes("quuxplorg")).toBe(false);
+    expect(JSON.stringify(stats).includes("velvet sofa")).toBe(false);
   });
 
   it("the answer step's own words are kept when it covers nothing, or only part", async () => {
@@ -1195,7 +1206,7 @@ describe("what a soul could not answer: a short topic for its owner, never the q
     expect((await gapsOf(other.soulId)).map((g) => g.topic)).toEqual(["someone else's topic"]);
   });
 
-  it("the pick request asks for a topic only when no chunk is chosen, and the answer request tells the model what not_in_soul is for", async () => {
+  it("the pick request is not asked for a topic, and the answer request tells the model what not_in_soul is for", async () => {
     const soul = await liveSoul("Gap Prompt Room");
     const { apiKey } = await seedKey({ paid: 1_000_000 });
     const seen: MessagesRequest[] = [];
@@ -1208,10 +1219,12 @@ describe("what a soul could not answer: a short topic for its owner, never the q
     await call("POST", "/api/ask", askBody(soul.soulId), { client: model, headers: auth(apiKey) });
     const pickReq = seen.find((r) => JSON.stringify(r.output_config?.format?.schema ?? {}).includes("depends_on"))!;
     const answerReq = seen.find((r) => r !== pickReq)!;
+    // The pick step is asked for nothing new: a topic there made it write ten times more and sometimes run out of room.
     const pickText = JSON.stringify(pickReq.system);
-    expect(pickText).toContain("topic: only when you choose no chunk at all");
-    expect(pickText).toContain("Never copy the question");
-    expect((pickReq.output_config as any).format.schema.required).toEqual(["chunks", "also_load", "depends_on"]);
+    expect(pickText.includes("topic: only when")).toBe(false);
+    expect(pickText.includes("Never copy the question")).toBe(false);
+    expect(Object.keys((pickReq.output_config as any).format.schema.properties).sort()).toEqual(["also_load", "chunks", "depends_on"]);
+    expect(pickReq.max_tokens).toBe(400);
     const answerText = JSON.stringify(answerReq.system);
     expect(answerText).toContain("not_in_soul is read by the soul's owner");
     expect(answerText).toContain("Never copy the question");

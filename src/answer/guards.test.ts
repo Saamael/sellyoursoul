@@ -123,6 +123,32 @@ test("P23: guard ok iff longest copied run <= 20 words and copied share <= 35%",
   assert.ok(seen.pass > 20 && seen.fail > 20, "both branches exercised");
 });
 
+// Found on production, 17 Nov 2026: a soul whose about section held the site's own not-covered sentence had every
+// uncovered question withdrawn, because the fixed sentence was checked against the soul as if the model had copied it.
+test("the fixed not-covered sentence is never treated as a copy of the soul, wherever the soul holds it", () => {
+  const about = `I am a test soul. When I have nothing, I say: ${NOT_COVERED_SENTENCE} Then I stop.`;
+  const inChunk = { chunks: [{ ...C1, text: `${C1.text} ${NOT_COVERED_SENTENCE}` }, C2], aboutText: about };
+  for (const sections of [[], ["c1"]]) {
+    const g = guardAnswer(reply({ coverage: "not_covered", answer: "This soul has nothing on that.", sections_used: sections, not_in_soul: "flat colour renders" }), inChunk);
+    assert.ok(g.ok, JSON.stringify(g));
+    if (!g.ok) continue;
+    assert.equal(g.coverage, "not_covered");
+    assert.equal(g.answer, NOT_COVERED_SENTENCE);
+    assert.equal(g.billable_if_delivered, false);
+    assert.deepEqual(g.drawn_from, []);
+  }
+  // An answer that names no chunk is turned into not covered, and that one is exempt too.
+  const down = guardAnswer(reply({ coverage: "covered", answer: "Something from general knowledge.", sections_used: [] }), inChunk);
+  assert.ok(down.ok && down.coverage === "not_covered" && down.answer === NOT_COVERED_SENTENCE);
+  // A real answer that copies the soul is still stopped, with its numbers for the log and no text.
+  const copy = guardAnswer(reply({ answer: C1.text.split(" ").slice(0, 30).join(" ") }), inChunk);
+  assert.equal(copy.ok, false);
+  if (!copy.ok) {
+    assert.equal(copy.reason, "verbatim");
+    assert.deepEqual(copy.numbers, { longest_run: 30, copied_share: 1, words: 30 });
+  }
+});
+
 // P25 (guard part)
 test("P25: a chunk run of 8 words never leaves in a side field; drawn_from holds ids and titles only", () => {
   const run = C2.text.split(" ").slice(10, 18).join(" ");
