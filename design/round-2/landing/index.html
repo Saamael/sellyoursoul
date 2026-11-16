@@ -541,12 +541,15 @@ The whole prompt, with the file format, the secret check and the upload steps, i
     <img class="fc-art" src="assets/img/prop-buyer-candle-full-sm.webp" width="96" height="110" alt="" loading="lazy" decoding="async">
     <div class="fc-copy">
       <p class="fc-title" id="fc-title">Get your free candle: <em>20 answers</em>.</p>
-      <p class="fc-sub" id="fc-sub">Your API key, with 20 answers on it. No card and no account needed.</p>
-      <p class="fc-left" id="fc-left" hidden></p>
+      <p class="fc-sub" id="fc-sub"></p>
     </div>
     <a class="patch patch-cream patch-xs" id="fc-go" href="summon.html"><span>Light my candle</span></a>
-    <div class="fc-back" id="fc-back">
+    <!-- One row under the button: how many are left, and the way back to a candle saved earlier. -->
+    <div class="fc-line">
+      <p class="fc-left" id="fc-left" hidden></p>
       <button class="link-button" type="button" id="fc-back-open" aria-expanded="false" aria-controls="fc-back-form">Already have a candle? Bring it back</button>
+    </div>
+    <div class="fc-back" id="fc-back">
       <form class="fc-back-form" id="fc-back-form" hidden novalidate>
         <button class="patch patch-cream patch-xs" type="button" id="fc-file-btn"><span>Load the key file</span></button>
         <input type="file" id="fc-file" accept=".apikey,.txt,text/plain" hidden>

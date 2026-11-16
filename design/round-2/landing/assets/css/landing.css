@@ -405,9 +405,8 @@ html { scroll-behavior: smooth; }
 .foot-home .fc-art { width: 44px; }
 .foot-home .fc-title { font-size: clamp(27px, 2.4vw, 32px); }
 .foot-home .fc-sub { margin-top: 2px; font-size: 14.5px; line-height: 1.35; }
-.foot-home .fc-left { margin-top: 2px; font-size: 14.5px; }
-.foot-home .fc-back { margin-top: -4px; }
-.foot-home .fc-back .link-button { font-size: 14.5px; min-height: 28px; }
+.foot-home .fc-left { margin: 0; font-size: 14.5px; }
+.foot-home .fc-line .link-button { font-size: 14.5px; min-height: 28px; }
 .foot-home .fc-actions { gap: 10px 12px; }
 .foot-home .fc-note { margin-top: 8px; font-size: 14px; }
 @media (max-width: 860px) {
@@ -445,14 +444,18 @@ html { scroll-behavior: smooth; }
 .fc-note { margin: 12px 0 0; font-size: 15px; line-height: 1.45; color: var(--lilac-text); }
 .fc-note b { color: var(--amber); }
 /* bring back a candle you saved: the file, or the key itself */
-.fc-back { grid-column: 1 / -1; margin-top: -6px; }
-.fc-back .link-button { padding: 4px 0; min-height: 32px; font-size: 15px; }
+/* The row under the button: the count on the left, "Bring it back" on the right, under the button. */
+.fc-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; }
+.fc-line .link-button { margin-left: auto; padding: 4px 0; min-height: 32px; font-size: 15px; }
+.fc-sub:empty { display: none; }
+.fc-back { grid-column: 1 / -1; }
+.fc-back:not(:has(.fc-back-form:not([hidden]))) { display: none; }
 .fc-back-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 8px; }
 .fc-back-form[hidden] { display: none; }
 .fc-or { font-size: 15px; color: var(--lilac-text); }
 .fc-paste { flex: 1 1 200px; min-width: 0; padding: 9px 12px; border-radius: 12px 15px 11px 14px; border: 2px dashed rgba(251, 241, 225, .45); background: rgba(0, 0, 0, .22); color: #fff3d6; font: 700 15px/1.3 var(--mono); }
 .fc-paste:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-.free-candle.is-lit .fc-back { display: none; }
+.free-candle.is-lit .fc-back, .free-candle.is-lit .fc-line { display: none; }
 .free-candle.is-lit .fc-left, .free-candle.is-lit #fc-go { display: none; }
 .free-candle.is-lit .fc-art { filter: drop-shadow(0 0 20px rgba(246, 181, 68, .85)); }
 #fc-go[aria-disabled="true"] { opacity: .6; pointer-events: none; }
