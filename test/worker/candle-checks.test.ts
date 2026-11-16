@@ -51,9 +51,16 @@ async function call(method: string, path: string, body: unknown, o: Opts): Promi
 
 const newIp = () => `198.51.100.${Math.floor(Math.random() * 250) + 1}-${crypto.randomUUID()}`;
 const hex = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
-/** A day no other test uses, so `browserday` and the refused counters start at 0. */
+/**
+ * A day no other test uses, so `browserday` and the refused counters start at 0. It is 12 hours into a 30-day
+ * device-mark window, and each call takes a window of its own: a test that adds a few days stays inside its window.
+ * (A random day could sit just before a window's end, and "the same mark 5 days later" then fell into the next
+ * window and was allowed: the test failed about one run in six.)
+ */
+const MARK_WINDOW_MS = 30 * 86_400_000;
+const firstWindow = Math.floor(Date.UTC(2041, 0, 1) / MARK_WINDOW_MS) + Math.floor(Math.random() * 400);
 let dayN = 0;
-const freshDay = () => new Date(Date.UTC(2041 + Math.floor(Math.random() * 40), 0, 1, 12) + (++dayN) * 86_400_000 * 3);
+const freshDay = () => new Date((firstWindow + (++dayN) * 2) * MARK_WINDOW_MS + 12 * 3_600_000);
 
 const mint = (o: Opts & { mark?: string; token?: string }) =>
   call("POST", "/api/keys/demo", { turnstile_token: o.token ?? "tok", ...(o.mark ? { device_mark: o.mark } : {}) }, o);

@@ -17,6 +17,7 @@ import { captureTopup, claimTopup, getTopupRoute, payTopup, paypalWebhook, postT
 import { stats } from './api/stats.ts';
 import { postDemoSoul } from './api/admin.ts';
 import { adminOverview } from './api/admin-overview.ts';
+import { getSoulStats } from './api/soul-stats.ts';
 import { adminWatch, adminWatchAct, adminWatchScan } from './api/admin-watch.ts';
 import { purgeWatch, runWatch, SCAN_EVERY_MINUTES } from './watch/scan.ts';
 import { site } from './api/site.ts';
@@ -80,6 +81,7 @@ export const ROUTES: readonly Route[] = [
   { method: 'POST', path: '/api/topups/:id/capture', handler: captureTopup },
   { method: 'POST', path: '/api/webhooks/paypal', handler: paypalWebhook },
   { method: 'GET', path: '/api/soul/earnings', handler: getEarnings },
+  { method: 'GET', path: '/api/soul/stats', handler: getSoulStats },
   { method: 'PUT', path: '/api/soul/payout-method', handler: putPayoutMethod },
   { method: 'POST', path: '/api/admin/souls', handler: adminPostSoul },
   { method: 'PUT', path: '/api/admin/souls/:soul_id/look', handler: adminPutLook },
