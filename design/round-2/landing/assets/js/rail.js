@@ -274,8 +274,13 @@
     if (backdrop) backdrop.style.transform = backdrop.style.width = '';
     souls.forEach((s) => { s.swing.style.transform = s.body.style.transform = s.art.style.transform = s.tag.style.transform = ''; teardownEyes(s); });
   }
-  const apply = () => (reduced.matches ? stop() : start());
+  // The pinned stage is one screen tall. Under RAIL_MIN_HEIGHT even the smallest puppets and their tags do not fit
+  // in it (landing.css shrinks them down to that height), so the rail stays the static, scrollable row instead.
+  const RAIL_MIN_HEIGHT = 640;
+  const tall = matchMedia(`(min-height: ${RAIL_MIN_HEIGHT}px), (max-width: 700px)`);
+  const apply = () => (reduced.matches || !tall.matches ? stop() : start());
   reduced.addEventListener('change', apply);
+  tall.addEventListener('change', apply);
   apply();
 
   addEventListener('resize', () => live && measure());

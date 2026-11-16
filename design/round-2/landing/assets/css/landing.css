@@ -151,7 +151,9 @@ html { scroll-behavior: smooth; }
    Static by default (no JS, reduced motion): a horizontal scroll-snap row of still puppets.
    rail.js adds .is-live: the section is pinned and the rail slides with the scroll. */
 .souls { padding: 0; }
-.souls-stage { position: relative; z-index: 2; padding: clamp(70px, 9vw, 120px) 0 70px; overflow: clip; }
+/* The next section's wave (felt.css .wave: up to 120px tall) lies over this section's bottom edge, so the bottom
+   padding is the wave's height and a little more: the swipe hint and the tags stay clear of it. */
+.souls-stage { position: relative; z-index: 2; padding: clamp(70px, 9vw, 120px) 0 calc(clamp(54px, 8vw, 120px) + 14px); overflow: clip; }
 .souls .wrap { position: relative; z-index: 1; text-align: center; }
 .souls .title { font-size: clamp(54px, 6.4vw, 100px); }
 .souls .lede { margin-inline: auto; margin-bottom: .9em; }
@@ -286,6 +288,25 @@ html { scroll-behavior: smooth; }
    A sideways drag or swipe moves the rail; an up or down swipe scrolls the page. */
 .souls.is-parked .souls-stage { touch-action: pan-y; cursor: grab; }
 .souls.is-dragging .souls-stage { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+/* The pinned stage is exactly one screen tall, what does not fit is clipped, and the next section's wave lies over
+   its bottom edge once the rail is parked. So on wider screens the stage keeps the wave's height free at the bottom,
+   and the title and the puppets take their size from the height that is left:
+     --slot = (screen - wave - title - lede - threads - 222px) / 1.19
+   222px is the top padding, the gap above the rail, the tag under a puppet and the counter. 1.19 is art width per
+   slot times its height ratio. Under 640px of height rail.js does not pin at all (RAIL_MIN_HEIGHT), and the rail is
+   the static row above. Phones keep their own sizes. */
+@media (min-width: 701px) {
+  .souls.is-live { --wave: clamp(54px, 8vw, 120px); --t: clamp(40px, min(6.4vw, 8.5svh), 100px); --lede-h: 77px; }
+  .souls.is-live .souls-stage { padding: 16px 0 var(--wave); }
+  .souls.is-live .title { font-size: var(--t); margin-bottom: .15em; }
+  .souls.is-live .lede { margin-bottom: 8px; }
+  .souls.is-live .rail-wrap { --slot: clamp(132px, min(16vw, (100svh - var(--wave) - var(--t) * 1.15 - var(--lede-h) - 104px * var(--lenk) - 222px) / 1.19), 250px); }
+}
+@media (min-width: 701px) and (max-height: 760px) {
+  .souls.is-live { --lede-h: 30px; }
+  .souls.is-live .lede { font-size: 15px; max-width: none; }
+  .souls.is-live .rail-wrap { --lenk: .6; }
+}
 
 /* ---------- 3. for agents ---------- */
 .agents-grid { display: grid; gap: 30px; align-items: center; }
