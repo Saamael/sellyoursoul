@@ -106,7 +106,8 @@
      Computed only inside mintFree (and summon.js's own mint), after the button was pressed, and only when
      GET /api/site says so: `device_mark` computes it without asking; `device_mark_ask` (the EU, the EEA, the UK and
      Switzerland) first asks the visitor with askDeviceCheck, computes it only on a yes and sends it with
-     device_consent: true. On a no nothing is read and the key is made without it. The server never sets both.
+     device_consent: true. On a no nothing is read and no key is asked for: there the check is the condition of
+     the free candle, and the question says why. The server never sets both.
      It reads how this browser draws and what its screen, language, time zone and hardware report; nothing about
      the network. Only a SHA-256 of all of it leaves the browser, never the readings themselves. */
   const FAIL = '!';                                   // what a probe that throws contributes
@@ -178,7 +179,7 @@
       const line = document.createElement('p');
       line.className = 'dc-line';
       line.id = `dc-line-${uuid()}`;
-      line.textContent = 'May we check this browser once? It keeps free candles to one each. Only a scrambled value leaves your browser, and you get your candle either way. ';
+      line.textContent = 'May we check this browser once? It only protects us from people taking many free candles. Only a scrambled value leaves your browser. Without the check we can’t give a free candle. ';
       const link = document.createElement('a');
       link.className = 'dc-link';
       link.href = 'privacy.html#checks';
@@ -198,12 +199,15 @@
         return b;
       };
       const yes = button('Yes, check it', true);
-      row.append(yes, button('No, skip it', false));
+      row.append(yes, button('No thanks', false));
       group.append(line, row);
       box.replaceChildren(group);
       try { yes.focus(); } catch { /* not focusable yet */ }
     });
   }
+
+  /** What a page says after a no to the device check. */
+  const NO_CHECK = 'No free candle without the check: it only protects us from people taking many. Nothing was read.';
 
   /** One free key for this browser: 20 answers of free credit, one per network a day. Keeps the key and returns the reply. */
   async function mintFree(box, onStep = () => {}) {
@@ -216,6 +220,7 @@
     if (cfg.device_mark !== true && cfg.device_mark_ask === true) {
       onStep('ask');
       consent = await askDeviceCheck(box);
+      if (!consent) throw new ApiError('candle_consent', NO_CHECK);
     }
     onStep('check');
     const token = await turnstileToken(box, cfg.turnstile_site_key);
@@ -261,5 +266,5 @@
   const usd = (micro) => `$${(Math.floor(Math.max(0, micro) / 10_000) / 100).toFixed(2)}`;
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
 
-  window.SysApi = { key, request, site, mintFree, deviceMark, askDeviceCheck, saveKeyFile, balance, pool, usd, uuid, ApiError };
+  window.SysApi = { key, request, site, mintFree, deviceMark, askDeviceCheck, NO_CHECK, saveKeyFile, balance, pool, usd, uuid, ApiError };
 })();

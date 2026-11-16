@@ -85,6 +85,12 @@ export const ERRORS = {
     message:
       'This browser has already had its free key. Nothing was created. Use the key you saved: on the home page, choose “Already have a candle? Bring it back” and load the key file or paste the key. If it is lost, write to us: the address is on the Privacy page.',
   },
+  // Where the page must ask before reading the browser (DEVICE_MARK=ask_eu), a free key needs the yes and the mark.
+  candle_consent: {
+    status: 403,
+    message:
+      'A free key here needs a one-time check of this browser. It only protects us from people taking many. Nothing was created. Reload the page, press the button again and say yes.',
+  },
   candle_vpn: {
     status: 403,
     message:

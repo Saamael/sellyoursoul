@@ -9,6 +9,7 @@
 //
 // `device_mark` says whether the page computes a device mark, without asking, when someone asks for a free key.
 // `device_mark_ask` says the page must ask the visitor first, and send the mark only with device_consent on a yes.
+// On a no the page asks for no key: the server would refuse it (candle_consent).
 // They are never both true: `device_mark` stays false where the page must ask, so an older api.js that knows only
 // `device_mark` never computes a mark there. Both depend on where the visitor is (src/keys/network-kind.ts,
 // deviceMarkRule), so the reply is cached privately only.

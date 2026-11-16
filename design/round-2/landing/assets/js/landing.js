@@ -190,12 +190,11 @@
       const em = document.createElement('em');
       em.textContent = 'is lit';
       fcTitle.replaceChildren('Your candle ', em, '.');
-      const use = 'Use it to summon an expert soul, or hand it to your agent.';
       if (bal && A && Number.isSafeInteger(bal.answers_left)) {
         if (Number.isInteger(bal.edition)) edition = bal.edition;
         const q = bal.answers_left;
-        fcSub.textContent = `It holds ${q} ${q === 1 ? 'answer' : 'answers'}. ${use}`;
-      } else fcSub.textContent = use;
+        fcSub.textContent = `It holds ${q} ${q === 1 ? 'answer' : 'answers'}.`;
+      } else fcSub.textContent = 'Ready when you are.';
     };
     const unlit = () => {
       fc.classList.remove('is-lit');
