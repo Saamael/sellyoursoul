@@ -218,6 +218,15 @@ export const ERRORS = {
     status: 400,
     message: 'This request has faded away. Nothing was charged or shared. Go back to your agent and choose Connect again.',
   },
+  // Added: the founder's gift candles (POST /api/admin/keys/gift).
+  gift_idem_used: {
+    status: 409,
+    message: 'That request id already made a gift candle. Nothing was created. Its key was shown once; use a new request id for another gift.',
+  },
+  gift_pool_short: {
+    status: 409,
+    message: 'The free-credit pool holds less than this gift. Nothing was created. Choose a smaller amount.',
+  },
   server_error: {
     status: 500,
     message: 'Something went wrong on our side. Nothing was charged. Try again in a moment.',

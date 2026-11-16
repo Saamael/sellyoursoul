@@ -545,7 +545,7 @@ describe("error-string map against the migrated schema", () => {
     ];
     const cases: Array<[LedgerFailure, string, () => Promise<unknown>]> = [
       ["not_enough_credit", "CHECK constraint failed: kind = 'external' OR amount >= 0", () => db.prepare("UPDATE balances SET amount = -1 WHERE id = 'house'").run()],
-      ["free_limit", "CHECK constraint failed: count <= 5", () => db.prepare("UPDATE free_taste SET count = 6 WHERE key_id = ?").bind(free).run()],
+      ["free_limit", "CHECK constraint failed: count <= per_soul_max", () => db.prepare("UPDATE free_taste SET count = 6 WHERE key_id = ?").bind(free).run()],
       ["unbalanced", "CHECK constraint failed: total = 0", () => db.batch(sealed(uid("t"), [["house", 5], ["promo_spent", 3]]))],
       ["unbalanced", "CHECK constraint failed: entry_count >= 2", () => db.batch(sealed(uid("t"), [["house", 5]]))],
       ["already_posted", "UNIQUE constraint failed: postings.id", () => db.prepare("INSERT INTO postings (id, kind, created_at) VALUES (?, 'hold', 0)").bind(`hold:${args.answerId}`).run()],

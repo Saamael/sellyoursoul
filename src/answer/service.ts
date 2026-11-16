@@ -71,8 +71,10 @@ import {
   buyerBalanceId,
   capture,
   chooseFunding,
+  FREE_TASTES_PER_SOUL,
   freeBalanceId,
   hold,
+  perSoulMaxOf,
   release,
   type Funding,
   type ReleaseStatus
@@ -235,7 +237,7 @@ const ERRORS: Record<AskErrorCode, { http: number; message: string }> = {
   },
   free_limit: {
     http: 402,
-    message: "You've had 5 free answers from this soul. Nothing was charged. Ask another soul, or add credit."
+    message: freeLimitMessage(FREE_TASTES_PER_SOUL)
   },
   secret_in_input: { http: 422, message: KEY_SHAPED_REFUSAL },
   soul_unavailable: { http: 404, message: "This soul isn't taking questions right now. Nothing was charged. Try another soul." },
@@ -261,6 +263,18 @@ const ERRORS: Record<AskErrorCode, { http: number; message: string }> = {
 function fail(code: AskErrorCode): AskSoulResult {
   const e = ERRORS[code];
   return { ok: false, error: { code, message: e.message, charged_micro: 0, http: e.http } };
+}
+
+/** The free_limit wording with the key's own number: 5 for a public free key, more for a gift candle. */
+function freeLimitMessage(n: number): string {
+  return `You've had ${n} free answers from this soul. Nothing was charged. Ask another soul, or add credit.`;
+}
+
+/** free_limit for this key. Only the number in the message differs from `fail("free_limit")`. */
+async function failFreeLimit(db: D1Database, keyId: string): Promise<AskSoulResult> {
+  const e = ERRORS.free_limit;
+  const n = await perSoulMaxOf(db, keyId);
+  return { ok: false, error: { code: "free_limit", message: freeLimitMessage(n), charged_micro: 0, http: e.http } };
 }
 
 const encoder = new TextEncoder();
@@ -446,7 +460,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
 
   // 4. funding choice, from a read of both balances. Free limit and no credit come before any model call.
   const choice = await chooseFunding({ db, keyId: input.keyId, soulId: live.soulId, priceMicro: live.priceMicro });
-  if (!choice.ok) return fail(choice.reason);
+  if (!choice.ok) return choice.reason === "free_limit" ? failFreeLimit(db, input.keyId) : fail(choice.reason);
   const funding = choice.funding;
 
   const label = `Answer from ${plainName(live.name)} (${live.statusLabel}) on Sell Your Soul`;
@@ -588,7 +602,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
       return stored ? replayOf(deps, input.keyId, input.idemKey, input.soulId, stored) : fail("answer_failed");
     }
     if (held.reason === "not_enough_credit") return fail("no_credit");
-    if (held.reason === "free_limit") return fail("free_limit");
+    if (held.reason === "free_limit") return failFreeLimit(db, input.keyId);
     return fail("answer_failed");
   }
 
