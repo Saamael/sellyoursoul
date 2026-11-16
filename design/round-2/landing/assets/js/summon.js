@@ -300,7 +300,9 @@
       let token;
       try { await loadTurnstile(); token = await browserCheck(); } catch (e) { say(checkProblem(e)); return false; }
       say('Making your free key…');
-      const r = await api('POST', '/api/keys/demo', { body: { turnstile_token: token } });
+      // The same device mark as api.js mintFree sends, and only where GET /api/site asks for one.
+      const mark = site.device_mark === true && A && typeof A.deviceMark === 'function' ? await A.deviceMark() : null;
+      const r = await api('POST', '/api/keys/demo', { body: mark ? { turnstile_token: token, device_mark: mark } : { turnstile_token: token } });
       if (!r.ok) {
         // A dropped connection may have lost a key that was made, so the copy does not promise that nothing was.
         say(r.network ? 'The connection dropped before your key arrived. Check your connection and try again.'

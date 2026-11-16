@@ -102,6 +102,69 @@
     });
   }
 
+  /* ---------- device mark: so one person gets one free key, even after clearing cookies or changing network ----------
+     Computed only inside mintFree, after the button was pressed, and only when GET /api/site says device_mark.
+     It reads how this browser draws and what its screen, language, time zone and hardware report; nothing about
+     the network. Only a SHA-256 of all of it leaves the browser, never the readings themselves. */
+  const FAIL = '!';                                   // what a probe that throws contributes
+  const probe = (fn) => { try { const v = fn(); return v === undefined || v === null ? '' : String(v); } catch { return FAIL; } };
+  function canvasProbe() {
+    const c = document.createElement('canvas');
+    c.width = 240; c.height = 60;
+    const g = c.getContext('2d');
+    if (!g) return FAIL;
+    g.textBaseline = 'top';
+    g.font = '16px "Arial", sans-serif';
+    g.fillStyle = '#f60'; g.fillRect(100, 1, 62, 20);
+    g.fillStyle = '#069'; g.fillText('Sell Your Soul, 20 answers ✨', 2, 15);
+    g.fillStyle = 'rgba(102, 204, 0, 0.7)'; g.fillText('Sell Your Soul, 20 answers ✨', 4, 17);
+    return c.toDataURL();
+  }
+  function webglProbe() {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) return 'none';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const vendor = ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+    const renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return `${vendor}|${renderer}`;
+  }
+  const FONTS = ['Arial', 'Courier New', 'Georgia', 'Times New Roman', 'Verdana', 'Helvetica', 'Segoe UI', 'Roboto', 'Ubuntu', 'Menlo', 'Calibri', 'Tahoma'];
+  function fontProbe() {
+    const g = document.createElement('canvas').getContext('2d');
+    if (!g) return FAIL;
+    const text = 'mmmmmmmmmmlli10OQ';
+    return FONTS.map((f) => {
+      const widths = ['monospace', 'serif', 'sans-serif'].map((base) => { g.font = `72px "${f}", ${base}`; return g.measureText(text).width.toFixed(2); });
+      return `${f}:${widths.join(',')}`;
+    }).join(';');
+  }
+  const isPhoneOrTablet = () => {
+    try {
+      return (navigator.maxTouchPoints || 0) > 0 && /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle|PlayBook|BlackBerry|Opera Mini|IEMobile/i.test(navigator.userAgent || '');
+    } catch { return false; }
+  };
+  /** "d:" or "m:" + 64 hex, or null when it cannot be made. */
+  async function deviceMark() {
+    try {
+      const parts = [
+        probe(canvasProbe),
+        probe(webglProbe),
+        probe(() => [screen.width, screen.height, screen.colorDepth, window.devicePixelRatio].join('x')),
+        probe(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
+        probe(() => (navigator.languages || []).join(',')),
+        probe(() => navigator.platform),
+        probe(() => navigator.hardwareConcurrency),
+        probe(() => navigator.deviceMemory),
+        probe(() => navigator.maxTouchPoints),
+        probe(fontProbe),
+      ];
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.join('␞')));
+      const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+      return `${isPhoneOrTablet() ? 'm' : 'd'}:${hex}`;
+    } catch { return null; }
+  }
+
   /** One free key for this browser: 20 answers of free credit, one per network a day. Keeps the key and returns the reply. */
   async function mintFree(box, onStep = () => {}) {
     const cfg = await site();
@@ -110,8 +173,11 @@
     }
     onStep('check');
     const token = await turnstileToken(box, cfg.turnstile_site_key);
+    const mark = cfg.device_mark === true ? await deviceMark() : null;
     onStep('mint');
-    const data = await request('POST', '/api/keys/demo', { body: { turnstile_token: token } });
+    const body = { turnstile_token: token };
+    if (mark && /^[dm]:[0-9a-f]{64}$/.test(mark)) body.device_mark = mark;
+    const data = await request('POST', '/api/keys/demo', { body });
     key.set(data.api_key);
     const { api_key: _drop, ...rest } = data;            // the page keeps the key in storage, not in the result
     return rest;
@@ -146,5 +212,5 @@
   const usd = (micro) => `$${(Math.floor(Math.max(0, micro) / 10_000) / 100).toFixed(2)}`;
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
 
-  window.SysApi = { key, request, site, mintFree, saveKeyFile, balance, pool, usd, uuid, ApiError };
+  window.SysApi = { key, request, site, mintFree, deviceMark, saveKeyFile, balance, pool, usd, uuid, ApiError };
 })();

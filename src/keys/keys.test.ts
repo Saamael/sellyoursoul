@@ -42,6 +42,8 @@ function makeDb() {
       candle_ref_micro INTEGER NOT NULL DEFAULT 1000000);
     CREATE TABLE quotas (bucket TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, max INTEGER NOT NULL,
       CHECK (count <= max), PRIMARY KEY (bucket, day));
+    CREATE TABLE key_origins (key_id TEXT PRIMARY KEY REFERENCES api_keys(id), door TEXT NOT NULL CHECK (door IN ('browser','agent')),
+      net TEXT NOT NULL, mark TEXT, asn INTEGER, created_at INTEGER NOT NULL);
   `);
   const reads: string[] = [];
   // D1 runs a batch as one transaction with no interleaving, so batch() here runs synchronously.

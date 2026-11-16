@@ -1,3 +1,5 @@
+-- Where each free key came from, as scrambled values only (src/keys/origin.ts). One row per minted key, written in
+-- the mint batch on both doors. Read by the farming watch. Rows are deleted after ORIGIN_KEEP_DAYS.
 CREATE TABLE key_origins (
   key_id TEXT PRIMARY KEY REFERENCES api_keys(id),
   door TEXT NOT NULL CHECK (door IN ('browser','agent')),

@@ -2,7 +2,10 @@
 // production. Nothing here is secret: the Turnstile site key is public by design (it sits in every page that
 // shows the widget). No key, hash, balance or buyer data.
 //
-//   { mcp_url, price_micro, turnstile_site_key, free_keys, top_ups }
+//   { mcp_url, price_micro, turnstile_site_key, free_keys, device_mark, top_ups }
+//
+// `device_mark` says whether the page computes a device mark when someone asks for a free key. It depends on
+// where the visitor is (src/keys/network-kind.ts, deviceMarkWanted), so the reply is cached privately only.
 //
 // `top_ups` says which ways to add credit can run now (`usdc_signed`, `usdc_transfer`, `paypal`, USDC first), on
 // which network, the limits, and whether it is test money. `state` is "live", "test mode" or "coming soon".
@@ -14,6 +17,7 @@ import { parseConfig } from '../config.ts';
 import { parsePayments, topUpsOpen, type TopupMethod, type TopUpsState } from '../payments/config.ts';
 import { json } from '../http/respond.ts';
 import type { Req } from './keys.ts';
+import { cfOf, deviceMarkWanted } from '../keys/network-kind.ts';
 
 const SITE_KEY_RE = /^[0-9A-Za-z_-]{1,100}$/;
 
@@ -22,6 +26,7 @@ export interface SiteBody {
   price_micro: number;
   turnstile_site_key: string | null;
   free_keys: boolean;
+  device_mark: boolean;
   top_ups: {
     state: TopUpsState;
     methods: TopupMethod[];
@@ -31,7 +36,7 @@ export interface SiteBody {
   };
 }
 
-export function siteBody(env: Req['env'], origin: string): SiteBody {
+export function siteBody(env: Req['env'], origin: string, deviceMark = false): SiteBody {
   const cfg = parseConfig(env);
   const raw = (env.TURNSTILE_SITE_KEY ?? '').trim();
   const siteKey = SITE_KEY_RE.test(raw) ? raw : null;
@@ -41,13 +46,15 @@ export function siteBody(env: Req['env'], origin: string): SiteBody {
     price_micro: cfg.priceMicro,
     turnstile_site_key: siteKey,
     free_keys: siteKey !== null && Boolean(env.TURNSTILE_SECRET_KEY),
+    device_mark: deviceMark,
     top_ups: topUpsBody(env),
   };
 }
 
 export async function site(r: Req): Promise<Response> {
-  const res = json(siteBody(r.env, r.url.origin));
-  res.headers.set('Cache-Control', 'public, max-age=60');
+  const res = json(siteBody(r.env, r.url.origin, deviceMarkWanted(r.env, cfOf(r.request))));
+  // Private: the reply depends on the visitor's country, so no shared cache may hand it to someone else.
+  res.headers.set('Cache-Control', 'private, max-age=60');
   return res;
 }
 

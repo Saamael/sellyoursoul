@@ -22,6 +22,7 @@ import type { Db, Stmt } from './db.ts';
 import { CANDLE_REF_DEFAULT_MICRO, candleRefStatement, editionStatements } from './edition.ts';
 import { hashScoped, networkOf, type KeyHasher } from './hash.ts';
 import type { GrantLedger } from './mint.ts';
+import { originNet } from './origin.ts';
 import { quotaBumpPeriod, utcDay } from './quota.ts';
 import { apiKeyInsert } from './store.ts';
 
@@ -48,6 +49,8 @@ export interface AgentMintArgs {
   grantMicro: number;
   /** Keys for everyone per UTC day. 0 switches the door off. */
   maxPerDay: number;
+  /** request.cf.asn, for the key_origins row. */
+  asn?: number | null;
 }
 
 export type AgentMintResult =
@@ -81,6 +84,10 @@ export async function mintAgentKey(a: AgentMintArgs): Promise<AgentMintResult> {
     a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'buyer', 0, ?)").bind(paidBalanceId, nowMs),
     a.db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?, 'free', 0, ?)").bind(freeBalanceId, nowMs),
     insertKey,
+    // Where the key came from, for the farming watch (src/keys/origin.ts). An agent sends no device mark.
+    a.db
+      .prepare("INSERT INTO key_origins (key_id, door, net, mark, asn, created_at) VALUES (?, 'agent', ?, NULL, ?, ?)")
+      .bind(keyId, await originNet(a.ipSalt, a.ip), a.asn ?? null, nowMs),
     ...editionStatements(a.db, keyId),
     ...(a.grantMicro !== CANDLE_REF_DEFAULT_MICRO ? [candleRefStatement(a.db, keyId, a.grantMicro)] : []),
     // The grant goes to the free balance. Never to buyer:<keyId> (P44).
