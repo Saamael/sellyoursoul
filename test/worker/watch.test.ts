@@ -457,7 +457,7 @@ describe("founder watch routes", () => {
     expect(alert.soul).toMatchObject({ soul_id: soul, payouts_on_hold: true, blocked: false, balance_micro: 105_000 });
     expect(alert.facts.top_keys[0]).toMatchObject({ key_id: key, asks: 3, paid: 3, frozen: false });
     expect(page.json.souls_on_hold.find((s: any) => s.soul_id === soul)).toMatchObject({ payouts_on_hold: true, payout_hold_reason: "watch:owner_network", blocked: false });
-    expect(page.json.free_keys_today).toMatchObject({ day, browser: { given: 7, ceiling: 50 }, agent: { given: 0, ceiling: null }, refused: { vpn_or_server_network: 4, same_device: 2, same_network: 0, daily_ceiling: 0 } });
+    expect(page.json.free_keys_today).toMatchObject({ day, browser: { given: 7, ceiling: 50 }, agent: { given: 0, ceiling: 25 }, refused: { vpn_or_server_network: 4, same_device: 2, same_network: 0, daily_ceiling: 0 } });
     // No network value, no key hash.
     expect(page.text).not.toContain(home);
     expect(page.text).not.toContain(`hash-${key}`);

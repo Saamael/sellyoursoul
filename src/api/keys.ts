@@ -117,7 +117,7 @@ const MINT_BODY = v.object({
 });
 
 /** BROWSER_KEYS_PER_DAY: a whole number from 0 to 10,000. Anything else reads as the default. */
-function browserKeysPerDay(env: Env): number {
+export function browserKeysPerDay(env: Env): number {
   const raw = (env.BROWSER_KEYS_PER_DAY ?? '').trim();
   return /^\d{1,5}$/.test(raw) && Number(raw) <= 10_000 ? Number(raw) : BROWSER_KEYS_PER_DAY_DEFAULT;
 }
@@ -179,7 +179,7 @@ export async function mintDemo(r: Req): Promise<Response> {
 const AGENT_BODY = v.object({ device_name: v.string({ minBytes: 2, maxBytes: 256, pattern: DEVICE_NAME_RE }) });
 
 /** AGENT_KEYS_PER_DAY: a whole number from 0 to 10,000. Anything else reads as the default. */
-function agentKeysPerDay(env: Env): number {
+export function agentKeysPerDay(env: Env): number {
   const raw = (env.AGENT_KEYS_PER_DAY ?? '').trim();
   return /^\d{1,5}$/.test(raw) && Number(raw) <= 10_000 ? Number(raw) : AGENT_KEYS_PER_DAY_DEFAULT;
 }

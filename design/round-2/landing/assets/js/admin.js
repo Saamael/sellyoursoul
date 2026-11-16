@@ -338,15 +338,15 @@
     : button('Freeze key', () => act({ action: 'freeze_key', key_id: id }, 'Key frozen. It runs nothing until you unfreeze it.'), { confirm: 'Click again to freeze' }));
 
   const FACTS = [
-    ['paid_answers', 'paid answers'], ['answers', 'answers'], ['top_buyer_answers', 'from the top buyer'], ['buyers', 'buyers'],
-    ['keys', 'keys'], ['new_single_soul_keys', 'new keys that ask only this soul'], ['paid_answers_from_them', 'paid answers from them'],
-    ['networks', 'networks'], ['questions', 'questions'], ['questions_last_hour', 'questions in the last hour'],
-    ['questions_last_24h', 'questions in the last 24 hours'], ['free_keys', 'free keys'], ['from_browser', 'from a browser'],
-    ['from_agent', 'from agents'], ['given', 'given'], ['ceiling', 'is the ceiling'],
+    ['paid_answers', 'Paid answers'], ['answers', 'Answers'], ['top_buyer_answers', 'From the top buyer'], ['buyers', 'Buyers'],
+    ['keys', 'Keys'], ['new_single_soul_keys', 'New keys that ask only this soul'], ['paid_answers_from_them', 'Paid answers from them'],
+    ['networks', 'Networks'], ['questions', 'Questions'], ['questions_last_hour', 'Questions in the last hour'],
+    ['questions_last_24h', 'Questions in the last 24 hours'], ['free_keys', 'Free keys'], ['from_browser', 'From a browser'],
+    ['from_agent', 'From agents'], ['given', 'Given'], ['ceiling', 'Ceiling'],
   ];
   function factsLine(f) {
     const span = typeof f.days === 'number' ? `Last ${f.days} days` : typeof f.hours === 'number' ? `Last ${f.hours} hours` : typeof f.day === 'string' ? f.day : '';
-    return [span, ...FACTS.filter(([k]) => typeof f[k] === 'number').map(([k, label]) => `${count(f[k])} ${label}`)].filter(Boolean).join(' · ');
+    return [span, ...FACTS.filter(([k]) => typeof f[k] === 'number').map(([k, label]) => `${label}: ${count(f[k])}`)].filter(Boolean).join(' · ');
   }
   const whoOf = (a) => (a.soul
     ? `${typeof a.soul.name === 'string' && a.soul.name ? a.soul.name : 'No name'} (${typeof a.soul.slug === 'string' ? a.soul.slug : a.subject_id})`
@@ -416,7 +416,7 @@
       F.el('td', {}, k.reason === 'fraud' ? freezeBtn(String(k.key_id), true) : 'Lifted by the payment flow'))) : [noneRow(5, 'None.')]));
 
     const fk = d.free_keys_today || {}, br = fk.browser || {}, ag = fk.agent || {}, rf = fk.refused || {};
-    const ceiling = (v) => (typeof v === 'number' ? count(v) : 'Not reached today');
+    const ceiling = (v) => (typeof v === 'number' ? count(v) : 'Not set');
     wCandles.replaceChildren(
       card('Browser keys', count(br.given), 'given today', [['Given', count(br.given)], ['Daily ceiling', ceiling(br.ceiling)]]),
       card('Agent keys', count(ag.given), 'given today', [['Given', count(ag.given)], ['Daily ceiling', ceiling(ag.ceiling)]]),

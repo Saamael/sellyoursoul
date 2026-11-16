@@ -30,7 +30,7 @@ import { RULES, type Rule } from '../watch/detect.ts';
 import { notifyConfigured, RULE_TEXT } from '../watch/notify.ts';
 import { holdPayouts, runWatch, SCAN_EVERY_MINUTES, SNOOZE_DAYS } from '../watch/scan.ts';
 import { adminOk } from './earnings.ts';
-import { dbOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
+import { agentKeysPerDay, browserKeysPerDay, dbOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
 
 async function denied(r: Req): Promise<Response | null> {
   if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
@@ -120,7 +120,8 @@ export async function adminWatch(r: Req): Promise<Response> {
   ]);
   const q = new Map<string, { count: number; max: number }>();
   for (const row of (quotaRes?.results ?? []) as Record<string, unknown>[]) q.set(String(row.bucket), { count: num(row.count), max: num(row.max) });
-  const given = (b: string) => ({ given: q.get(b)?.count ?? 0, ceiling: q.get(b)?.max ?? null });
+  // The ceiling is the setting as it stands now; the row's own `max` is what applied at the day's last key.
+  const given = (b: string, ceiling: number) => ({ given: q.get(b)?.count ?? 0, ceiling });
   const last = ((stateRes?.results ?? [])[0] as Record<string, unknown> | undefined)?.v;
 
   return json({
@@ -152,8 +153,8 @@ export async function adminWatch(r: Req): Promise<Response> {
     })),
     free_keys_today: {
       day,
-      browser: given('browserday'),
-      agent: given('agentday'),
+      browser: given('browserday', browserKeysPerDay(r.env)),
+      agent: given('agentday', agentKeysPerDay(r.env)),
       refused: {
         vpn_or_server_network: q.get('refused:hosting')?.count ?? 0,
         same_device: q.get('refused:mark')?.count ?? 0,
