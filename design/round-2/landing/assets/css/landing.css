@@ -245,7 +245,16 @@ html { scroll-behavior: smooth; }
 }
 .is-empty .tag-trade { margin-bottom: 12px; }
 .is-empty .sell-yours { position: relative; left: auto; bottom: auto; translate: none; display: inline-block; rotate: -2deg; padding: 6px 14px 7px; font-size: 22px; }
-.swipe { display: block; margin: 6px auto 0; text-align: center; font-weight: 800; font-size: 16px; color: var(--amber); }
+.swipe { display: block; margin: 0; text-align: center; font-weight: 800; font-size: 16px; color: var(--amber); }
+/* Under the rail: the swipe hint (or, pinned, the tape measure) and the way to every soul, on one line. */
+.rail-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; margin-top: 6px; }
+.all-souls { position: relative; z-index: 6; font-weight: 800; font-size: 16px; color: var(--cream); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2.5px; text-underline-offset: 4px; }
+.all-souls:hover { color: var(--amber); }
+.all-souls:focus-visible { outline: 3px solid var(--amber); outline-offset: 4px; border-radius: 6px; }
+/* A real soul (assets/js/soul-card.js): its picture is square, the cast's frame is not, so it is fitted, not stretched. */
+.soul.is-real .art img { object-fit: contain; object-position: 50% 0; }
+/* The tag is cream, so the "Unverified" outline badge takes ink (on night it is cream). */
+.tag .badge.unverified { color: var(--ink); border-color: rgba(42, 27, 61, .6); }
 
 /* Back layer: small far-off stars and bats on threads. rail.js slides it at a fraction of the rail. */
 .backdrop { position: absolute; left: 0; top: 0; height: 100%; width: calc(100% + 480px); z-index: 0; pointer-events: none; }
@@ -281,7 +290,9 @@ html { scroll-behavior: smooth; }
 }
 .souls.is-live .track { overflow: visible; scroll-snap-type: none; will-change: transform; }
 .souls.is-live .swipe { display: none; }
-.souls.is-live .tape { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
+.souls.is-live .tape { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.souls.is-live .rail-foot { margin-top: 4px; }
+.souls.is-live .all-souls { font-size: 15px; }
 .souls.is-live .backdrop { will-change: transform; }
 .souls.is-live .swing, .souls.is-live .body, .souls.is-live .art { will-change: transform; }
 /* Parked (after the first pass): one screen tall (--pin is 0), never driven by the page scroll.

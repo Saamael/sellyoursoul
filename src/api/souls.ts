@@ -4,7 +4,7 @@
 //   PUT  /api/soul                          new draft version of the soul the key opens
 //   POST /api/soul/versions/:n/publish      make a draft live (soul key)
 //   POST /api/admin/souls[?demo=1]          founder seeding: same pipeline, no daily quota (Bearer ADMIN_SECRET)
-//   GET  /api/souls?q=&limit=               search by question (soul_fts)
+//   GET  /api/souls?q=&limit=               search by question (soul_fts, 20 at most); with no q, the list (100 at most)
 //   GET  /api/souls/:slug                   the card
 //
 // Lists and cards show `paying_buyers`, never an answer count (R-Y13). Only listed, public, non-test souls
@@ -32,7 +32,9 @@ import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Re
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const MAX_Q_CHARS = 100;
-const MAX_LIST = 20;
+// The plain list shows everyone on the all-souls page; a search by question is ranked, so it stays short.
+const MAX_LIST = 100;
+const MAX_SEARCH = 20;
 const DEFAULT_LIST = 10;
 const MAX_TOKENS = 5;
 
@@ -247,7 +249,7 @@ export async function listSouls(r: Req): Promise<Response> {
   if (q.trim() !== '' && tokens.length === 0) return json({ souls: [], note: NO_FIT });
   // A question or a problem: the same word search as MCP search_souls (chunk and soul FTS, best match first),
   // with the slug added so a page can link to each soul. An empty q lists souls by paying buyers.
-  if (q.trim() !== '') return json(await searchByQuestion(r.env.DB, q, limit));
+  if (q.trim() !== '') return json(await searchByQuestion(r.env.DB, q, Math.min(limit, MAX_SEARCH)));
 
   // Fixed SQL fragments only; every word goes in through bind().
   const match = tokens.map((_, i) => `${TEXT_COLUMNS} LIKE ?${i + 2}`).join(' AND ');

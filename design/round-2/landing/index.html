@@ -440,8 +440,11 @@ The whole prompt, with the file format, the secret check and the upload steps, i
         </li>
         <!-- rail:end -->
       </ul>
-      <div class="tape" aria-hidden="true"><span class="tape-case"></span><span class="tape-strip"><span class="tape-fill"></span></span><span class="tape-count"><b>1</b> of 12 souls</span></div>
-      <p class="swipe" aria-hidden="true">Swipe for more souls &rarr;</p>
+      <div class="rail-foot">
+        <div class="tape" aria-hidden="true"><span class="tape-case"></span><span class="tape-strip"><span class="tape-fill"></span></span><span class="tape-count"><b>1</b> of <span class="tape-total">12</span> souls</span></div>
+        <p class="swipe" aria-hidden="true">Swipe for more souls &rarr;</p>
+        <a class="all-souls" href="souls.html">Show all souls &rarr;</a>
+      </div>
     </div>
   </div>
 </section>
@@ -591,6 +594,8 @@ When the server is added, call its search_souls tool once with a short question 
 <script src="assets/js/souls-data.js" defer></script>
 <script src="assets/js/api.js" defer></script>
 <script src="assets/js/landing.js" defer></script>
+<script src="assets/js/soul-card.js" defer></script>
+<script src="assets/js/rail-live.js" defer></script>
 <script src="assets/js/rail.js" defer></script>
 <script src="assets/js/anim.js" defer></script>
 </body>

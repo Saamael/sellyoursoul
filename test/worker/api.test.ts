@@ -741,7 +741,8 @@ describe("GET /api/souls and /api/souls/:slug", () => {
     expect((await call("GET", "/api/souls/Not%20A%20Slug")).res.status).toBe(404);
     expect((await call("GET", `/api/souls?q=${"x".repeat(101)}`)).res.status).toBe(400);
     expect((await call("GET", "/api/souls?limit=0")).res.status).toBe(400);
-    expect((await call("GET", "/api/souls?limit=21")).res.status).toBe(400);
+    expect((await call("GET", "/api/souls?limit=101")).res.status).toBe(400);
+    expect((await call("GET", "/api/souls?limit=100")).res.status).toBe(200);
     expect((await call("GET", "/api/souls?limit=abc")).res.status).toBe(400);
     expect((await call("GET", "/api/souls?limit=1")).json.souls.length).toBeLessThanOrEqual(1);
     // a query of SQL and match operators is only words

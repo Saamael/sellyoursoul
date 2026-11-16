@@ -16,7 +16,7 @@ async function launch() {
   throw new Error('No browser found. Run: npx playwright install chromium');
 }
 const browser = await launch();
-const pages = ['/', '/summon', '/key', '/topup', '/drop', '/connect', '/authorize', '/privacy', '/terms', '/404.html'];
+const pages = ['/', '/souls', '/summon', '/key', '/topup', '/drop', '/connect', '/authorize', '/privacy', '/terms', '/404.html'];
 
 for (const p of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -51,6 +51,36 @@ for (const p of pages) {
   check(`${p} has the Blog nav link and the feed link`, nav.blog && nav.feed, JSON.stringify(nav));
   const hdr = res.headers();
   check(`${p} security headers`, !!hdr['content-security-policy'] && hdr['referrer-policy'] === 'no-referrer' && hdr['x-content-type-options'] === 'nosniff' && !!hdr['permissions-policy'] && hdr['cross-origin-opener-policy'] === 'same-origin');
+  await ctx.close();
+}
+
+// The home page rail and the all-souls page hang the same souls the list route gives.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const listed = (await (await ctx.request.get(base + '/api/souls?limit=100')).json()).souls || [];
+  const home = await ctx.newPage();
+  await home.goto(base + '/', { waitUntil: 'networkidle' });
+  const rail = await home.evaluate(() => ({
+    real: Number(document.querySelector('#souls .track').dataset.real || 0),
+    hooks: document.querySelectorAll('#souls .track .soul:not(.is-empty)').length,
+    all: (document.querySelector('#souls a.all-souls') || {}).getAttribute?.('href') || '',
+    live: document.getElementById('souls').classList.contains('is-live'),
+  }));
+  check('home rail hangs the real souls first, on 12 hooks at most', rail.real === Math.min(12, listed.length) && rail.hooks <= 12 && rail.hooks >= rail.real && rail.live, JSON.stringify(rail));
+  check('home rail links to the all-souls page', rail.all === 'souls.html', rail.all);
+  const page = await ctx.newPage();
+  await page.goto(base + '/souls', { waitUntil: 'networkidle' });
+  const hung = await page.evaluate(() => ({
+    souls: document.querySelectorAll('#rods .soul.is-real').length,
+    rods: document.querySelectorAll('#rods .rod-row').length,
+    status: document.getElementById('souls-status').textContent,
+  }));
+  check('/souls hangs every listed soul, a rod for each trade', hung.souls === listed.length && (listed.length === 0 || hung.rods >= 1), JSON.stringify(hung));
+  await page.fill('#sq', 'zzqqxxnothing');
+  await page.press('#sq', 'Enter');
+  await page.waitForFunction(() => /No soul fits|did not answer|could not be fetched|No soul hangs/.test(document.getElementById('souls-status').textContent), null, { timeout: 8000 }).catch(() => {});
+  const after = await page.evaluate(() => ({ status: document.getElementById('souls-status').textContent, souls: document.querySelectorAll('#rods .soul.is-real').length, url: location.search }));
+  check('/souls: a search that fits nobody says so, shows everyone and stays out of the address', (listed.length === 0 || /No soul fits/.test(after.status)) && after.souls === listed.length && after.url === '', JSON.stringify(after));
   await ctx.close();
 }
 
@@ -161,7 +191,7 @@ for (const p of ['/blog', ...SLUGS.map((s) => '/blog/' + s)]) {
   const s = await req.get(base + '/sitemap.xml');
   const sh = s.headers();
   const st = await s.text();
-  const want = ['/', '/summon', '/connect', '/drop', '/blog', ...SLUGS.map((x) => '/blog/' + x), '/privacy', '/terms'].map((p) => `<loc>https://sellyoursoul.dev${p}</loc>`);
+  const want = ['/', '/souls', '/summon', '/connect', '/drop', '/blog', ...SLUGS.map((x) => '/blog/' + x), '/privacy', '/terms'].map((p) => `<loc>https://sellyoursoul.dev${p}</loc>`);
   check('/sitemap.xml lists every page, as xml with a short cache', s.status() === 200 && /xml/.test(sh['content-type'] || '') && /max-age=300/.test(sh['cache-control'] || '') && want.every((w) => st.includes(w)) && (st.match(/<loc>/g) || []).length === want.length, `${s.status()} ${sh['content-type']}`);
   const rb = await (await req.get(base + '/robots.txt')).text();
   check('robots.txt points at the sitemap', rb.includes('Sitemap: https://sellyoursoul.dev/sitemap.xml'));
