@@ -22,7 +22,7 @@ import type { Db } from '../keys/db.ts';
 import { candleLevel } from '../keys/edition.ts';
 import { hasherFromEnv, hashIp, type KeyHasher } from '../keys/hash.ts';
 import { BROWSER_KEYS_PER_DAY_DEFAULT, countRefusal, DEVICE_MARK_RE, mintDemoKey, refusalKindOf } from '../keys/mint.ts';
-import { cfOf, deviceMarkWanted, hostingBlockOn, isHostingNetwork } from '../keys/network-kind.ts';
+import { cfOf, deviceMarkRule, hostingBlockOn, isHostingNetwork } from '../keys/network-kind.ts';
 import { AGENT_KEYS_PER_DAY_DEFAULT, DEVICE_NAME_RE, mintAgentKey } from '../keys/agent-mint.ts';
 import { lookupApiKey } from '../keys/store.ts';
 import { containsKeyShaped } from '../answer/guards.ts';
@@ -111,9 +111,11 @@ export async function authApiKey(r: Req): Promise<Auth> {
 // ---------- POST /api/keys/demo ----------
 
 // `device_mark` stays optional: a page with an older api.js sends the token alone, and must keep working.
+// `device_consent` is true when the visitor said yes to the question the page asks where the rule is "ask".
 const MINT_BODY = v.object({
   turnstile_token: v.string({ minBytes: 1, maxBytes: 2048 }),
   device_mark: v.optional(v.string({ minBytes: 66, maxBytes: 66, pattern: DEVICE_MARK_RE })),
+  device_consent: v.optional(v.boolean()),
 });
 
 /** BROWSER_KEYS_PER_DAY: a whole number from 0 to 10,000. Anything else reads as the default. */
@@ -139,8 +141,12 @@ export async function mintDemo(r: Req): Promise<Response> {
     await countRefusal(dbOf(r.env), 'hosting', now);
     return errorResponse('candle_vpn');
   }
-  // A mark is used only where the page is asked for one (DEVICE_MARK and the visitor's country); otherwise it is dropped unread.
-  const deviceMark = deviceMarkWanted(r.env, net) ? (body.value.device_mark ?? null) : null;
+  // A mark is used where the page reads one without asking, or where it must ask and the visitor said yes
+  // (device_consent: true). In every other case it is dropped unread. key_origins.mark set on a key made under
+  // "ask" is the record of that yes.
+  const rule = deviceMarkRule(r.env, net);
+  const markUsable = rule === 'read' || (rule === 'ask' && body.value.device_consent === true);
+  const deviceMark = markUsable ? (body.value.device_mark ?? null) : null;
 
   const res = await mintDemoKey({
     db: dbOf(r.env),

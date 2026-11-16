@@ -1,7 +1,7 @@
 // isHostingNetwork, cfOf and the two settings of the free-key checks (src/keys/network-kind.ts).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cfOf, deviceMarkWanted, hostingBlockOn, HOSTING_ASNS, isHostingNetwork } from './network-kind.ts';
+import { cfOf, deviceMarkRule, deviceMarkWanted, hostingBlockOn, HOSTING_ASNS, isHostingNetwork } from './network-kind.ts';
 
 describe('isHostingNetwork', () => {
   it('is true for a listed AS number, whatever the name', () => {
@@ -55,6 +55,30 @@ describe('settings', () => {
   it('DEVICE_MARK off and all', () => {
     assert.equal(deviceMarkWanted({ DEVICE_MARK: 'off' }, at('US')), false);
     assert.equal(deviceMarkWanted({ DEVICE_MARK: 'all' }, at('FR', true)), true);
+  });
+  it('deviceMarkRule for each DEVICE_MARK value, inside and outside the consent countries', () => {
+    const inside = [at('FR', true), at('DE', true), ...['GB', 'CH', 'NO', 'IS', 'LI'].map((c) => at(c))];
+    const outside = [at('US'), at(null), at('BR')];
+    const want: Array<[string | undefined, 'read' | 'ask' | 'off', 'read' | 'ask' | 'off']> = [
+      // [DEVICE_MARK, outside, inside]
+      ['ask_eu', 'read', 'ask'],
+      [' ASK_EU ', 'read', 'ask'],
+      ['non_eu', 'read', 'off'],
+      [undefined, 'read', 'off'],
+      ['nonsense', 'read', 'off'],
+      ['off', 'off', 'off'],
+      ['all', 'read', 'read'],
+    ];
+    for (const [mode, out, ins] of want) {
+      for (const n of outside) {
+        assert.equal(deviceMarkRule({ DEVICE_MARK: mode }, n), out, `${mode} ${n.country}`);
+        assert.equal(deviceMarkWanted({ DEVICE_MARK: mode }, n), out === 'read', `${mode} ${n.country}`);
+      }
+      for (const n of inside) {
+        assert.equal(deviceMarkRule({ DEVICE_MARK: mode }, n), ins, `${mode} ${n.country}`);
+        assert.equal(deviceMarkWanted({ DEVICE_MARK: mode }, n), ins === 'read', `${mode} ${n.country}`);
+      }
+    }
   });
   it('CANDLE_HOSTING_BLOCK is on unless it says off', () => {
     assert.equal(hostingBlockOn({}), true);

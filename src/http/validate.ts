@@ -34,6 +34,10 @@ export function integer(min: number, max: number): Schema<number> {
   return (v, path) => (typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max ? ok(v) : fail(path));
 }
 
+export function boolean(): Schema<boolean> {
+  return (v, path) => (typeof v === 'boolean' ? ok(v) : fail(path));
+}
+
 export function oneOf<T extends string>(...values: T[]): Schema<T> {
   return (v, path) => (typeof v === 'string' && (values as string[]).includes(v) ? ok(v as T) : fail(path));
 }
