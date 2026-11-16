@@ -574,6 +574,37 @@ describe("founder watch routes", () => {
     expect(log).toEqual(["watch.release_payouts", "watch.release_payouts", "watch.hold_payouts", "watch.block_soul", "watch.unblock_soul", "watch.freeze_key", "watch.unfreeze_key"]);
   });
 
+  it("shows where soul pictures stand and what souls could not answer, 30 days back, without a question", async () => {
+    const now = clock();
+    const soul = await seedSoul({ at: now - 9 * DAY_MS });
+    const day = new Date(now).toISOString().slice(0, 10);
+    await db.batch([
+      db.prepare("DELETE FROM soul_look_jobs"),
+      db.prepare("INSERT INTO soul_look_jobs (soul_id, state, topic, attempts, created_at, updated_at, next_at) VALUES ('soul_pic_a', 'queued', 't', 0, ?1, ?1, ?1)").bind(now),
+      db.prepare("INSERT INTO soul_look_jobs (soul_id, state, topic, attempts, created_at, updated_at, next_at) VALUES ('soul_pic_b', 'generating', 't', 0, ?1, ?1, ?1)").bind(now),
+      db.prepare("INSERT INTO soul_look_jobs (soul_id, state, topic, attempts, created_at, updated_at, next_at) VALUES ('soul_pic_c', 'cutting', 't', 0, ?1, ?1, ?1)").bind(now),
+      db.prepare("INSERT INTO soul_look_jobs (soul_id, state, topic, attempts, created_at, updated_at, next_at) VALUES ('soul_pic_d', 'done', 't', 0, ?1, ?1, ?1)").bind(now),
+      db.prepare("INSERT INTO soul_look_jobs (soul_id, state, topic, attempts, error, created_at, updated_at, next_at) VALUES ('soul_pic_e', 'failed', 't', 3, 'leonardo_500', ?1, ?1, ?1)").bind(now),
+      db.prepare("INSERT INTO quotas (bucket, day, count, max) VALUES ('lookday', ?, 4, 20)").bind(day),
+      db.prepare("INSERT INTO soul_gaps (soul_id, kind, topic, created_at) VALUES (?, 'not_covered', 'Flat colour renders', ?)").bind(soul, now - DAY_MS),
+      db.prepare("INSERT INTO soul_gaps (soul_id, kind, topic, created_at) VALUES (?, 'not_covered', 'flat colour renders', ?)").bind(soul, now - HOUR_MS),
+      db.prepare("INSERT INTO soul_gaps (soul_id, kind, topic, created_at) VALUES (?, 'partial', 'pricing a rush job', ?)").bind(soul, now - 2 * DAY_MS),
+      db.prepare("INSERT INTO soul_gaps (soul_id, kind, topic, created_at) VALUES (?, 'not_covered', 'too old to show', ?)").bind(soul, now - 40 * DAY_MS),
+    ]);
+    const off = await api(now, "GET", "/api/admin/watch");
+    expect(off.json.pictures).toEqual({ on: false, started_today: 4, ceiling: 20, waiting: 1, in_progress: 2, made: 1, failed: 1 });
+    const on = await api(now, "GET", "/api/admin/watch", undefined, { env: makeEnv({ LEONARDO_API_KEY: "leo-test-" + "k".repeat(20), LOOKS_PER_DAY: "7" }) });
+    expect(on.json.pictures).toMatchObject({ on: true, ceiling: 7 });
+    expect(on.text.includes("leo-test-")).toBe(false);
+    const mine = off.json.gap_topics.filter((g: any) => g.soul_id === soul);
+    expect(mine.map((g: any) => [g.kind, g.topic.toLowerCase(), g.count])).toEqual([
+      ["not_covered", "flat colour renders", 2],
+      ["partial", "pricing a rush job", 1],
+    ]);
+    expect(mine[0]).toMatchObject({ last_at: now - HOUR_MS });
+    expect(typeof mine[0].name).toBe("string");
+  });
+
   it("clear_alert closes an open alert as cleared", async () => {
     const now = clock();
     const soul = await seedSoul({ at: now - 9 * DAY_MS });

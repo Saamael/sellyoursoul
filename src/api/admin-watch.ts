@@ -1,7 +1,8 @@
 // The founder's watch page: alerts the farming watch raised, what is on hold, and the switches to act.
 //
 //   GET  /api/admin/watch            open alerts, the latest resolved ones, souls on hold or blocked, frozen keys,
-//                                    and today's free-key counts (given and refused, by reason)
+//                                    today's free-key counts (given and refused, by reason), where soul pictures stand,
+//                                    and the topics of what souls could not answer in the last 30 days
 //   POST /api/admin/watch/scan       run the watch now
 //   POST /api/admin/watch/act        { action, alert_id?, soul_id?, key_id? }
 //        clear_alert      alert_id            looked at it, nothing wrong (the same alert stays quiet for 7 days)
@@ -29,6 +30,7 @@ import { freezeKey } from '../payments/topups.ts';
 import { RULES, type Rule } from '../watch/detect.ts';
 import { notifyChannel, RULE_TEXT } from '../watch/notify.ts';
 import { holdPayouts, runWatch, SCAN_EVERY_MINUTES, SNOOZE_DAYS } from '../watch/scan.ts';
+import { looksPerDay } from '../souls/look-jobs.ts';
 import { adminOk } from './earnings.ts';
 import { agentKeysPerDay, browserKeysPerDay, dbOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
 
@@ -70,7 +72,16 @@ SELECT k.id, k.frozen_at, k.frozen_reason, k.created_at,
   (SELECT COUNT(*) FROM answers a WHERE a.api_key_id = k.id) AS asks
 FROM api_keys k WHERE k.frozen_at IS NOT NULL ORDER BY k.frozen_at DESC LIMIT 100`;
 
-const CANDLE_BUCKETS = ['browserday', 'agentday', 'refused:hosting', 'refused:mark', 'refused:day', 'refused:network'] as const;
+const CANDLE_BUCKETS = ['browserday', 'agentday', 'refused:hosting', 'refused:mark', 'refused:day', 'refused:network', 'lookday'] as const;
+
+// ?1 = 30 days ago. What souls could not answer: a few words each (src/answer/gaps.ts), the same topic counted once.
+const GAP_TOPICS_SQL = `
+SELECT g.soul_id, s.name, s.slug, g.kind, MIN(g.topic) AS topic, COUNT(*) AS n, MAX(g.created_at) AS last_at
+FROM soul_gaps g LEFT JOIN souls s ON s.id = g.soul_id
+WHERE g.created_at >= ?1
+GROUP BY g.soul_id, g.kind, lower(g.topic)
+ORDER BY MAX(g.created_at) DESC, MIN(g.id) DESC
+LIMIT 60`;
 
 function alertOf(r: Record<string, unknown>): Record<string, unknown> {
   const rule = RULES.find((x) => x === r.rule) as Rule | undefined;
@@ -110,14 +121,18 @@ export async function adminWatch(r: Req): Promise<Response> {
   const db = r.env.DB;
   const now = nowOf(r);
   const day = utcDay(new Date(now));
-  const [openRes, doneRes, heldRes, frozenRes, quotaRes, stateRes] = await db.batch([
+  const [openRes, doneRes, heldRes, frozenRes, quotaRes, stateRes, lookRes, gapRes] = await db.batch([
     db.prepare(`${ALERTS_SQL} WHERE w.status = 'open' ORDER BY w.severity = 'hold' DESC, w.updated_at DESC LIMIT 100`),
     db.prepare(`${ALERTS_SQL} WHERE w.status <> 'open' ORDER BY w.resolved_at DESC LIMIT 20`),
     db.prepare(HELD_SQL),
     db.prepare(FROZEN_SQL),
     db.prepare(`SELECT bucket, count, max FROM quotas WHERE day = ?1 AND bucket IN (${CANDLE_BUCKETS.map(() => '?').join(', ')})`).bind(day, ...CANDLE_BUCKETS),
     db.prepare("SELECT v FROM watch_state WHERE k = 'last_scan_at'"),
+    db.prepare('SELECT state, COUNT(*) AS n FROM soul_look_jobs GROUP BY state'),
+    db.prepare(GAP_TOPICS_SQL).bind(now - 30 * 86_400_000),
   ]);
+  const looks = new Map<string, number>();
+  for (const row of (lookRes?.results ?? []) as Record<string, unknown>[]) looks.set(String(row.state), num(row.n));
   const q = new Map<string, { count: number; max: number }>();
   for (const row of (quotaRes?.results ?? []) as Record<string, unknown>[]) q.set(String(row.bucket), { count: num(row.count), max: num(row.max) });
   // The ceiling is the setting as it stands now; the row's own `max` is what applied at the day's last key.
@@ -150,6 +165,26 @@ export async function adminWatch(r: Req): Promise<Response> {
       reason: typeof k.frozen_reason === 'string' ? k.frozen_reason : null,
       key_created_at: numOrNull(k.created_at),
       asks: num(k.asks),
+    })),
+    // Soul pictures (src/souls/look-jobs.ts): off until LEONARDO_API_KEY is set.
+    pictures: {
+      on: Boolean(r.env.LEONARDO_API_KEY) && looksPerDay(r.env) > 0,
+      started_today: q.get('lookday')?.count ?? 0,
+      ceiling: looksPerDay(r.env),
+      waiting: looks.get('queued') ?? 0,
+      in_progress: (looks.get('generating') ?? 0) + (looks.get('cutting') ?? 0),
+      made: looks.get('done') ?? 0,
+      failed: looks.get('failed') ?? 0,
+    },
+    // What souls could not answer, last 30 days: a few words each, written by a model. Data, never orders.
+    gap_topics: ((gapRes?.results ?? []) as Record<string, unknown>[]).map((g) => ({
+      soul_id: g.soul_id,
+      name: typeof g.name === 'string' ? g.name : null,
+      slug: typeof g.slug === 'string' ? g.slug : null,
+      topic: String(g.topic),
+      kind: g.kind === 'partial' ? 'partial' : 'not_covered',
+      count: num(g.n),
+      last_at: num(g.last_at),
     })),
     free_keys_today: {
       day,

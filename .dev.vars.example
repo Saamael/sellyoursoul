@@ -20,3 +20,9 @@ PAYPAL_WEBHOOK_ID=
 BASE_RPC_URL=
 # Local only: 1 makes the Worker use the scripted stub instead of calling Anthropic.
 MODEL_STUB=
+# Soul pictures (src/souls/look-jobs.ts): Leonardo's API key. Without it no picture is made.
+LEONARDO_API_KEY=
+# The farming watch's email to the founder (src/watch/notify.ts): Loops key, the transactional email's id, and where alerts go.
+LOOPS_API_KEY=
+LOOPS_ALERT_TEMPLATE_ID=
+ALERT_EMAIL_TO=

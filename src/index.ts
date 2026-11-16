@@ -24,6 +24,7 @@ import { site } from './api/site.ts';
 import { containsKeyShaped } from './answer/guards.ts';
 import { purgeOldAnswerText } from './answer/retention.ts';
 import { purgeOldGaps } from './answer/gaps.ts';
+import { looksPerDay, runLookJobs, type ImageShrinker } from './souls/look-jobs.ts';
 
 export type { ApiDeps } from './api/keys.ts';
 
@@ -184,7 +185,7 @@ export function createWorker(deps: ApiDeps = {}) {
       }
     },
 
-    /** Every minute: release holds that passed their time. Every 10 minutes: the farming watch. Hourly: the purges. */
+    /** Every minute: release holds that passed their time, and move soul pictures a step. Every 10 minutes: the farming watch. Hourly: the purges. */
     async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
       if (controller.cron !== '* * * * *') return;
       ctx.waitUntil(
@@ -194,6 +195,25 @@ export function createWorker(deps: ApiDeps = {}) {
           })
           .catch((e: unknown) => log('sweep_failed', { class: e instanceof Error ? e.name : 'unknown' })),
       );
+      // Every minute, when Leonardo's key is set: souls that need a picture move one step (src/souls/look-jobs.ts).
+      if (env.LEONARDO_API_KEY) {
+        ctx.waitUntil(
+          runLookJobs({
+            db: env.DB,
+            bucket: env.SOULS,
+            assets: env.ASSETS,
+            images: env.IMAGES as unknown as ImageShrinker | undefined,
+            apiKey: env.LEONARDO_API_KEY,
+            perDay: looksPerDay(env),
+            now: Date.now(),
+            fetchImpl: deps.fetchImpl,
+          })
+            .then((r) => {
+              if (r.queued > 0 || r.done > 0 || r.failed > 0) log('look.run', { queued: r.queued, done: r.done, failed: r.failed });
+            })
+            .catch((e: unknown) => log('look.run_failed', { class: e instanceof Error ? e.name : 'unknown' })),
+        );
+      }
       const minute = new Date(controller.scheduledTime).getUTCMinutes();
       // Every 10 minutes: the farming watch reads the recent answers, opens alerts, holds payouts where paid
       // answers are involved, and emails the founder (src/watch/).

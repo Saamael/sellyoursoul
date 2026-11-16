@@ -50,6 +50,8 @@
     }
   ],
   "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-prod" }],
+  // Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts).
+  "images": { "binding": "IMAGES" },
   // Burst guards only. Credit, quotas and the promo pool are the real limits.
   "ratelimits": [
     { "name": "RL_IP", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
@@ -81,6 +83,8 @@
     // mark ("off", "non_eu": not asked in the EU, EEA, UK or Switzerland, "all"), and the refusal on hosting and
     // VPN networks ("on" or "off").
     "BROWSER_KEYS_PER_DAY": "50",
+    // The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
+    "LOOKS_PER_DAY": "20",
     "DEVICE_MARK": "non_eu",
     "CANDLE_HOSTING_BLOCK": "on",
     "TOPUPS_ENABLED": "false",
@@ -110,6 +114,7 @@
         }
       ],
       "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-preview" }],
+      "images": { "binding": "IMAGES" },
       "ratelimits": [
         { "name": "RL_IP", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
         { "name": "RL_KEY", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
@@ -135,6 +140,8 @@
         "BASE_RPC_URL": "https://sepolia.base.org",
         "AGENT_KEYS_PER_DAY": "25",
         "BROWSER_KEYS_PER_DAY": "50",
+        // The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
+        "LOOKS_PER_DAY": "20",
         "DEVICE_MARK": "non_eu",
         "CANDLE_HOSTING_BLOCK": "on",
         "TOPUPS_ENABLED": "true",

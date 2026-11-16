@@ -13,6 +13,8 @@ export interface Env extends PaymentsEnv {
   RL_KEY: RateLimit;
   RL_MINT: RateLimit;
   RL_UP: RateLimit;
+  /** Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts). Optional. */
+  IMAGES?: ImagesBinding;
 
   // Vars (wrangler.jsonc). All strings.
   SITE_URL: string;
@@ -40,6 +42,10 @@ export interface Env extends PaymentsEnv {
   CANDLE_HOSTING_BLOCK?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_SECRET?: string;
+  /** Leonardo's API key. With it, every new public soul gets its own picture (src/souls/look-jobs.ts). Without it, none is made. */
+  LEONARDO_API_KEY?: string;
+  /** The most soul pictures started in one UTC day, for everyone. Default 20; 0 switches pictures off. */
+  LOOKS_PER_DAY?: string;
   /** The farming watch's email to the founder (src/watch/notify.ts): Loops (key, template id, ALERT_EMAIL_TO) or Resend (key, ALERT_EMAIL_TO, ALERT_EMAIL_FROM). */
   LOOPS_API_KEY?: string;
   LOOPS_ALERT_TEMPLATE_ID?: string;

@@ -242,7 +242,7 @@
      Every switch has its opposite and none moves money or deletes anything. The two that stop something for a
      buyer or a seller (block a soul, freeze a key) need a second click. Ids shown here are handles, not keys. */
   const WATCH = '/api/admin/watch';
-  const wAlerts = $('watch-alerts'), wHeld = $('watch-held'), wFrozen = $('watch-frozen'), wCandles = $('watch-candles'), wResolved = $('watch-resolved');
+  const wAlerts = $('watch-alerts'), wHeld = $('watch-held'), wFrozen = $('watch-frozen'), wCandles = $('watch-candles'), wResolved = $('watch-resolved'), wGaps = $('watch-gaps');
   const wNote = $('watch-note'), wStatus = $('watch-status'), wScan = $('watch-scan');
   let watchBusy = false;
 
@@ -284,7 +284,7 @@
   }
 
   function clearWatch() {
-    for (const n of [wAlerts, wHeld, wFrozen, wCandles, wResolved]) n.replaceChildren();
+    for (const n of [wAlerts, wHeld, wFrozen, wCandles, wResolved, wGaps]) n.replaceChildren();
     wNote.textContent = '';
     wStatus.textContent = '';
   }
@@ -426,7 +426,24 @@
         ['Same network', count(rf.same_network)],
         ['Daily ceiling', count(rf.daily_ceiling)],
       ]),
+      (() => {
+        const pic = d.pictures || {};
+        return card('Soul pictures', pic.on === true ? count(pic.made) : 'Off', pic.on === true ? 'made in all' : 'until LEONARDO_API_KEY is set', [
+          ['Started today', `${count(pic.started_today)} of ${count(pic.ceiling)}`],
+          ['Waiting', count(pic.waiting)],
+          ['Being made', count(pic.in_progress)],
+          ['Failed', count(pic.failed)],
+        ]);
+      })(),
     );
+
+    const gaps = Array.isArray(d.gap_topics) ? d.gap_topics : [];
+    wGaps.replaceChildren(...(gaps.length ? gaps.map((g) => F.el('tr', {},
+      F.el('th', { scope: 'row', class: 'soul-cell' }, F.el('b', { text: typeof g.name === 'string' && g.name ? g.name : 'No name' }), F.el('small', { text: typeof g.slug === 'string' ? g.slug : '' })),
+      F.el('td', { text: typeof g.topic === 'string' ? g.topic : '' }),
+      F.el('td', { text: g.kind === 'partial' ? 'Answered in part' : 'Not covered' }),
+      F.el('td', { class: 'num', text: count(g.count) }),
+      F.el('td', { text: when(g.last_at) }))) : [noneRow(5, 'None yet.')]));
 
     const done = Array.isArray(d.resolved) ? d.resolved : [];
     wResolved.replaceChildren(...(done.length
