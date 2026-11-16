@@ -11,7 +11,7 @@ import type { Env } from "../../src/env.ts";
 import { setSink } from "../../src/log/redact.ts";
 import { DAY_MS, detect, HOUR_MS, LIMITS, type Finding } from "../../src/watch/detect.ts";
 import { purgeWatch, runWatch, SNOOZE_DAYS } from "../../src/watch/scan.ts";
-import { notifyConfigured } from "../../src/watch/notify.ts";
+import { loopsAlertsText, LOOPS_VARIABLE_MAX, notifyChannel, notifyConfigured } from "../../src/watch/notify.ts";
 import { payable } from "../../src/payments/earnings.ts";
 
 const db = env.DB;
@@ -364,6 +364,78 @@ describe("watch email", () => {
   });
 });
 
+describe("watch email through Loops", () => {
+  const LOOPS = { LOOPS_API_KEY: "loops-test-" + "y".repeat(12), LOOPS_ALERT_TEMPLATE_ID: "cmtesttemplate0000000001", ALERT_EMAIL_TO: "founder@example.test", SITE_URL: "https://example.test" };
+
+  it("is chosen when its three settings are there, before Resend; a bad template id or no address switches it off", () => {
+    expect(notifyChannel(LOOPS)).toBe("loops");
+    expect(notifyChannel({ ...LOOPS, RESEND_API_KEY: "re-test-" + "x".repeat(12), ALERT_EMAIL_FROM: "watch@example.test" })).toBe("loops");
+    expect(notifyChannel({ ...LOOPS, LOOPS_ALERT_TEMPLATE_ID: "has spaces" })).toBeNull();
+    expect(notifyChannel({ ...LOOPS, LOOPS_ALERT_TEMPLATE_ID: undefined })).toBeNull();
+    expect(notifyChannel({ ...LOOPS, ALERT_EMAIL_TO: undefined })).toBeNull();
+    expect(notifyChannel({ ...LOOPS, LOOPS_API_KEY: undefined, RESEND_API_KEY: "re-test-" + "x".repeat(12), ALERT_EMAIL_FROM: "watch@example.test" })).toBe("resend");
+  });
+
+  it("the alerts text never passes 500 characters: whole lines, then a count of the rest", () => {
+    const line = (i: number) => `- Soul "Name ${i}" (slug-${i}): ${"x".repeat(150)}.`;
+    expect(loopsAlertsText([line(1)])).toBe(line(1).slice(2));
+    const many = loopsAlertsText(Array.from({ length: 12 }, (_, i) => line(i)));
+    expect(many.length).toBeLessThanOrEqual(LOOPS_VARIABLE_MAX);
+    expect(many).toContain("Name 0");
+    expect(many).toContain("Name 1");
+    expect(many.endsWith("And 10 more on the founder page.")).toBe(true);
+    const huge = loopsAlertsText([`- ${"y".repeat(900)}`, `- ${"z".repeat(900)}`]);
+    expect(huge).toBe("2 new alerts. Open the founder page to read them.");
+  });
+
+  it("sends one transactional email with the three variables, once; a 409 on a retry counts as sent; a 500 is tried again", async () => {
+    const now = clock();
+    const home = net();
+    const soul = await seedSoul({ origin: home, at: now - 3 * DAY_MS });
+    const key = await seedKey({ at: now - 2 * DAY_MS });
+    await seedAnswers(soul, key, 3, { at: now - HOUR_MS, funding: "paid", net: home });
+    const name = (await db.prepare("SELECT name FROM souls WHERE id = ?").bind(soul).first<{ name: string }>())!.name;
+
+    const sent: { url: string; headers: Headers; body: any }[] = [];
+    let status = 500;
+    const fetchImpl = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+      return new Response("{}", { status });
+    }) as typeof fetch;
+
+    expect((await runWatch({ db, now, env: LOOPS, fetchImpl })).notify).toBe("failed");
+    expect((await alertsOf(soul))[0]!.notified_at).toBeNull();
+
+    status = 409;
+    expect((await runWatch({ db, now: now + 600_000, env: LOOPS, fetchImpl })).notify).toBe("sent");
+    expect((await alertsOf(soul))[0]!.notified_at).toBe(now + 600_000);
+
+    const mail = sent[sent.length - 1]!;
+    expect(mail.url).toBe("https://app.loops.so/api/v1/transactional");
+    expect(mail.headers.get("Authorization")).toBe(`Bearer ${LOOPS.LOOPS_API_KEY}`);
+    expect(mail.headers.get("Idempotency-Key")).toMatch(/^watch-wal_[0-9a-f]{20}-1$/);
+    // The retry carried the same key as the first try, so Loops can refuse a second copy.
+    expect(sent[0]!.headers.get("Idempotency-Key")).toBe(mail.headers.get("Idempotency-Key"));
+    expect(mail.body).toMatchObject({ email: "founder@example.test", transactionalId: LOOPS.LOOPS_ALERT_TEMPLATE_ID, addToAudience: false });
+    const vars = mail.body.dataVariables;
+    expect(Object.keys(vars).sort()).toEqual(["alerts", "link", "title"]);
+    for (const v of Object.values(vars) as string[]) {
+      expect(v.length).toBeGreaterThan(0);
+      expect(v.length).toBeLessThanOrEqual(LOOPS_VARIABLE_MAX);
+    }
+    expect(vars.title).toContain("payouts on hold");
+    expect(vars.alerts).toContain(name);
+    expect(vars.link).toBe("https://example.test/admin");
+    const all = JSON.stringify(mail.body);
+    expect(all).not.toContain(key);
+    expect(all).not.toContain(home.slice(0, 16));
+
+    const before = sent.length;
+    expect((await runWatch({ db, now: now + 1_200_000, env: LOOPS, fetchImpl })).notify).toBe("none");
+    expect(sent.length).toBe(before);
+  });
+});
+
 // ---------- the founder's routes ----------
 
 function limiter(pass = true): RateLimit {
@@ -450,7 +522,7 @@ describe("founder watch routes", () => {
     const page = await api(now, "GET", "/api/admin/watch");
     expect(page.status).toBe(200);
     expect(page.json.last_scan_at).toBe(now);
-    expect(page.json.email).toEqual({ configured: false });
+    expect(page.json.email).toEqual({ configured: false, via: null });
     const alert = page.json.alerts.find((a: any) => a.subject_id === soul);
     expect(alert).toMatchObject({ rule: "owner_network", severity: "hold", status: "open", auto_action: "payouts_held" });
     expect(alert.rule_text).toContain("same network");

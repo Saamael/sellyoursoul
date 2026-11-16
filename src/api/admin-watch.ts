@@ -27,7 +27,7 @@ import { utcDay } from '../keys/quota.ts';
 import { log } from '../log/redact.ts';
 import { freezeKey } from '../payments/topups.ts';
 import { RULES, type Rule } from '../watch/detect.ts';
-import { notifyConfigured, RULE_TEXT } from '../watch/notify.ts';
+import { notifyChannel, RULE_TEXT } from '../watch/notify.ts';
 import { holdPayouts, runWatch, SCAN_EVERY_MINUTES, SNOOZE_DAYS } from '../watch/scan.ts';
 import { adminOk } from './earnings.ts';
 import { agentKeysPerDay, browserKeysPerDay, dbOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
@@ -129,7 +129,7 @@ export async function adminWatch(r: Req): Promise<Response> {
     last_scan_at: numOrNull(last),
     scan_every_minutes: SCAN_EVERY_MINUTES,
     quiet_days_after_clear: SNOOZE_DAYS,
-    email: { configured: notifyConfigured(r.env) },
+    email: { configured: notifyChannel(r.env) !== null, via: notifyChannel(r.env) },
     alerts: ((openRes?.results ?? []) as Record<string, unknown>[]).map(alertOf),
     resolved: ((doneRes?.results ?? []) as Record<string, unknown>[]).map(alertOf),
     souls_on_hold: ((heldRes?.results ?? []) as Record<string, unknown>[]).map((s) => ({

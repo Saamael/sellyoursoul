@@ -40,7 +40,9 @@ export interface Env extends PaymentsEnv {
   CANDLE_HOSTING_BLOCK?: string;
   TURNSTILE_SECRET_KEY?: string;
   ADMIN_SECRET?: string;
-  /** The farming watch's email to the founder (src/watch/notify.ts). All three, or nothing is sent. */
+  /** The farming watch's email to the founder (src/watch/notify.ts): Loops (key, template id, ALERT_EMAIL_TO) or Resend (key, ALERT_EMAIL_TO, ALERT_EMAIL_FROM). */
+  LOOPS_API_KEY?: string;
+  LOOPS_ALERT_TEMPLATE_ID?: string;
   RESEND_API_KEY?: string;
   ALERT_EMAIL_TO?: string;
   ALERT_EMAIL_FROM?: string;

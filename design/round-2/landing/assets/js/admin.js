@@ -393,8 +393,8 @@
     const frozen = Array.isArray(d.frozen_keys) ? d.frozen_keys : [];
     const frozenNow = new Set(frozen.map((k) => String(k.key_id)));
     const email = d.email && d.email.configured === true
-      ? 'New alerts are emailed to you.'
-      : 'Email is off: alerts show only here until RESEND_API_KEY, ALERT_EMAIL_TO and ALERT_EMAIL_FROM are set.';
+      ? `New alerts are emailed to you${d.email.via === 'loops' ? ' through Loops' : d.email.via === 'resend' ? ' through Resend' : ''}.`
+      : 'Email is off: alerts show only here until LOOPS_API_KEY, LOOPS_ALERT_TEMPLATE_ID and ALERT_EMAIL_TO are set.';
     wNote.textContent = `${typeof d.last_scan_at === 'number' ? `Last scan ${when(d.last_scan_at)} UTC.` : 'No scan has run yet.'} The watch runs every ${int(d.scan_every_minutes) || 10} minutes. ${email}`;
 
     const alerts = Array.isArray(d.alerts) ? d.alerts : [];
