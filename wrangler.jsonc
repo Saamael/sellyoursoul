@@ -53,9 +53,10 @@
     }
   ],
   "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-prod" }],
-  // The key door's storage (src/mcp/door.ts): OAuth clients, grants and tokens, as hashes. No id here: wrangler
-  // makes the namespace on the first deploy and remembers it. Without this binding the door stays shut.
-  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // The key door's storage (src/mcp/door.ts): OAuth clients, grants and tokens, as hashes. Without this binding
+  // the door stays shut. The id is the namespace the first deploy made (17 Nov 2026); keep it, or every agent that
+  // came through the door has to come through again. Preview has no id: wrangler makes its namespace on first deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "aa9d3eca4c5747e4bafecb2f43f70541" }],
   // Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts).
   "images": { "binding": "IMAGES" },
   // Burst guards only. Credit, quotas and the promo pool are the real limits.
