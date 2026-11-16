@@ -5,7 +5,7 @@
 
 export type LedgerFailure =
   | 'not_enough_credit' // a balance would go negative
-  | 'free_limit' // free_taste CHECK (count <= 5)
+  | 'free_limit' // free_taste CHECK (count <= per_soul_max), migration 0010
   | 'unbalanced' // seal CHECK: entries do not sum to 0, or fewer than 2
   | 'already_posted' // postings.id exists: an idempotent replay
   | 'already_settled' // settlements primary key: the answer was settled before
@@ -14,7 +14,7 @@ export type LedgerFailure =
 
 export const ERROR_FRAGMENTS: ReadonlyArray<readonly [LedgerFailure, string]> = [
   ['not_enough_credit', "CHECK constraint failed: kind = 'external' OR amount >= 0"],
-  ['free_limit', 'CHECK constraint failed: count <= 5'],
+  ['free_limit', 'CHECK constraint failed: count <= per_soul_max'],
   ['unbalanced', 'CHECK constraint failed: total = 0'],
   ['unbalanced', 'CHECK constraint failed: entry_count >= 2'],
   ['already_posted', 'UNIQUE constraint failed: postings.id'],

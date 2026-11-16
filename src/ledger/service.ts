@@ -4,7 +4,8 @@
 // Free credit is its own money (R-Y12 to R-Y14):
 // - `free:<key>` is credited only by `grant` (from `promo`) and `release_free`.
 // - A free capture moves `escrow_free` to `promo_spent`. It has no seller entry and no house entry.
-// - A free hold bumps `free_taste` (CHECK count <= 5); a free release gives the taste back.
+// - A free hold bumps `free_taste` (CHECK count <= per_soul_max, the key's own limit: 5 for every public free key,
+//   5 to 100 for a founder's gift candle); a free release gives the taste back.
 // - A paid capture writes `soul_payers`; a free capture never does.
 
 import type { Db, Stmt } from '../keys/db.ts';
@@ -13,6 +14,7 @@ import { commit, postStatements, type Entry, type PostResult } from './post.ts';
 import type { LedgerFailure } from './errors.ts';
 import { split } from './split.ts';
 
+/** Free answers per soul for a key the public doors mint (`api_keys.per_soul_max` default, migration 0010). */
 export const FREE_TASTES_PER_SOUL = 5;
 export const HOLD_TTL_MS = 5 * 60 * 1000;
 
@@ -42,6 +44,27 @@ export function grantStatements(a: { db: Db; keyId: string; balanceId: string; a
   });
 }
 
+export const giftPostingId = (idemKey: string) => `gift:${idemKey}`;
+
+/**
+ * Statements of a founder's gift candle (POST /api/admin/keys/gift): `promo` -n, `free:<keyId>` +n, kind `grant`,
+ * so it is free credit under every rule of section 9b. The posting id is `gift:<idemKey>`: a second gift with the
+ * same request id fails on the postings primary key and rolls its whole batch back. Fails when promo is short.
+ */
+export function giftStatements(a: { db: Db; idemKey: string; keyId: string; amountMicro: number; now: number }): Stmt[] {
+  requirePositiveInt(a.amountMicro, 'gift amount');
+  return postStatements({
+    db: a.db,
+    id: giftPostingId(a.idemKey),
+    kind: 'grant',
+    entries: [
+      { balanceId: 'promo', amount: -a.amountMicro },
+      { balanceId: freeBalanceId(a.keyId), amount: a.amountMicro },
+    ],
+    now: a.now,
+  });
+}
+
 /** The `GrantLedger` that `mintDemoKey` takes (src/keys/mint.ts). */
 export const grantLedger: GrantLedger = { grantStatements };
 
@@ -58,19 +81,26 @@ async function balanceOf(db: Db, id: string): Promise<number> {
   return row?.amount ?? 0;
 }
 
+/** Free answers this key may take from one soul: `api_keys.per_soul_max`, 5 unless the key is a gift candle. */
+export async function perSoulMaxOf(db: Db, keyId: string): Promise<number> {
+  const row = await db.prepare('SELECT per_soul_max FROM api_keys WHERE id = ?').bind(keyId).first<{ per_soul_max: number }>();
+  return row?.per_soul_max ?? FREE_TASTES_PER_SOUL;
+}
+
 /**
  * Made once, before the hold, from a read of both balances (design 6.3).
- * Free credit first while the key has it and fewer than 5 tastes from this soul; otherwise paid credit.
+ * Free credit first while the key has it and fewer tastes from this soul than its per-soul limit; otherwise paid credit.
  */
 export async function chooseFunding(a: { db: Db; keyId: string; soulId: string; priceMicro: number }): Promise<FundingChoice> {
-  const [free, paid, taste] = [
+  const [free, paid, taste, max] = [
     await balanceOf(a.db, freeBalanceId(a.keyId)),
     await balanceOf(a.db, buyerBalanceId(a.keyId)),
     await a.db.prepare('SELECT count FROM free_taste WHERE key_id = ? AND soul_id = ?').bind(a.keyId, a.soulId).first<{ count: number }>(),
+    await perSoulMaxOf(a.db, a.keyId),
   ];
   const tastes = taste?.count ?? 0;
   const freeCovers = free >= a.priceMicro;
-  if (freeCovers && tastes < FREE_TASTES_PER_SOUL) return { ok: true, funding: 'free' };
+  if (freeCovers && tastes < max) return { ok: true, funding: 'free' };
   if (paid >= a.priceMicro) return { ok: true, funding: 'paid' };
   if (freeCovers) return { ok: false, reason: 'free_limit' };
   return { ok: false, reason: 'no_credit' };
@@ -96,7 +126,8 @@ export type HoldResult = { ok: true } | { ok: false; reason: LedgerFailure };
 
 /**
  * Paid: `buyer:<key>` -p, `escrow` +p. Free: `free:<key>` -p, `escrow_free` +p, `free_taste` +1.
- * Both insert the pending answer row. A short balance, a sixth taste or a repeated idem key rolls the batch back.
+ * Both insert the pending answer row. A short balance, a taste over the key's per-soul limit or a repeated idem key
+ * rolls the batch back.
  */
 export async function hold(a: HoldArgs): Promise<HoldResult> {
   requirePositiveInt(a.priceMicro, 'price');
@@ -111,8 +142,13 @@ export async function hold(a: HoldArgs): Promise<HoldResult> {
   if (free) {
     extra.push(
       a.db
-        .prepare('INSERT INTO free_taste (key_id, soul_id, count) VALUES (?, ?, 1) ON CONFLICT (key_id, soul_id) DO UPDATE SET count = count + 1')
-        .bind(a.keyId, a.soulId),
+        // The row carries the key's own limit, read in this statement; the table CHECK (count <= per_soul_max) is the
+        // guard. A key with no row gives NULL, which the NOT NULL column refuses, so no taste is ever unguarded.
+        .prepare(
+          'INSERT INTO free_taste (key_id, soul_id, count, per_soul_max) VALUES (?, ?, 1, (SELECT per_soul_max FROM api_keys WHERE id = ?)) ' +
+            'ON CONFLICT (key_id, soul_id) DO UPDATE SET count = count + 1',
+        )
+        .bind(a.keyId, a.soulId, a.keyId),
     );
   }
   const entries: Entry[] = [

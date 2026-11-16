@@ -182,3 +182,51 @@ describe("migration 0003 (starter editions)", () => {
     ]);
   });
 });
+
+describe("migration 0010 (gift candles: the per-soul free limit is the key's)", () => {
+  it("api_keys.per_soul_max defaults to 5 within 5 to 100, and free_taste keeps a CHECK against the key's limit", async () => {
+    const keys = await tableSql("api_keys");
+    expect(keys).toContain("per_soul_max INTEGER NOT NULL DEFAULT 5 CHECK (per_soul_max BETWEEN 5 AND 100)");
+    const taste = await tableSql("free_taste");
+    for (const f of ["CHECK (count <= per_soul_max)", "per_soul_max INTEGER NOT NULL DEFAULT 5 CHECK (per_soul_max BETWEEN 5 AND 100)", "PRIMARY KEY (key_id, soul_id)", "REFERENCES api_keys(id)", "REFERENCES souls(id)"]) {
+      expect(taste, `free_taste has ${f}`).toContain(f);
+    }
+    expect(await db.prepare("SELECT name FROM sqlite_master WHERE name = 'free_taste_new'").first()).toBeNull();
+
+    const now = Date.now();
+    const id = `key_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const soul = `soul_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const error = async (run: () => Promise<unknown>) => run().then(() => "", (e: Error) => e.message);
+    const insertKey = (keyId: string, max: number | null) =>
+      db.batch([
+        db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?1, 'buyer', 0, ?2)").bind(`buyer:${keyId}`, now),
+        max === null
+          ? db.prepare("INSERT INTO api_keys (id, key_hash, balance_id, kind, created_at) VALUES (?1, ?2, ?3, 'demo', ?4)").bind(keyId, `hash-${keyId}`, `buyer:${keyId}`, now)
+          : db.prepare("INSERT INTO api_keys (id, key_hash, balance_id, kind, created_at, per_soul_max) VALUES (?1, ?2, ?3, 'demo', ?4, ?5)").bind(keyId, `hash-${keyId}`, `buyer:${keyId}`, now, max),
+      ]);
+    expect(await error(() => insertKey(`${id}a`, 4))).toContain("CHECK constraint failed");
+    expect(await error(() => insertKey(`${id}b`, 101))).toContain("CHECK constraint failed");
+    await insertKey(`${id}c`, null);
+    await insertKey(`${id}d`, 9);
+    expect(await db.prepare("SELECT per_soul_max AS m FROM api_keys WHERE id = ?1").bind(`${id}c`).first()).toEqual({ m: 5 });
+
+    await db.batch([
+      db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?1, 'seller', 0, ?2)").bind(`seller:${soul}`, now),
+      db.prepare("INSERT INTO souls (id, slug, status, seller_balance_id, nonce, created_at, updated_at) VALUES (?1, ?1, 'listed', ?2, 'abcdef012345', ?3, ?3)").bind(soul, `seller:${soul}`, now),
+    ]);
+    // A row with no limit given takes 5; a count over the row's limit is refused; a row for a gift key holds more.
+    await db.prepare("INSERT INTO free_taste (key_id, soul_id, count) VALUES (?1, ?2, 5)").bind(`${id}c`, soul).run();
+    expect(await error(() => db.prepare("UPDATE free_taste SET count = 6 WHERE key_id = ?1").bind(`${id}c`).run())).toContain("CHECK constraint failed: count <= per_soul_max");
+    await db.prepare("INSERT INTO free_taste (key_id, soul_id, count, per_soul_max) VALUES (?1, ?2, 9, 9)").bind(`${id}d`, soul).run();
+    expect(await error(() => db.prepare("UPDATE free_taste SET count = 10 WHERE key_id = ?1").bind(`${id}d`).run())).toContain("CHECK constraint failed: count <= per_soul_max");
+    expect(await error(() => db.prepare("UPDATE free_taste SET per_soul_max = 101 WHERE key_id = ?1").bind(`${id}d`).run())).toContain("CHECK constraint failed");
+
+    await db.batch([
+      db.prepare("DELETE FROM free_taste WHERE soul_id = ?1").bind(soul),
+      db.prepare("DELETE FROM souls WHERE id = ?1").bind(soul),
+      db.prepare("DELETE FROM balances WHERE id = ?1").bind(`seller:${soul}`),
+      db.prepare("DELETE FROM api_keys WHERE id LIKE ?1").bind(`${id}%`),
+      db.prepare("DELETE FROM balances WHERE id LIKE ?1").bind(`buyer:${id}%`),
+    ]);
+  });
+});
