@@ -270,7 +270,7 @@ describe("GET /api/site device_mark", () => {
   });
 });
 
-describe("DEVICE_MARK=ask_eu: the mark only on a yes in the consent countries", () => {
+describe("DEVICE_MARK=ask_eu: in the consent countries a free key needs a yes and the mark", () => {
   const ask = () => makeEnv({ DEVICE_MARK: "ask_eu" });
   const EU = { country: "FR", isEUCountry: "1" };
   const mintWith = (o: Opts & { mark?: string; consent?: unknown }) =>
@@ -296,24 +296,26 @@ describe("DEVICE_MARK=ask_eu: the mark only on a yes in the consent countries", 
     expect(await snapshot()).toEqual(before);
   });
 
-  it("a mark without the consent flag, or with device_consent: false, is dropped: the key is made and mark is NULL", async () => {
+  it("no yes, no free key: a mark without the flag, device_consent: false, a yes without a mark and a bare request are all candle_consent, and nothing is made", async () => {
     const now = freshDay();
     const mark = `d:${hex()}`;
     const e = ask();
-    // more than the per-mark limit, so a mark that was used would have refused one of them
-    for (let i = 0; i < DEVICE_MARK_MAX_DESKTOP + 1; i++) {
-      for (const consent of [undefined, false]) {
-        const r = await mintWith({ now, mark, consent, cf: EU, env: e });
-        expect(r.res.status, `key ${i + 1} consent ${consent}`).toBe(201);
-        expect((await originOf(r.json))?.mark).toBeNull();
-      }
+    const before = await snapshot();
+    const tries: { mark?: string; consent?: unknown; cf: Record<string, unknown> }[] = [
+      { mark, cf: EU },
+      { mark, consent: false, cf: EU },
+      { consent: true, cf: EU },
+      { consent: false, cf: { country: "GB" } },
+      { cf: { country: "CH" } },
+    ];
+    for (const t of tries) {
+      const r = await mintWith({ now, ...t, env: e });
+      expect(r.res.status, JSON.stringify(t)).toBe(403);
+      expect(r.json.error.code).toBe("candle_consent");
     }
-  });
-
-  it("a no sends neither field, and still gets its key", async () => {
-    const r = await mintWith({ now: freshDay(), cf: { country: "CH" }, env: ask() });
-    expect(r.res.status).toBe(201);
-    expect((await originOf(r.json))?.mark).toBeNull();
+    expect(await snapshot()).toEqual(before);
+    // The same mark, never used above, still has its full allowance once the yes comes with it.
+    expect((await mintWith({ now, mark, consent: true, cf: EU, env: e })).res.status).toBe(201);
   });
 
   it("device_consent that is not a boolean is invalid_input, and makes nothing", async () => {

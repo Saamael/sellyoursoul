@@ -302,6 +302,8 @@
         say('');
         claimCheck.hidden = false;
         try { consent = await A.askDeviceCheck(claimCheck); } finally { claimCheck.replaceChildren(); claimCheck.hidden = true; }
+        // There the check is the condition of the free candle: a no asks the server for nothing.
+        if (!consent) { say(A.NO_CHECK || 'No free candle without the check. Nothing was read.'); return false; }
       }
       say('Checking this browser…');
       let token;

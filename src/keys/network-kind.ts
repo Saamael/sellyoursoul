@@ -81,7 +81,7 @@ function inConsentCountry(net: RequestNetwork): boolean {
 /**
  * How this visitor's page treats the device mark, and whether the server takes one from them:
  *   read  the page computes a mark without asking (GET /api/site `device_mark`), and the server uses it;
- *   ask   the page asks first (`device_mark_ask`); the server uses a mark only when it comes with device_consent;
+ *   ask   the page asks first (`device_mark_ask`); the server makes a free key only for a mark sent with device_consent;
  *   off   no mark: one that is sent anyway is dropped unread.
  * DEVICE_MARK: "off"; "all" (read everywhere); "ask_eu" (read, but ask in the consent countries); or "non_eu"
  * (the default, and what any other value reads as: read, but off in the consent countries).

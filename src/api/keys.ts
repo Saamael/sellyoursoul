@@ -112,6 +112,7 @@ export async function authApiKey(r: Req): Promise<Auth> {
 
 // `device_mark` stays optional: a page with an older api.js sends the token alone, and must keep working.
 // `device_consent` is true when the visitor said yes to the question the page asks where the rule is "ask".
+// There, a key is made only with that yes and a mark: no check, no free key (`candle_consent`).
 const MINT_BODY = v.object({
   turnstile_token: v.string({ minBytes: 1, maxBytes: 2048 }),
   device_mark: v.optional(v.string({ minBytes: 66, maxBytes: 66, pattern: DEVICE_MARK_RE })),
@@ -142,11 +143,12 @@ export async function mintDemo(r: Req): Promise<Response> {
     return errorResponse('candle_vpn');
   }
   // A mark is used where the page reads one without asking, or where it must ask and the visitor said yes
-  // (device_consent: true). In every other case it is dropped unread. key_origins.mark set on a key made under
-  // "ask" is the record of that yes.
+  // (device_consent: true). Under "ask" the check is the condition of the free key: without the yes and the mark
+  // nothing is made, and a mark sent without the yes is dropped unread. key_origins.mark on a key made under
+  // "ask" is the record of that yes. Under "off" a mark is dropped unread.
   const rule = deviceMarkRule(r.env, net);
-  const markUsable = rule === 'read' || (rule === 'ask' && body.value.device_consent === true);
-  const deviceMark = markUsable ? (body.value.device_mark ?? null) : null;
+  if (rule === 'ask' && !(body.value.device_consent === true && body.value.device_mark)) return errorResponse('candle_consent');
+  const deviceMark = rule === 'off' ? null : (body.value.device_mark ?? null);
 
   const res = await mintDemoKey({
     db: dbOf(r.env),
