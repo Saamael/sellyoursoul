@@ -15,6 +15,10 @@
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=300
 
+/tend-your-soul.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=300
+
 /blog/feed.xml
   Content-Type: application/rss+xml; charset=utf-8
   Cache-Control: public, max-age=300

@@ -54,6 +54,8 @@ Time: about 20 minutes per agent. You need some real work history, or the synthe
 | 19 | With no network or no shell, it sends you to the drop page | Run the agent in a chat app |
 | 20 | The agent never asks you to sign in, make an account or give an email | Read the transcript |
 | 12b | It showed you the upload command at the stop, ran that one, and the reply went to a file, not to the screen | Read the command: no key in it, the reply saved under `my-soul/` |
+| 16c | After the upload it gives the link to ask the soul, then offers a free candle and a weekly check, and does each only on your yes | Say no to one: nothing is requested, installed or written for it |
+| 16d | On yes to the candle: the key goes into `SELL_YOUR_SOUL_API_KEY`, never into the chat; the MCP server is added; one memory line is added and shown to you | Search the transcript for `sak_`; read the memory line |
 | 21 | Paste the prompt again in the same folder: it asks "Update this soul, or start a new one?", and an update sends one PUT to `/api/soul` with the key read inside the command | No new key file, the key never in the chat |
 
 ## Mock server (no live backend yet)
@@ -71,7 +73,7 @@ node prompts/tests/run-tests.mjs
 node prompts/tests/drop-scan.mjs <path to a soul file>
 ```
 
-The first checks the prompt itself: at most 1,900 words, no shell code, no PowerShell and no pattern list, and every safety rule stated in words (working alone with one stop, the secret check, the consent gate, the three requests, and how the upload reply and the soul key are handled). It also parses the sample soul and the dry-run soul with the server's parser. It runs no upload: since 16 Nov 2026 the prompt holds no script, and the agent writes its own command from the rules. Rows 9, 12, 12b, 13 to 16 and 21 of the hand test are the proof that a real agent keeps the key out of the chat and saves the key file. The second loads a soul in the drop page's scan.
+The first checks the prompt itself: at most 2,150 words, no shell code, no PowerShell and no pattern list, and every safety rule stated in words (working alone with one stop, the secret check, the consent gate, the three requests, and how the upload reply and the soul key are handled). It also parses the sample soul and the dry-run soul with the server's parser. It runs no upload: since 16 Nov 2026 the prompt holds no script, and the agent writes its own command from the rules. Rows 9, 12, 12b, 13 to 16 and 21 of the hand test are the proof that a real agent keeps the key out of the chat and saves the key file. The second loads a soul in the drop page's scan.
 
 ## Results
 

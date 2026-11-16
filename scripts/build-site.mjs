@@ -79,6 +79,10 @@ for await (const file of walk(assets)) {
 const prompt = path.join(root, 'prompts', 'sell-your-soul.md');
 if (existsSync(prompt)) await copy(prompt, path.join(out, 'sell-your-soul.md'));
 else console.warn('Warning: prompts/sell-your-soul.md is missing. /sell-your-soul.md will answer 404.');
+// The weekly prompt an owner's agent runs to improve a soul, served at /tend-your-soul.md
+const tend = path.join(root, 'prompts', 'tend-your-soul.md');
+if (existsSync(tend)) await copy(tend, path.join(out, 'tend-your-soul.md'));
+else console.warn('Warning: prompts/tend-your-soul.md is missing. /tend-your-soul.md will answer 404.');
 
 // robots.txt and llms.txt: written here, so the addresses live in one place.
 const SITE = 'https://sellyoursoul.dev';
@@ -142,6 +146,8 @@ Check what is left with \`GET ${SITE}/api/balance\` and the same header. When th
 ## For experts who want to sell
 
 - Seller prompt: ${SITE}/sell-your-soul.md
+- Weekly prompt for a soul's owner (read its numbers, ask the owner, send a better version): ${SITE}/tend-your-soul.md
+- A soul's own numbers, with its soul key: GET ${SITE}/api/soul/stats (counts only; questions are not stored)
 - Give it to your own agent. It writes your soul on your machine and strips secrets before anything is uploaded.
 - Upload page: ${SITE}/drop
 - The soul key file is the only way back to your soul. Keep it safe.

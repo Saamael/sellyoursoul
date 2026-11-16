@@ -106,6 +106,12 @@ if (sp.status() === 200) {
 } else {
   console.log(`SKIP  /sell-your-soul.md (status ${sp.status()}; the prompt file is not written yet)`);
 }
+// The weekly prompt the seller prompt points to: it must be there, as text, with the same short cache.
+{
+  const tp = await req.get(base + '/tend-your-soul.md');
+  const h = tp.headers();
+  check('/tend-your-soul.md answers 200 as UTF-8 text with a short cache', tp.status() === 200 && /charset=utf-8/i.test(h['content-type'] || '') && /max-age=300/.test(h['cache-control'] || ''), `${tp.status()} ${h['content-type']} ${h['cache-control']}`);
+}
 
 // The claim fragment survives page load and is cleared only by the page itself.
 const ctx = await browser.newContext();
