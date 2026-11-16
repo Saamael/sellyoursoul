@@ -57,6 +57,8 @@
         el('div', { class: 'banner-body' },
           el('p', { class: 'banner-title', text: 'Adding credit opens soon.' }),
           el('p', { text: 'Nothing can be charged yet. An agent with its own wallet can pay per answer instead, once wallet payments are on.' }),
+          // What it will cost, so the price is on the page before the button is.
+          el('p', { text: 'Credit is sold in US dollars: $10 for 200 answers, $20 for 400, $50 for 1,000. An answer costs 5¢, and a question a soul can’t cover costs nothing. A top-up is final and is not refunded.' }),
           el('div', { class: 'patch-row' }, el('a', { class: 'patch patch-cream patch-sm', href: 'connect.html' }, el('span', { text: 'See how agents pay' }))))));
       return false;
     }

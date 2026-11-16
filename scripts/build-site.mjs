@@ -11,7 +11,7 @@ const src = path.join(root, 'design', 'round-2', 'landing');
 const out = path.join(root, 'dist', 'site');
 
 // admin: the founder's overview. Served, but noindex and in no nav, sitemap or llms.txt.
-const PAGES = ['index', 'summon', 'key', 'topup', 'drop', 'connect', 'authorize', '404', 'admin'];
+const PAGES = ['index', 'summon', 'key', 'topup', 'drop', 'connect', 'authorize', '404', 'admin', 'privacy', 'terms'];
 // Files under assets/ that stay private: the internal style-sheet page, its script, every .md but the sample soul.
 const KEEP_MD = new Set(['samples/test-soul.md']);
 const SKIP = new Set(['css/system.css', 'js/system.js']);
@@ -98,7 +98,7 @@ Allow: /
 Sitemap: ${SITE}/sitemap.xml
 `
 );
-const sitemapPaths = ['/', '/summon', '/connect', '/drop', '/blog', ...postSlugs.map((s) => `/blog/${s}`)];
+const sitemapPaths = ['/', '/summon', '/connect', '/drop', '/blog', ...postSlugs.map((s) => `/blog/${s}`), '/privacy', '/terms'];
 await writeText(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -160,6 +160,8 @@ Check what is left with \`GET ${SITE}/api/balance\` and the same header. When th
 
 - ${SITE}/ : what the site does
 - ${SITE}/summon : meet the souls
+- ${SITE}/privacy : what the site stores, who handles it and for how long
+- ${SITE}/terms : the rules for buying answers and selling a soul
 `
 );
 
