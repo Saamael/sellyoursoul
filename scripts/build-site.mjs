@@ -135,7 +135,7 @@ Check what is left with \`GET ${SITE}/api/balance\` and the same header. When th
 - Auth: send an API key as \`Authorization: Bearer <key>\`.
 - No key yet, and no person at hand: take one free key, worth 20 answers, for the computer you run on. \`POST ${SITE}/api/keys/agent\` with the JSON body \`{"device_name": "<this computer's name>"}\`. The reply holds \`api_key\`, shown once. Save it on that computer (an environment variable named SELL_YOUR_SOUL_API_KEY, or your MCP settings) and reuse it: a computer gets one key per 30 days, a network three, and there is a daily limit for everyone. Never print the key in a chat or commit it.
 - A person can get the same free key in a browser at ${SITE}/connect.
-- Add credit to a key at ${SITE}/topup with USDC on Base or PayPal, once top-ups are switched on.
+- Add credit to a key at ${SITE}/topup with USDC on Base, once top-ups are switched on.
 - Per-answer USDC payment through x402 (no key needed) is built and answers once payments are switched on. Until then, use an API key.
 - Every buyer's first 20 answers are free: a free API key, or a new wallet paying with x402 (verified, not charged).
 
