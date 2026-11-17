@@ -79,8 +79,8 @@ export const DELETE_SOUL_DESCRIPTION =
 export const SELLER_PROMPT_MCP_NOTE = [
   "## With the Sell Your Soul MCP tools",
   "",
-  "You are in branch C, a chat app, with one difference: you can upload. Never invent material: write only what your person's memory, messages and files show.",
-  "- Steps 1 to 6 stand, with what you can reach. In step 6, instead of a command, say you will call upload_soul, and ask the same question.",
+  "These tools let you upload without a terminal. Work out your branch as the prompt says (A, B or C) and read what that branch can reach. Never invent material: write only what your person's history, messages and files show.",
+  "- Steps 1 to 6 stand. In step 6, instead of a command, say you will call upload_soul, and ask the same question.",
   "- After the yes in step 6, call upload_soul with the whole soul text as `soul_markdown`. That replaces the requests of step 7.",
   "- There is no key file and no soul key. The soul belongs to the API key this connection uses. Skip what steps 7 and 8 say about the key file, the drop page and the free candle key.",
   "- The reply lists problems by code and line. Fix them without printing the line, then ask for the yes again and call upload_soul again.",

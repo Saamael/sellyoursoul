@@ -67,6 +67,9 @@ test("the MCP note on the seller prompt: short, plain, and it never asks for a k
   assert.match(SELLER_PROMPT_MCP_NOTE, /call upload_soul with the whole soul text/);
   assert.match(SELLER_PROMPT_MCP_NOTE, /belongs to the API key this connection uses/);
   assert.match(SELLER_PROMPT_MCP_NOTE, /Never invent material/);
+  // An agent with a terminal gets this note too: it must still read what its own branch can reach.
+  assert.doesNotMatch(SELLER_PROMPT_MCP_NOTE, /You are in branch/);
+  assert.match(SELLER_PROMPT_MCP_NOTE, /Work out your branch as the prompt says/);
   assert.doesNotMatch(SELLER_PROMPT_MCP_NOTE, /—|\p{Extended_Pictographic}/u);
 });
 
