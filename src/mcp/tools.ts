@@ -15,6 +15,7 @@ import type { AnthropicClient } from "../anthropic/client.ts";
 import { intakeForCard } from "../anthropic/intake.ts";
 import type { IntakeField } from "../anthropic/soul-format.ts";
 import type { Config } from "../config.ts";
+import type { KeyHasher } from "../keys/hash.ts";
 import { buyerBalanceId, freeBalanceId } from "../ledger/service.ts";
 import { replaceContact } from "../scrub/contact.ts";
 import {
@@ -35,8 +36,17 @@ export interface ToolOutput {
   isError: boolean;
 }
 
+/** What the seller tools need beyond the buyer tools (src/mcp/seller-tools.ts). Only the key door (/mcp) sets it. */
+export interface SellerDeps {
+  bucket: R2Bucket;
+  hasher: KeyHasher;
+  /** The site's /sell-your-soul.md, read from the static assets. Null when it could not be read. */
+  readPrompt: () => Promise<string | null>;
+}
+
 export interface ToolDeps {
   db: D1Database;
+  seller?: SellerDeps;
   client: AnthropicClient;
   config: Config;
   /** `api_keys.id` resolved from the bearer key. The key itself never gets here. */
@@ -86,7 +96,22 @@ const NEXT_STEP: Record<ToolErrorCode, string> = {
   answer_not_found: "Use the answer_id from a paid ask_soul result made with this key.",
   idem_conflict: "Use a new request_id.",
   in_progress: "Call again in a moment with the same request_id.",
-  replay_expired: "Ask the question again with a new request_id."
+  replay_expired: "Ask the question again with a new request_id.",
+  not_text: "Send the soul as plain UTF-8 text with no control characters, then call upload_soul again.",
+  file_too_big: "Trim the soul under 750,000 bytes, ask your person again, then call upload_soul again.",
+  not_in_format: "Call get_seller_prompt, write the soul in its chunk format, ask your person again, then call upload_soul again.",
+  format_problems: "Fix each problem by its code, chunk id and line without printing the line, ask your person again, then call upload_soul again.",
+  secret_found: "Remove each secret at the lines given without printing it, ask your person again, then call upload_soul again.",
+  injection_found: "Rewrite the lines given as advice to a person, ask your person again, then call upload_soul again.",
+  hidden_text: "Remove the hidden text at the lines given, ask your person again, then call upload_soul again.",
+  names_found: "Replace the names or personal details at the lines given with placeholders such as [client], ask your person again, then call upload_soul again.",
+  too_thin: "Tell your person what is missing: their own prices, mistakes and rules of thumb. Add those, then ask again before calling upload_soul.",
+  scan_unavailable: "Wait a minute, then ask your person before one more call to upload_soul.",
+  quota_full: "Tell your person this key can upload again tomorrow (UTC).",
+  prompt_unavailable: "Call get_seller_prompt again in a minute.",
+  version_not_found: "Call list_my_souls to see the versions of your souls.",
+  version_superseded: "Send a new version with upload_soul instead.",
+  confirm_mismatch: "Call list_my_souls and pass the soul's exact name or slug as confirm, after your person said yes."
 };
 
 const MESSAGES: Partial<Record<ToolErrorCode, string>> = {
@@ -94,14 +119,23 @@ const MESSAGES: Partial<Record<ToolErrorCode, string>> = {
   invalid_input: "That input didn't fit the limits. Nothing was sent or charged. Shorten it and call again.",
   answer_not_found: "No answer with that id was found for this key. Nothing was changed. Use the answer_id from your own paid ask.",
   rating_not_allowed: "That answer was a free taste, so it can't be rated. Nothing was changed. Rate a paid answer instead.",
-  rating_closed: "Ratings close 30 days after an answer. Nothing was changed. Rate your next answer sooner."
+  rating_closed: "Ratings close 30 days after an answer. Nothing was changed. Rate your next answer sooner.",
+  prompt_unavailable: "The seller prompt could not be read just now. Nothing was changed. Try again in a minute.",
+  version_not_found: "That soul has no version with this number. Nothing was changed.",
+  version_superseded: "A newer version of this soul is already live. Nothing was changed.",
+  confirm_mismatch: "That confirm is not this soul's exact name or slug. Nothing was deleted or changed."
 };
 
-export function toolError(code: ToolErrorCode, message?: string): ToolOutput {
+/**
+ * A coded tool error. `extra` adds fields inside `error` (upload_soul: problems, findings, lines, limit). Numbers,
+ * codes and chunk ids only: never the text of a line, a finding or a key.
+ */
+export function toolError(code: ToolErrorCode, message?: string, extra: Record<string, unknown> = {}, nextStep?: string): ToolOutput {
   const text = message ?? MESSAGES[code] ?? "That didn't work. Nothing was charged. Try again.";
+  const next = nextStep ?? NEXT_STEP[code];
   return {
-    structured: { error: { code, message: text, next_step: NEXT_STEP[code], charged_micro: 0 } },
-    text: `${text} ${NEXT_STEP[code]}`,
+    structured: { error: { ...extra, code, message: text, next_step: next, charged_micro: 0 } },
+    text: `${text} ${next}`,
     isError: true
   };
 }

@@ -183,6 +183,29 @@ describe("migration 0003 (starter editions)", () => {
   });
 });
 
+describe("migration 0011 (a soul uploaded through MCP belongs to an API key)", () => {
+  it("souls.owner_key_id is nullable, references api_keys, is indexed, and a missing key is refused", async () => {
+    const souls = await tableSql("souls");
+    expect(souls).toContain("owner_key_id TEXT REFERENCES api_keys(id)");
+    const idx = await db.prepare("SELECT sql FROM sqlite_master WHERE name = 'souls_owner_key'").first<{ sql: string }>();
+    expect((idx?.sql ?? "").replace(/\s+/g, " ")).toContain("INDEX souls_owner_key ON souls(owner_key_id) WHERE owner_key_id IS NOT NULL");
+
+    const now = Date.now();
+    const soul = `soul_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const error = async (run: () => Promise<unknown>) => run().then(() => "", (e: Error) => e.message);
+    await db.prepare("INSERT INTO balances (id, kind, amount, created_at) VALUES (?1, 'seller', 0, ?2)").bind(`seller:${soul}`, now).run();
+    // Foreign keys bite in D1: an owner that is not a key is refused; no owner at all is the REST and site case.
+    expect(
+      await error(() =>
+        db.prepare("INSERT INTO souls (id, slug, status, seller_balance_id, nonce, created_at, updated_at, owner_key_id) VALUES (?1, ?1, 'draft', ?2, 'abcdef012345', ?3, ?3, 'key_nobody')").bind(soul, `seller:${soul}`, now).run()
+      )
+    ).toContain("FOREIGN KEY constraint failed");
+    await db.prepare("INSERT INTO souls (id, slug, status, seller_balance_id, nonce, created_at, updated_at) VALUES (?1, ?1, 'draft', ?2, 'abcdef012345', ?3, ?3)").bind(soul, `seller:${soul}`, now).run();
+    expect(await db.prepare("SELECT owner_key_id FROM souls WHERE id = ?1").bind(soul).first()).toEqual({ owner_key_id: null });
+    await db.batch([db.prepare("DELETE FROM souls WHERE id = ?1").bind(soul), db.prepare("DELETE FROM balances WHERE id = ?1").bind(`seller:${soul}`)]);
+  });
+});
+
 describe("migration 0010 (gift candles: the per-soul free limit is the key's)", () => {
   it("api_keys.per_soul_max defaults to 5 within 5 to 100, and free_taste keeps a CHECK against the key's limit", async () => {
     const keys = await tableSql("api_keys");

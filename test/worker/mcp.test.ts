@@ -276,12 +276,22 @@ async function rowsOf<T>(sql: string, ...v: unknown[]): Promise<T[]> {
 // ---------------------------------------------------------------------------------------------------------------------
 
 describe("the server", () => {
-  it("lists the four tools with annotations, outputSchema and no key-minting tool (R-M2, P46)", async () => {
+  it("lists the four buyer tools and the five seller tools with annotations, outputSchema and no key-minting tool (R-M2, P46)", async () => {
     const k = await seedKey();
     const r = await call("tools/list", {}, k.key);
     expect(r.status, r.raw).toBe(200);
     const tools: any[] = r.rpc!.result.tools;
-    expect(tools.map((t) => t.name).sort()).toEqual(["ask_soul", "get_balance", "rate_answer", "search_souls"]);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "ask_soul",
+      "delete_soul",
+      "get_balance",
+      "get_seller_prompt",
+      "list_my_souls",
+      "publish_soul_version",
+      "rate_answer",
+      "search_souls",
+      "upload_soul"
+    ]);
     for (const t of tools) {
       expect(t.outputSchema, t.name).toBeTruthy();
       expect(t.outputSchema.type).toBe("object");

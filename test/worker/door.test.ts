@@ -14,6 +14,7 @@ import { buyerBalanceId, freeBalanceId } from "../../src/ledger/service.ts";
 import { setSink } from "../../src/log/redact.ts";
 import { ACCESS_TOKEN_TTL_S } from "../../src/mcp/door.ts";
 import { createStubClient } from "./helpers/stub-client.ts";
+import { checkJson, simpleSoul } from "../../src/souls/fixtures.ts";
 
 const db = env.DB;
 const kv = (env as unknown as { OAUTH_KV: KVNamespace }).OAUTH_KV;
@@ -290,12 +291,34 @@ describe("letting an agent in", () => {
     const list = await mcp(access);
     expect(list.res.status, list.text.slice(0, 300)).toBe(200);
     const names = (list.rpc.result.tools as Array<{ name: string }>).map((t) => t.name).sort();
-    expect(names).toEqual(["ask_soul", "get_balance", "rate_answer", "search_souls"]);
+    expect(names).toEqual(["ask_soul", "delete_soul", "get_balance", "get_seller_prompt", "list_my_souls", "publish_soul_version", "rate_answer", "search_souls", "upload_soul"]);
 
     // The API key itself still works in the header, as before.
     const byKey = await mcp(apiKey);
     expect(byKey.res.status).toBe(200);
     expect(d.state.length).toBeGreaterThan(0);
+  });
+
+  it("a door token can upload a soul, and the soul belongs to the key the token stands for", async () => {
+    const { access, apiKey, keyId } = await signIn();
+    // /mcp takes its model client from `client` (the stub is for the REST routes).
+    const worker = createWorker({ client: createStubClient([{ text: checkJson() }]) });
+    const body = JSON.stringify({ jsonrpc: "2.0", id: ++seq, method: "tools/call", params: { name: "upload_soul", arguments: { soul_markdown: simpleSoul(3, 80, 5, "Door Window") } } });
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${access}` }, body }),
+      makeEnv(),
+      { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext
+    );
+    const text = await res.text();
+    expect(res.status, text.slice(0, 300)).toBe(200);
+    const line = (res.headers.get("content-type") ?? "").includes("event-stream") ? text.split("\n").find((l) => l.startsWith("data:"))!.slice(5) : text;
+    const result = JSON.parse(line).result;
+    expect(result.isError, text.slice(0, 300)).toBeUndefined();
+    const soulId = result.structuredContent.soul_id as string;
+    const row = await db.prepare("SELECT owner_key_id, status FROM souls WHERE id = ?").bind(soulId).first();
+    expect(row).toEqual({ owner_key_id: keyId, status: "listed" });
+    expect(text).not.toContain(apiKey);
+    expect(text).not.toMatch(/ssk_|soul_key|key_file|claim_url/);
   });
 
   it("sends the person back to the client's own address with the code, the state and the issuer", async () => {

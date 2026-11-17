@@ -26,6 +26,8 @@ export interface FirstUpload {
   soulKey: string;
   nonce: string;
   priceMicro?: number;
+  /** The API key that owns the soul (an upload through MCP, migration 0011). Absent for a site or REST upload. */
+  ownerKeyId?: string;
 }
 
 export interface CommitInput {
@@ -98,8 +100,8 @@ async function versionStatements(
     out.push(
       db
         .prepare(
-          `INSERT INTO souls (id, slug, name, domain, tags, summary, status, price_micro, seller_balance_id, nonce, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?)`
+          `INSERT INTO souls (id, slug, name, domain, tags, summary, status, price_micro, seller_balance_id, nonce, created_at, updated_at, owner_key_id)
+           VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, ?)`
         )
         .bind(
           i.soulId,
@@ -112,7 +114,8 @@ async function versionStatements(
           `seller:${i.soulId}`,
           i.first.nonce,
           i.now,
-          i.now
+          i.now,
+          i.first.ownerKeyId ?? null
         )
     );
     out.push((await soulKeyInsert(db as unknown as Db, i.hasher, i.soulId, i.first.soulKey, i.now)) as unknown as D1PreparedStatement);

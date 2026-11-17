@@ -52,6 +52,10 @@ export interface UploadDeps {
   originNet?: string;
   /** False keeps a passing upload as a draft (the admin demo route renames the soul before it publishes). Default: live at once. */
   publish?: boolean;
+  /** The API key that owns a NEW soul (the MCP upload tool). Stored in the commit batch as souls.owner_key_id. */
+  ownerKeyId?: string;
+  /** The refusal when `takeSlot` says no. Default: the per-network wording of the REST upload. */
+  quotaMessage?: string;
 }
 
 /** Error body for the reply. `not_text` is not in the shared table yet, so it is built here. */
@@ -312,7 +316,7 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
   if (deps.takeSlot && !(await deps.takeSlot())) {
     return stop(
       "check",
-      fail("quota_full", { message: `This network has used its ${UPLOADS_PER_IP_PER_DAY} uploads for today. Nothing was saved. Come back tomorrow.` })
+      fail("quota_full", { message: deps.quotaMessage ?? `This network has used its ${UPLOADS_PER_IP_PER_DAY} uploads for today. Nothing was saved. Come back tomorrow.` })
     );
   }
   const spend: SpendDeps = { db: deps.db, capNusd: deps.capNusd, now: deps.now };
@@ -359,7 +363,14 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
     now: created,
     soulId,
     first: soulKey
-      ? { slug: `${base}-${slugSuffix()}`, slugRetries: [`${base}-${slugSuffix()}`, `${base}-${slugSuffix()}`], soulKey, nonce: makeNonce(), priceMicro: deps.priceMicro }
+      ? {
+          slug: `${base}-${slugSuffix()}`,
+          slugRetries: [`${base}-${slugSuffix()}`, `${base}-${slugSuffix()}`],
+          soulKey,
+          nonce: makeNonce(),
+          priceMicro: deps.priceMicro,
+          ...(deps.ownerKeyId ? { ownerKeyId: deps.ownerKeyId } : {})
+        }
       : undefined,
     text: stored,
     bytes,

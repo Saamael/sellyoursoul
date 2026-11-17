@@ -15,6 +15,9 @@
 //   (RL_KEY, when bound), then the MCP handler runs. Every response
 //   body is checked once more for key-shaped text before it leaves (P13).
 //
+//   Tools: the four buyer tools (tools.ts) and the five seller tools (seller-tools.ts: the seller prompt, upload, list,
+//   confirm a draft, delete), which act for the API key the bearer stands for. The wallet door has no key, so no seller tools.
+//
 //   options (tests): { client } replaces the model client, { now } the clock. Production passes nothing.
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -35,19 +38,35 @@ import {
   ASK_SOUL_FULL_DESCRIPTION,
   AskSoulInput,
   AskSoulOutput,
+  DELETE_SOUL_DESCRIPTION,
+  DeleteSoulInput,
+  DeleteSoulOutput,
   GET_BALANCE_DESCRIPTION,
+  GET_SELLER_PROMPT_DESCRIPTION,
   GetBalanceInput,
   GetBalanceOutput,
+  GetSellerPromptInput,
+  GetSellerPromptOutput,
+  KEY_SERVER_INSTRUCTIONS,
+  LIST_MY_SOULS_DESCRIPTION,
+  ListMySoulsInput,
+  ListMySoulsOutput,
+  PUBLISH_SOUL_VERSION_DESCRIPTION,
+  PublishSoulVersionInput,
+  PublishSoulVersionOutput,
   RATE_ANSWER_DESCRIPTION,
   RateAnswerInput,
   RateAnswerOutput,
   SEARCH_SOULS_DESCRIPTION,
-  SERVER_INSTRUCTIONS,
   SERVER_NAME,
   SERVER_VERSION,
   SearchSoulsInput,
-  SearchSoulsOutput
+  SearchSoulsOutput,
+  UPLOAD_SOUL_DESCRIPTION,
+  UploadSoulInput,
+  UploadSoulOutput
 } from "./schemas.ts";
+import { deleteMySoul, getSellerPrompt, listMySouls, publishSoulVersion, uploadSoul } from "./seller-tools.ts";
 import { handleX402Mcp } from "./x402-door.ts";
 import { doorKeyId, mcpChallenge } from "./door.ts";
 import { isFrozen } from "../payments/topups.ts";
@@ -143,7 +162,7 @@ function toResult(o: ToolOutput) {
 
 /** Build the server for one request. Everything a tool needs is closed over; no state outlives the request. */
 function buildServer(deps: ToolDeps): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: SERVER_INSTRUCTIONS });
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: KEY_SERVER_INSTRUCTIONS });
 
   // A handler never throws into the client: a failure is a tool error with no charge and no detail.
   const guarded = async (name: string, run: () => Promise<ToolOutput>) => {
@@ -220,6 +239,69 @@ function buildServer(deps: ToolDeps): McpServer {
     (args: z.infer<typeof RateAnswerInput>) => guarded("rate_answer", () => rateAnswer(deps, args))
   );
 
+  // The seller tools (seller-tools.ts): the soul belongs to this key, so they exist only where a key is known.
+  if (deps.seller) {
+    server.registerTool(
+      "get_seller_prompt",
+      {
+        title: "Get the seller prompt",
+        description: GET_SELLER_PROMPT_DESCRIPTION,
+        inputSchema: GetSellerPromptInput,
+        outputSchema: GetSellerPromptOutput,
+        annotations: ANNOTATIONS.get_seller_prompt
+      },
+      () => guarded("get_seller_prompt", () => getSellerPrompt(deps))
+    );
+
+    server.registerTool(
+      "upload_soul",
+      {
+        title: "Upload a soul",
+        description: UPLOAD_SOUL_DESCRIPTION,
+        inputSchema: UploadSoulInput,
+        outputSchema: UploadSoulOutput,
+        annotations: ANNOTATIONS.upload_soul
+      },
+      (args: z.infer<typeof UploadSoulInput>) => guarded("upload_soul", () => uploadSoul(deps, args))
+    );
+
+    server.registerTool(
+      "list_my_souls",
+      {
+        title: "List my souls",
+        description: LIST_MY_SOULS_DESCRIPTION,
+        inputSchema: ListMySoulsInput,
+        outputSchema: ListMySoulsOutput,
+        annotations: ANNOTATIONS.list_my_souls
+      },
+      () => guarded("list_my_souls", () => listMySouls(deps))
+    );
+
+    server.registerTool(
+      "publish_soul_version",
+      {
+        title: "Make a draft live",
+        description: PUBLISH_SOUL_VERSION_DESCRIPTION,
+        inputSchema: PublishSoulVersionInput,
+        outputSchema: PublishSoulVersionOutput,
+        annotations: ANNOTATIONS.publish_soul_version
+      },
+      (args: z.infer<typeof PublishSoulVersionInput>) => guarded("publish_soul_version", () => publishSoulVersion(deps, args))
+    );
+
+    server.registerTool(
+      "delete_soul",
+      {
+        title: "Delete a soul",
+        description: DELETE_SOUL_DESCRIPTION,
+        inputSchema: DeleteSoulInput,
+        outputSchema: DeleteSoulOutput,
+        annotations: ANNOTATIONS.delete_soul
+      },
+      (args: z.infer<typeof DeleteSoulInput>) => guarded("delete_soul", () => deleteMySoul(deps, args))
+    );
+  }
+
   return server;
 }
 
@@ -284,6 +366,21 @@ export async function handleMcp(request: Request, env: Env, ctx: Ctx, options: M
     config,
     keyId,
     topUps: topUpsLabel(env),
+    seller: {
+      bucket: env.SOULS,
+      hasher,
+      // One source for the seller prompt: the file the site build copies to /sell-your-soul.md.
+      readPrompt: async () => {
+        try {
+          const res = await env.ASSETS.fetch(new Request(new URL("/sell-your-soul.md", request.url)));
+          if (!res.ok) return null;
+          const text = await res.text();
+          return text.trim() === "" ? null : text;
+        } catch {
+          return null;
+        }
+      }
+    },
     waitUntil: (p) => ctx.waitUntil(p),
     now: options.now,
     originNet: await originNet(env.IP_SALT ?? "", request.headers.get("CF-Connecting-IP") ?? request.headers.get("X-Real-IP") ?? "local").catch(() => undefined)
