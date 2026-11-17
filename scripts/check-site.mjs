@@ -16,7 +16,7 @@ async function launch() {
   throw new Error('No browser found. Run: npx playwright install chromium');
 }
 const browser = await launch();
-const pages = ['/', '/souls', '/summon', '/key', '/topup', '/drop', '/connect', '/authorize', '/privacy', '/terms', '/404.html'];
+const pages = ['/', '/souls', '/summon', '/key', '/topup', '/drop', '/connect', '/authorize', '/privacy', '/terms', '/refunds', '/sellers', '/contact', '/404.html'];
 
 for (const p of pages) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -208,7 +208,7 @@ for (const p of ['/blog', ...SLUGS.map((s) => '/blog/' + s)]) {
   const s = await req.get(base + '/sitemap.xml');
   const sh = s.headers();
   const st = await s.text();
-  const want = ['/', '/souls', '/summon', '/connect', '/drop', '/blog', ...SLUGS.map((x) => '/blog/' + x), '/privacy', '/terms'].map((p) => `<loc>https://sellyoursoul.dev${p}</loc>`);
+  const want = ['/', '/souls', '/summon', '/connect', '/drop', '/blog', ...SLUGS.map((x) => '/blog/' + x), '/privacy', '/terms', '/refunds', '/sellers', '/contact'].map((p) =>`<loc>https://sellyoursoul.dev${p}</loc>`);
   check('/sitemap.xml lists every page, as xml with a short cache', s.status() === 200 && /xml/.test(sh['content-type'] || '') && /max-age=300/.test(sh['cache-control'] || '') && want.every((w) => st.includes(w)) && (st.match(/<loc>/g) || []).length === want.length, `${s.status()} ${sh['content-type']}`);
   const rb = await (await req.get(base + '/robots.txt')).text();
   check('robots.txt points at the sitemap', rb.includes('Sitemap: https://sellyoursoul.dev/sitemap.xml'));
