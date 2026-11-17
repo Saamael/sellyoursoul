@@ -96,7 +96,7 @@
     "DEVICE_MARK": "ask_eu",
     "CANDLE_HOSTING_BLOCK": "on",
     "TOPUPS_ENABLED": "false",
-    "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
+    "TOPUP_METHODS": "usdc_signed,usdc_transfer",
     "PAYPAL_ENV": "sandbox",
     "PAYOUT_HOLD_DAYS": "30",
     "PAYOUT_MIN_MICRO": "10000000"
@@ -154,7 +154,7 @@
         "DEVICE_MARK": "ask_eu",
         "CANDLE_HOSTING_BLOCK": "on",
         "TOPUPS_ENABLED": "true",
-        "TOPUP_METHODS": "usdc_signed,usdc_transfer,paypal",
+        "TOPUP_METHODS": "usdc_signed,usdc_transfer",
         // Preview only: test USDC may buy (preview) credit. Production never sets this.
         "TOPUP_TESTNET_OK": "true",
         "PAYPAL_ENV": "sandbox",

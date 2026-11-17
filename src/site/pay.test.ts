@@ -14,7 +14,6 @@ interface SysPay {
   typedData(req: PaymentRequirements, auth: Auth): { domain: Record<string, unknown>; primaryType: string; message: Auth; types: Record<string, unknown[]> };
   payment(req: PaymentRequirements, auth: Auth, signature: string): unknown;
   chainHex(network: string): string | null;
-  paypalUrl(u: string): string | null;
   cents(text: unknown): number | null;
 }
 
@@ -65,11 +64,13 @@ test("bad input is refused before a wallet is asked", () => {
   assert.throws(() => P.payment(req, P.authorization(req, FROM, 1, nonce), "0x12"), /bad_signature/);
 });
 
-test("only PayPal's own checkout hosts are followed", () => {
-  assert.equal(P.paypalUrl("https://www.paypal.com/checkoutnow?token=X"), "https://www.paypal.com/checkoutnow?token=X");
-  assert.equal(P.paypalUrl("https://www.sandbox.paypal.com/checkoutnow?token=X"), "https://www.sandbox.paypal.com/checkoutnow?token=X");
-  for (const bad of ["http://www.paypal.com/x", "https://paypal.com.evil.test/x", "https://user:pw@www.paypal.com/x", "javascript:alert(1)", "", "nonsense"]) {
-    assert.equal(P.paypalUrl(bad), null, bad);
+// PayPal was dropped on 17 Nov 2026. The page pays with USDC only, so nothing in pay.js sends the browser to
+// another site's checkout page, and the page scripts do not name PayPal.
+test("the pay scripts follow no outside checkout page", () => {
+  assert.equal((P as unknown as Record<string, unknown>).paypalUrl, undefined);
+  const dir = join(import.meta.dirname, "..", "..", "design", "round-2", "landing");
+  for (const name of ["assets/js/pay.js", "assets/js/topup.js", "assets/js/summon.js", "topup.html"]) {
+    assert.doesNotMatch(readFileSync(join(dir, name), "utf8"), /paypal/i, name);
   }
 });
 

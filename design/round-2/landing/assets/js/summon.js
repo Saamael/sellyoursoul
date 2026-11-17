@@ -91,8 +91,7 @@
   function topUpLine() {
     const t = topUps();
     if (!t) return 'Top-ups are coming soon.';
-    const usdc = t.methods.some((m) => m !== 'paypal'), paypal = t.methods.includes('paypal');
-    return `Add credit with ${usdc && paypal ? 'USDC or PayPal' : usdc ? 'USDC' : 'PayPal'} to keep asking.`;
+    return 'Add credit with USDC to keep asking.';
   }
   const addCredit = (size = 'patch-sm') => el('a', { class: `patch patch-coral ${size}`, href: 'topup.html' }, el('span', { text: 'Add credit' }));
 

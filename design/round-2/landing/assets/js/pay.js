@@ -1,8 +1,7 @@
-/* Pure helpers for adding credit (PAYMENTS.md flows B and C). No DOM, no network: tested in Node (src/site/pay.test.ts).
+/* Pure helpers for adding credit (PAYMENTS.md flow B). No DOM, no network: tested in Node (src/site/pay.test.ts).
    - typedData(): the EIP-712 message a wallet signs for a USDC transferWithAuthorization (EIP-3009), from the
      requirement the server sent. The server checks every field again; this only shapes what the wallet shows.
    - payment(): the x402 v2 payload the server takes for that signature.
-   - paypalUrl(): only PayPal's own checkout hosts are followed, so a bad reply can never send the page elsewhere.
    - cents(): "$12.50" or "12.5" typed by a person, as whole cents, or null. */
 (() => {
   'use strict';
@@ -64,14 +63,6 @@
 
   const chainHex = (network) => (CHAINS[network] ? '0x' + CHAINS[network].toString(16) : null);
 
-  function paypalUrl(u) {
-    try {
-      const url = new URL(u);
-      if (url.protocol !== 'https:' || url.username || url.password) return null;
-      return ['www.paypal.com', 'www.sandbox.paypal.com'].includes(url.hostname) ? url.href : null;
-    } catch { return null; }
-  }
-
   function cents(text) {
     const t = String(text ?? '').trim().replace(/^\$\s*/, '');
     if (!/^\d{1,5}(\.\d{1,2})?$/.test(t)) return null;
@@ -79,7 +70,7 @@
     return Number(whole) * 100 + Number(frac.padEnd(2, '0'));
   }
 
-  const api = { authorization, typedData, payment, chainHex, paypalUrl, cents, hex };
+  const api = { authorization, typedData, payment, chainHex, cents, hex };
   if (typeof window !== 'undefined') window.SysPay = api;
   if (typeof globalThis !== 'undefined') globalThis.SysPay = api;
 })();

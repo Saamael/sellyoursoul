@@ -1,8 +1,7 @@
-/* Add credit (PAYMENTS.md flows B and C): USDC first, PayPal second.
+/* Add credit (PAYMENTS.md flow B): USDC, signed in a wallet or sent as a plain transfer.
    The server decides everything that matters (which ways are open, the exact amount, what was paid); this page
    shows it. The API key goes out only in the Authorization header (api.js). Wallet signatures go straight to our
-   server and nowhere else. PayPal is followed only to PayPal's own hosts (pay.js). Untrusted text is set with
-   textContent only.
+   server and nowhere else. Untrusted text is set with textContent only.
    States (body[data-state]): loading, need-key, closed, choose, wallet, transfer, done. */
 (() => {
   'use strict';
@@ -63,7 +62,7 @@
       return false;
     }
     if (top.state === 'test mode') {
-      const where = top.network && top.network.testnet ? `test USDC on ${top.network.label}` : 'PayPal’s sandbox';
+      const where = top.network && top.network.testnet ? `test USDC on ${top.network.label}` : 'test money';
       modeBanner.replaceChildren(el('div', { class: 'banner on-night warn' },
         el('span', { class: 'banner-mark', 'aria-hidden': 'true', text: '!' }),
         el('div', { class: 'banner-body' },
@@ -112,13 +111,6 @@
     try {
       const t = await A.request('POST', '/api/topups', { auth: true, body: { method, amount_cents: cents } });
       say('');
-      if (method === 'paypal') {
-        const url = P.paypalUrl(t.approve_url);
-        if (!url) { warn('PayPal didn’t send a checkout page we recognise.', 'Nothing was charged. Try again, or pay with USDC.'); return; }
-        say('Taking you to PayPal…');
-        location.assign(url);
-        return;
-      }
       openTopup(t);
     } catch (err) {
       warn('That didn’t start.', err.message);
@@ -310,47 +302,18 @@
     if ((await refreshBalance()) !== null) afterKey();
   });
 
-  /* ---------- PayPal coming back: /topup?topup=<id>&paypal=return|cancel ---------- */
-  async function paypalBack(id, how) {
-    if (how === 'cancel') {
-      warn('You left PayPal before paying.', 'Nothing was charged. Pick an amount to try again.', 'warn');
-      return false;
-    }
-    show('choose');
-    say('Confirming your PayPal payment…');
-    busy = true;
-    try {
-      const t = await A.request('POST', `/api/topups/${encodeURIComponent(id)}/capture`, { auth: true });
-      if (t.status === 'paid') { await finish(t); return true; }
-      say('');
-      warn('PayPal took the payment, and a person will check it.', t.message || 'The amount didn’t match this top-up, so it’s credited by hand. Nothing is lost.', 'warn');
-    } catch (e) {
-      say('');
-      warn('PayPal didn’t confirm the payment.', e.message);
-    } finally {
-      busy = false;
-    }
-    return false;
-  }
-
   function start() {
     show('choose');
     renderChoices();
   }
 
   (async () => {
-    const params = new URLSearchParams(location.search);
-    const backId = params.get('topup'), backHow = params.get('paypal');
-    if (backId || backHow) history.replaceState(null, '', location.pathname);   // drops PayPal's token from the address bar
     try { top = (await A.site()).top_ups || top; } catch { /* coming soon */ }
     const open = renderMode();
     isOpen = Boolean(open);
     if (!A.key.get()) { show('need-key'); return; }
     await refreshBalance();
     if (document.body.dataset.state === 'need-key') return;
-    if (backId && /^top_[A-Za-z0-9]{6,40}$/.test(backId) && (backHow === 'return' || backHow === 'cancel')) {
-      if (await paypalBack(backId, backHow)) return;
-    }
     if (!open) { show('closed'); return; }
     start();
     const id = remembered();
