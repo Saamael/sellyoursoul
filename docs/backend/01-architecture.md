@@ -53,7 +53,7 @@ One Cloudflare Worker serves the Felt Theatre pages as static assets and runs `/
   "ai": { "binding": "AI", "remote": true },
   "ratelimits": [
     { "name": "RL_IP",  "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
-    { "name": "RL_KEY", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_KEY", "namespace_id": "1002", "simple": { "limit": 25, "period": 60 } },
     { "name": "RL_MINT","namespace_id": "1003", "simple": { "limit": 3,  "period": 60 } }
   ],
   "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
@@ -314,7 +314,7 @@ sequenceDiagram
 | Endpoint | Limits | Cap on cost |
 |---|---|---|
 | `POST /api/keys/demo` | Turnstile (siteverify) [TS-verify]; `RL_MINT` 3 per minute per IP; D1 quota of 3 keys per IP-hash per day | `promo` pool balance (Q-A1) |
-| `POST /api/ask` | `RL_KEY` 10 per minute per key; `RL_IP` 30 per minute; 60 per minute per soul | the key’s credit |
+| `POST /api/ask` | `RL_KEY` 25 per minute per key; `RL_IP` 30 per minute; 60 per minute per soul | the key’s credit |
 | `POST /api/souls` | `RL_IP`; D1 quota of 10 uploads per IP-hash per day; 1 MB body cap (Content-Length checked, then a counted stream); 80,000-token cap | scan cost of about $0.004 each (§3.8) |
 | Soul key checks | `RL_IP` and the checksum filter | none needed |
 

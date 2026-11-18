@@ -62,7 +62,7 @@
   // Burst guards only. Credit, quotas and the promo pool are the real limits.
   "ratelimits": [
     { "name": "RL_IP", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
-    { "name": "RL_KEY", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_KEY", "namespace_id": "1002", "simple": { "limit": 25, "period": 60 } },
     { "name": "RL_MINT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
     { "name": "RL_UP", "namespace_id": "1004", "simple": { "limit": 2, "period": 60 } }
   ],
@@ -133,7 +133,7 @@
       "images": { "binding": "IMAGES" },
       "ratelimits": [
         { "name": "RL_IP", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
-        { "name": "RL_KEY", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_KEY", "namespace_id": "2002", "simple": { "limit": 25, "period": 60 } },
         { "name": "RL_MINT", "namespace_id": "2003", "simple": { "limit": 3, "period": 60 } },
         { "name": "RL_UP", "namespace_id": "2004", "simple": { "limit": 2, "period": 60 } }
       ],
