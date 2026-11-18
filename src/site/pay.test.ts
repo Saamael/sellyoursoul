@@ -15,6 +15,7 @@ interface SysPay {
   payment(req: PaymentRequirements, auth: Auth, signature: string): unknown;
   chainHex(network: string): string | null;
   cents(text: unknown): number | null;
+  stripeUrl(url: unknown): string | null;
 }
 
 const file = join(import.meta.dirname, "..", "..", "design", "round-2", "landing", "assets", "js", "pay.js");
@@ -64,10 +65,14 @@ test("bad input is refused before a wallet is asked", () => {
   assert.throws(() => P.payment(req, P.authorization(req, FROM, 1, nonce), "0x12"), /bad_signature/);
 });
 
-// PayPal was dropped on 17 Nov 2026. The page pays with USDC only, so nothing in pay.js sends the browser to
-// another site's checkout page, and the page scripts do not name PayPal.
-test("the pay scripts follow no outside checkout page", () => {
+// PayPal was dropped on 17 Nov 2026 and the page scripts do not name it. A card is paid on Stripe's own Checkout
+// page (18 Nov 2026): that is the one outside page the browser is ever sent to, and pay.js refuses any other.
+test("the pay scripts follow one outside checkout page: Stripe's own, and nothing else", () => {
   assert.equal((P as unknown as Record<string, unknown>).paypalUrl, undefined);
+  assert.equal(P.stripeUrl("https://checkout.stripe.com/c/pay/cs_test_abc#frag"), "https://checkout.stripe.com/c/pay/cs_test_abc#frag");
+  for (const bad of ["http://checkout.stripe.com/c/pay/x", "https://checkout.stripe.com.evil.example/c/pay/x", "https://evil.example/checkout.stripe.com", "https://stripe.com/", "javascript:alert(1)", "//checkout.stripe.com/x", "", null, undefined]) {
+    assert.equal(P.stripeUrl(bad), null, String(bad));
+  }
   const dir = join(import.meta.dirname, "..", "..", "design", "round-2", "landing");
   for (const name of ["assets/js/pay.js", "assets/js/topup.js", "assets/js/summon.js", "topup.html"]) {
     assert.doesNotMatch(readFileSync(join(dir, name), "utf8"), /paypal/i, name);

@@ -1,10 +1,12 @@
-// Top-up routes (PAYMENTS.md, flows B and C). All need the buyer's API key, except the PayPal webhook.
+// Top-up routes (PAYMENTS.md, flows B and C). All need the buyer's API key, except the two webhooks.
 //
 //   POST /api/topups                 { method, amount_cents }      open a top-up; returns how to pay it
 //   GET  /api/topups/:id             where the top-up stands (re-checks a pending onchain settlement)
 //   POST /api/topups/:id/pay         usdc_signed: PAYMENT-SIGNATURE header (or { payment }) with the signed authorization
 //   POST /api/topups/:id/claim       usdc_transfer: { tx_hash } of the transfer that was sent
-//   POST /api/topups/:id/capture     paypal: after the buyer approved on PayPal
+//   POST /api/topups/:id/confirm     stripe: the buyer is back from Stripe's Checkout page
+//   POST /api/webhooks/stripe        Stripe events: session completed or expired, refund, dispute opened and closed
+//   POST /api/topups/:id/capture     paypal: after the buyer approved on PayPal (PayPal is not offered)
 //   POST /api/webhooks/paypal        PayPal events: capture completed, refunded, reversed, dispute opened
 
 import { parseConfig } from '../config.ts';
@@ -12,20 +14,23 @@ import type { Env } from '../env.ts';
 import { errorBody } from '../http/errors.ts';
 import { errorResponse, json } from '../http/respond.ts';
 import { v } from '../http/index.ts';
-import { parseBody, readJsonBody } from '../http/validate.ts';
+import { parseBody, readJsonBody, readRawBody } from '../http/validate.ts';
 import type { Db } from '../keys/db.ts';
 import { log } from '../log/redact.ts';
 import { networkByCaip2, usd, usdcString, type UsdcNetwork } from '../payments/chains.ts';
-import { methodStatus, parsePayments, type PaymentsConfig, type TopupMethod } from '../payments/config.ts';
+import { CARD_PACKS_CENTS, methodStatus, parsePayments, type PaymentsConfig, type TopupMethod } from '../payments/config.ts';
 import { checkUsdcTransfer } from '../payments/onchain.ts';
 import { PayPal, captureFromOrder, captureIdOfRefund, microFromValue } from '../payments/paypal.ts';
+import { Stripe, centsOf, sessionView, verifySignature, type SessionView } from '../payments/stripe.ts';
 import {
   clawback,
   createTopup,
   creditTopup,
+  firstSeen,
   freezeKey,
   getTopup,
   sendToReview,
+  unfreezeAfterDispute,
   type TopupRow,
 } from '../payments/topups.ts';
 import {
@@ -47,7 +52,7 @@ import { authApiKey, overLimit, nowOf, type Req } from './keys.ts';
 const dbOf = (env: Env) => env.DB as unknown as Db;
 
 const CREATE_BODY = v.object({
-  method: v.oneOf<TopupMethod>('usdc_signed', 'usdc_transfer', 'paypal'),
+  method: v.oneOf<TopupMethod>('usdc_signed', 'usdc_transfer', 'stripe', 'paypal'),
   amount_cents: v.integer(100, 100_000),
 });
 
@@ -126,11 +131,17 @@ export async function postTopup(r: Req): Promise<Response> {
   if (amountMicro < cfg.topups.minMicro || amountMicro > cfg.topups.maxMicro) {
     return errorResponse('invalid_input', { extra: { field: 'amount_cents', min_cents: cfg.topups.minMicro / 10_000, max_cents: cfg.topups.maxMicro / 10_000 } });
   }
+  // A card buys one of the fixed packs, nothing in between.
+  if (method === 'stripe' && !CARD_PACKS_CENTS.includes(body.value.amount_cents)) {
+    return errorResponse('invalid_input', { extra: { field: 'amount_cents', packs_cents: [...CARD_PACKS_CENTS] } });
+  }
   const db = dbOf(r.env);
   const now = nowOf(r);
   const siteUrl = parseConfig(r.env).siteUrl;
-  const network = method === 'paypal' || !cfg.x402.on ? null : cfg.x402.network;
+  const network = method === 'paypal' || method === 'stripe' || !cfg.x402.on ? null : cfg.x402.network;
   const t = await createTopup(db, { keyId: a.keyId, method, amountMicro, network, now });
+
+  if (method === 'stripe') return startStripeCheckout(r, t, cfg, siteUrl);
 
   if (method === 'paypal') {
     const pp = paypalOf(r, cfg)!;
@@ -432,4 +443,252 @@ async function topupForRefund(db: Db, res: Record<string, unknown>): Promise<Top
   if (!capId) return null;
   const row = await db.prepare('SELECT id FROM credit_topups WHERE capture_ref = ?').bind(capId).first<{ id: string }>();
   return row ? getTopup(db, row.id) : null;
+}
+
+// ---------- stripe: card top-ups on Stripe's own Checkout page ----------
+
+function stripeOf(r: Req, cfg: PaymentsConfig): Stripe | null {
+  return cfg.stripe.on ? new Stripe({ secretKey: cfg.stripe.secretKey, fetchImpl: r.deps.fetchImpl }) : null;
+}
+
+type StripeApply = 'paid' | 'replay' | 'unpaid' | 'review' | 'not_ours' | 'closed' | 'ledger';
+
+/**
+ * The one place a card payment becomes credit: the webhook and the buyer's return both call it, in either order,
+ * any number of times. The session must be the one this top-up opened, in the same mode as our key, paid, in USD,
+ * for the pack's price. The credit is the top-up's own amount (set from the pack table), not a number Stripe sent.
+ */
+async function applyStripeSession(db: Db, t: TopupRow, s: SessionView, live: boolean, now: number): Promise<StripeApply> {
+  if (t.method !== 'stripe' || t.provider_ref === null || s.id !== t.provider_ref || s.livemode !== live) return 'not_ours';
+  if (s.paymentStatus !== 'paid') return 'unpaid';
+  if (t.status === 'paid') return 'replay';
+  if (t.status !== 'open' && t.status !== 'expired') return t.status === 'review' ? 'review' : 'closed';
+  const want = centsOf(t.amount_micro);
+  if (s.currency !== 'usd' || s.amountTotalCents !== want) {
+    const note = s.currency !== 'usd' ? 'wrong_currency' : (s.amountTotalCents ?? 0) < want ? 'underpaid' : 'overpaid';
+    await sendToReview(db, t.id, note, { paidMicro: s.currency === 'usd' && s.amountTotalCents !== null ? s.amountTotalCents * 10_000 : undefined });
+    if (s.paymentIntent) await db.prepare('UPDATE credit_topups SET capture_ref = COALESCE(capture_ref, ?) WHERE id = ?').bind(s.paymentIntent, t.id).run();
+    log('topup.review', { note });
+    return 'review';
+  }
+  const c = await creditTopup(db, t, { paidMicro: t.amount_micro, source: 'stripe', now, captureRef: s.paymentIntent });
+  if (!c.ok) return c.reason === 'closed' ? 'closed' : 'ledger';
+  if (!c.replay) log('topup.paid', { method: 'stripe' });
+  return c.replay ? 'replay' : 'paid';
+}
+
+async function startStripeCheckout(r: Req, t: TopupRow, cfg: PaymentsConfig, siteUrl: string): Promise<Response> {
+  const db = dbOf(r.env);
+  const st = stripeOf(r, cfg);
+  if (!st || !cfg.stripe.on) return errorResponse('payments_off', { extra: { reason: 'stripe_not_configured' } });
+  const price = parseConfig(r.env).priceMicro || 50_000;
+  const answers = Math.floor(t.amount_micro / price).toLocaleString('en-US');
+  try {
+    const s = await st.createSession({
+      topupId: t.id,
+      amountMicro: t.amount_micro,
+      name: `Sell Your Soul credit: ${answers} answers`,
+      successUrl: `${siteUrl}/topup?topup=${t.id}&card=return`,
+      cancelUrl: `${siteUrl}/topup?topup=${t.id}&card=cancel`,
+      expiresAtS: Math.floor(t.expires_at / 1000),
+    });
+    // A session in the other mode than our key says something is badly wrong: never send a buyer to it.
+    if (s.livemode !== cfg.stripe.live) throw new Error('mode_mismatch');
+    await db.prepare('UPDATE credit_topups SET provider_ref = ? WHERE id = ?').bind(s.sessionId, t.id).run();
+    return json({ ...topupView(t, cfg, siteUrl), checkout_url: s.url }, 201);
+  } catch (e) {
+    log('topup.stripe_create_failed', { error: e instanceof Error ? e.name : 'unknown' });
+    await db.prepare("UPDATE credit_topups SET status = 'failed', note = 'create_failed' WHERE id = ?").bind(t.id).run();
+    return errorResponse('topup_failed');
+  }
+}
+
+// ---------- POST /api/topups/:id/confirm (stripe) ----------
+
+/** The buyer is back from Stripe: read the session from Stripe (never from the browser) and credit it if it is paid. */
+export async function confirmTopup(r: Req): Promise<Response> {
+  const a = await authed(r);
+  if (a instanceof Response) return a;
+  const t = await ownTopup(r, a.keyId);
+  if (t instanceof Response) return t;
+  const cfg = parsePayments(r.env);
+  const siteUrl = parseConfig(r.env).siteUrl;
+  if (t.method !== 'stripe') return errorResponse('invalid_input', { extra: { field: 'method' } });
+  if (t.status === 'paid') return json(topupView(t, cfg, siteUrl));
+  if (t.status === 'review') return json({ ...topupView(t, cfg, siteUrl), review: t.note ?? 'review' }, 202);
+  if ((t.status !== 'open' && t.status !== 'expired') || !t.provider_ref) return errorResponse('topup_closed');
+  const st = stripeOf(r, cfg);
+  if (!st || !cfg.stripe.on) return errorResponse('payments_off', { extra: { reason: 'stripe_not_configured' } });
+  let s: SessionView | null;
+  try {
+    s = await st.retrieveSession(t.provider_ref);
+  } catch (e) {
+    log('topup.stripe_retrieve_error', { error: e instanceof Error ? e.name : 'unknown' });
+    return errorResponse('topup_failed', { message: 'We couldn’t reach Stripe to check this payment. Nothing was charged twice. Try again in a moment.' });
+  }
+  const db = dbOf(r.env);
+  const done = s ? await applyStripeSession(db, t, s, cfg.stripe.live, nowOf(r)) : 'not_ours';
+  const fresh = (await getTopup(db, t.id)) ?? t;
+  if (done === 'paid' || done === 'replay') return json(topupView(fresh, cfg, siteUrl));
+  if (done === 'review') return json({ ...topupView(fresh, cfg, siteUrl), review: fresh.note ?? 'review' }, 202);
+  if (done === 'unpaid') return errorResponse('topup_failed', { message: 'Stripe has not taken a payment for this top-up. Nothing was charged. Start again to pay.' });
+  return errorResponse(done === 'ledger' ? 'server_error' : 'topup_closed');
+}
+
+// ---------- POST /api/webhooks/stripe ----------
+
+const objId = (v: unknown): string | null =>
+  typeof v === 'string' && v !== '' ? v : typeof v === 'object' && v !== null && typeof (v as { id?: unknown }).id === 'string' ? (v as { id: string }).id : null;
+
+async function topupByPaymentIntent(db: Db, pi: string | null): Promise<TopupRow | null> {
+  if (!pi || !/^pi_[A-Za-z0-9_]{8,250}$/.test(pi)) return null;
+  const row = await db.prepare("SELECT id FROM credit_topups WHERE capture_ref = ? AND method = 'stripe'").bind(pi).first<{ id: string }>();
+  return row ? getTopup(db, row.id) : null;
+}
+
+/**
+ * Stripe events (snapshot payloads). Only a body whose Stripe-Signature matches our signing secret is read at all.
+ * An event id is handled once; a refund and a closed dispute are also handled once per refund or dispute id, because
+ * Stripe can describe the same thing in two events. A failure of our own answers 500, so Stripe sends it again.
+ *
+ *   checkout.session.completed, checkout.session.async_payment_succeeded   credit the top-up (once)
+ *   checkout.session.expired                                              close an unpaid top-up
+ *   refund.created, refund.updated (status succeeded)                     take back unspent credit; a shortfall freezes the key
+ *   refund.failed                                                         logged for the founder; nothing moves
+ *   charge.dispute.created                                                mark the top-up disputed and freeze the key
+ *   charge.dispute.closed   lost: take the credit back, the key stays frozen. won or warning_closed: unfreeze
+ */
+export async function stripeWebhook(r: Req): Promise<Response> {
+  const cfg = parsePayments(r.env);
+  if (!cfg.stripe.on) return errorResponse('payments_off', { extra: { reason: `stripe_${cfg.stripe.reason}` } });
+  const raw = await readRawBody(r.request, 256_000);
+  if (raw === null) return errorResponse('invalid_input', { extra: { field: '(body)' } });
+  const now = nowOf(r);
+  const sig = await verifySignature(raw, r.request.headers.get('stripe-signature'), cfg.stripe.webhookSecret, Math.floor(now / 1000));
+  if (!sig.ok) {
+    log('stripe.webhook_unverified', { reason: sig.reason });
+    return errorResponse('wrong_key');
+  }
+  let event: { id?: unknown; type?: unknown; livemode?: unknown; data?: { object?: unknown } } | null;
+  try {
+    event = JSON.parse(raw) as typeof event;
+  } catch {
+    return errorResponse('invalid_input', { extra: { field: '(body)' } });
+  }
+  const obj = typeof event === 'object' && event !== null && typeof event.data === 'object' && event.data !== null ? event.data.object : null;
+  if (typeof event !== 'object' || event === null || typeof event.id !== 'string' || !/^evt_[A-Za-z0-9_]{8,200}$/.test(event.id) || typeof event.type !== 'string' || typeof obj !== 'object' || obj === null) {
+    return errorResponse('invalid_input', { extra: { field: '(body)' } });
+  }
+  const eventId = event.id;
+  const type = event.type.slice(0, 64);
+  // A test event on a live key (or the other way round) is never ours to act on.
+  if ((event.livemode === true) !== cfg.stripe.live) {
+    log('stripe.webhook_wrong_mode', { type });
+    return ok();
+  }
+
+  const db = dbOf(r.env);
+  const seen = await db.prepare("SELECT 1 AS n FROM payment_events WHERE provider = 'stripe' AND event_id = ?").bind(eventId).first<{ n: number }>();
+  if (seen) return ok();
+  const o = obj as Record<string, unknown>;
+  let refId: string | null = null;
+  const again = () => errorResponse('server_error');
+  const forget = (marker: string) => db.prepare("DELETE FROM payment_events WHERE provider = 'stripe' AND event_id = ?").bind(marker).run();
+
+  switch (type) {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      const s = sessionView(o);
+      if (!s || !s.topupId) break;
+      const t = await getTopup(db, s.topupId);
+      if (!t) break;
+      const done = await applyStripeSession(db, t, s, cfg.stripe.live, now);
+      if (done === 'ledger') return again();
+      if (done !== 'not_ours') refId = t.id;
+      break;
+    }
+    case 'checkout.session.expired': {
+      const s = sessionView(o);
+      if (!s || !s.topupId) break;
+      const u = await db.prepare("UPDATE credit_topups SET status = 'expired' WHERE id = ? AND method = 'stripe' AND provider_ref = ? AND status = 'open'").bind(s.topupId, s.id).run();
+      if ((u.meta?.changes ?? 0) > 0) refId = s.topupId;
+      break;
+    }
+    case 'refund.created':
+    case 'refund.updated': {
+      const id = objId(o.id);
+      if (o.object !== 'refund' || !id || !/^(re|pyr)_[A-Za-z0-9_]{8,200}$/.test(id) || o.status !== 'succeeded') break;
+      if (o.currency !== 'usd' || !Number.isSafeInteger(o.amount) || (o.amount as number) <= 0) break;
+      const t = await topupByPaymentIntent(db, objId(o.payment_intent));
+      if (!t) break;
+      refId = t.id;
+      const marker = `refund:${id}`;
+      if (!(await firstSeen(db, 'stripe', marker, type, t.id, now))) break;
+      const c = await clawback(db, t, { refundMicro: (o.amount as number) * 10_000, eventId: id, now, source: 'stripe' });
+      if (!c.ok && c.reason === 'ledger') {
+        await forget(marker);
+        return again();
+      }
+      if (c.ok && !c.replay) log('topup.clawback', { taken: c.takenMicro, short: c.shortMicro });
+      break;
+    }
+    case 'refund.failed': {
+      const t = await topupByPaymentIntent(db, objId(o.payment_intent));
+      if (!t) break;
+      refId = t.id;
+      // The money did not reach the buyer after all. Nothing is credited back by itself: the founder decides.
+      log('topup.refund_failed', {});
+      break;
+    }
+    case 'charge.dispute.created': {
+      const id = objId(o.id);
+      if (o.object !== 'dispute' || !id) break;
+      const t = await topupByPaymentIntent(db, objId(o.payment_intent));
+      if (!t) break;
+      refId = t.id;
+      // Events can arrive out of order: a dispute that already closed is not opened again.
+      const closed = await db.prepare("SELECT 1 AS n FROM payment_events WHERE provider = 'stripe' AND event_id = ?").bind(`dispute_closed:${id}`).first<{ n: number }>();
+      if (closed) break;
+      await db.prepare("UPDATE credit_topups SET status = 'disputed' WHERE id = ? AND status = 'paid'").bind(t.id).run();
+      await freezeKey(db, t.api_key_id, 'dispute', now);
+      log('topup.disputed', {});
+      break;
+    }
+    case 'charge.dispute.closed': {
+      const id = objId(o.id);
+      if (o.object !== 'dispute' || !id) break;
+      const t = await topupByPaymentIntent(db, objId(o.payment_intent));
+      if (!t) break;
+      refId = t.id;
+      const outcome = o.status === 'lost' ? 'lost' : o.status === 'won' || o.status === 'warning_closed' ? 'won' : null;
+      if (!outcome) {
+        log('topup.dispute_closed', { outcome: 'unknown' });
+        break;
+      }
+      const marker = `dispute_closed:${id}`;
+      if (!(await firstSeen(db, 'stripe', marker, type, t.id, now))) break;
+      if (outcome === 'lost') {
+        const micro = o.currency === 'usd' && Number.isSafeInteger(o.amount) && (o.amount as number) > 0 ? (o.amount as number) * 10_000 : t.credited_micro;
+        const c = await clawback(db, t, { refundMicro: micro, eventId: id, now, source: 'stripe' });
+        if (!c.ok && c.reason === 'ledger') {
+          await forget(marker);
+          return again();
+        }
+        // The buyer took the money back through their bank: the key stays frozen until the founder looks.
+        await freezeKey(db, t.api_key_id, 'dispute', now);
+      } else {
+        await db.prepare("UPDATE credit_topups SET status = 'paid' WHERE id = ? AND status = 'disputed'").bind(t.id).run();
+        await unfreezeAfterDispute(db, t.api_key_id);
+      }
+      log('topup.dispute_closed', { outcome });
+      break;
+    }
+    default:
+      break;
+  }
+  await db
+    .prepare('INSERT OR IGNORE INTO payment_events (provider, event_id, type, ref_id, received_at) VALUES (?, ?, ?, ?, ?)')
+    .bind('stripe', eventId, type, refId, now)
+    .run();
+  return ok();
 }

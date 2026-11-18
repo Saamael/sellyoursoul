@@ -14,14 +14,15 @@
 // `device_mark` never computes a mark there. Both depend on where the visitor is (src/keys/network-kind.ts,
 // deviceMarkRule), so the reply is cached privately only.
 //
-// `top_ups` says which ways to add credit can run now (`usdc_signed`, `usdc_transfer`, `paypal`, USDC first), on
+// `top_ups` says which ways to add credit can run now (`usdc_signed`, `usdc_transfer`, `stripe`, USDC first), on
 // which network, the limits, and whether it is test money. `state` is "live", "test mode" or "coming soon".
+// `card_packs_cents` is there only when a card can be used: the fixed amounts a card buys.
 //
 // `free_keys` is false when the server cannot mint a free key (no Turnstile site key or secret), so a page
 // can say so instead of showing a button that always fails.
 
 import { parseConfig } from '../config.ts';
-import { parsePayments, topUpsOpen, type TopupMethod, type TopUpsState } from '../payments/config.ts';
+import { CARD_PACKS_CENTS, parsePayments, topUpsOpen, type TopupMethod, type TopUpsState } from '../payments/config.ts';
 import { json } from '../http/respond.ts';
 import type { Req } from './keys.ts';
 import { cfOf, deviceMarkRule } from '../keys/network-kind.ts';
@@ -44,6 +45,7 @@ export interface SiteBody {
     network: { caip2: string; chain_id: number; label: string; testnet: boolean } | null;
     min_cents: number;
     max_cents: number;
+    card_packs_cents?: number[];
   };
 }
 
@@ -74,12 +76,13 @@ export async function site(r: Req): Promise<Response> {
 function topUpsBody(env: Req['env']): SiteBody['top_ups'] {
   const p = parsePayments(env);
   const open = topUpsOpen(p);
-  const usdc = open.methods.some((m) => m !== 'paypal');
+  const usdc = open.methods.some((m) => m === 'usdc_signed' || m === 'usdc_transfer');
   return {
     state: open.state,
     methods: open.methods,
     network: usdc && p.x402.on ? { caip2: p.x402.network.caip2, chain_id: p.x402.network.chainId, label: p.x402.network.label, testnet: p.x402.network.testnet } : null,
     min_cents: p.topups.minMicro / 10_000,
     max_cents: p.topups.maxMicro / 10_000,
+    ...(open.methods.includes('stripe') ? { card_packs_cents: [...CARD_PACKS_CENTS] } : {}),
   };
 }

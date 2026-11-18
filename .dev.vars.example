@@ -11,6 +11,10 @@ ADMIN_SECRET=
 # Payments (PAYMENTS.md). Coinbase Developer Platform API key for the x402 facilitator (needed on mainnet).
 CDP_API_KEY_ID=
 CDP_API_KEY_SECRET=
+# Stripe card top-ups (PAYMENTS.md flow C): a test key (sk_test_ or rk_test_) and the webhook signing secret
+# (whsec_) that `stripe listen` prints, or the registered endpoint's. A test key only works where TOPUP_TESTNET_OK=true.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
 # PayPal REST app (sandbox first). The webhook id comes from the app's webhook settings.
 PAYPAL_CLIENT_ID=
 PAYPAL_CLIENT_SECRET=

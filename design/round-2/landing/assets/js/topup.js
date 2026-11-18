@@ -1,7 +1,9 @@
-/* Add credit (PAYMENTS.md flow B): USDC, signed in a wallet or sent as a plain transfer.
-   The server decides everything that matters (which ways are open, the exact amount, what was paid); this page
-   shows it. The API key goes out only in the Authorization header (api.js). Wallet signatures go straight to our
-   server and nowhere else. Untrusted text is set with textContent only.
+/* Add credit (PAYMENTS.md flows B and C): USDC, signed in a wallet or sent as a plain transfer, or a card on
+   Stripe's own page. The server decides everything that matters (which ways are open, the exact amount, what was
+   paid); this page shows it. The API key goes out only in the Authorization header (api.js). Wallet signatures go
+   straight to our server and nowhere else. A card is typed on Stripe's page only: the browser is sent there, to
+   Stripe's checkout host and no other (pay.js), and comes back with nothing but the top-up id. Untrusted text is
+   set with textContent only.
    States (body[data-state]): loading, need-key, closed, choose, wallet, transfer, done. */
 (() => {
   'use strict';
@@ -67,7 +69,7 @@
         el('span', { class: 'banner-mark', 'aria-hidden': 'true', text: '!' }),
         el('div', { class: 'banner-body' },
           el('p', { class: 'banner-title', text: 'Test mode: no real money.' }),
-          el('p', { text: `This site takes ${where} for now. Don’t send real USDC here.` }))));
+          el('p', { text: `This site takes ${where} for now. Don’t send real USDC here.${top.methods.includes('stripe') ? ' A card payment only works with Stripe’s test cards.' : ''}` }))));
     } else modeBanner.replaceChildren();
     return true;
   }
@@ -84,9 +86,24 @@
       if (open && !first) first = label.querySelector('input');
     });
     if (first && !document.querySelector('#methods input:checked:not(:disabled)')) first.checked = true;
-    $('limits').textContent = `From ${A.usd(top.min_cents * 10_000)} to ${A.usd(top.max_cents * 10_000)} at a time.`;
+    syncAmounts();
   }
   $('other-cents').addEventListener('focus', () => { $('amount-other').checked = true; });
+
+  /* A card buys one of the fixed packs, so "Other" is off while Card is chosen. */
+  const cardPacks = () => (Array.isArray(top.card_packs_cents) ? top.card_packs_cents : []);
+  const chosenMethod = () => (document.querySelector('#methods input:checked:not(:disabled)') || {}).value;
+  function syncAmounts() {
+    const card = chosenMethod() === 'stripe';
+    const other = $('amount-other');
+    other.disabled = card;
+    $('other-cents').disabled = card;
+    if (card && other.checked) document.querySelector('#amounts input[name="amount"]').checked = true;
+    $('limits').textContent = card
+      ? 'A card buys one of these three amounts.'
+      : `From ${A.usd(top.min_cents * 10_000)} to ${A.usd(top.max_cents * 10_000)} at a time.`;
+  }
+  $('methods').addEventListener('change', syncAmounts);
 
   function chosenCents() {
     const v = (document.querySelector('#amounts input:checked') || {}).value;
@@ -98,7 +115,11 @@
     if (busy) return;
     clear();
     const cents = chosenCents();
-    const method = (document.querySelector('#methods input:checked:not(:disabled)') || {}).value;
+    const method = chosenMethod();
+    if (method === 'stripe' && !cardPacks().includes(cents)) {
+      say('A card buys $10, $20 or $50. Choose one of those, or pay with USDC for another amount.');
+      return;
+    }
     if (!cents || cents < top.min_cents || cents > top.max_cents) {
       say(`Choose an amount from ${A.usd(top.min_cents * 10_000)} to ${A.usd(top.max_cents * 10_000)}.`);
       $('other-cents').focus();
@@ -110,9 +131,17 @@
     say('Getting your top-up ready…');
     try {
       const t = await A.request('POST', '/api/topups', { auth: true, body: { method, amount_cents: cents } });
+      if (t.method === 'stripe') {
+        const url = P.stripeUrl(t.checkout_url);
+        if (!url) { say(''); warn('We didn’t get a Stripe page we recognise.', 'Nothing was charged. Try again, or pay with USDC.'); return; }
+        say('Taking you to Stripe…');
+        location.assign(url);
+        return;
+      }
       say('');
       openTopup(t);
     } catch (err) {
+      say('');
       warn('That didn’t start.', err.message);
     } finally {
       busy = false;
@@ -256,6 +285,25 @@
     focus('done-title');
   }
 
+  /* ---------- a card: back from Stripe at /topup?topup=<id>&card=return|cancel ----------
+     The address says only which top-up this is. Whether it was paid is read by our server from Stripe. */
+  async function cardBack(id, how) {
+    if (how === 'cancel') {
+      warn('You left Stripe before paying.', 'Nothing was charged. Choose an amount to try again.', 'warn');
+      return;
+    }
+    say('Confirming your card payment…');
+    try {
+      const t = await A.request('POST', `/api/topups/${encodeURIComponent(id)}/confirm`, { auth: true });
+      if (t.status === 'paid') { finish(t); return; }
+      say('');
+      warn('Stripe took the payment, and a person will check it.', 'The amount didn’t match this top-up, so it’s credited by hand. Nothing is lost.', 'warn');
+    } catch (e) {
+      say('');
+      warn('The card payment isn’t confirmed.', e.message);
+    }
+  }
+
   // With a key in the browser the page goes on: to the amounts when top-ups are open, to "opens soon" when not.
   let isOpen = false;
   const afterKey = () => { if (isOpen) start(); else show('closed'); };
@@ -308,6 +356,10 @@
   }
 
   (async () => {
+    // Back from Stripe: take the top-up id and drop the query from the address bar.
+    const back = new URLSearchParams(location.search);
+    const backId = back.get('topup'), backHow = back.get('card');
+    if (backId || backHow) { try { history.replaceState(null, '', location.pathname); } catch { /* fine */ } }
     try { top = (await A.site()).top_ups || top; } catch { /* coming soon */ }
     const open = renderMode();
     isOpen = Boolean(open);
@@ -316,6 +368,7 @@
     if (document.body.dataset.state === 'need-key') return;
     if (!open) { show('closed'); return; }
     start();
+    if (backId && /^top_[0-9a-f]{20}$/.test(backId) && (backHow === 'return' || backHow === 'cancel')) { await cardBack(backId, backHow); return; }
     const id = remembered();
     if (id) {
       try { openTopup(await A.request('GET', `/api/topups/${encodeURIComponent(id)}`, { auth: true })); }

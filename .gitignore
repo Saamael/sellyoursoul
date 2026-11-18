@@ -60,3 +60,7 @@ promo/share/
 
 # Test pictures from scripts/soul-look.mjs. Never commit.
 .look-tests/
+
+# Local card top-up test settings (PAYMENTS.md section 9, step 8)
+.dev.vars.cards
+.dev.vars.cards.hook

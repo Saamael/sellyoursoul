@@ -2,8 +2,9 @@
 //   A. x402 per answer, REST (/api/x402/ask) and MCP (/x402/mcp): paid only for billable answers, never twice
 //   B. USDC top-ups: signed (EIP-3009 through the facilitator) and plain transfer (checked on a fake Base node)
 //   C. PayPal top-ups: create, capture, webhook refund (clawback) and dispute (freeze)
+//   C2. Stripe card top-ups: create, the signed webhook, replays, the buyer's return, refunds and disputes
 //   D. Seller earnings, the 30-day hold, payout address wait, the founder's report and payout record
-// The facilitator, the Base node and PayPal are fakes: no network. Addresses are made up; no key or secret is real.
+// The facilitator, the Base node, PayPal and Stripe are fakes: no network. Addresses are made up; no key or secret is real.
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createWorker } from "../../src/index.ts";
@@ -14,6 +15,8 @@ import { generateKey } from "../../src/keys/codec.ts";
 import { hasherFromEnv } from "../../src/keys/hash.ts";
 import { apiKeyInsert } from "../../src/keys/store.ts";
 import { buyerBalanceId, freeBalanceId } from "../../src/ledger/service.ts";
+import { commit, postStatements } from "../../src/ledger/post.ts";
+import { signPayload } from "../../src/payments/stripe.ts";
 import { setSink } from "../../src/log/redact.ts";
 import { resetPoolCache } from "../../src/api/pool.ts";
 import { checkJson, renderSoul } from "../../src/souls/fixtures.ts";
@@ -94,6 +97,18 @@ const chain = new Map<string, Transfer>();
 const paypalState = { captures: 0, lastOrder: "" };
 const pad = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
 
+// Stripe, faked. The key and the signing secret are made up here and joined at run time, so no file holds
+// anything shaped like a real one.
+const FAKE_STRIPE_KEY = ["sk", "test", "FAKEFAKEFAKEFAKE0000"].join("_");
+const FAKE_WHSEC = ["whsec", "FAKEFAKEFAKEFAKE0000"].join("_");
+const stripeState = { sessions: new Map<string, Record<string, unknown>>(), creates: 0, lastForm: null as URLSearchParams | null, lastHeaders: null as Headers | null };
+/** The buyer pays on Stripe's page: the session is complete and paid, and has a PaymentIntent. */
+function stripePay(sessionId: string): Record<string, unknown> {
+  const s = stripeState.sessions.get(sessionId)!;
+  Object.assign(s, { status: "complete", payment_status: "paid", payment_intent: `pi_${crypto.randomUUID().replace(/-/g, "")}` });
+  return s;
+}
+
 /** One fetch for everything outside: a Base node at RPC, and PayPal sandbox. */
 const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => {
   const url = String(input instanceof Request ? input.url : input);
@@ -130,6 +145,34 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
       const body = JSON.parse(String(init?.body));
       return Response.json({ verification_status: body.transmission_sig === "good-sig" ? "SUCCESS" : "FAILURE" });
     }
+  }
+  if (url.startsWith("https://api.stripe.com")) {
+    const path = new URL(url).pathname;
+    if (path === "/v1/checkout/sessions" && init?.method === "POST") {
+      const form = new URLSearchParams(String(init.body));
+      stripeState.creates++;
+      stripeState.lastForm = form;
+      stripeState.lastHeaders = new Headers(init.headers);
+      const id = `cs_test_${crypto.randomUUID().replace(/-/g, "")}`;
+      const session = {
+        id,
+        object: "checkout.session",
+        status: "open",
+        payment_status: "unpaid",
+        amount_total: Number(form.get("line_items[0][price_data][unit_amount]")),
+        currency: "usd",
+        payment_intent: null,
+        client_reference_id: form.get("client_reference_id"),
+        metadata: { topup_id: form.get("metadata[topup_id]") },
+        livemode: false,
+        url: `https://checkout.stripe.com/c/pay/${id}`
+      };
+      stripeState.sessions.set(id, session);
+      return Response.json(session);
+    }
+    const one = /^\/v1\/checkout\/sessions\/(cs_[A-Za-z0-9_]+)$/.exec(path);
+    if (one && stripeState.sessions.has(one[1]!)) return Response.json(stripeState.sessions.get(one[1]!));
+    return Response.json({ error: { type: "invalid_request_error" } }, { status: 404 });
   }
   return new Response("not found", { status: 404 });
 }) as unknown as typeof fetch;
@@ -616,6 +659,257 @@ describe("PayPal top-ups", () => {
     const bal = await call("GET", "/api/balance", undefined, { env: e, headers: bearer(apiKey) });
     expect(bal.res.status).toBe(403);
     expect(bal.json.error.code).toBe("key_frozen");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// C2. Stripe: card top-ups on Stripe's hosted Checkout page
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("Stripe card top-ups", () => {
+  const SK = { TOPUPS_ENABLED: "true", TOPUP_METHODS: "stripe", TOPUP_TESTNET_OK: "true", STRIPE_SECRET_KEY: FAKE_STRIPE_KEY, STRIPE_WEBHOOK_SECRET: FAKE_WHSEC };
+  const evt = (type: string, object: unknown, over: Record<string, unknown> = {}) => ({ id: uid("evt"), object: "event", type, livemode: false, data: { object }, ...over });
+  /** A webhook as Stripe signs it: the header covers the exact bytes sent. */
+  const hook = async (event: unknown, o: { secret?: string; ageS?: number; header?: string | null } = {}) => {
+    const raw = JSON.stringify(event);
+    const header = o.header === undefined ? await signPayload(raw, o.secret ?? FAKE_WHSEC, Math.floor(Date.now() / 1000) - (o.ageS ?? 0)) : o.header;
+    return call("POST", "/api/webhooks/stripe", raw, { env: makeEnv(SK), headers: { "Content-Type": "application/json", ...(header === null ? {} : { "Stripe-Signature": header }) } });
+  };
+  const topupRow = (id: string) => db.prepare("SELECT status, provider_ref, capture_ref, credited_micro, refunded_micro, note FROM credit_topups WHERE id = ?").bind(id).first<{ status: string; provider_ref: string; capture_ref: string | null; credited_micro: number; refunded_micro: number; note: string | null }>();
+  const postings = async (id: string) => (await db.prepare("SELECT COUNT(*) AS n FROM postings WHERE id = ?").bind(id).first<{ n: number }>())!.n;
+  const frozen = async (apiKey: string) => (await call("GET", "/api/balance", undefined, { env: makeEnv(SK), headers: bearer(apiKey) })).res.status === 403;
+
+  /** A top-up that Stripe has taken the money for, and the session and payment ids Stripe gave it. */
+  async function paidTopup(cents = 1000) {
+    const k = await seedKey();
+    const t = await call("POST", "/api/topups", { method: "stripe", amount_cents: cents }, { env: makeEnv(SK), headers: bearer(k.apiKey) });
+    expect(t.res.status, t.text).toBe(201);
+    const id: string = t.json.topup_id;
+    const session = stripePay((await topupRow(id))!.provider_ref);
+    return { ...k, id, session, pi: session.payment_intent as string };
+  }
+  async function credited(cents = 1000) {
+    const p = await paidTopup(cents);
+    expect((await hook(evt("checkout.session.completed", p.session))).res.status).toBe(200);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(cents * 10_000);
+    return p;
+  }
+
+  it("migration 0012: a top-up row can say stripe, and still nothing unknown", async () => {
+    const { keyId } = await seedKey();
+    const row = (method: string) => db.prepare("INSERT INTO credit_topups (id, api_key_id, method, amount_micro, status, created_at, expires_at) VALUES (?, ?, ?, 10000000, 'open', 0, 1)").bind(uid("top"), keyId, method);
+    await row("stripe").run();
+    await expect(row("magic").run()).rejects.toThrow(/CHECK/);
+    expect((await db.prepare("SELECT kind FROM balances WHERE id = 'ext:stripe'").first<{ kind: string }>())?.kind).toBe("external");
+    const idx = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'credit_topups' AND name IN ('credit_topups_key', 'credit_topups_open_amount')").all();
+    expect(idx.results.length).toBe(2);
+  });
+
+  it("is off without its key or its webhook secret, a test key buys nothing in production, and a card buys only a pack", async () => {
+    const { apiKey } = await seedKey();
+    const post = (over: Record<string, unknown>, cents = 1000) => call("POST", "/api/topups", { method: "stripe", amount_cents: cents }, { env: makeEnv({ ...SK, ...over }), headers: bearer(apiKey) });
+    expect((await post({ STRIPE_SECRET_KEY: "" })).json.error).toMatchObject({ code: "payments_off", reason: "stripe_not_configured" });
+    expect((await post({ STRIPE_SECRET_KEY: "not-a-key" })).json.error.reason).toBe("stripe_bad_key");
+    expect((await post({ STRIPE_WEBHOOK_SECRET: "" })).json.error.reason).toBe("stripe_no_webhook_secret");
+    expect((await post({ TOPUP_TESTNET_OK: "false" })).json.error.reason).toBe("stripe_test_key");
+    expect((await post({ TOPUP_METHODS: "usdc_signed,usdc_transfer" })).json.error.reason).toBe("method_off");
+    const before = stripeState.creates;
+    const odd = await post({}, 1500);
+    expect(odd.json.error).toMatchObject({ code: "invalid_input", field: "amount_cents", packs_cents: [1000, 2000, 5000] });
+    expect(stripeState.creates).toBe(before);
+
+    const site = await call("GET", "/api/site", undefined, { env: makeEnv(SK) });
+    expect(site.json.top_ups).toMatchObject({ state: "test mode", methods: ["stripe"], network: null, card_packs_cents: [1000, 2000, 5000] });
+    const live = await call("GET", "/api/site", undefined, { env: makeEnv({ ...SK, TOPUP_TESTNET_OK: "false", STRIPE_SECRET_KEY: FAKE_STRIPE_KEY.replace("test", "live") }) });
+    expect(live.json.top_ups).toMatchObject({ state: "live", methods: ["stripe"] });
+    const hookOff = await call("POST", "/api/webhooks/stripe", "{}", { env: makeEnv({ ...SK, STRIPE_SECRET_KEY: "" }) });
+    expect(hookOff.json.error.code).toBe("payments_off");
+  });
+
+  it("create opens one cards-only session on Stripe's page for the pack; no card data and no Stripe key come back", async () => {
+    const { apiKey, keyId } = await seedKey();
+    const e = makeEnv(SK);
+    const t = await call("POST", "/api/topups", { method: "stripe", amount_cents: 2000 }, { env: e, headers: bearer(apiKey) });
+    expect(t.res.status, t.text).toBe(201);
+    expect(t.json).toMatchObject({ method: "stripe", status: "open", amount_micro: 20_000_000 });
+    expect(t.json.checkout_url).toMatch(/^https:\/\/checkout\.stripe\.com\//);
+    expect(t.text).not.toContain(FAKE_STRIPE_KEY);
+
+    const f = stripeState.lastForm!;
+    expect(Object.fromEntries(f)).toMatchObject({
+      mode: "payment",
+      "allowed_payment_method_types[0]": "card",
+      "line_items[0][quantity]": "1",
+      "line_items[0][price_data][currency]": "usd",
+      "line_items[0][price_data][unit_amount]": "2000",
+      "line_items[0][price_data][product_data][name]": "Sell Your Soul credit: 400 answers",
+      client_reference_id: t.json.topup_id,
+      "metadata[topup_id]": t.json.topup_id,
+      "payment_intent_data[metadata][topup_id]": t.json.topup_id,
+      success_url: `https://example.test/topup?topup=${t.json.topup_id}&card=return`,
+      cancel_url: `https://example.test/topup?topup=${t.json.topup_id}&card=cancel`
+    });
+    // Stripe wants at least 30 minutes before a session expires; ours lasts as long as the top-up.
+    expect(Number(f.get("expires_at")) - Math.floor(Date.now() / 1000)).toBeGreaterThan(31 * 60);
+    expect(stripeState.lastHeaders!.get("Idempotency-Key")).toBe(`create-${t.json.topup_id}`);
+    expect(stripeState.lastHeaders!.get("Stripe-Version")).toBe("2026-10-28.endive");
+    expect(stripeState.lastHeaders!.get("Authorization")).toBe(`Basic ${btoa(`${FAKE_STRIPE_KEY}:`)}`);
+    expect((await topupRow(t.json.topup_id))!.provider_ref).toMatch(/^cs_test_/);
+
+    // Nothing is paid yet: coming back to the site credits nothing, and neither does another key.
+    const early = await call("POST", `/api/topups/${t.json.topup_id}/confirm`, undefined, { env: e, headers: bearer(apiKey) });
+    expect(early.res.status).toBe(502);
+    expect(early.json.error.code).toBe("topup_failed");
+    const other = await seedKey();
+    expect((await call("POST", `/api/topups/${t.json.topup_id}/confirm`, undefined, { env: e, headers: bearer(other.apiKey) })).res.status).toBe(404);
+    expect(await amount(buyerBalanceId(keyId))).toBe(0);
+  });
+
+  it("only a webhook Stripe signed is believed: no header, a wrong secret, a changed body and an old signature all change nothing", async () => {
+    const p = await paidTopup();
+    const event = evt("checkout.session.completed", p.session);
+    expect((await hook(event, { header: null })).res.status).toBe(401);
+    expect((await hook(event, { secret: "whsec_someone_elses_secret_0000" })).res.status).toBe(401);
+    expect((await hook(event, { ageS: 600 })).res.status).toBe(401);
+    // A real signature for another body does not cover this one.
+    const otherSig = await signPayload(JSON.stringify(evt("checkout.session.completed", { ...p.session, amount_total: 1 })), FAKE_WHSEC, Math.floor(Date.now() / 1000));
+    expect((await hook(event, { header: otherSig })).res.status).toBe(401);
+    // The unsigned v0 entry Stripe adds in a sandbox is never a signature.
+    const good = await signPayload(JSON.stringify(event), FAKE_WHSEC, Math.floor(Date.now() / 1000));
+    expect((await hook(event, { header: good.replace("v1=", "v0=") })).res.status).toBe(401);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(0);
+    expect((await topupRow(p.id))!.status).toBe("open");
+    expect(logged.join("\n")).toContain("stripe.webhook_unverified");
+  });
+
+  it("the signed webhook credits the key exactly once: a replay, a second event for the same session and the buyer's return add nothing", async () => {
+    const p = await paidTopup(2000);
+    const ext = await amount("ext:stripe");
+    const event = evt("checkout.session.completed", p.session);
+    expect((await hook(event)).res.status).toBe(200);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(20_000_000);
+    expect(await topupRow(p.id)).toMatchObject({ status: "paid", credited_micro: 20_000_000, capture_ref: p.pi });
+    const candle = await db.prepare("SELECT candle_ref_micro AS c FROM api_keys WHERE id = ?").bind(p.keyId).first<{ c: number }>();
+    expect(candle?.c).toBe(20_000_000);
+
+    expect((await hook(event)).res.status).toBe(200);                                             // the same event again
+    expect((await hook(evt("checkout.session.completed", p.session))).res.status).toBe(200);        // a new event id, same session
+    expect((await hook(evt("checkout.session.async_payment_succeeded", p.session))).res.status).toBe(200);
+    const back = await call("POST", `/api/topups/${p.id}/confirm`, undefined, { env: makeEnv(SK), headers: bearer(p.apiKey) });
+    expect(back.res.status, back.text).toBe(200);
+    expect(back.json).toMatchObject({ status: "paid", credited_micro: 20_000_000 });
+
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(20_000_000);
+    expect(await amount("ext:stripe")).toBe(ext - 20_000_000);
+    expect(await postings(`topup:${p.id}`)).toBe(1);
+  });
+
+  it("the buyer's return credits when the webhook is late, and the late webhook adds nothing", async () => {
+    const p = await paidTopup(5000);
+    const back = await call("POST", `/api/topups/${p.id}/confirm`, undefined, { env: makeEnv(SK), headers: bearer(p.apiKey) });
+    expect(back.res.status, back.text).toBe(200);
+    expect(back.json).toMatchObject({ status: "paid", credited_micro: 50_000_000 });
+    expect((await hook(evt("checkout.session.completed", p.session))).res.status).toBe(200);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(50_000_000);
+    expect(await postings(`topup:${p.id}`)).toBe(1);
+  });
+
+  it("never credits from the webhook's own numbers: another amount goes to review, another session, an unpaid one and a live event are ignored", async () => {
+    const wrong = await paidTopup();
+    expect((await hook(evt("checkout.session.completed", { ...wrong.session, amount_total: 100 }))).res.status).toBe(200);
+    expect(await topupRow(wrong.id)).toMatchObject({ status: "review", note: "underpaid", credited_micro: 0 });
+    expect(await amount(buyerBalanceId(wrong.keyId))).toBe(0);
+
+    // A session that is not the one this top-up opened, even though it names the top-up.
+    const a = await paidTopup();
+    expect((await hook(evt("checkout.session.completed", { ...a.session, id: "cs_test_someoneelses000000" }))).res.status).toBe(200);
+    expect((await hook(evt("checkout.session.completed", { ...a.session, payment_status: "unpaid" }))).res.status).toBe(200);
+    expect((await hook(evt("checkout.session.completed", { ...a.session, livemode: true }, { livemode: true }))).res.status).toBe(200);
+    expect((await hook(evt("some.other.event", { id: "x" }))).res.status).toBe(200);
+    expect(await amount(buyerBalanceId(a.keyId))).toBe(0);
+    expect((await topupRow(a.id))!.status).toBe("open");
+
+    // An unpaid session that Stripe expired closes the top-up.
+    expect((await hook(evt("checkout.session.expired", { ...a.session, status: "expired", payment_status: "unpaid" }))).res.status).toBe(200);
+    expect((await topupRow(a.id))!.status).toBe("expired");
+  });
+
+  it("a refund takes back unspent credit once, however Stripe tells us; a refund of spent credit freezes the key", async () => {
+    const p = await credited(1000);
+    const ext = await amount("ext:stripe");
+    const refund = (id: string, cents: number, status = "succeeded") => ({ id, object: "refund", amount: cents, currency: "usd", payment_intent: p.pi, status });
+
+    // Not final yet, or for a payment we don't know: nothing moves.
+    expect((await hook(evt("refund.created", refund("re_pending0000001", 400, "pending")))).res.status).toBe(200);
+    expect((await hook(evt("refund.created", { ...refund("re_stranger000001", 400), payment_intent: "pi_notours00000001" }))).res.status).toBe(200);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(10_000_000);
+
+    const first = evt("refund.created", refund("re_first000000001", 400));
+    expect((await hook(first)).res.status).toBe(200);
+    expect((await hook(first)).res.status).toBe(200);                                                        // the same event again
+    expect((await hook(evt("refund.updated", refund("re_first000000001", 400)))).res.status).toBe(200);      // the same refund, another event
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(6_000_000);
+    expect(await amount("ext:stripe")).toBe(ext + 4_000_000);
+    expect(await topupRow(p.id)).toMatchObject({ status: "paid", refunded_micro: 4_000_000 });
+    expect(await frozen(p.apiKey)).toBe(false);
+
+    // The buyer spends 5 of the 6 dollars left, then the rest of the payment is refunded: 1 dollar comes back, 5 are short.
+    const spent = await commit(db as never, postStatements({ db: db as never, id: uid("adjust"), kind: "adjust", entries: [{ balanceId: buyerBalanceId(p.keyId), amount: -5_000_000 }, { balanceId: "ext:adjust", amount: 5_000_000 }], now: Date.now() }));
+    expect(spent.ok).toBe(true);
+    expect((await hook(evt("refund.created", refund("re_second00000001", 600)))).res.status).toBe(200);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(0);
+    expect(await topupRow(p.id)).toMatchObject({ status: "refunded", refunded_micro: 10_000_000 });
+    const key = await db.prepare("SELECT frozen_reason AS r FROM api_keys WHERE id = ?").bind(p.keyId).first<{ r: string | null }>();
+    expect(key?.r).toBe("refund");
+    expect(await frozen(p.apiKey)).toBe(true);
+  });
+
+  it("a refund of credit that is all spent is still counted once when Stripe sends it twice", async () => {
+    const p = await credited(1000);
+    const spent = await commit(db as never, postStatements({ db: db as never, id: uid("adjust"), kind: "adjust", entries: [{ balanceId: buyerBalanceId(p.keyId), amount: -10_000_000 }, { balanceId: "ext:adjust", amount: 10_000_000 }], now: Date.now() }));
+    expect(spent.ok).toBe(true);
+    const refund = { id: "re_allspent000001", object: "refund", amount: 400, currency: "usd", payment_intent: p.pi, status: "succeeded" };
+    expect((await hook(evt("refund.created", refund))).res.status).toBe(200);
+    expect((await hook(evt("refund.updated", refund))).res.status).toBe(200);
+    expect(await topupRow(p.id)).toMatchObject({ status: "paid", refunded_micro: 4_000_000 });
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(0);
+    expect(await frozen(p.apiKey)).toBe(true);
+  });
+
+  it("a dispute freezes the key when it opens; won, the key works again with its credit; lost, the credit is taken back once", async () => {
+    const p = await credited(1000);
+    const dispute = (id: string, status: string) => ({ id, object: "dispute", amount: 1000, currency: "usd", payment_intent: p.pi, status });
+
+    expect((await hook(evt("charge.dispute.created", dispute("dp_one0000000001", "needs_response")))).res.status).toBe(200);
+    expect((await topupRow(p.id))!.status).toBe("disputed");
+    expect(await frozen(p.apiKey)).toBe(true);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(10_000_000);          // frozen, not taken
+
+    expect((await hook(evt("charge.dispute.closed", dispute("dp_one0000000001", "won")))).res.status).toBe(200);
+    expect((await topupRow(p.id))!.status).toBe("paid");
+    expect(await frozen(p.apiKey)).toBe(false);
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(10_000_000);
+
+    // A late copy of the "opened" event for a dispute that already closed does not freeze the key again.
+    expect((await hook(evt("charge.dispute.created", dispute("dp_one0000000001", "needs_response")))).res.status).toBe(200);
+    expect(await frozen(p.apiKey)).toBe(false);
+
+    expect((await hook(evt("charge.dispute.created", dispute("dp_two0000000001", "needs_response")))).res.status).toBe(200);
+    expect((await hook(evt("charge.dispute.closed", dispute("dp_two0000000001", "lost")))).res.status).toBe(200);
+    expect((await hook(evt("charge.dispute.closed", dispute("dp_two0000000001", "lost")))).res.status).toBe(200);   // a new event id, the same dispute
+    expect(await amount(buyerBalanceId(p.keyId))).toBe(0);
+    expect(await topupRow(p.id)).toMatchObject({ status: "refunded", refunded_micro: 10_000_000 });
+    expect(await frozen(p.apiKey)).toBe(true);
+    expect(await postings(`refund:${p.id}:dp_two0000000001`)).toBe(1);
+  });
+
+  it("a freeze made for another reason is not lifted by a won dispute", async () => {
+    const p = await credited(1000);
+    await db.prepare("UPDATE api_keys SET frozen_at = 1, frozen_reason = 'fraud' WHERE id = ?").bind(p.keyId).run();
+    const d = { id: "dp_three00000001", object: "dispute", amount: 1000, currency: "usd", payment_intent: p.pi, status: "needs_response" };
+    expect((await hook(evt("charge.dispute.created", d))).res.status).toBe(200);
+    expect((await hook(evt("charge.dispute.closed", { ...d, status: "won" }))).res.status).toBe(200);
+    expect(await frozen(p.apiKey)).toBe(true);
   });
 });
 

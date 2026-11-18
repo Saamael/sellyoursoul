@@ -14,7 +14,7 @@ import { handleDoor } from './mcp/door.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
 import { postX402Ask } from './api/x402.ts';
 import { adminPayoutReport, adminRecordPayout, adminResolveTopup, adminSetTax, getEarnings, putPayoutMethod } from './api/earnings.ts';
-import { captureTopup, claimTopup, getTopupRoute, payTopup, paypalWebhook, postTopup } from './api/topups.ts';
+import { captureTopup, claimTopup, confirmTopup, getTopupRoute, payTopup, paypalWebhook, postTopup, stripeWebhook } from './api/topups.ts';
 import { stats } from './api/stats.ts';
 import { postDemoSoul } from './api/admin.ts';
 import { adminGiftKey } from './api/admin-gift.ts';
@@ -82,6 +82,8 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/topups/:id', handler: getTopupRoute },
   { method: 'POST', path: '/api/topups/:id/pay', handler: payTopup },
   { method: 'POST', path: '/api/topups/:id/claim', handler: claimTopup },
+  { method: 'POST', path: '/api/topups/:id/confirm', handler: confirmTopup },
+  { method: 'POST', path: '/api/webhooks/stripe', handler: stripeWebhook },
   { method: 'POST', path: '/api/topups/:id/capture', handler: captureTopup },
   { method: 'POST', path: '/api/webhooks/paypal', handler: paypalWebhook },
   { method: 'GET', path: '/api/soul/earnings', handler: getEarnings },

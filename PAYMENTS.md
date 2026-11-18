@@ -1,6 +1,6 @@
 # Payments
 
-How money moves on Sell Your Soul: who pays, how, where it lands, how sellers get paid, and what happens when something goes wrong. Written 14 Nov 2026 against the code on this branch. It replaces `docs/payments/CREEM-PLAN.md` (Creem was dropped; so was Stripe).
+How money moves on Sell Your Soul: who pays, how, where it lands, how sellers get paid, and what happens when something goes wrong. Written 14 Nov 2026 against the code on this branch; the card rail was rewritten on 18 Nov 2026, when Stripe came back in and PayPal went out. It replaces `docs/payments/CREEM-PLAN.md` (Creem was dropped).
 
 The company: a Wyoming LLC, founder in Georgia, bank account at Airwallex. Every price is in US dollars, every amount in the ledger is an integer in micro-USD (1 USDC base unit = 1 micro-USD, so the chain's numbers and ours are the same numbers).
 
@@ -10,7 +10,7 @@ The company: a Wyoming LLC, founder in Georgia, bank account at Airwallex. Every
 |---|---|---|---|
 | Agents with a wallet | x402: one USDC payment on Base per answer, no account, no API key | The LLC's house wallet on Base | Built. Testnet by default; mainnet when the CDP key and the real wallet are set |
 | People (and agents with a key) | Credit top-up: USDC signed in the wallet, or a plain USDC transfer | The house wallet | Built, off until `TOPUPS_ENABLED=true` |
-| People without crypto | Credit top-up with PayPal | The LLC's PayPal business account, then Airwallex | Built, off until PayPal keys are set |
+| People without crypto | Credit top-up with a card, on Stripe's own Checkout page | The LLC's Stripe balance, then its bank account | Built and tested against a fake Stripe, off until the Stripe keys are set and `stripe` is in `TOPUP_METHODS` |
 | Sellers | Monthly USDC on Base to their own address, after a 30-day hold | Their wallet | Earnings, report and payout record built. Sending is by hand, off until `PAYOUTS_ENABLED=true` |
 
 Price: each soul has a price (5¢ by default, 2¢ to 20¢). The seller gets 70%, the house 30%. An answer the soul can't give from its notes (off topic, not covered, refused) costs nothing, on every rail.
@@ -88,24 +88,50 @@ Review is resolved with `POST /api/admin/topups/:id/resolve` (founder only): `{a
 
 Test USDC never buys real credit in production. Top-ups on testnet run only where `TOPUP_TESTNET_OK=true` (the preview environment), so the flow can be tried end to end there.
 
-## 4. Flow C: a person tops up credit with PayPal
+## 4. Flow C: a person tops up credit with a card (Stripe)
 
-PayPal Orders v2, server side (`src/payments/paypal.ts`).
+Stripe Checkout, the hosted page, over plain `fetch` with no SDK (`src/payments/stripe.ts`). Calls are pinned to API version `2026-10-28.endive`, the one the docs showed on 18 Nov 2026. The buyer types the card on Stripe's page. No card number, expiry or CVC ever reaches this server or its pages, and no Stripe script loads on the site.
 
-1. Create: `POST /api/topups` with `method: "paypal"`. We create a PayPal order with the top-up id as `custom_id` and return `approve_url`. Valid for 3 hours.
-2. The person approves on PayPal and comes back to `/topup?topup=<id>&paypal=return` (or `&paypal=cancel`).
-3. Capture: the page calls `POST /api/topups/:id/capture`. Credited when PayPal says `COMPLETED` in USD for the right amount. A different amount goes to review.
-4. Webhook backup: `POST /api/webhooks/paypal` receives `PAYMENT.CAPTURE.COMPLETED` too, so a person who closes the tab still gets credit. Every webhook is verified with PayPal's `verify-webhook-signature` and handled once (by event id).
+What a card buys: one of three fixed packs, `CARD_PACKS_CENTS` in `src/payments/config.ts`. US$10 is 200 answers, US$20 is 400, US$50 is 1,000, at the default 5¢ price. Any other amount is refused before Stripe is called (`invalid_input`, with `packs_cents`). Cards only (Apple Pay and Google Pay are cards to Stripe), so there is no payment that confirms days later.
 
-Retries are safe: PayPal gets a `PayPal-Request-Id` per top-up for create and capture, and the ledger posting id is the top-up id.
+1. Create: `POST /api/topups` with `method: "stripe"` and `amount_cents` of a pack. We open one Checkout Session: `mode=payment`, `allowed_payment_method_types[0]=card`, one line with the pack's price in USD, and the top-up id as `client_reference_id`, in the session's metadata and in the payment's metadata. The reply has `checkout_url`. The session and the top-up both last 1 hour.
+2. The page sends the browser to `checkout_url`, and only if it is on `https://checkout.stripe.com` (`assets/js/pay.js`, `stripeUrl`).
+3. Webhook: Stripe sends `checkout.session.completed` to `POST /api/webhooks/stripe`. We credit the key when the session is the one this top-up opened, in the same mode as our key, `payment_status` is `paid`, the currency is USD and `amount_total` is the pack's price. The credit is the top-up's own amount, set from the pack table when it was created, never a number from the webhook. Another amount or currency goes to review and credits nothing.
+4. Return: Stripe sends the buyer back to `/topup?topup=<id>&card=return` (or `&card=cancel`). The page calls `POST /api/topups/:id/confirm`, which reads the session from Stripe (not from the browser) and runs the same credit step. So the buyer sees the credit at once even when the webhook is late, and a buyer who closes the tab is still credited by the webhook.
 
-Refunds and chargebacks:
+Credited exactly once: the ledger posting id is `topup:<top-up id>`, so the webhook, a resend of it, a second event for the same session and the return can arrive in any order and any number of times; one of them credits and the rest change nothing. Stripe gets `Idempotency-Key: create-<top-up id>` on create.
 
-- `PAYMENT.CAPTURE.REFUNDED` or `REVERSED`: we take back only credit that is still unspent. If some was already spent on answers, the key is frozen (`frozen_reason: refund`) until the founder looks.
-- `CUSTOMER.DISPUTE.CREATED`: the top-up is marked disputed and the key is frozen. A frozen key gets 403 `key_frozen` on every route; its credit stays where it is.
+The webhook signature (Stripe's manual check, `verifySignature`): the `Stripe-Signature` header holds `t=<seconds>` and one or more `v1=<hex>`. We compute HMAC-SHA256 of `<t>.<raw body>` with the endpoint's signing secret, compare in constant time, and accept if any `v1` matches and `t` is within 5 minutes. `v0` and the unsigned `secret`, `destination` and `payload` entries are ignored. The JSON is parsed only after the signature checks out. An unverified webhook gets 401 and changes nothing. An event in the other mode than our key (test or live) is acknowledged and ignored. Each event id is handled once (`payment_events`); a refund and a closed dispute are also handled once per refund or dispute id, because Stripe can describe the same thing in two events. If our own write fails we answer 500, so Stripe sends the event again (for up to 3 days in live mode).
+
+Refunds and disputes:
+
+| Event | What we do |
+|---|---|
+| `refund.created` or `refund.updated` with status `succeeded` | Take back only credit that is still unspent, up to the refund. If some was already spent, the key is frozen (`frozen_reason: refund`) until the founder looks |
+| `refund.failed` | Logged (`topup.refund_failed`). Nothing moves by itself: the founder decides |
+| `charge.dispute.created` (a chargeback or an inquiry) | The top-up is marked `disputed` and the key is frozen (`frozen_reason: dispute`). A frozen key gets 403 `key_frozen` on every route; its credit stays where it is |
+| `charge.dispute.closed`, status `won` or `warning_closed` | The top-up is `paid` again and the freeze is lifted, unless the key is frozen for another reason or has another open dispute |
+| `charge.dispute.closed`, status `lost` | The unspent credit is taken back, as for a refund. The key stays frozen |
+| `checkout.session.expired` | An unpaid top-up is closed |
+
+- Top-ups are sold as final (the Refunds page). A refund only happens when the founder makes one in Stripe, or when a bank forces one through a dispute.
 - Sellers already paid from that credit keep their earnings; the 30-day hold (section 5) is what gives time to catch these before money leaves.
+- A key frozen by a lost dispute has no route that lifts it yet: `unfreeze_key` in the founder's watch actions only lifts a freeze made there. Until that exists it is a one-row change by hand.
 
-Fees (check PayPal's current US merchant fees page before going live): PayPal checkout is roughly 3.5% plus a fixed fee per payment, which is heavy on a small top-up. That is why the minimum is US$10 and crypto comes first.
+Test and live: the key's own prefix says which (`sk_test_` or `rk_test_` is test, `sk_live_` or `rk_live_` is live); there is no separate mode setting to get wrong. A test key works only where `TOPUP_TESTNET_OK=true` (preview and local), so test money never buys real credit in production. Without `STRIPE_WEBHOOK_SECRET` the method is off, because refunds and disputes would go unseen.
+
+Fees (check Stripe's pricing page before going live; not read on 18 Nov 2026): a US card is roughly 2.9% plus 30¢, which is heavy on a small payment. That is why the smallest pack is US$10. Stripe keeps its fee when a payment is refunded, and a dispute costs a fee that is not returned even when it is won.
+
+Seen on Stripe's page in the 18 Nov 2026 test, worth knowing before going live:
+
+- Stripe offers the buyer their local currency next to US dollars (Adaptive Pricing, an account setting). A buyer who pays in local currency still gives us a session in USD for the pack's price (`presentment_details` holds the local amount), so the credit is the same. What that conversion costs, and who pays it, was not checked.
+- The page is headed with the Stripe account's business name, not "Sell Your Soul". The name and logo are set in the Stripe account's branding.
+- Webhook payloads come in the account's default API version (`2025-05-28.basil` on 18 Nov 2026), not the version our own calls are pinned to. The handler reads only fields that are the same in both. Give the production endpoint a fixed `api_version` when it is registered.
+- Stripe sends both `refund.created` and `refund.updated` for one card refund; it is counted once.
+
+Not built: a card top-up started by an agent over MCP, saved cards, receipts of our own (Stripe emails its receipt if that is switched on in the account), and anything for Stripe Connect. Sellers are still paid in USDC (section 5).
+
+The PayPal adapter (`src/payments/paypal.ts`, with its routes and tests) is still in the repo. It is not offered and not planned (founder's decision, 17 Nov 2026).
 
 ## 5. Flow D: sellers get paid
 
@@ -115,7 +141,7 @@ Every paid answer posts the seller's 70% to the soul's seller balance at capture
 
 A seller reads their numbers with their soul key: `GET /api/soul/earnings` returns the balance, what's still held, what's available, lifetime earnings, what's been paid out, and anything blocking a payout.
 
-- Hold: earnings stay held for 30 days (`PAYOUT_HOLD_DAYS`) from the answer, to cover PayPal refunds and disputes and abuse checks.
+- Hold: earnings stay held for 30 days (`PAYOUT_HOLD_DAYS`) from the answer, to cover card refunds and disputes and abuse checks.
 - Minimum: US$10 available (`PAYOUT_MIN_MICRO`).
 - Payout address: the seller sets a USDC address on Base with `PUT /api/soul/payout-method`. Any new or changed address waits 7 days before it can be paid, so a stolen soul key can't redirect money quickly. The zero address and the house wallet are refused.
 - Tax form: no payout until the founder has a W-9 (US person) or W-8BEN (non-US individual; W-8BEN-E for a company) on file, recorded with `PUT /api/admin/tax/:soul_id`.
@@ -133,16 +159,16 @@ Sanctions: the Coinbase facilitator screens payers on every x402 payment; PayAI'
 
 ## 6. Cashing out to Airwallex
 
-USDC arrives in the house wallet (x402, USDC top-ups); PayPal money arrives in the PayPal business balance. Receiving needs no exchange account at all: the house wallet is self-custody. An exchange account is only needed to turn USDC into dollars, so it can wait until there is revenue. Airwallex says nothing about crypto deposits on its US business pages (read 15 Nov 2026), so USDC goes through an off-ramp in the LLC's name:
+USDC arrives in the house wallet (x402, USDC top-ups); card money arrives in the LLC's Stripe balance, and Stripe pays it out to the bank account linked in the Stripe account. Receiving needs no exchange account at all: the house wallet is self-custody. An exchange account is only needed to turn USDC into dollars, so it can wait until there is revenue. Airwallex says nothing about crypto deposits on its US business pages (read 15 Nov 2026), so USDC goes through an off-ramp in the LLC's name:
 
 1. Open an off-ramp account for the LLC. Candidates, in the order to try: Kraken business account (asks for formation documents, share registry, ownership chart, proof of business address, and ID and proof of residence for each owner), Coinbase Business, or Bridge (lists Georgia as a supported residence and a USDC-on-Base to USD ACH and wire route, but is an API platform). None of their pages read on 15 Nov 2026 said whether a US LLC with a non-US owner is accepted, so ask each before applying.
 2. Send USDC on Base from the house wallet to that account's Base USDC deposit address.
 3. Sell for USD and withdraw by ACH or wire to the LLC's Airwallex USD account details (Airwallex gives US routing and account numbers for a USD Global Account).
-4. PayPal: link the Airwallex USD account details as the PayPal business account's bank and withdraw.
+4. Cards: Stripe pays out by itself to the bank account linked in the Stripe account. Use the Airwallex USD account details there.
 
 Keep enough USDC in the house wallet for the coming month's seller payouts before cashing out. Keep a monthly export of the ledger, the payout report and the exchange statements for the accountant.
 
-Unverified, check before relying on it: which off-ramp accepts a Wyoming LLC with a non-US owner, its withdrawal fees, whether it takes USDC on Base directly, and that PayPal will link the Airwallex account.
+Unverified, check before relying on it: which off-ramp accepts a Wyoming LLC with a non-US owner, its withdrawal fees, whether it takes USDC on Base directly, and that the Stripe account pays out to the Airwallex account.
 
 ## 7. Providers, and how to swap them
 
@@ -150,12 +176,12 @@ Unverified, check before relying on it: which off-ramp accepts a Wyoming LLC wit
 |---|---|---|---|
 | x402 facilitator | x402.org (testnet). Mainnet: Coinbase CDP or PayAI | CDP: needs a free CDP developer key (not a Coinbase Business account), screens payers, free up to 1,000 settlements a month then $0.001 each. PayAI (`https://facilitator.payai.network`): no sign-up or key, 1,000 free credits per receiving wallet, then about $0.0016 a Base settlement, no screening mentioned. Both pay gas and send the money straight to `HOUSE_WALLET` (read 15 Nov 2026) | `Facilitator` interface in `src/payments/x402.ts`; `X402_FACILITATOR_URL` picks the facilitator |
 | Reading Base | Any JSON-RPC node (`BASE_RPC_URL`): Coinbase CDP node, Alchemy, QuickNode | Only needed for plain transfers and payout checks | `checkUsdcTransfer` in `src/payments/onchain.ts` |
-| Card and bank top-ups | PayPal | Works for a US LLC without Stripe; buyers in most countries have it | Each method is a branch in `src/api/topups.ts` that ends in `creditTopup`; a new provider is a new method name plus its create/capture/webhook |
-| Payouts | USDC on Base, by hand | Cheapest for international sellers; no payout provider needed | Payouts are recorded, not sent, so a bank or PayPal Payouts rail is a new `payout_methods.kind` |
+| Card top-ups | Stripe Checkout (hosted page) | The founder's existing Stripe account; the card never touches our server | Each method is a branch in `src/api/topups.ts` that ends in `creditTopup`; a new provider is a new method name plus its create, return and webhook |
+| Payouts | USDC on Base, by hand | Cheapest for international sellers; no payout provider needed | Payouts are recorded, not sent, so a bank rail is a new `payout_methods.kind` |
 
-Not used: Coinbase Commerce (closed to new merchants outside the US and Singapore when checked), Stripe (founder's call), Creem (marketplaces are on its prohibited list).
+Not used: Coinbase Commerce (closed to new merchants outside the US and Singapore when checked), PayPal (founder's call, 17 Nov 2026), Creem (marketplaces are on its prohibited list).
 
-Every ledger posting for money in starts at an external balance (`ext:usdc`, `ext:paypal`, `ext:x402`) and money out goes to `ext:payout`, so the books balance whatever the provider.
+Every ledger posting for money in starts at an external balance (`ext:usdc`, `ext:stripe`, `ext:x402`) and money out goes to `ext:payout`, so the books balance whatever the provider.
 
 ## 8. Settings
 
@@ -168,15 +194,15 @@ Vars live in `wrangler.jsonc`, secrets are set with `wrangler secret put` and ne
 | `X402_FREE_START` | var | `true` | Mainnet: a new wallet's first US$1 of answers is free (not settled) |
 | `X402_FACILITATOR_URL` | var | x402.org / CDP | Another facilitator, e.g. `https://facilitator.payai.network` for mainnet without CDP keys |
 | `TOPUPS_ENABLED` | var | `false` | Master switch for top-ups |
-| `TOPUP_METHODS` | var | `usdc_signed,usdc_transfer,paypal` | Which methods are offered |
-| `TOPUP_TESTNET_OK` | var | preview only | Lets test USDC buy credit on preview |
+| `TOPUP_METHODS` | var | `usdc_signed,usdc_transfer` | Which methods are offered. Add `stripe` for cards |
+| `TOPUP_TESTNET_OK` | var | preview only | Lets test USDC, and a Stripe test key, buy credit on preview |
 | `BASE_RPC_URL` | var | none | Base JSON-RPC endpoint (plain transfers, payout checks) |
-| `PAYPAL_ENV` | var | `sandbox` | `live` when PayPal is approved |
 | `PAYOUTS_ENABLED` | var | `false` | Allows recording payouts |
 | `PAYOUT_HOLD_DAYS` | var | `30` | Hold on earnings |
 | `PAYOUT_MIN_MICRO` | var | `10000000` | US$10 minimum payout |
 | `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | secret | none | Coinbase Developer Platform API key, only for the CDP facilitator |
-| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` | secret | none | PayPal REST app and its webhook |
+| `STRIPE_SECRET_KEY` | secret | none | Stripe secret or restricted key. Its prefix says test or live |
+| `STRIPE_WEBHOOK_SECRET` | secret | none | The signing secret (`whsec_`) of the webhook endpoint. Without it cards are off |
 | `ADMIN_SECRET` | secret | none | 32+ random characters for the founder routes |
 
 The MCP server tells agents the state of top-ups as `live`, `test mode` or `coming soon`, from these settings.
@@ -192,14 +218,17 @@ In this order. Nothing here needs a code change.
 5. Try it on preview first: deploy preview with the testnet settings, top up with test USDC from the Circle faucet, ask over x402.
 6. Go live for agents: set `X402_NETWORK` to `base` in production, deploy.
 7. Turn on USDC top-ups: set `TOPUPS_ENABLED` to `true`, deploy.
-8. PayPal: open a PayPal Business account for the LLC (with its EIN), create a REST app at developer.paypal.com, add a webhook to `https://sellyoursoul.dev/api/webhooks/paypal` for `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED` and `CUSTOMER.DISPUTE.CREATED`. Set the three `PAYPAL_*` secrets; try in sandbox, then `PAYPAL_ENV=live`.
+8. Cards (Stripe), all from a terminal with the Stripe CLI; the only Stripe page is the one `stripe login` opens for approval.
+   - Locally: the preview entry `site-cards` (`.claude/launch.json`) runs the Worker on port 8793 with `.dev.vars`, then `.dev.vars.cards` (test key, `TOPUPS_ENABLED=true`, `TOPUP_METHODS=stripe`, `TOPUP_TESTNET_OK=true`, `SITE_URL=http://127.0.0.1:8793`), then `.dev.vars.cards.hook` (the signing secret). Both files are git-ignored. Forward events with `stripe listen --events checkout.session.completed,checkout.session.expired,refund.created,refund.updated,refund.failed,charge.dispute.created,charge.dispute.closed --forward-to http://127.0.0.1:8793/api/webhooks/stripe`; `stripe listen` needs `--events` and prints the signing secret. The listener and the key must be in the same account and mode: a listener signed in to one sandbox never sees payments made with another account's test key (set `STRIPE_API_KEY` to the same test key for the CLI to be sure). Pay with Stripe's test card 4242 4242 4242 4242; card 4000 0000 0000 0259 pays and opens a dispute at once, and updating that dispute's evidence to `losing_evidence` or `winning_evidence` closes it. Run this way against real Stripe test mode on 18 Nov 2026: payment, return, signed webhook, resent webhook, partial refund, and a dispute opened and lost.
+   - Production: apply migration `0012_stripe.sql` to the remote database first. Register the endpoint `https://sellyoursoul.dev/api/webhooks/stripe` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.created` and `charge.dispute.closed` (snapshot events). Set the live key and the endpoint's signing secret with `npx wrangler secret put STRIPE_SECRET_KEY` and `npx wrangler secret put STRIPE_WEBHOOK_SECRET`, typed by the founder. Add `stripe` to `TOPUP_METHODS`, set `TOPUPS_ENABLED` to `true`, deploy.
+   - To switch cards off: take `stripe` out of `TOPUP_METHODS` and deploy. The migration can stay.
 9. Off-ramp account for cash-out, once there is revenue (section 6).
 10. Before the first payout: settle the questions in `docs/payments/TAX-FORMS.md` with an accountant and pick how tax forms are collected. Then set `PAYOUTS_ENABLED` to `true`.
 
 ## 10. The pages
 
-- **Add credit** (`/topup`, `topup.html` and `assets/js/topup.js`): reads `top_ups` from `GET /api/site` and shows only the ways that are open, USDC first. "USDC from a wallet in this browser" signs an EIP-3009 authorization (`assets/js/pay.js` builds it; the server checks every field again). "USDC from any wallet or exchange" shows the exact amount, the address, a copy button, the Base-only warning and a box for the transaction hash. PayPal goes to PayPal's own page. When top-ups are off, the page says so and offers nothing to pay.
-- **PayPal return**: PayPal sends the buyer back to `/topup?topup=<id>&paypal=return`. The page drops the query from the address bar and calls `POST /api/topups/<id>/capture`, then shows the new balance. `&paypal=cancel` says nothing was charged. A buyer who closes the tab on PayPal is not charged: the order is only captured when the page comes back.
+- **Add credit** (`/topup`, `topup.html` and `assets/js/topup.js`): reads `top_ups` from `GET /api/site` and shows only the ways that are open, USDC first. "USDC from a wallet in this browser" signs an EIP-3009 authorization (`assets/js/pay.js` builds it; the server checks every field again). "USDC from any wallet or exchange" shows the exact amount, the address, a copy button, the Base-only warning and a box for the transaction hash. "Card" offers the three packs only (the "Other" amount is off while it is chosen) and goes to Stripe's own page. When top-ups are off, the page says so and offers nothing to pay.
+- **Back from Stripe**: Stripe sends the buyer back to `/topup?topup=<id>&card=return`. The page drops the query from the address bar and calls `POST /api/topups/<id>/confirm`, then shows the new balance. `&card=cancel` says nothing was charged. A buyer who pays and closes the tab is still credited, by the webhook.
 - **Out of credit** (Summon): the banner links to Add credit.
 - **Sellers** (`/key`): the soul key opens the door through `GET /api/soul/earnings` and stays only in the page's memory. It shows the balance, what is still held, what is ready to pay out and what was paid, the blockers in plain words, and a form for the USDC address on Base (`PUT /api/soul/payout-method`). Replacing the soul uses `PUT /api/soul` and publishes the new version. Deleting has no route yet, so the button stays disabled.
 - **Connect**: names the x402 door and links to Add credit.
@@ -209,9 +238,9 @@ In this order. Nothing here needs a code change.
 
 | Area | Files |
 |---|---|
-| Schema | `migrations/0004_payments.sql` |
+| Schema | `migrations/0004_payments.sql`, `migrations/0012_stripe.sql` (lets a top-up row say `stripe`) |
 | Settings | `src/payments/config.ts`, `src/payments/chains.ts` |
 | x402 | `src/payments/x402.ts`, `src/payments/cdp-jwt.ts`, `src/payments/x402-answer.ts`, `src/api/x402.ts`, `src/mcp/x402-door.ts` |
-| Top-ups | `src/payments/topups.ts`, `src/payments/onchain.ts`, `src/payments/paypal.ts`, `src/api/topups.ts` |
+| Top-ups | `src/payments/topups.ts`, `src/payments/onchain.ts`, `src/payments/stripe.ts`, `src/api/topups.ts` (and the unused `src/payments/paypal.ts`) |
 | Earnings and payouts | `src/payments/earnings.ts`, `src/payments/sanctions.ts`, `src/api/earnings.ts`, `scripts/payouts.ts` |
 | Tests | `src/payments/payments.test.ts`, `test/worker/payments.test.ts` |

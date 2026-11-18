@@ -1,5 +1,5 @@
 // Credit top-ups for people (PAYMENTS.md, flows B and C). Every way in ends in the same posting:
-//   topup:<top-up id>   ext:usdc or ext:paypal  -paid,   buyer:<key>  +paid
+//   topup:<top-up id>   ext:usdc, ext:stripe or ext:paypal  -paid,   buyer:<key>  +paid
 // The posting id is the top-up id, so one top-up can credit once, whatever retries, webhooks or twins arrive.
 //
 // Methods:
@@ -9,8 +9,11 @@
 //                  under one cent (10.004213), then claims it with the transaction hash. The tail binds the transfer to
 //                  this top-up: a stranger who copies the hash cannot claim it, because no other open top-up asks for
 //                  that amount. A mismatch never credits: it goes to review.
-//   paypal         PayPal order, approved on PayPal, captured here; webhooks back it up.
+//   stripe         a card, on Stripe's own Checkout page, for one of the fixed packs. The signed webhook credits it;
+//                  the buyer coming back to the site credits it through the same function, whichever is first.
+//   paypal         PayPal order, approved on PayPal, captured here; webhooks back it up. Not offered (17 Nov 2026).
 // Refunds and reversals take back only credit that is still unspent; a dispute or a shortfall freezes the key.
+// A dispute that is won, or an inquiry that closes, lifts the freeze it caused.
 
 import type { Db, Stmt } from '../keys/db.ts';
 import { commit, postStatements } from '../ledger/post.ts';
@@ -44,8 +47,13 @@ export interface TopupRow {
 export const TTL_MS: Record<TopupMethod, number> = {
   usdc_signed: 30 * 60_000,
   usdc_transfer: 24 * 60 * 60_000,
+  stripe: 60 * 60_000,
   paypal: 3 * 60 * 60_000,
 };
+
+/** The external balance a method's money comes in from, and goes back to. */
+export type TopupSource = 'usdc' | 'stripe' | 'paypal';
+export const sourceOf = (method: TopupMethod): TopupSource => (method === 'stripe' ? 'stripe' : method === 'paypal' ? 'paypal' : 'usdc');
 
 const COLS =
   'id, api_key_id, method, network, amount_micro, expect_micro, status, provider_ref, capture_ref, tx_hash, paid_micro, credited_micro, refunded_micro, note, created_at, expires_at, paid_at';
@@ -79,7 +87,7 @@ export async function createTopup(
   a: { keyId: string; method: TopupMethod; amountMicro: number; network: UsdcNetwork | null; now: number; id?: string },
 ): Promise<TopupRow> {
   await expireStatement(db, a.now).run();
-  const network = a.method === 'paypal' ? null : (a.network?.caip2 ?? null);
+  const network = a.method === 'usdc_signed' || a.method === 'usdc_transfer' ? (a.network?.caip2 ?? null) : null;
   for (let attempt = 0; attempt < 8; attempt++) {
     const id = a.id ?? newTopupId();
     const expect = a.method === 'usdc_transfer' ? a.amountMicro + randomTail() : null;
@@ -109,7 +117,7 @@ export type CreditResult = { ok: true; credited: number; replay: boolean } | { o
 export async function creditTopup(
   db: Db,
   t: TopupRow,
-  a: { paidMicro: number; source: 'usdc' | 'paypal'; now: number; txHash?: string | null; captureRef?: string | null; note?: string | null },
+  a: { paidMicro: number; source: TopupSource; now: number; txHash?: string | null; captureRef?: string | null; note?: string | null },
 ): Promise<CreditResult> {
   if (t.status === 'paid') return { ok: true, credited: t.credited_micro, replay: true };
   if (t.status !== 'open' && t.status !== 'expired' && t.status !== 'review') return { ok: false, reason: 'closed' };
@@ -160,6 +168,18 @@ export async function freezeKey(db: Db, keyId: string, reason: 'dispute' | 'refu
   await db.prepare('UPDATE api_keys SET frozen_at = COALESCE(frozen_at, ?), frozen_reason = COALESCE(frozen_reason, ?) WHERE id = ?').bind(now, reason, keyId).run();
 }
 
+/**
+ * Lift a freeze that a dispute caused, once no top-up of the key is still disputed. A freeze for another reason
+ * (a refund shortfall, fraud) stays: only the founder lifts those.
+ */
+export async function unfreezeAfterDispute(db: Db, keyId: string): Promise<boolean> {
+  const r = await db
+    .prepare("UPDATE api_keys SET frozen_at = NULL, frozen_reason = NULL WHERE id = ? AND frozen_reason = 'dispute' AND NOT EXISTS (SELECT 1 FROM credit_topups WHERE api_key_id = ? AND status = 'disputed')")
+    .bind(keyId, keyId)
+    .run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
 export type ClawbackResult = { ok: true; takenMicro: number; shortMicro: number; replay: boolean } | { ok: false; reason: 'not_paid' | 'ledger' };
 
 /**
@@ -167,7 +187,7 @@ export type ClawbackResult = { ok: true; takenMicro: number; shortMicro: number;
  * balance. Whatever was already spent is the shortfall: the key is frozen so it cannot be repeated. `eventId` makes it
  * idempotent per refund.
  */
-export async function clawback(db: Db, t: TopupRow, a: { refundMicro: number; eventId: string; now: number; source: 'usdc' | 'paypal' }): Promise<ClawbackResult> {
+export async function clawback(db: Db, t: TopupRow, a: { refundMicro: number; eventId: string; now: number; source: TopupSource }): Promise<ClawbackResult> {
   if (t.credited_micro <= 0) return { ok: false, reason: 'not_paid' };
   const postingId = `refund:${t.id}:${a.eventId}`.slice(0, 120);
   const done = await db.prepare('SELECT 1 AS n FROM postings WHERE id = ?').bind(postingId).first<{ n: number }>();

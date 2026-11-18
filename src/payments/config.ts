@@ -8,13 +8,16 @@
 //   X402_FREE_START         true (default) | false. On mainnet, a new wallet's first US$1 of answers is free (not settled).
 //   X402_FACILITATOR_URL    optional override. Default: x402.org on testnet, Coinbase CDP on mainnet (needs its keys).
 //   TOPUPS_ENABLED          true | false (default false).
-//   TOPUP_METHODS           comma list from usdc_signed, usdc_transfer, paypal. Default: usdc_signed,usdc_transfer.
+//   TOPUP_METHODS           comma list from usdc_signed, usdc_transfer, stripe, paypal. Default: usdc_signed,usdc_transfer.
 //   BASE_RPC_URL            JSON-RPC endpoint for the network, needed by usdc_transfer and payout checks.
-//   TOPUP_TESTNET_OK        true only on preview: lets test USDC buy (preview-only) paid credit. Production never sets it.
+//   TOPUP_TESTNET_OK        true only on preview: lets test USDC, and a Stripe test key, buy (preview-only) paid credit.
+//                           Production never sets it.
 //   PAYPAL_ENV              sandbox (default) | live.
 //   PAYOUT_HOLD_DAYS        default 30. PAYOUT_MIN_MICRO default 10,000,000 (US$10).
 // Secrets:
 //   CDP_API_KEY_ID, CDP_API_KEY_SECRET      Coinbase Developer Platform key, only for the CDP facilitator.
+//   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET  Stripe secret (or restricted) key and the webhook endpoint's signing
+//                                           secret. The key's own prefix says test or live; there is no mode var.
 //   PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID
 //   ADMIN_SECRET                             founder-only routes (payout report and recording).
 
@@ -23,8 +26,14 @@ import { isAddress, networkByName, type UsdcNetwork } from './chains.ts';
 export const CDP_FACILITATOR_URL = 'https://api.cdp.coinbase.com/platform/v2/x402';
 export const TESTNET_FACILITATOR_URL = 'https://x402.org/facilitator';
 
-export type TopupMethod = 'usdc_signed' | 'usdc_transfer' | 'paypal';
-const ALL_METHODS: readonly TopupMethod[] = ['usdc_signed', 'usdc_transfer', 'paypal'];
+export type TopupMethod = 'usdc_signed' | 'usdc_transfer' | 'stripe' | 'paypal';
+const ALL_METHODS: readonly TopupMethod[] = ['usdc_signed', 'usdc_transfer', 'stripe', 'paypal'];
+
+/**
+ * What a card buys: fixed packs, in whole cents. The credit a card top-up adds comes from this table (through the
+ * top-up row made from it), never from an amount in a webhook.
+ */
+export const CARD_PACKS_CENTS: readonly number[] = [1000, 2000, 5000];
 
 export interface PaymentsEnv {
   HOUSE_WALLET?: string;
@@ -44,6 +53,8 @@ export interface PaymentsEnv {
   PAYPAL_CLIENT_ID?: string;
   PAYPAL_CLIENT_SECRET?: string;
   PAYPAL_WEBHOOK_ID?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
   ADMIN_SECRET?: string;
 }
 
@@ -75,6 +86,8 @@ export interface PaymentsConfig {
   paypal:
     | { on: true; env: 'sandbox' | 'live'; clientId: string; clientSecret: string; webhookId: string | null }
     | Off<'not_configured' | 'bad_env'>;
+  /** `live` is read from the key's prefix. Without a webhook secret refunds and disputes would go unseen, so it is off. */
+  stripe: { on: true; live: boolean; secretKey: string; webhookSecret: string } | Off<'not_configured' | 'bad_key' | 'no_webhook_secret'>;
   payouts: { enabled: boolean; holdDays: number; minMicro: number };
 }
 
@@ -126,6 +139,14 @@ export function parsePayments(env: PaymentsEnv): PaymentsConfig {
     paypal = { on: true, env: ppEnv, clientId: env.PAYPAL_CLIENT_ID.trim(), clientSecret: env.PAYPAL_CLIENT_SECRET, webhookId: nonEmpty(env.PAYPAL_WEBHOOK_ID) ? env.PAYPAL_WEBHOOK_ID.trim() : null };
   } else paypal = { on: false, reason: 'not_configured' };
 
+  let stripe: PaymentsConfig['stripe'];
+  const sk = nonEmpty(env.STRIPE_SECRET_KEY) ? env.STRIPE_SECRET_KEY.trim() : '';
+  const mode = /^(?:sk|rk)_(test|live)_[A-Za-z0-9]{10,250}$/.exec(sk);
+  if (sk === '') stripe = { on: false, reason: 'not_configured' };
+  else if (!mode) stripe = { on: false, reason: 'bad_key' };
+  else if (!nonEmpty(env.STRIPE_WEBHOOK_SECRET) || !/^whsec_[A-Za-z0-9+/=_-]{10,250}$/.test(env.STRIPE_WEBHOOK_SECRET.trim())) stripe = { on: false, reason: 'no_webhook_secret' };
+  else stripe = { on: true, live: mode[1] === 'live', secretKey: sk, webhookSecret: env.STRIPE_WEBHOOK_SECRET.trim() };
+
   return {
     x402,
     topups: {
@@ -137,6 +158,7 @@ export function parsePayments(env: PaymentsEnv): PaymentsConfig {
       maxMicro: 500_000_000,
     },
     paypal,
+    stripe,
     payouts: {
       enabled: env.PAYOUTS_ENABLED === 'true',
       holdDays: intOr(env.PAYOUT_HOLD_DAYS, 30, 0, 180),
@@ -150,6 +172,12 @@ export function methodStatus(cfg: PaymentsConfig, m: TopupMethod): { ok: true } 
   if (!cfg.topups.enabled) return { ok: false, reason: 'topups_off' };
   if (!cfg.topups.methods.includes(m)) return { ok: false, reason: 'method_off' };
   if (m === 'paypal') return cfg.paypal.on ? { ok: true } : { ok: false, reason: `paypal_${cfg.paypal.reason}` };
+  if (m === 'stripe') {
+    if (!cfg.stripe.on) return { ok: false, reason: `stripe_${cfg.stripe.reason}` };
+    // A Stripe test key must never buy real credit in production, as for test USDC.
+    if (!cfg.stripe.live && !cfg.topups.testnetOk) return { ok: false, reason: 'stripe_test_key' };
+    return { ok: true };
+  }
   if (!cfg.x402.on) return { ok: false, reason: `x402_${cfg.x402.reason}` };
   // Test USDC must never buy real credit in production.
   if (cfg.x402.network.testnet && !cfg.topups.testnetOk) return { ok: false, reason: 'testnet' };
@@ -161,8 +189,10 @@ export type TopUpsState = 'live' | 'test mode' | 'coming soon';
 
 /** What pages and agents are told about top-ups: the methods that can run now, and whether they use test money. */
 export function topUpsOpen(cfg: PaymentsConfig): { state: TopUpsState; methods: TopupMethod[] } {
-  const methods = (['usdc_signed', 'usdc_transfer', 'paypal'] as const).filter((m) => methodStatus(cfg, m).ok);
+  const methods = ALL_METHODS.filter((m) => methodStatus(cfg, m).ok);
   if (methods.length === 0) return { state: 'coming soon', methods: [] };
-  const test = methods.every((m) => (m === 'paypal' ? cfg.paypal.on && cfg.paypal.env === 'sandbox' : cfg.x402.on && cfg.x402.network.testnet));
+  const test = methods.every((m) =>
+    m === 'paypal' ? cfg.paypal.on && cfg.paypal.env === 'sandbox' : m === 'stripe' ? cfg.stripe.on && !cfg.stripe.live : cfg.x402.on && cfg.x402.network.testnet,
+  );
   return { state: test ? 'test mode' : 'live', methods };
 }

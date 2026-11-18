@@ -72,7 +72,9 @@ export const SECRET_NAMES = [
   "CDP_API_KEY_SECRET",
   "PAYPAL_CLIENT_ID",
   "PAYPAL_CLIENT_SECRET",
-  "PAYPAL_WEBHOOK_ID"
+  "PAYPAL_WEBHOOK_ID",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET"
 ] as const;
 
 export type SecretName = (typeof SECRET_NAMES)[number];

@@ -2,7 +2,8 @@
    - typedData(): the EIP-712 message a wallet signs for a USDC transferWithAuthorization (EIP-3009), from the
      requirement the server sent. The server checks every field again; this only shapes what the wallet shows.
    - payment(): the x402 v2 payload the server takes for that signature.
-   - cents(): "$12.50" or "12.5" typed by a person, as whole cents, or null. */
+   - cents(): "$12.50" or "12.5" typed by a person, as whole cents, or null.
+   - stripeUrl(): the card checkout link, only when it is on Stripe's own checkout host (PAYMENTS.md flow C). */
 (() => {
   'use strict';
 
@@ -70,7 +71,16 @@
     return Number(whole) * 100 + Number(frac.padEnd(2, '0'));
   }
 
-  const api = { authorization, typedData, payment, chainHex, cents, hex };
+  /* The one outside page a buyer is ever sent to: Stripe's own Checkout. Anything else the server might send is
+     refused, so a wrong or tampered reply can't take a buyer to a look-alike payment page. */
+  function stripeUrl(url) {
+    try {
+      const u = new URL(String(url));
+      return u.origin === 'https://checkout.stripe.com' ? u.href : null;
+    } catch { return null; }
+  }
+
+  const api = { authorization, typedData, payment, chainHex, cents, hex, stripeUrl };
   if (typeof window !== 'undefined') window.SysPay = api;
   if (typeof globalThis !== 'undefined') globalThis.SysPay = api;
 })();

@@ -8,6 +8,8 @@ import { MIN_LIST_SIZE, parseList, screen } from './sanctions.ts';
 import { payable, periodOf, reportCsv, type SoulEarnings } from './earnings.ts';
 import { captureFromOrder, captureIdOfRefund, centsString, microFromValue } from './paypal.ts';
 import { checkUsdcTransfer, TRANSFER_TOPIC } from './onchain.ts';
+import { centsOf, hmacSha256Hex, isCheckoutUrl, sessionView, signPayload, verifySignature } from './stripe.ts';
+import { sourceOf } from './topups.ts';
 
 const HOUSE = '0x1111111111111111111111111111111111111111';
 const PAYER = '0x2222222222222222222222222222222222222222';
@@ -336,4 +338,78 @@ test('earnings: periods are UTC months; the CSV quotes and defuses formula cells
   const line = csv.split('\n')[1]!;
   assert.ok(line.includes(`"'=HYPERLINK(""x"")"`));
   assert.ok(line.endsWith('no_tax_form below_minimum,'));
+});
+
+// ---------- stripe ----------
+
+// Made up and joined at run time: nothing here is shaped like a real key in the file.
+const WHSEC = ['whsec', 'FAKEFAKEFAKEFAKE0000'].join('_');
+const SK_TEST = ['sk', 'test', 'FAKEFAKEFAKEFAKE0000'].join('_');
+const SK_LIVE = ['rk', 'live', 'FAKEFAKEFAKEFAKE0000'].join('_');
+
+test('stripe: the HMAC is the standard one (RFC 4231, test case 2)', async () => {
+  assert.equal(await hmacSha256Hex('Jefe', 'what do ya want for nothing?'), '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843');
+});
+
+test('stripe: a webhook is believed only with a fresh v1 signature over the exact body', async () => {
+  const body = '{"id":"evt_1","type":"checkout.session.completed"}';
+  const now = 1_800_000_000;
+  const header = await signPayload(body, WHSEC, now);
+  assert.match(header, /^t=1800000000,v1=[0-9a-f]{64}$/);
+  assert.deepEqual(await verifySignature(body, header, WHSEC, now), { ok: true });
+  assert.deepEqual(await verifySignature(body, header, WHSEC, now + 299), { ok: true });
+
+  assert.deepEqual(await verifySignature(body, null, WHSEC, now), { ok: false, reason: 'no_header' });
+  assert.deepEqual(await verifySignature(body + ' ', header, WHSEC, now), { ok: false, reason: 'no_match' });
+  assert.deepEqual(await verifySignature(body, header, WHSEC + 'x', now), { ok: false, reason: 'no_match' });
+  assert.deepEqual(await verifySignature(body, header, WHSEC, now + 301), { ok: false, reason: 'too_old' });
+  assert.deepEqual(await verifySignature(body, header, WHSEC, now - 301), { ok: false, reason: 'too_old' });
+  // A changed timestamp no longer matches the signature, so an old capture cannot be made fresh.
+  assert.deepEqual(await verifySignature(body, header.replace('t=1800000000', 't=1800000200'), WHSEC, now + 200), { ok: false, reason: 'no_match' });
+  for (const bad of ['', 'v1=abc', 't=1800000000', 't=abc,v1=00', 'garbage']) {
+    assert.equal((await verifySignature(body, bad, WHSEC, now)).ok, false, bad);
+  }
+});
+
+test('stripe: only v1 counts; a rolled secret sends two, and the unsigned debug entries are ignored', async () => {
+  const body = '{"a":1}';
+  const now = 1_800_000_000;
+  const sig = (await signPayload(body, WHSEC, now)).split('v1=')[1]!;
+  const other = '0'.repeat(64);
+  // Stripe's own header shape, with a v0 and the debug entries it may add.
+  const full = `t=${now},v1=${other},v1=${sig},v0=${other},secret=whsec_****PzVt,destination=we_1TN7,payload=a25aefc6`;
+  assert.deepEqual(await verifySignature(body, full, WHSEC, now), { ok: true });
+  assert.deepEqual(await verifySignature(body, `t=${now},v0=${sig}`, WHSEC, now), { ok: false, reason: 'malformed' });
+  assert.deepEqual(await verifySignature(body, `t=${now},v1=${other},v0=${sig}`, WHSEC, now), { ok: false, reason: 'no_match' });
+});
+
+test('stripe: a session is read from Stripe\'s object only; the checkout link must be on Stripe\'s host', () => {
+  const s = sessionView({ object: 'checkout.session', id: 'cs_test_abcdefgh1234', status: 'complete', payment_status: 'paid', amount_total: 2000, currency: 'usd', payment_intent: { id: 'pi_123456789' }, client_reference_id: 'top_1', livemode: false, url: null });
+  assert.deepEqual(s, { id: 'cs_test_abcdefgh1234', status: 'complete', paymentStatus: 'paid', amountTotalCents: 2000, currency: 'usd', paymentIntent: 'pi_123456789', topupId: 'top_1', livemode: false, url: null });
+  assert.equal(sessionView({ object: 'checkout.session', id: 'cs_test_abcdefgh1234', metadata: { topup_id: 'top_2' } })?.topupId, 'top_2');
+  assert.equal(sessionView({ object: 'checkout.session', id: 'cs_test_abcdefgh1234', amount_total: '2000' })?.amountTotalCents, null);
+  for (const bad of [null, 'cs_test_x', {}, { object: 'charge', id: 'cs_test_abcdefgh1234' }, { object: 'checkout.session', id: '../v1/refunds' }]) assert.equal(sessionView(bad), null);
+  assert.equal(isCheckoutUrl('https://checkout.stripe.com/c/pay/cs_test_1#x'), true);
+  for (const bad of ['http://checkout.stripe.com/c/pay/x', 'https://checkout.stripe.com.evil.example/c', 'https://evil.example/?https://checkout.stripe.com', 'javascript:alert(1)', '']) assert.equal(isCheckoutUrl(bad), false, bad);
+  assert.equal(centsOf(20_000_000), 2000);
+});
+
+test('stripe settings: off without a key and a webhook secret; the key says test or live; a test key never sells real credit', () => {
+  const on = { TOPUPS_ENABLED: 'true', TOPUP_METHODS: 'stripe' };
+  assert.deepEqual(parsePayments({}).stripe, { on: false, reason: 'not_configured' });
+  assert.deepEqual(parsePayments({ STRIPE_SECRET_KEY: 'pk_test_abcdefghijklmnop', STRIPE_WEBHOOK_SECRET: WHSEC }).stripe, { on: false, reason: 'bad_key' });
+  assert.deepEqual(parsePayments({ STRIPE_SECRET_KEY: SK_TEST }).stripe, { on: false, reason: 'no_webhook_secret' });
+  assert.deepEqual(parsePayments({ STRIPE_SECRET_KEY: SK_TEST, STRIPE_WEBHOOK_SECRET: 'nope' }).stripe, { on: false, reason: 'no_webhook_secret' });
+
+  const test_ = parsePayments({ ...on, STRIPE_SECRET_KEY: SK_TEST, STRIPE_WEBHOOK_SECRET: WHSEC });
+  assert.equal(test_.stripe.on && test_.stripe.live, false);
+  assert.deepEqual(methodStatus(test_, 'stripe'), { ok: false, reason: 'stripe_test_key' });
+  assert.deepEqual(methodStatus(parsePayments({ ...on, TOPUP_TESTNET_OK: 'true', STRIPE_SECRET_KEY: SK_TEST, STRIPE_WEBHOOK_SECRET: WHSEC }), 'stripe'), { ok: true });
+
+  const live = parsePayments({ ...on, STRIPE_SECRET_KEY: SK_LIVE, STRIPE_WEBHOOK_SECRET: WHSEC });
+  assert.equal(live.stripe.on && live.stripe.live, true);
+  assert.deepEqual(methodStatus(live, 'stripe'), { ok: true });
+  // Not in TOPUP_METHODS (the default): off, whatever the keys say.
+  assert.deepEqual(methodStatus(parsePayments({ TOPUPS_ENABLED: 'true', STRIPE_SECRET_KEY: SK_LIVE, STRIPE_WEBHOOK_SECRET: WHSEC }), 'stripe'), { ok: false, reason: 'method_off' });
+  assert.deepEqual(['usdc_signed', 'usdc_transfer', 'stripe', 'paypal'].map((m) => sourceOf(m as never)), ['usdc', 'usdc', 'stripe', 'paypal']);
 });

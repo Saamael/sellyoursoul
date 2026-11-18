@@ -21,7 +21,7 @@ import { isAddress, sameAddress } from '../payments/chains.ts';
 import { parsePayments } from '../payments/config.ts';
 import { ADDRESS_WAIT_MS, payoutReport, periodOf, reportCsv, soulEarnings } from '../payments/earnings.ts';
 import { checkUsdcTransfer } from '../payments/onchain.ts';
-import { clawback, creditTopup, getTopup } from '../payments/topups.ts';
+import { clawback, creditTopup, getTopup, sourceOf } from '../payments/topups.ts';
 import { baseHeaders } from '../http/respond.ts';
 import { bearerKey, hasherOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
 
@@ -212,7 +212,7 @@ export async function adminSetTax(r: Req): Promise<Response> {
 const RESOLVE_BODY = v.object({
   action: v.oneOf('credit', 'refund'),
   amount_micro: v.integer(1, 1_000_000_000),
-  /** A refund sent back onchain or on PayPal; any unique reference of it. */
+  /** A refund sent back onchain, on Stripe or on PayPal; any unique reference of it. */
   reference: v.optional(v.string({ minBytes: 4, maxBytes: 80, pattern: /^[A-Za-z0-9_:-]+$/ })),
 });
 
@@ -225,7 +225,7 @@ export async function adminResolveTopup(r: Req): Promise<Response> {
   const t = await getTopup(db, r.params.id ?? '');
   if (!t) return errorResponse('topup_not_found');
   const now = nowOf(r);
-  const source = t.method === 'paypal' ? 'paypal' : 'usdc';
+  const source = sourceOf(t.method);
   if (body.value.action === 'credit') {
     if (t.status !== 'review') return errorResponse('topup_closed');
     const c = await creditTopup(db, t, { paidMicro: body.value.amount_micro, source, now, note: `resolved_${t.note ?? 'review'}`.slice(0, 40) });
