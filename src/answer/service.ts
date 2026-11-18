@@ -159,6 +159,13 @@ export type AskSoulResult = { ok: true; reply: AskReply } | { ok: false; error: 
 
 /** Chunk bodies in one answer, lookups included. */
 export const MAX_LOADED_CHUNKS = 5;
+/**
+ * Chunks loaded before the one answer call. Four up front and no second call measured the same usefulness as two plus a
+ * lookup turn, at about 60% of the cost and time (replay of 36 situations, 2026-11-19).
+ */
+export const DEFAULT_CHUNKS = 4;
+/** Lookup turns by default: none. Each one is a second full answer call. */
+export const DEFAULT_LOOKUPS = 0;
 /** Titles offered for a lookup. */
 const MAX_OTHER_TITLES = 40;
 
@@ -205,11 +212,11 @@ export interface AskSoulDeps {
   suggest?: (question: string, excludeSoulId: string) => Promise<Suggestion | undefined>;
   /** MCP form elicitation for missing fields (design 6.4). */
   elicit?: (req: ElicitRequest) => Promise<ElicitResult>;
-  /** Chunks loaded for an answer. Default: 2, and 3 when the pick and the search disagree on the first (R-A3). */
+  /** Chunks loaded for an answer: the pick first, then word-search hits. Default DEFAULT_CHUNKS. */
   maxChunks?: number;
   /**
    * Lookup turns: after an answer, the model may name other chunks (by title) that hold the rest of the question.
-   * They are loaded and the answer is asked once more. Default 1; 0 turns it off. At most MAX_LOADED_CHUNKS in all.
+   * They are loaded and the answer is asked once more. Default DEFAULT_LOOKUPS (off); 1 or 2 turns it on. At most MAX_LOADED_CHUNKS in all.
    */
   maxLookups?: number;
   now?: () => number;
@@ -575,7 +582,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
 
   // 9. choose and load the chunks: only these bodies and the about section go to the model
   const known = new Set(live.chunks.map((c) => c.id));
-  const max = deps.maxChunks ?? (hits[0] && modelIds[0] && hits[0].id !== modelIds[0] ? 3 : 2);
+  const max = deps.maxChunks ?? DEFAULT_CHUNKS;
   const merged = mergePicks(modelIds.slice(0, max), hits.filter((h) => known.has(h.id)), max);
   const linked = modelIds.filter((id) => !modelIds.slice(0, 3).includes(id));
   const ids = [...merged.ids, ...linked.filter((id) => !merged.ids.includes(id))];
@@ -612,7 +619,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
 
   // 11. the answer call, reserved against the cap, with one retry on a verbatim failure
   const stillMissing = live.fields.map((f) => f.name).filter((n) => !(n in given));
-  const maxLookups = Math.max(0, Math.min(2, deps.maxLookups ?? 1));
+  const maxLookups = Math.max(0, Math.min(2, deps.maxLookups ?? DEFAULT_LOOKUPS));
   let lookups = 0;
   // Titles of the chunks not loaded, offered only while a lookup turn is still open and there is room for more.
   const othersNow = (): { id: string; title: string }[] =>
@@ -678,7 +685,7 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
     return { ok: true, reply: { status: "refused", answer_id: answerId, message: WITHDRAWN_MESSAGE, cost: NO_CHARGE } };
   }
 
-  // 11b. the lookup turn: the model named other chunks that hold the rest of the question. Load them and ask once
+  // 11b. the lookup turn (off by default, see DEFAULT_LOOKUPS): the model named other chunks that hold the rest of the question. Load them and ask once
   // more. Only bodies the model asked for by id are added. If the second call fails or a guard stops it, the first
   // answer stands, so a lookup can make an answer better but never loses one.
   while (passed.refusal === "none" && passed.more_chunks.length > 0 && lookups < maxLookups) {

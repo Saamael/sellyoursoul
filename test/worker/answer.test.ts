@@ -602,6 +602,54 @@ describe("P24 billing rule and the guards", () => {
     );
   });
 
+  it("one answer call by default: chunks the model names in more_chunks are not fetched, and no titles are offered", async () => {
+    const { soulId } = await seedSoul();
+    const keyId = await seedKey({ paid: 1_000_000 });
+    const model = fakeModel({ answer: () => okAnswerJson({ coverage: "partial", not_in_soul: "how to quote it", more_chunks: ["price.quote"] }) });
+    const r = okReply(await askSoul(deps(model), input(keyId, soulId)));
+    if (r.status !== "answered") throw new Error(`expected answered, got ${r.status}`);
+    expect(model.count("answer")).toBe(1);
+    expect(r.drawn_from).toEqual([{ id: "look.velvet", title: "Velvet and cloth" }]);
+    expect(await amount(buyerBalanceId(keyId))).toBe(950_000);
+    const req = JSON.stringify(model.rec.filter((x) => x.kind === "answer")[0]!.req.system);
+    expect(req.includes("not loaded (titles only)")).toBe(false);
+    expect(req.includes("Walrus clipboard")).toBe(false);
+    expect(await rows("SELECT id FROM model_calls WHERE ref_id = ?", r.answer_id)).toHaveLength(1);
+  });
+
+  it("a lookup turn, when turned on: the model names another chunk, the server loads it and asks once more; still one charge", async () => {
+    const { soulId } = await seedSoul();
+    const keyId = await seedKey({ paid: 1_000_000 });
+    const second = okAnswerJson({
+      answer: "Give the cloth a fine fibre layer and lift the sheen at grazing angles. For the quote, price the room and keep a buffer for revisions.",
+      sections_used: ["look.velvet", "price.quote"]
+    });
+    const model = fakeModel({
+      answer: (_r, n) => (n === 0 ? okAnswerJson({ coverage: "partial", not_in_soul: "how to quote it", more_chunks: ["price.quote", "no.such.chunk"] }) : second)
+    });
+    const r = okReply(await askSoul(deps(model, { maxChunks: 2, maxLookups: 1 }), input(keyId, soulId)));
+    if (r.status !== "answered") throw new Error(`expected answered, got ${r.status}`);
+    expect(model.count("answer")).toBe(2);
+    expect(r.drawn_from.map((d) => d.id).sort()).toEqual(["look.velvet", "price.quote"]);
+    expect(await amount(buyerBalanceId(keyId))).toBe(950_000);
+    const reqs = model.rec.filter((x) => x.kind === "answer").map((x) => JSON.stringify(x.req.system));
+    // The first call sees the other chunk's title only, never its body; the second sees the body and no lookup offer.
+    expect(reqs[0]!.includes("Quoting a room")).toBe(true);
+    expect(reqs[0]!.includes("Walrus clipboard")).toBe(false);
+    expect(reqs[1]!.includes("Walrus clipboard")).toBe(true);
+    expect(reqs[1]!.includes("not loaded (titles only)")).toBe(false);
+  });
+
+  it("a lookup turn that fails its guards keeps the first answer", async () => {
+    const { soulId } = await seedSoul();
+    const keyId = await seedKey({ paid: 1_000_000 });
+    const model = fakeModel({ answer: (_r, n) => (n === 0 ? okAnswerJson({ coverage: "partial", more_chunks: ["price.quote"] }) : "not json") });
+    const r = okReply(await askSoul(deps(model, { maxChunks: 2, maxLookups: 1 }), input(keyId, soulId)));
+    if (r.status !== "answered") throw new Error(`expected answered, got ${r.status}`);
+    expect(model.count("answer")).toBe(2);
+    expect(r.drawn_from).toEqual([{ id: "look.velvet", title: "Velvet and cloth" }]);
+  });
+
   it("G3: a copied run is retried once with 'use your own words', and a second copy is withdrawn free", async () => {
     const { soulId } = await seedSoul();
     const copied = VELVET_BODY.replace("Depends on: app\n\n", "").split(/\s+/).slice(0, 30).join(" ");
