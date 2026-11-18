@@ -95,8 +95,11 @@
     "LOOKS_PER_DAY": "20",
     "DEVICE_MARK": "ask_eu",
     "CANDLE_HOSTING_BLOCK": "on",
-    "TOPUPS_ENABLED": "false",
-    "TOPUP_METHODS": "usdc_signed,usdc_transfer",
+    // Top-ups are on for cards (PAYMENTS.md flow C): "stripe" runs once STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET
+    // are set as secrets, and only with a live key. The two USDC ways stay off until HOUSE_WALLET is a real address
+    // and X402_NETWORK is "base". To switch cards off, take "stripe" out of TOPUP_METHODS and deploy.
+    "TOPUPS_ENABLED": "true",
+    "TOPUP_METHODS": "usdc_signed,usdc_transfer,stripe",
     "PAYPAL_ENV": "sandbox",
     "PAYOUT_HOLD_DAYS": "30",
     "PAYOUT_MIN_MICRO": "10000000"
