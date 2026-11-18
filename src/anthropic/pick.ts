@@ -7,7 +7,10 @@ import { META_CHUNKS } from "./soul-format.ts";
 
 export const PICK_MAX_CHUNKS = 3;
 export const PICK_MAX_LINKS = 2;
-export const PICK_MAX_TOKENS = 400;
+// 400 was too little: Haiku thinks before it writes, and on long questions the thinking alone used all 400, so the reply came
+// back empty and the buyer got "answer failed" (8 of 36 replayed situations, 1 of 20 live picks, 18 Nov 2026). With room,
+// the same picks needed at most 730 tokens. The limit is a ceiling, not a cost: a pick is billed for what it writes.
+export const PICK_MAX_TOKENS = 2000;
 
 export interface Pick {
   chunks: string[];

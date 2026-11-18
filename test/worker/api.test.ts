@@ -1225,7 +1225,7 @@ describe("what a soul could not answer: a short topic for its owner, never the q
     expect(pickText.includes("topic: only when")).toBe(false);
     expect(pickText.includes("Never copy the question")).toBe(false);
     expect(Object.keys((pickReq.output_config as any).format.schema.properties).sort()).toEqual(["also_load", "chunks", "depends_on"]);
-    expect(pickReq.max_tokens).toBe(400);
+    expect(pickReq.max_tokens).toBe(2000);
     const answerText = JSON.stringify(answerReq.system);
     expect(answerText).toContain("not_in_soul is read by the soul's owner");
     expect(answerText).toContain("Never copy the question");
