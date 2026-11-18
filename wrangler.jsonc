@@ -77,7 +77,11 @@
     "FALLBACK_MODEL": "claude-haiku-5-5",
     "MONTHLY_SPEND_CAP_USD": "200",
     "PRICE_MICRO": "50000",
-    "PAYOUTS_ENABLED": "false",
+    // Payouts are on, and sellers in the US can choose a bank payout through Stripe Connect (PAYMENTS.md flow D).
+    // Money only moves in the founder's monthly run. USDC payouts cannot be recorded while HOUSE_WALLET is a placeholder.
+    // To stop bank payouts, take "stripe_connect" out of PAYOUT_METHODS and deploy.
+    "PAYOUTS_ENABLED": "true",
+    "PAYOUT_METHODS": "usdc_base,stripe_connect",
     "MAP_MODE": "off",
     "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
     // Payments (PAYMENTS.md). Everything stays off until HOUSE_WALLET is a real 0x address.

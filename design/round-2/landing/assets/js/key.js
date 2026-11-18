@@ -135,7 +135,9 @@
       return e.address_active_from ? `${what} can be paid from ${day(e.address_active_from)}.` : `${what} ${e.payout_method === 'stripe_connect' ? 'are' : 'is'} in the 7-day wait.`;
     },
     stripe_not_ready: () => 'Stripe still needs a few details from you before it can pay your bank. Use the button below to finish.',
-    no_tax_form: () => 'Before your first payout we need a tax form: a W-9 in the US, a W-8BEN elsewhere. We’ll explain how to send it once payouts open.',
+    no_tax_form: (e) => (e.bank_payouts && e.bank_payouts.open
+      ? 'Payouts in USDC aren’t open yet. If you are in the United States, you can be paid to a bank account instead: see below.'
+      : 'Before your first payout we need a tax form: a W-9 in the US, a W-8BEN elsewhere. We’ll explain how to send it once payouts open.'),
     under_review: () => 'Payouts for this soul are on hold while we review its recent answers. Your earnings are still counted, and nothing has been taken. Write to us if this goes on for more than a few days.',
   };
   function render(e) {
@@ -700,8 +702,8 @@
     $('dlg-name').textContent = e.name || 'your soul';
     // The key goes with the soul, so an unpaid balance can no longer be claimed. The owner reads the amount first.
     $('dlg-balance').textContent = (e.balance_micro || 0) > 0
-      ? `Its balance of ${usd(e.balance_micro)} goes too: payouts are not live yet, and a deleted soul’s key opens nothing.`
-      : 'Its balance goes too, because payouts are not live yet.';
+      ? `Its unpaid balance of ${usd(e.balance_micro)} goes too: a deleted soul’s key opens nothing, so nothing can be paid out afterwards.`
+      : 'Its unpaid balance goes too.';
     deleteStatus.textContent = '';
     setState('delete'); dialog.showModal(); $('keep').focus();
   });

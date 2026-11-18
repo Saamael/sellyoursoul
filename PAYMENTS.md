@@ -153,6 +153,8 @@ Blockers a seller or the founder can see: `payouts_off`, `nothing_available`, `b
 
 A second way to be paid, beside USDC. The founder's choices (18 Nov 2026): US sellers first, the seller pays Stripe's fee, and the founder approves a monthly run. A soul has one payout method at a time.
 
+Switched on in production on 19 Nov 2026: `PAYOUTS_ENABLED=true` and `PAYOUT_METHODS=usdc_base,stripe_connect`. From that day the Terms, Sellers, Privacy and Refunds pages say payouts are open for sellers in the United States and not yet elsewhere; they state the fee (US$2.25 plus 0.25%) and the minimum (US$10), so change those pages when the settings change. USDC payouts are still not operable: the house wallet is a placeholder and no tax-form flow is built. A soul made by an agent over MCP has no key file, so it cannot open its page and cannot be paid yet. The live `STRIPE_SECRET_KEY` must be allowed to create connected accounts, account links and transfers; a key restricted to Checkout only makes the seller's button answer "We couldn't reach Stripe".
+
 How it works (`src/api/payouts-stripe.ts`, `StripeConnect` in `src/payments/stripe.ts`):
 
 1. The seller presses the Stripe button on their soul page. `POST /api/soul/payout-method/stripe` (soul key) creates one Stripe connected account for the soul: Express dashboard, country US, only the ability to receive transfers. It returns a one-time link to Stripe's hosted onboarding form, which the page opens in a new tab, and only on `https://connect.stripe.com`.

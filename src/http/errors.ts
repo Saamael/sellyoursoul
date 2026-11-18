@@ -118,7 +118,7 @@ export const ERRORS = {
   },
   payouts_not_live: {
     status: 501,
-    message: 'Payouts are not live yet. Your balance is safe. Check back after the hackathon.',
+    message: 'Payouts are switched off right now. Your balance is safe. Nothing was sent.',
   },
   topup_failed: {
     status: 502,

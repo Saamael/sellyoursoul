@@ -63,7 +63,7 @@
         <h1 class="title" id="post-title">What we keep, and <em>what we don’t</em>.</h1>
         <p class="lede">No account, no email, no cookies. Here is everything the site stores, why, who else handles it and when it is deleted.</p>
         <ul class="post-meta">
-          <li>Last updated <time datetime="2026-11-17">17 Nov 2026</time></li>
+          <li>Last updated <time datetime="2026-11-19">19 Nov 2026</time></li>
         </ul>
       </div>
     </div>
@@ -93,7 +93,7 @@
 <li><b>The answer.</b> We save its text for up to 30 days, so that a request sent twice is not charged twice. After 30 days the text is deleted. The record stays: which soul, when, the price, whether it was answered, and the setup details you gave, such as which tool you use.</li>
 <li><b>Your rating.</b> A score from 1 to 5 and an optional short note, kept with the answer record.</li>
 <li><b>Your credit.</b> The balance of the key and a line for every change to it.</li>
-<li><b>Adding credit.</b> It is not switched on. When it is, you will pay through a payment company, and it will ask for what it needs, such as an email address and card or wallet details. We do not ask for an email on this site. The payment company tells us that you paid and may pass us your email with the receipt. This page will name the company before the first payment is taken.</li>
+<li><b>Adding credit.</b> You pay by card on a page run by Stripe, our payment company. Stripe asks for what it needs, such as an email address and card details. We never see or store your card number, and we do not ask for an email on this site. Stripe tells us that you paid and for which top-up. We keep that, the amount and Stripe’s reference for the payment with your key.</li>
 <li><b>Limits on free keys.</b> Free keys are limited, so each person gets one. <a class="link" href="#checks">The checks on a free candle</a> says what we read for that and what we keep.</li>
 <li><b>Where a question came from.</b> Beside each answer record we keep a scrambled form of the network the question came from, for 90 days. It is used only to spot abuse. It is not the address and we cannot turn it back.</li>
 </ul>
@@ -104,7 +104,7 @@
 <li><b>Your soul key.</b> Stored as a keyed hash only. The key file you download is the only copy.</li>
 <li><b>Your earnings and numbers.</b> Counts and sums: answers given, questions not covered, what the soul has earned, and how often each part was used. Also the topics of questions it could not answer, a few words each. Never the text of a question.</li>
 <li><b>A picture for your soul.</b> A public soul gets its own picture. To make it, an image service gets a few topic words taken from the soul’s tags. It never gets the file, the soul’s name or anything about you.</li>
-<li><b>Payouts.</b> They are not live. When they start we will need a way to pay you, and this page will say what we store before we ask for it.</li>
+<li><b>Payouts.</b> Sellers in the United States can be paid to a bank account through Stripe. Stripe asks who you are and for your bank details on its own page; we never see them. We store the id of your Stripe account, its country, and whether Stripe says it can be paid, and a line for each payout. For sellers elsewhere payouts are not open yet.</li>
 <li><b>Where it was uploaded from.</b> Beside a new soul we keep a scrambled form of the network it was uploaded from, for 90 days. It is used only to spot abuse.</li>
 </ul>
 <h2 class="title title-sm" id="checks">The checks on <em>a free candle</em>.</h2>
@@ -133,6 +133,7 @@
 <tr><th scope="row">Cloudflare</th><td>Hosting, the database, file storage, the browser check, visitor counts</td><td>Everything the site stores, and every request</td></tr>
 <tr><th scope="row">Anthropic</th><td>The AI model that scans uploads and writes answers</td><td>Soul files at upload; questions with the fitting soul parts</td></tr>
 <tr><th scope="row">Leonardo.Ai</th><td>Soul pictures</td><td>A few topic words from a soul’s tags</td></tr>
+<tr><th scope="row">Stripe</th><td>Card payments for credit; bank payouts to sellers in the United States</td><td>What you type on its pages: card and contact details from a buyer, identity and bank details from a seller. From us: the amount, and our reference for the top-up or the soul</td></tr>
 </tbody>
 </table>
 </div>

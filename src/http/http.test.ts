@@ -25,7 +25,7 @@ const TABLE: Array<[string, number, string]> = [
   ['turnstile_failed', 400, "We couldn’t check this browser. Nothing was created. Reload the page and try again."],
   ['secret_in_input', 422, 'Your question looks like it contains a key. Nothing was sent or charged. Remove it and ask again.'],
   ['soul_unavailable', 404, "This soul isn’t taking questions right now. Nothing was charged. Try another soul."],
-  ['payouts_not_live', 501, 'Payouts are not live yet. Your balance is safe. Check back after the hackathon.'],
+  ['payouts_not_live', 501, 'Payouts are switched off right now. Your balance is safe. Nothing was sent.'],
   ['topup_failed', 502, "We couldn’t start the top-up. Nothing was charged. Try again in a moment."],
 ];
 
