@@ -6,6 +6,9 @@
 // A payout is possible when the available amount reaches the minimum and nothing blocks it: a tax form on file, a
 // payout address that has passed its 7-day wait, not a demo or test soul, no hold from the founder or the farming
 // watch (`under_review`), and the sanctions screen (run by the script).
+// A soul paid to a bank through Stripe Connect has no address: its Stripe account stands in for it, must be ready
+// (`stripe_not_ready` otherwise), and passes the same 7-day wait. Stripe holds that seller's identity and US tax
+// number, so no separate tax form is asked for.
 
 import type { Db } from '../keys/db.ts';
 
@@ -16,7 +19,7 @@ export const ADDRESS_WAIT_MS = 7 * DAY_MS;
 export const SELF_DEALING_SHARE = 0.5;
 export const SELF_DEALING_MIN_ANSWERS = 20;
 
-export type Blocker = 'payouts_off' | 'below_minimum' | 'no_payout_address' | 'address_waiting' | 'no_tax_form' | 'demo_or_test_soul' | 'nothing_available' | 'under_review';
+export type Blocker = 'payouts_off' | 'below_minimum' | 'no_payout_address' | 'address_waiting' | 'no_tax_form' | 'demo_or_test_soul' | 'nothing_available' | 'under_review' | 'stripe_not_ready';
 
 export interface EarningsFacts {
   balanceMicro: number;
@@ -29,6 +32,8 @@ export interface EarningsFacts {
   demoOrTest: boolean;
   /** The founder, or the farming watch, put this soul's payouts on hold (souls.payout_hold_at). */
   onHold?: boolean;
+  /** The soul is paid to a bank through Stripe Connect. `hasAddress` then means "has a Stripe account". */
+  stripe?: { ready: boolean } | null;
 }
 
 export interface Payable {
@@ -47,7 +52,9 @@ export function payable(f: EarningsFacts): Payable {
   else if (available < f.minMicro) blockers.push('below_minimum');
   if (!f.hasAddress) blockers.push('no_payout_address');
   else if (!f.addressActive) blockers.push('address_waiting');
-  if (!f.taxFormOk) blockers.push('no_tax_form');
+  if (f.stripe) {
+    if (f.hasAddress && !f.stripe.ready) blockers.push('stripe_not_ready');
+  } else if (!f.taxFormOk) blockers.push('no_tax_form');
   if (f.onHold) blockers.push('under_review');
   return { availableMicro: available, payableMicro: blockers.length === 0 ? available : 0, blockers };
 }
@@ -70,6 +77,11 @@ export interface SoulEarnings extends Payable {
   free_answers: number;
   payout_address: string | null;
   address_active_from: number | null;
+  /** 'usdc_base', 'stripe_connect', or null when the seller has chosen nothing yet. */
+  payout_method: string | null;
+  /** For a bank payout: the Stripe account, and whether Stripe says it can be paid. Founder-only. */
+  stripe_account: string | null;
+  stripe_ready: boolean;
   tax_form: string | null;
   top_buyer_share: number;
   flags: string[];
@@ -92,6 +104,9 @@ interface Row {
   tax_form: string | null;
   tax_status: string | null;
   payout_hold_at: number | null;
+  method: string | null;
+  stripe_account: string | null;
+  stripe_ready: number | null;
 }
 
 const EARNED = "a.soul_id = s.id AND a.status = 'answered' AND a.funding IN ('paid','x402') AND COALESCE(a.seller_micro, 0) > 0";
@@ -104,10 +119,12 @@ SELECT s.id AS soul_id, s.name, s.slug, s.is_demo, s.is_test,
   (SELECT COALESCE(SUM(p.amount_micro), 0) FROM payouts p WHERE p.soul_id = s.id AND p.status = 'sent') AS paid_out,
   (SELECT COUNT(*) FROM answers a WHERE ${EARNED}) AS paid_answers,
   s.free_tastes_count AS free_answers,
-  pm.address, pm.active_from, tp.form AS tax_form, tp.status AS tax_status, s.payout_hold_at
+  pm.address, pm.active_from, tp.form AS tax_form, tp.status AS tax_status, s.payout_hold_at,
+  pm.kind AS method, sa.account_id AS stripe_account, sa.ready AS stripe_ready
 FROM souls s
 LEFT JOIN payout_methods pm ON pm.soul_id = s.id
-LEFT JOIN tax_profiles tp ON tp.soul_id = s.id`;
+LEFT JOIN tax_profiles tp ON tp.soul_id = s.id
+LEFT JOIN stripe_accounts sa ON sa.soul_id = s.id AND pm.kind = 'stripe_connect'`;
 
 async function topBuyerShare(db: Db, soulId: string, since: number): Promise<{ share: number; answers: number }> {
   const r = await db
@@ -127,8 +144,9 @@ function shape(row: Row, now: number, cfg: { holdDays: number; minMicro: number;
     heldMicro: row.held ?? 0,
     minMicro: cfg.minMicro,
     payoutsEnabled: cfg.enabled,
-    hasAddress: row.address !== null,
+    hasAddress: row.method === 'stripe_connect' ? row.stripe_account !== null : row.address !== null,
     addressActive: row.active_from !== null && row.active_from <= now,
+    stripe: row.method === 'stripe_connect' ? { ready: row.stripe_ready === 1 } : null,
     taxFormOk: row.tax_form !== null && row.tax_status === 'received',
     demoOrTest: row.is_demo === 1 || row.is_test === 1,
     onHold: row.payout_hold_at !== null && row.payout_hold_at !== undefined,
@@ -148,6 +166,9 @@ function shape(row: Row, now: number, cfg: { holdDays: number; minMicro: number;
     free_answers: row.free_answers ?? 0,
     payout_address: row.address,
     address_active_from: row.active_from,
+    payout_method: row.method,
+    stripe_account: row.method === 'stripe_connect' ? row.stripe_account : null,
+    stripe_ready: row.method === 'stripe_connect' && row.stripe_ready === 1,
     tax_form: row.tax_status === 'received' ? row.tax_form : null,
     top_buyer_share: Math.round(share.share * 100) / 100,
     flags,
@@ -172,7 +193,7 @@ export async function payoutReport(db: D1Database, now: number, cfg: { holdDays:
 }
 
 const CSV_COLS: (keyof SoulEarnings)[] = [
-  'soul_id', 'slug', 'name', 'balance_micro', 'held_micro', 'availableMicro', 'payableMicro', 'payout_address', 'tax_form', 'top_buyer_share', 'paid_answers', 'blockers', 'flags',
+  'soul_id', 'slug', 'name', 'balance_micro', 'held_micro', 'availableMicro', 'payableMicro', 'payout_method', 'payout_address', 'stripe_account', 'tax_form', 'top_buyer_share', 'paid_answers', 'blockers', 'flags',
 ];
 
 function csvCell(v: unknown): string {

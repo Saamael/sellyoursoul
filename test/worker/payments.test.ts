@@ -4,6 +4,7 @@
 //   C. PayPal top-ups: create, capture, webhook refund (clawback) and dispute (freeze)
 //   C2. Stripe card top-ups: create, the signed webhook, replays, the buyer's return, refunds and disputes
 //   D. Seller earnings, the 30-day hold, payout address wait, the founder's report and payout record
+//   D2. Bank payouts through Stripe Connect: onboarding on Stripe's form, the founder's monthly run, the fee
 // The facilitator, the Base node, PayPal and Stripe are fakes: no network. Addresses are made up; no key or secret is real.
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -102,6 +103,22 @@ const pad = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
 const FAKE_STRIPE_KEY = ["sk", "test", "FAKEFAKEFAKEFAKE0000"].join("_");
 const FAKE_WHSEC = ["whsec", "FAKEFAKEFAKEFAKE0000"].join("_");
 const stripeState = { sessions: new Map<string, Record<string, unknown>>(), creates: 0, lastForm: null as URLSearchParams | null, lastHeaders: null as Headers | null };
+// Stripe Connect, faked: connected accounts, onboarding links and transfers.
+const connectState = {
+  accounts: new Map<string, Record<string, any>>(),
+  accountCreates: 0,
+  lastAccountForm: null as URLSearchParams | null,
+  lastLinkForm: null as URLSearchParams | null,
+  transfers: [] as Record<string, any>[],
+  transferCreates: 0,
+  lastTransferHeaders: null as Headers | null,
+  failTransfer: null as string | null,
+  refusedKeys: new Map<string, string>()
+};
+/** The seller finishes Stripe's onboarding form: transfers are active and Stripe pays out to their bank. */
+function connectFinish(accountId: string): void {
+  Object.assign(connectState.accounts.get(accountId)!, { details_submitted: true, payouts_enabled: true, capabilities: { transfers: "active" } });
+}
 /** The buyer pays on Stripe's page: the session is complete and paid, and has a PaymentIntent. */
 function stripePay(sessionId: string): Record<string, unknown> {
   const s = stripeState.sessions.get(sessionId)!;
@@ -172,6 +189,42 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
     }
     const one = /^\/v1\/checkout\/sessions\/(cs_[A-Za-z0-9_]+)$/.exec(path);
     if (one && stripeState.sessions.has(one[1]!)) return Response.json(stripeState.sessions.get(one[1]!));
+    const u = new URL(url);
+    if (path === "/v1/accounts" && init?.method === "POST") {
+      const form = new URLSearchParams(String(init.body));
+      connectState.accountCreates++;
+      connectState.lastAccountForm = form;
+      const id = `acct_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      const account = { id, object: "account", country: form.get("country"), details_submitted: false, payouts_enabled: false, capabilities: { transfers: "inactive" }, individual: { first_name: "NEVER", ssn_last_4: "0000" } };
+      connectState.accounts.set(id, account);
+      return Response.json(account);
+    }
+    const acct = /^\/v1\/accounts\/(acct_[A-Za-z0-9]+)$/.exec(path);
+    if (acct && connectState.accounts.has(acct[1]!)) return Response.json(connectState.accounts.get(acct[1]!));
+    if (path === "/v1/account_links" && init?.method === "POST") {
+      const form = new URLSearchParams(String(init.body));
+      connectState.lastLinkForm = form;
+      return Response.json({ object: "account_link", url: `https://connect.stripe.com/setup/e/${form.get("account")}/${crypto.randomUUID().slice(0, 12)}` });
+    }
+    if (path === "/v1/transfers" && init?.method === "POST") {
+      // As real Stripe does: the first answer for an Idempotency-Key is replayed for that key, a refusal included.
+      const idem = new Headers(init.headers).get("Idempotency-Key") ?? "";
+      const replay = connectState.refusedKeys.get(idem);
+      if (replay) return Response.json({ error: { type: "invalid_request_error", code: replay, message: "replayed" } }, { status: 400, headers: { "Idempotent-Replayed": "true" } });
+      if (connectState.failTransfer) {
+        connectState.refusedKeys.set(idem, connectState.failTransfer);
+        return Response.json({ error: { type: "invalid_request_error", code: connectState.failTransfer, message: "You have insufficient available funds." } }, { status: 400 });
+      }
+      const form = new URLSearchParams(String(init.body));
+      connectState.transferCreates++;
+      connectState.lastTransferHeaders = new Headers(init.headers);
+      const transfer = { id: `tr_${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`, object: "transfer", amount: Number(form.get("amount")), currency: form.get("currency"), destination: form.get("destination"), transfer_group: form.get("transfer_group"), reversed: false, livemode: false };
+      connectState.transfers.push(transfer);
+      return Response.json(transfer);
+    }
+    if (path === "/v1/transfers") {
+      return Response.json({ object: "list", data: connectState.transfers.filter((t) => t.transfer_group === u.searchParams.get("transfer_group")), has_more: false });
+    }
     return Response.json({ error: { type: "invalid_request_error" } }, { status: 404 });
   }
   return new Response("not found", { status: 404 });
@@ -968,6 +1021,254 @@ describe("seller earnings and payouts", () => {
     await call("PUT", "/api/soul/payout-method", { address: SELLER_WALLET }, { env: e, headers: bearer(soulKey) });
     const r = await call("POST", "/api/admin/payouts", { soul_id: soulId, amount_micro: 1, tx_hash: hex(32) }, { env: e, headers: bearer(ADMIN) });
     expect(r.json.error.reason).toBe("no_active_address");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// D2. Bank payouts through Stripe Connect (US sellers; the seller pays Stripe's fee; the founder approves the run)
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("bank payouts through Stripe Connect", () => {
+  // A small fee so a test soul's earnings (US$1.12) leave something to send: 25 cents plus 0.25%.
+  const BANK = { PAYOUTS_ENABLED: "true", PAYOUT_MIN_MICRO: "1000000", PAYOUT_METHODS: "usdc_base,stripe_connect", STRIPE_SECRET_KEY: FAKE_STRIPE_KEY, TOPUP_TESTNET_OK: "true", PAYOUT_STRIPE_FEE_FIXED_MICRO: "250000", PAYOUT_STRIPE_FEE_BPS: "25" };
+  const e = () => makeEnv(BANK);
+  const later = () => Date.now() + 31 * DAY;
+  const run = (body: unknown, o: { now?: number; env?: Env } = {}) => call("POST", "/api/admin/payouts/stripe-run", body, { env: o.env ?? e(), headers: bearer(ADMIN), now: o.now ?? later() });
+  const methodRow = (soulId: string) => db.prepare("SELECT kind, address, active_from FROM payout_methods WHERE soul_id = ?").bind(soulId).first<{ kind: string; address: string | null; active_from: number }>();
+  const accountOf = async (soulId: string) => (await db.prepare("SELECT account_id FROM stripe_accounts WHERE soul_id = ?").bind(soulId).first<{ account_id: string }>())!.account_id;
+  const payoutsOf = async (soulId: string) => (await db.prepare("SELECT amount_micro, fee_micro, method, network, address, tx_hash, status, period FROM payouts WHERE soul_id = ?").bind(soulId).all()).results as any[];
+
+  /** A live soul that has earned US$1.12 from eight paid answers. */
+  async function earningSoul() {
+    const s = await liveSoul();
+    const f = new FakeFacilitator();
+    await db.prepare("UPDATE souls SET price_micro = 200000 WHERE id = ?").bind(s.soulId).run();
+    const req = (await call("POST", "/api/x402/ask", { soul_id: s.soulId, ...QUESTION }, { facilitator: f })).json.accepts[0];
+    for (let i = 0; i < 8; i++) {
+      const r = await call("POST", "/api/x402/ask", { soul_id: s.soulId, ...QUESTION, question: `${QUESTION.question} ${i}` }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
+      expect(r.json.status, r.text).toBe("answered");
+    }
+    expect(await sellerOf(s.soulId)).toBe(1_120_000);
+    return s;
+  }
+  /** The seller chooses bank payouts and finishes Stripe's form: Stripe now says the account can be paid. */
+  async function onboarded(s: { soulId: string; soulKey: string }) {
+    const r = await call("POST", "/api/soul/payout-method/stripe", undefined, { env: e(), headers: bearer(s.soulKey) });
+    expect(r.res.status, r.text).toBe(200);
+    const account = await accountOf(s.soulId);
+    connectFinish(account);
+    return account;
+  }
+
+  it("migration 0013: a payout method can be a Stripe account with no address, and a soul gets one bank payout a month", async () => {
+    const { soulId } = await liveSoul();
+    const ins = (kind: string, address: string | null) => db.prepare("INSERT OR REPLACE INTO payout_methods (soul_id, kind, address, active_from, created_at) VALUES (?, ?, ?, 0, 0)").bind(soulId, kind, address);
+    await ins("stripe_connect", null).run();
+    await expect(ins("stripe_connect", SELLER_WALLET).run()).rejects.toThrow(/CHECK/);
+    await expect(ins("usdc_base", null).run()).rejects.toThrow(/CHECK/);
+    await expect(ins("paypal", null).run()).rejects.toThrow(/CHECK/);
+    await ins("usdc_base", SELLER_WALLET).run();
+    const pay = (id: string, method: string) => db.prepare("INSERT INTO payouts (id, soul_id, amount_micro, address, network, status, tx_hash, period, created_at, method, fee_micro) VALUES (?, ?, 1, 'x', 'stripe', 'sent', ?, '2026-11', 0, ?, 0)").bind(id, soulId, id, method);
+    await pay(uid("pay"), "stripe_connect").run();
+    await expect(pay(uid("pay"), "stripe_connect").run()).rejects.toThrow(/UNIQUE/);
+    await pay(uid("pay"), "usdc_base").run();
+    await db.prepare("DELETE FROM payouts WHERE soul_id = ?").bind(soulId).run();
+  });
+
+  it("is off unless the method is switched on, and a Stripe test key pays nobody in production", async () => {
+    const { soulKey } = await liveSoul();
+    const post = (over: Record<string, unknown>) => call("POST", "/api/soul/payout-method/stripe", undefined, { env: makeEnv({ ...BANK, ...over }), headers: bearer(soulKey) });
+    const before = connectState.accountCreates;
+    expect((await post({ PAYOUT_METHODS: "usdc_base" })).json.error).toMatchObject({ code: "payments_off", reason: "bank_payouts_method_off" });
+    expect((await post({ STRIPE_SECRET_KEY: "" })).json.error.reason).toBe("bank_payouts_not_configured");
+    expect((await post({ STRIPE_SECRET_KEY: "nope" })).json.error.reason).toBe("bank_payouts_bad_key");
+    expect((await post({ TOPUP_TESTNET_OK: "false" })).json.error.reason).toBe("bank_payouts_test_key");
+    expect(connectState.accountCreates).toBe(before);
+    const off = await call("GET", "/api/soul/earnings", undefined, { env: makeEnv({ ...BANK, PAYOUT_METHODS: "usdc_base" }), headers: bearer(soulKey) });
+    expect(off.json.bank_payouts).toMatchObject({ open: false, status: "none" });
+    expect((await call("POST", "/api/soul/payout-method/stripe", undefined, { env: e(), headers: bearer("ssk_wrong") })).res.status).toBe(401);
+    expect((await call("POST", "/api/admin/payouts/stripe-run", {}, { env: e() })).res.status).toBe(401);
+    expect((await run({}, { env: makeEnv({ ...BANK, PAYOUTS_ENABLED: "false" }) })).json.error.code).toBe("payouts_not_live");
+    expect((await run({}, { env: makeEnv({ ...BANK, PAYOUT_METHODS: "usdc_base" }) })).json.error.reason).toBe("bank_payouts_method_off");
+  });
+
+  it("the seller is sent to Stripe's own form; we keep an account id and 'ready or not', and no tax form is asked for", async () => {
+    const s = await liveSoul();
+    const creates = connectState.accountCreates;
+    const r = await call("POST", "/api/soul/payout-method/stripe", undefined, { env: e(), headers: bearer(s.soulKey) });
+    expect(r.res.status, r.text).toBe(200);
+    expect(r.json).toMatchObject({ payout_method: "stripe_connect", changed: true, fee_fixed_micro: 250_000, fee_bps: 25 });
+    expect(r.json.onboarding_url).toMatch(/^https:\/\/connect\.stripe\.com\//);
+    expect(r.json.active_from).toBeGreaterThan(Date.now() + 6 * DAY);
+    expect(r.text).not.toContain(FAKE_STRIPE_KEY);
+    expect(connectState.accountCreates).toBe(creates + 1);
+    expect(Object.fromEntries(connectState.lastAccountForm!)).toMatchObject({
+      "controller[fees][payer]": "application",
+      "controller[losses][payments]": "application",
+      "controller[stripe_dashboard][type]": "express",
+      country: "US",
+      "capabilities[transfers][requested]": "true",
+      "metadata[soul_id]": s.soulId
+    });
+    expect(Object.fromEntries(connectState.lastLinkForm!)).toMatchObject({ type: "account_onboarding", return_url: "https://example.test/key?stripe=return", refresh_url: "https://example.test/key?stripe=refresh" });
+    expect(await methodRow(s.soulId)).toMatchObject({ kind: "stripe_connect", address: null });
+
+    // Pressing the button again gives a fresh link for the same account, and does not restart the 7-day wait.
+    const again = await call("POST", "/api/soul/payout-method/stripe", undefined, { env: e(), headers: bearer(s.soulKey) });
+    expect(again.json).toMatchObject({ changed: false, active_from: r.json.active_from });
+    expect(connectState.accountCreates).toBe(creates + 1);
+
+    const pending = await call("GET", "/api/soul/earnings", undefined, { env: e(), headers: bearer(s.soulKey) });
+    expect(pending.json).toMatchObject({ payout_method: "stripe_connect", payout_address: null, bank_payouts: { open: true, status: "pending", country: "US" } });
+    expect(pending.json.blockers).toEqual(expect.arrayContaining(["stripe_not_ready", "address_waiting"]));
+    expect(pending.json.blockers).not.toContain("no_tax_form");
+    expect(pending.json.blockers).not.toContain("no_payout_address");
+    expect(pending.json.schedule).toMatch(/bank account through Stripe/);
+    expect(pending.text).not.toMatch(/acct_/);                       // the account id is not the seller's to see
+
+    // The seller finishes on Stripe and comes back: the next look asks Stripe and says "ready".
+    connectFinish(await accountOf(s.soulId));
+    const ready = await call("GET", "/api/soul/earnings", undefined, { env: e(), headers: bearer(s.soulKey), now: Date.now() + 61_000 });
+    expect(ready.json.bank_payouts.status).toBe("ready");
+    expect(ready.json.blockers).not.toContain("stripe_not_ready");
+  });
+
+  it("the monthly run: a dry run moves nothing; the real run sends one transfer, takes the fee from the seller and books it once", async () => {
+    const s = await earningSoul();
+    const account = await onboarded(s);
+    const t = later();
+    const [ext, house, made] = [await amount("ext:payout"), await amount("house"), connectState.transferCreates];
+
+    // 1.12 earned. Fee 0.25 + 0.25% of 1.12 = 0.2528. 0.8672 is left: 86 whole cents go out, 0.0072 stays with the seller.
+    const dry = await run({ soul_id: s.soulId }, { now: t });
+    expect(dry.res.status, dry.text).toBe(200);
+    expect(dry.json).toMatchObject({ dry_run: true, would_send: { count: 1, transfer_micro: 860_000, fee_micro: 252_800 } });
+    expect(dry.json.lines[0]).toMatchObject({ soul_id: s.soulId, status: "would_send", taken_micro: 1_112_800 });
+    expect(connectState.transferCreates).toBe(made);
+    expect(await sellerOf(s.soulId)).toBe(1_120_000);
+
+    const real = await run({ dry_run: false, soul_id: s.soulId }, { now: t });
+    expect(real.res.status, real.text).toBe(200);
+    expect(real.json.sent).toMatchObject({ count: 1, transfer_micro: 860_000, fee_micro: 252_800 });
+    const line = real.json.lines[0];
+    expect(line).toMatchObject({ status: "sent", taken_micro: 1_112_800, transfer_micro: 860_000, fee_micro: 252_800 });
+    expect(line.transfer_id).toMatch(/^tr_/);
+    expect(connectState.transferCreates).toBe(made + 1);
+    const sent = connectState.transfers.find((x) => x.id === line.transfer_id)!;
+    expect(sent).toMatchObject({ amount: 86, currency: "usd", destination: account });
+    expect(connectState.lastTransferHeaders!.get("Idempotency-Key")).toBe(`transfer-${sent.transfer_group}-0`);
+
+    expect(await sellerOf(s.soulId)).toBe(7_200);
+    expect(await amount("ext:payout")).toBe(ext + 860_000);
+    expect(await amount("house")).toBe(house + 252_800);
+    expect(await payoutsOf(s.soulId)).toEqual([expect.objectContaining({ amount_micro: 1_112_800, fee_micro: 252_800, method: "stripe_connect", network: "stripe", address: account, tx_hash: line.transfer_id, status: "sent" })]);
+
+    // Again in the same month: nothing more leaves, at Stripe or in the ledger.
+    const again = await run({ dry_run: false, soul_id: s.soulId }, { now: t });
+    expect(again.json.sent.count).toBe(0);
+    expect(connectState.transferCreates).toBe(made + 1);
+    expect(await sellerOf(s.soulId)).toBe(7_200);
+
+    const mine = await call("GET", "/api/soul/earnings", undefined, { env: e(), headers: bearer(s.soulKey), now: t });
+    expect(mine.json).toMatchObject({ balance_micro: 7_200, paid_out_micro: 1_112_800, lifetime_micro: 1_120_000 });
+
+    // More becomes payable in the same month: it waits for next month, because Stripe bills each paid account monthly.
+    const more = await commit(db as never, postStatements({ db: db as never, id: uid("adjust"), kind: "adjust", entries: [{ balanceId: `seller:${s.soulId}`, amount: 2_000_000 }, { balanceId: "ext:adjust", amount: -2_000_000 }], now: Date.now() }));
+    expect(more.ok).toBe(true);
+    const sameMonth = await run({ dry_run: false, soul_id: s.soulId }, { now: t });
+    expect(sameMonth.json.lines[0]).toMatchObject({ status: "already_paid_this_month", transfer_id: line.transfer_id });
+    expect(connectState.transferCreates).toBe(made + 1);
+    expect(await sellerOf(s.soulId)).toBe(2_007_200);
+    await commit(db as never, postStatements({ db: db as never, id: uid("adjust"), kind: "adjust", entries: [{ balanceId: `seller:${s.soulId}`, amount: -2_000_000 }, { balanceId: "ext:adjust", amount: 2_000_000 }], now: Date.now() }));
+    const report = await call("GET", "/api/admin/payouts/report", undefined, { env: e(), headers: bearer(ADMIN), now: t });
+    const row = report.json.souls.find((x: { soul_id: string }) => x.soul_id === s.soulId);
+    expect(row).toMatchObject({ payout_method: "stripe_connect", stripe_account: account, stripe_ready: true });
+    expect(row.flags).not.toContain("ledger_mismatch_check");
+  });
+
+  it("nothing is sent before the hold and the 7-day wait pass, while Stripe is not ready, on a hold, or when the fee would leave nothing", async () => {
+    const s = await earningSoul();
+    const made = connectState.transferCreates;
+    await call("POST", "/api/soul/payout-method/stripe", undefined, { env: e(), headers: bearer(s.soulKey) });
+    const account = await accountOf(s.soulId);
+
+    // Stripe has not finished with the seller: asked at run time, not ready, nothing sent.
+    const notReady = await run({ dry_run: false, soul_id: s.soulId });
+    expect(notReady.json.lines).toEqual([]);
+    connectFinish(account);
+
+    // Inside the 30-day hold nothing is available; inside the 7-day wait the method cannot be paid.
+    expect((await run({ dry_run: false, soul_id: s.soulId }, { now: Date.now() + DAY })).json.lines).toEqual([]);
+
+    // The founder's hold.
+    await db.prepare("UPDATE souls SET payout_hold_at = 1 WHERE id = ?").bind(s.soulId).run();
+    expect((await run({ dry_run: false, soul_id: s.soulId })).json.lines).toEqual([]);
+    await db.prepare("UPDATE souls SET payout_hold_at = NULL WHERE id = ?").bind(s.soulId).run();
+
+    // With the real default fee (US$2.25 + 0.25%) a US$1.12 payout would leave nothing: it is not sent.
+    const dear = await run({ dry_run: false, soul_id: s.soulId }, { env: makeEnv({ ...BANK, PAYOUT_STRIPE_FEE_FIXED_MICRO: "", PAYOUT_STRIPE_FEE_BPS: "" }) });
+    expect(dear.json.lines[0]).toMatchObject({ status: "fee_leaves_nothing", taken_micro: 0, transfer_micro: 0 });
+
+    // Stripe switches the account off after we recorded "ready": the run asks again and sends nothing.
+    connectState.accounts.get(account)!.payouts_enabled = false;
+    const off = await run({ dry_run: false, soul_id: s.soulId });
+    expect(off.json.lines[0].status).toBe("stripe_not_ready");
+
+    expect(connectState.transferCreates).toBe(made);
+    expect(await sellerOf(s.soulId)).toBe(1_120_000);
+    expect(await payoutsOf(s.soulId)).toEqual([]);
+  });
+
+  it("when our Stripe balance is short nothing is booked, and a transfer that was made but not booked is found and booked, never sent twice", async () => {
+    const s = await earningSoul();
+    const account = await onboarded(s);
+    const t = later();
+    const made = connectState.transferCreates;
+
+    connectState.failTransfer = "balance_insufficient";
+    const short = await run({ dry_run: false, soul_id: s.soulId }, { now: t });
+    connectState.failTransfer = null;
+    expect(short.json).toMatchObject({ stopped: "balance_insufficient", sent: { count: 0 } });
+    expect(short.json.lines[0]).toMatchObject({ status: "stripe_error", reason: "balance_insufficient" });
+    expect(await sellerOf(s.soulId)).toBe(1_120_000);
+    expect(await payoutsOf(s.soulId)).toEqual([]);
+
+    // The balance is topped up and the run is tried again. Stripe replays a refusal for a key it has seen, so the
+    // retry must go out under a new key, or the soul could not be paid for a day.
+    const retry = await run({ dry_run: false, soul_id: s.soulId }, { now: t });
+    expect(retry.json.lines[0]).toMatchObject({ status: "sent", transfer_micro: 860_000 });
+    expect(connectState.transferCreates).toBe(made + 1);
+    expect(connectState.lastTransferHeaders!.get("Idempotency-Key")).toMatch(/-1$/);
+    expect(await sellerOf(s.soulId)).toBe(7_200);
+
+    // Another soul: the transfer exists at Stripe (an earlier run died before booking it). The run books that one.
+    const s2 = await earningSoul();
+    const account2 = await onboarded(s2);
+    const period = new Date(t).toISOString().slice(0, 7);
+    connectState.transfers.push({ id: "tr_madebefore0000001", object: "transfer", amount: 86, currency: "usd", destination: account2, transfer_group: `payout_${s2.soulId}_${period}`, reversed: false, livemode: false });
+    const booked = await run({ dry_run: false, soul_id: s2.soulId }, { now: t });
+    expect(booked.json.lines[0]).toMatchObject({ status: "sent", transfer_id: "tr_madebefore0000001", transfer_micro: 860_000 });
+    expect(connectState.transferCreates).toBe(made + 1);
+    expect(await sellerOf(s2.soulId)).toBe(7_200);
+    void account;
+  });
+
+  it("the run without a soul id pays every seller who is due, and a seller can switch back to USDC", async () => {
+    const a = await earningSoul();
+    const accountA = await onboarded(a);
+    const t = later();
+    const all = await run({ dry_run: false }, { now: t });
+    expect(all.res.status, all.text).toBe(200);
+    expect(all.json.lines.find((l: { soul_id: string }) => l.soul_id === a.soulId)).toMatchObject({ status: "sent" });
+    expect((await payoutsOf(a.soulId))[0]).toMatchObject({ address: accountA });
+
+    const back = await call("PUT", "/api/soul/payout-method", { address: SELLER_WALLET }, { env: e(), headers: bearer(a.soulKey) });
+    expect(back.res.status, back.text).toBe(200);
+    expect(back.json).toMatchObject({ changed: true });
+    expect(await methodRow(a.soulId)).toMatchObject({ kind: "usdc_base", address: SELLER_WALLET });
+    const mine = await call("GET", "/api/soul/earnings", undefined, { env: e(), headers: bearer(a.soulKey) });
+    expect(mine.json).toMatchObject({ payout_method: "usdc_base", bank_payouts: { status: "none" } });
+    expect(mine.json.blockers).toContain("no_tax_form");
   });
 });
 

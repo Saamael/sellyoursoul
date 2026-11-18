@@ -12,6 +12,7 @@ The company: a Wyoming LLC, founder in Georgia, bank account at Airwallex. Every
 | People (and agents with a key) | Credit top-up: USDC signed in the wallet, or a plain USDC transfer | The house wallet | Built, off until `TOPUPS_ENABLED=true` |
 | People without crypto | Credit top-up with a card, on Stripe's own Checkout page | The LLC's Stripe balance, then its bank account | Built and tested against a fake Stripe, off until the Stripe keys are set and `stripe` is in `TOPUP_METHODS` |
 | Sellers | Monthly USDC on Base to their own address, after a 30-day hold | Their wallet | Earnings, report and payout record built. Sending is by hand, off until `PAYOUTS_ENABLED=true` |
+| Sellers in the US | Monthly to their bank account through Stripe Connect, after the same hold | Their bank | Built, and run against Stripe test mode on 19 Nov 2026 (a seller onboarded on Stripe's form, a dry run, a refused transfer, a sent transfer, a second run that sent nothing). Off until `stripe_connect` is in `PAYOUT_METHODS` |
 
 Price: each soul has a price (5¢ by default, 2¢ to 20¢). The seller gets 70%, the house 30%. An answer the soul can't give from its notes (off topic, not covered, refused) costs nothing, on every rail.
 
@@ -148,6 +149,39 @@ A seller reads their numbers with their soul key: `GET /api/soul/earnings` retur
 
 Blockers a seller or the founder can see: `payouts_off`, `nothing_available`, `below_minimum`, `no_payout_address`, `address_waiting`, `no_tax_form`, `demo_or_test_soul`. Flags only the founder sees: `one_buyer_majority` (one buyer key paid for more than half of 20+ answers: possible self-dealing) and `ledger_mismatch_check`.
 
+### Bank payouts through Stripe Connect (US sellers)
+
+A second way to be paid, beside USDC. The founder's choices (18 Nov 2026): US sellers first, the seller pays Stripe's fee, and the founder approves a monthly run. A soul has one payout method at a time.
+
+How it works (`src/api/payouts-stripe.ts`, `StripeConnect` in `src/payments/stripe.ts`):
+
+1. The seller presses the Stripe button on their soul page. `POST /api/soul/payout-method/stripe` (soul key) creates one Stripe connected account for the soul: Express dashboard, country US, only the ability to receive transfers. It returns a one-time link to Stripe's hosted onboarding form, which the page opens in a new tab, and only on `https://connect.stripe.com`.
+2. Stripe's form asks who the seller is and where their bank is. None of that passes through our server. We keep the account id, the country, whether it was made with a live key, and whether Stripe says it can be paid (`stripe_accounts`). The seller never sees the account id.
+3. "Ready" means Stripe reports `capabilities.transfers = active` and `payouts_enabled = true`. We ask Stripe when the seller looks at their earnings (at most once a minute while not ready) and again in the run, right before money moves. No webhook is used for this.
+4. Choosing bank payouts starts the same 7-day wait as a new USDC address. Saving a USDC address switches the soul back, with the wait again.
+5. No separate tax form is asked for (`no_tax_form` does not apply): Stripe holds a US seller's identity and tax number. For Stripe to file 1099s, the tax-form feature must be switched on in the account's Connect settings. That was not checked.
+
+The monthly run: `POST /api/admin/payouts/stripe-run` with `ADMIN_SECRET`.
+
+- `{}` or `{"dry_run": true}` lists what would go out and moves nothing. `{"dry_run": false}` sends. `soul_id` limits it to one soul. One call pays at most 20 souls; run it again for the rest.
+- A soul is paid when the usual rule says it is payable (hold, minimum, 7-day wait, no hold from the watch) and Stripe says the account is ready.
+- For each soul: one Stripe Transfer from our balance to the seller's, then one ledger posting `payout:stripe:<soul>:<period>`: `seller:<soul>` −(transfer + fee), `ext:payout` +transfer, `house` +fee. Stripe then pays the seller's bank on its own schedule.
+- One bank payout per soul per month (a unique index holds this), because Stripe bills each paid account once a month.
+- Safe to run again. A soul paid this month is skipped. A transfer that was made but not booked (the run died in between) is found by its `transfer_group` (`payout_<soul>_<period>`) and booked, not sent again; Stripe also gets `Idempotency-Key: transfer-<group>-<attempt>`. Stripe replays its first answer for a key it has seen, a refusal included (seen in test mode on 19 Nov 2026: a transfer refused for a short balance stayed "refused" after the balance was topped up). So a plain refusal (a 4xx) is recorded in `payment_events` and the next run uses the next attempt number; a timeout or a 5xx keeps the same key, because the transfer may exist.
+- A transfer fails when our available Stripe balance is too small (`balance_insufficient`). The run stops there, books nothing for that soul, and says so. Stripe's automatic payouts to our own bank can empty the balance, so set the platform's payout schedule with the run in mind.
+
+The fee: `PAYOUT_STRIPE_FEE_FIXED_MICRO` (default US$2.25) plus `PAYOUT_STRIPE_FEE_BPS` (default 0.25%) of the payout, taken from the seller and booked to `house`, which is what pays Stripe's bill. A US$10 payout arrives as US$7.72. The transfer is whole cents; the part of a cent that does not fit stays in the seller's balance. A payout the fee would eat is not made. The defaults are Stripe's Connect prices as reported on 18 Nov 2026 (US$2 per paid account per month, 0.25% + US$0.25 per payout); they were read through a summary, so check them on Stripe's Connect pricing page.
+
+Limits and what is not built:
+
+- Only card money is in Stripe. Earnings from wallet (x402) payments sit in the house wallet as USDC, so a bank payout of them needs the Stripe balance topped up first.
+- A refund or dispute after a payout is our loss unless the transfer is reversed. Reversing is not built; the 30-day hold is the protection.
+- A failed bank payout on the seller's side (a closed account) is shown to them in Stripe's Express dashboard. We do not hear of it: there is no webhook for sellers' accounts.
+- Sellers outside the US cannot choose this. Connect reaches the UK, EEA, Canada and Switzerland from a US platform, but their W-8BEN form would still be ours to collect.
+- A test key never pays a real seller balance: with a test key the method is off unless `TOPUP_TESTNET_OK=true`.
+- Connect was switched on in the Stripe account on 19 Nov 2026 (dashboard, by the founder): the platform sells to buyers itself and sends payouts, split between sellers, with Stripe-hosted onboarding and the Express dashboard. That was done in the dashboard's flow; whether live mode needs a further review by Stripe was not checked.
+- Locally: the preview entry `site-bank` adds `.dev.vars.bank` (git-ignored) with `PAYOUTS_ENABLED=true`, `PAYOUT_METHODS=usdc_base,stripe_connect` and a small fee. Stripe's test payment method `pm_card_bypassPending` puts test money straight into the available balance, which a transfer needs.
+
 ### The monthly run (founder)
 
 1. Report: `GET /api/admin/payouts/report` (JSON, or `?format=csv`) with `ADMIN_SECRET`. One row per soul with what's payable and why not.
@@ -200,6 +234,8 @@ Vars live in `wrangler.jsonc`, secrets are set with `wrangler secret put` and ne
 | `PAYOUTS_ENABLED` | var | `false` | Allows recording payouts |
 | `PAYOUT_HOLD_DAYS` | var | `30` | Hold on earnings |
 | `PAYOUT_MIN_MICRO` | var | `10000000` | US$10 minimum payout |
+| `PAYOUT_METHODS` | var | `usdc_base` | Add `stripe_connect` to let US sellers choose a bank payout. Needs `STRIPE_SECRET_KEY` |
+| `PAYOUT_STRIPE_FEE_FIXED_MICRO`, `PAYOUT_STRIPE_FEE_BPS` | var | `2250000`, `25` | What a bank payout costs the seller: US$2.25 plus 0.25% |
 | `CDP_API_KEY_ID`, `CDP_API_KEY_SECRET` | secret | none | Coinbase Developer Platform API key, only for the CDP facilitator |
 | `STRIPE_SECRET_KEY` | secret | none | Stripe secret or restricted key. Its prefix says test or live |
 | `STRIPE_WEBHOOK_SECRET` | secret | none | The signing secret (`whsec_`) of the webhook endpoint. Without it cards are off |
@@ -230,7 +266,7 @@ In this order. Nothing here needs a code change.
 - **Add credit** (`/topup`, `topup.html` and `assets/js/topup.js`): reads `top_ups` from `GET /api/site` and shows only the ways that are open, USDC first. "USDC from a wallet in this browser" signs an EIP-3009 authorization (`assets/js/pay.js` builds it; the server checks every field again). "USDC from any wallet or exchange" shows the exact amount, the address, a copy button, the Base-only warning and a box for the transaction hash. "Card" offers the three packs only (the "Other" amount is off while it is chosen) and goes to Stripe's own page. When top-ups are off, the page says so and offers nothing to pay.
 - **Back from Stripe**: Stripe sends the buyer back to `/topup?topup=<id>&card=return`. The page drops the query from the address bar and calls `POST /api/topups/<id>/confirm`, then shows the new balance. `&card=cancel` says nothing was charged. A buyer who pays and closes the tab is still credited, by the webhook.
 - **Out of credit** (Summon): the banner links to Add credit.
-- **Sellers** (`/key`): the soul key opens the door through `GET /api/soul/earnings` and stays only in the page's memory. It shows the balance, what is still held, what is ready to pay out and what was paid, the blockers in plain words, and a form for the USDC address on Base (`PUT /api/soul/payout-method`). Replacing the soul uses `PUT /api/soul` and publishes the new version. Deleting has no route yet, so the button stays disabled.
+- **Sellers** (`/key`): the soul key opens the door through `GET /api/soul/earnings` and stays only in the page's memory. When bank payouts are open, a second choice under the USDC address says what Stripe's fee is and opens Stripe's form in a new tab, so the open door is kept. It shows the balance, what is still held, what is ready to pay out and what was paid, the blockers in plain words, and a form for the USDC address on Base (`PUT /api/soul/payout-method`). Replacing the soul uses `PUT /api/soul` and publishes the new version. Deleting has no route yet, so the button stays disabled.
 - **Connect**: names the x402 door and links to Add credit.
 - Still to do: collecting tax forms at first payout. Options, costs and questions for the accountant are in `docs/payments/TAX-FORMS.md` (proposal, not built).
 
@@ -238,9 +274,9 @@ In this order. Nothing here needs a code change.
 
 | Area | Files |
 |---|---|
-| Schema | `migrations/0004_payments.sql`, `migrations/0012_stripe.sql` (lets a top-up row say `stripe`) |
+| Schema | `migrations/0004_payments.sql`, `migrations/0012_stripe.sql` (lets a top-up row say `stripe`), `migrations/0013_connect_payouts.sql` (bank payouts) |
 | Settings | `src/payments/config.ts`, `src/payments/chains.ts` |
 | x402 | `src/payments/x402.ts`, `src/payments/cdp-jwt.ts`, `src/payments/x402-answer.ts`, `src/api/x402.ts`, `src/mcp/x402-door.ts` |
 | Top-ups | `src/payments/topups.ts`, `src/payments/onchain.ts`, `src/payments/stripe.ts`, `src/api/topups.ts` (and the unused `src/payments/paypal.ts`) |
-| Earnings and payouts | `src/payments/earnings.ts`, `src/payments/sanctions.ts`, `src/api/earnings.ts`, `scripts/payouts.ts` |
+| Earnings and payouts | `src/payments/earnings.ts`, `src/payments/sanctions.ts`, `src/api/earnings.ts`, `src/api/payouts-stripe.ts`, `scripts/payouts.ts` |
 | Tests | `src/payments/payments.test.ts`, `test/worker/payments.test.ts` |

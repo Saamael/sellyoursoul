@@ -1,7 +1,9 @@
 /* Your soul: open the door with the soul key file, see what you've earned and say where we pay you.
    Live: the key is checked for its shape here, then sent once to GET /api/soul/earnings in the Authorization
    header. While the door is open it lives only in this page's memory, to save a payout address
-   (PUT /api/soul/payout-method) or replace the soul (PUT /api/soul, then publish). It is never shown back,
+   (PUT /api/soul/payout-method), to set up a US bank payout (POST /api/soul/payout-method/stripe, which opens
+   Stripe's own form in a new tab, on Stripe's host and no other) or to replace the soul (PUT /api/soul, then
+   publish). It is never shown back,
    never stored, never put in a URL and never logged; closing the door or leaving the page forgets it.
    Demo: ?state=idle|dragging|checking|wrong-key|open|delete|deleted and ?demo=1 use demo numbers and no server. */
 (() => {
@@ -125,8 +127,14 @@
     demo_or_test_soul: () => 'This is a demo or test soul, so it isn’t paid out.',
     nothing_available: (e) => `Nothing is ready to pay out yet. Each answer’s earnings wait ${e.hold_days} days first.`,
     below_minimum: (e) => `We pay out from ${usd(e.minimum_micro)}. Smaller amounts roll over to the next month.`,
-    no_payout_address: () => 'Add a USDC address on Base below so we know where to pay you.',
-    address_waiting: (e) => (e.address_active_from ? `Your new address can be paid from ${day(e.address_active_from)}.` : 'Your new address is in its 7-day wait.'),
+    no_payout_address: (e) => (e.bank_payouts && e.bank_payouts.open
+      ? 'Tell us below where to pay you: a USDC address on Base, or a US bank account.'
+      : 'Add a USDC address on Base below so we know where to pay you.'),
+    address_waiting: (e) => {
+      const what = e.payout_method === 'stripe_connect' ? 'Bank payouts for this soul' : 'Your new address';
+      return e.address_active_from ? `${what} can be paid from ${day(e.address_active_from)}.` : `${what} ${e.payout_method === 'stripe_connect' ? 'are' : 'is'} in the 7-day wait.`;
+    },
+    stripe_not_ready: () => 'Stripe still needs a few details from you before it can pay your bank. Use the button below to finish.',
     no_tax_form: () => 'Before your first payout we need a tax form: a W-9 in the US, a W-8BEN elsewhere. We’ll explain how to send it once payouts open.',
     under_review: () => 'Payouts for this soul are on hold while we review its recent answers. Your earnings are still counted, and nothing has been taken. Write to us if this goes on for more than a few days.',
   };
@@ -139,7 +147,8 @@
     $('e-held').textContent = usd(e.held_micro);
     $('e-available').textContent = usd(e.availableMicro);
     $('e-paid').textContent = usd(e.paid_out_micro);
-    $('e-rule').textContent = `70% of every answer is yours. Each answer’s earnings wait ${e.hold_days || 30} days, then go out monthly in USDC on Base, from ${usd(e.minimum_micro)}.`;
+    const byBank = e.payout_method === 'stripe_connect';
+    $('e-rule').textContent = `70% of every answer is yours. Each answer’s earnings wait ${e.hold_days || 30} days, then go out monthly ${byBank ? 'to your bank account through Stripe' : 'in USDC on Base'}, from ${usd(e.minimum_micro)}.`;
     // Free answers are shown, so an owner who sees a question land does not read $0.00 as a fault.
     const free = Number.isSafeInteger(e.free_answers) ? e.free_answers : 0;
     $('e-free').hidden = free === 0;
@@ -155,6 +164,71 @@
     addr.value = e.payout_address || '';
     $('payout-status').textContent = e.payout_address && e.address_active_from > Date.now()
       ? `Saved. This address can be paid from ${day(e.address_active_from)}.` : '';
+    renderBank(e);
+  }
+
+  /* ---------- a US bank account, through Stripe ----------
+     Shown only when the server says bank payouts are open. Who the seller is and where their bank is are typed on
+     Stripe's own page, in a new tab, so this page keeps the open door. We are told only "ready" or "not yet". */
+  const bankFee = (b, micro) => b.fee_fixed_micro + Math.ceil((micro * b.fee_bps) / 10_000);
+  function renderBank(e) {
+    const b = e.bank_payouts;
+    const box = $('bank-payout');
+    box.hidden = !(b && b.open);
+    if (box.hidden) return;
+    const example = e.minimum_micro || 10_000_000;
+    const pct = (b.fee_bps / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+    $('bank-note').textContent = `For sellers in the United States. Stripe asks who you are and where to pay you; we never see those details. Stripe’s fee comes out of each payout: ${usd(b.fee_fixed_micro)} plus ${pct}%. A ${usd(example)} payout arrives as ${usd(Math.max(0, example - bankFee(b, example)))}. USDC has no fee.`;
+    $('bank-setup-label').textContent = b.status === 'ready' ? 'Open Stripe' : b.status === 'pending' ? 'Finish on Stripe' : 'Set up bank payouts';
+    $('bank-status').textContent = b.status === 'ready'
+      ? (e.address_active_from > Date.now() ? `Stripe is ready. Bank payouts for this soul start from ${day(e.address_active_from)}.` : 'Stripe is ready to pay your bank.')
+      : b.status === 'pending' ? 'Stripe still needs a few details from you.' : '';
+  }
+  const connectUrl = (u) => { try { const x = new URL(String(u)); return x.origin === 'https://connect.stripe.com' ? x.href : null; } catch { return null; } };
+  $('bank-setup').addEventListener('click', async () => {
+    const out = $('bank-status'), btn = $('bank-setup');
+    if (demo) { out.textContent = 'This is the demo, so nothing was set up.'; return; }
+    if (!soulKey) { out.textContent = 'Open the door with your key again first. Nothing was changed.'; return; }
+    // The tab is opened inside the click, or the browser blocks it; it gets its address once Stripe answers.
+    const tab = window.open('', '_blank');
+    btn.disabled = true;
+    out.textContent = 'Asking Stripe…';
+    try {
+      const r = await A.request('POST', '/api/soul/payout-method/stripe', { headers: { Authorization: `Bearer ${soulKey}` } });
+      const url = connectUrl(r.onboarding_url);
+      if (!url) throw new Error('We didn’t get a Stripe page we recognise. Nothing was changed.');
+      if (tab) {
+        try { tab.opener = null; } catch { /* fine */ }
+        tab.location.replace(url);
+        out.textContent = 'Stripe’s form is open in a new tab. Come back to this page when you’re done.';
+      } else {
+        out.replaceChildren('Your browser blocked the new tab. ', F.el('a', { class: 'link', href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Open Stripe’s form' }), '.');
+      }
+      try { earnings = await soulGet('/api/soul/earnings'); const said = out.cloneNode(true); render(earnings); out.replaceChildren(...said.childNodes); } catch { /* the choice stands */ }
+    } catch (e) {
+      if (tab) tab.close();
+      out.textContent = (e && e.message) || 'Nothing was changed. Try again in a moment.';
+    } finally {
+      btn.disabled = false;
+      F.announce(out.textContent);
+    }
+  });
+  // Back from Stripe's tab: ask once whether Stripe is ready now.
+  let bankAsked = 0;
+  addEventListener('focus', async () => {
+    if (demo || !soulKey || !earnings || !earnings.bank_payouts || earnings.bank_payouts.status !== 'pending' || Date.now() - bankAsked < 5000) return;
+    bankAsked = Date.now();
+    try { earnings = await soulGet('/api/soul/earnings'); render(earnings); } catch { /* the page keeps what it had */ }
+  });
+  // Stripe sends its own tab back to /key?stripe=return (or refresh, when its link had expired). That tab has no key.
+  const stripeBack = F.params.get('stripe');
+  if (stripeBack === 'return' || stripeBack === 'refresh') {
+    try { history.replaceState(null, '', location.pathname); } catch { /* fine */ }
+    const note = $('stripe-back');
+    note.hidden = false;
+    note.textContent = stripeBack === 'return'
+      ? 'You’re back from Stripe. Close this tab and return to your soul’s page, or open the door here with your key file to see where things stand.'
+      : 'That Stripe link had expired. Go back to your soul’s page and press the Stripe button again for a fresh one.';
   }
 
   /* ---------- where we pay you ---------- */

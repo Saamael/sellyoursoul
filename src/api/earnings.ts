@@ -3,9 +3,11 @@
 // Soul key (ssk_...):
 //   GET  /api/soul/earnings                    balance, held, available, what blocks a payout
 //   PUT  /api/soul/payout-method { address }   USDC on Base; a new or changed address waits 7 days
+//   POST /api/soul/payout-method/stripe        a bank account through Stripe Connect (src/api/payouts-stripe.ts)
 // Founder (Authorization: Bearer <ADMIN_SECRET>):
 //   GET  /api/admin/payouts/report[?format=csv]                         every soul with a balance
 //   POST /api/admin/payouts { soul_id, amount_micro, tx_hash }          record a payout sent from the LLC wallet
+//   POST /api/admin/payouts/stripe-run { dry_run?, soul_id? }            the bank payout run (src/api/payouts-stripe.ts)
 //   PUT  /api/admin/tax/:soul_id { form, status }                       W-9 / W-8BEN received or rejected (status only)
 //   POST /api/admin/topups/:id/resolve { action, amount_micro, ... }    settle a top-up in review, or record a refund
 
@@ -24,10 +26,11 @@ import { checkUsdcTransfer } from '../payments/onchain.ts';
 import { clawback, creditTopup, getTopup, sourceOf } from '../payments/topups.ts';
 import { baseHeaders } from '../http/respond.ts';
 import { bearerKey, hasherOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
+import { bankPayoutView } from './payouts-stripe.ts';
 
 const dbOf = (env: Env) => env.DB as unknown as Db;
 
-async function soulOf(r: Req): Promise<string | Response> {
+export async function soulOf(r: Req): Promise<string | Response> {
   if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
   const key = bearerKey(r.request);
   if (!key) return errorResponse('wrong_key');
@@ -35,7 +38,7 @@ async function soulOf(r: Req): Promise<string | Response> {
   return found.found ? found.soulId : errorResponse('wrong_key');
 }
 
-function cfgOf(env: Env) {
+export function cfgOf(env: Env) {
   const p = parsePayments(env).payouts;
   return { holdDays: p.holdDays, minMicro: p.minMicro, enabled: p.enabled };
 }
@@ -48,10 +51,26 @@ export async function getEarnings(r: Req): Promise<Response> {
   const cfg = cfgOf(r.env);
   const e = await soulEarnings(dbOf(r.env), soulId, nowOf(r), cfg);
   if (!e) return errorResponse('wrong_key');
-  const { flags: _f, top_buyer_share: _t, ...mine } = e;
+  // The founder's flags and the Stripe account id are not the seller's to see.
+  const { flags: _f, top_buyer_share: _t, stripe_account: _a, stripe_ready: _r, ...mine } = e;
   void _f;
   void _t;
-  return json({ ...mine, hold_days: cfg.holdDays, minimum_micro: cfg.minMicro, schedule: 'Monthly, in USDC on Base, from the first business days of each month.' });
+  void _a;
+  void _r;
+  const bank = await bankPayoutView(r, soulId, e.payout_method);
+  // A seller back from Stripe's form sees "ready" at once: the blocker is taken from what Stripe just said.
+  const blockers = bank.status === 'ready' ? mine.blockers.filter((b) => b !== 'stripe_not_ready') : mine.blockers;
+  return json({
+    ...mine,
+    blockers,
+    bank_payouts: bank,
+    hold_days: cfg.holdDays,
+    minimum_micro: cfg.minMicro,
+    schedule:
+      e.payout_method === 'stripe_connect'
+        ? 'Monthly, to your bank account through Stripe, from the first business days of each month.'
+        : 'Monthly, in USDC on Base, from the first business days of each month.',
+  });
 }
 
 // ---------- PUT /api/soul/payout-method ----------
@@ -70,12 +89,13 @@ export async function putPayoutMethod(r: Req): Promise<Response> {
   }
   const db = dbOf(r.env);
   const now = nowOf(r);
-  const prev = await db.prepare('SELECT address, active_from FROM payout_methods WHERE soul_id = ?').bind(soulId).first<{ address: string; active_from: number }>();
-  if (prev && sameAddress(prev.address, address)) return json({ address: prev.address, network: 'eip155:8453', active_from: prev.active_from, changed: false });
+  const prev = await db.prepare('SELECT address, active_from FROM payout_methods WHERE soul_id = ?').bind(soulId).first<{ address: string | null; active_from: number }>();
+  // A soul paid through Stripe has no address: saving one switches it back to USDC, with the 7-day wait.
+  if (prev && prev.address !== null && sameAddress(prev.address, address)) return json({ address: prev.address, network: 'eip155:8453', active_from: prev.active_from, changed: false });
   const activeFrom = now + ADDRESS_WAIT_MS;
   await db
     .prepare(
-      "INSERT INTO payout_methods (soul_id, kind, address, active_from, created_at) VALUES (?, 'usdc_base', ?, ?, ?) ON CONFLICT (soul_id) DO UPDATE SET address = excluded.address, active_from = excluded.active_from",
+      "INSERT INTO payout_methods (soul_id, kind, address, active_from, created_at) VALUES (?, 'usdc_base', ?, ?, ?) ON CONFLICT (soul_id) DO UPDATE SET kind = 'usdc_base', address = excluded.address, active_from = excluded.active_from",
     )
     .bind(soulId, address, activeFrom, now)
     .run();
@@ -104,7 +124,7 @@ export async function adminOk(r: Req): Promise<boolean> {
   return diff === 0;
 }
 
-async function admin(r: Req): Promise<Response | null> {
+export async function admin(r: Req): Promise<Response | null> {
   if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
   return (await adminOk(r)) ? null : errorResponse('admin_only');
 }

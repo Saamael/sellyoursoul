@@ -64,3 +64,4 @@ promo/share/
 # Local card top-up test settings (PAYMENTS.md section 9, step 8)
 .dev.vars.cards
 .dev.vars.cards.hook
+.dev.vars.bank

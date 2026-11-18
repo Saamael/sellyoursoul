@@ -14,6 +14,7 @@ import { handleDoor } from './mcp/door.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
 import { postX402Ask } from './api/x402.ts';
 import { adminPayoutReport, adminRecordPayout, adminResolveTopup, adminSetTax, getEarnings, putPayoutMethod } from './api/earnings.ts';
+import { adminStripePayoutRun, postStripePayoutMethod } from './api/payouts-stripe.ts';
 import { captureTopup, claimTopup, confirmTopup, getTopupRoute, payTopup, paypalWebhook, postTopup, stripeWebhook } from './api/topups.ts';
 import { stats } from './api/stats.ts';
 import { postDemoSoul } from './api/admin.ts';
@@ -89,11 +90,13 @@ export const ROUTES: readonly Route[] = [
   { method: 'GET', path: '/api/soul/earnings', handler: getEarnings },
   { method: 'GET', path: '/api/soul/stats', handler: getSoulStats },
   { method: 'PUT', path: '/api/soul/payout-method', handler: putPayoutMethod },
+  { method: 'POST', path: '/api/soul/payout-method/stripe', handler: postStripePayoutMethod },
   { method: 'POST', path: '/api/admin/souls', handler: adminPostSoul },
   { method: 'PUT', path: '/api/admin/souls/:soul_id/look', handler: adminPutLook },
   { method: 'GET', path: '/api/souls/:slug/look', handler: soulLook },
   { method: 'GET', path: '/api/admin/payouts/report', handler: adminPayoutReport },
   { method: 'POST', path: '/api/admin/payouts', handler: adminRecordPayout },
+  { method: 'POST', path: '/api/admin/payouts/stripe-run', handler: adminStripePayoutRun },
   { method: 'PUT', path: '/api/admin/tax/:soul_id', handler: adminSetTax },
   { method: 'POST', path: '/api/admin/topups/:id/resolve', handler: adminResolveTopup },
   { method: 'GET', path: '/api/stats', handler: stats },

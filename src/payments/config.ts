@@ -14,6 +14,12 @@
 //                           Production never sets it.
 //   PAYPAL_ENV              sandbox (default) | live.
 //   PAYOUT_HOLD_DAYS        default 30. PAYOUT_MIN_MICRO default 10,000,000 (US$10).
+//   PAYOUT_METHODS          comma list from usdc_base, stripe_connect. Default: usdc_base. stripe_connect is a bank
+//                           payout through Stripe Connect, for sellers in the US; it needs STRIPE_SECRET_KEY, and a
+//                           test key only works where TOPUP_TESTNET_OK is true.
+//   PAYOUT_STRIPE_FEE_FIXED_MICRO, PAYOUT_STRIPE_FEE_BPS   what a bank payout costs the seller: a fixed part
+//                           (default 2,250,000 = US$2.25) plus basis points of the payout (default 25 = 0.25%).
+//                           It is Stripe's own price for the payout, passed on. Check Stripe's Connect pricing.
 // Secrets:
 //   CDP_API_KEY_ID, CDP_API_KEY_SECRET      Coinbase Developer Platform key, only for the CDP facilitator.
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET  Stripe secret (or restricted) key and the webhook endpoint's signing
@@ -48,6 +54,9 @@ export interface PaymentsEnv {
   PAYOUT_HOLD_DAYS?: string;
   PAYOUT_MIN_MICRO?: string;
   PAYOUTS_ENABLED?: string;
+  PAYOUT_METHODS?: string;
+  PAYOUT_STRIPE_FEE_FIXED_MICRO?: string;
+  PAYOUT_STRIPE_FEE_BPS?: string;
   CDP_API_KEY_ID?: string;
   CDP_API_KEY_SECRET?: string;
   PAYPAL_CLIENT_ID?: string;
@@ -88,7 +97,24 @@ export interface PaymentsConfig {
     | Off<'not_configured' | 'bad_env'>;
   /** `live` is read from the key's prefix. Without a webhook secret refunds and disputes would go unseen, so it is off. */
   stripe: { on: true; live: boolean; secretKey: string; webhookSecret: string } | Off<'not_configured' | 'bad_key' | 'no_webhook_secret'>;
-  payouts: { enabled: boolean; holdDays: number; minMicro: number };
+  payouts: { enabled: boolean; holdDays: number; minMicro: number; stripe: StripePayoutsConfig };
+}
+
+/** Bank payouts through Stripe Connect. Sellers can set them up as soon as this is on; money moves only when payouts are enabled. */
+export type StripePayoutsConfig =
+  | { on: true; live: boolean; secretKey: string; feeFixedMicro: number; feeBps: number; country: 'US' }
+  | Off<'method_off' | 'not_configured' | 'bad_key' | 'test_key'>;
+
+export type PayoutMethodKind = 'usdc_base' | 'stripe_connect';
+
+/**
+ * What a bank payout of `grossMicro` costs the seller, and what reaches their bank. The transfer is whole cents, so
+ * the part of a cent that does not fit stays in the seller's balance: `takenMicro` is what leaves it.
+ */
+export function stripePayoutSplit(grossMicro: number, c: { feeFixedMicro: number; feeBps: number }): { feeMicro: number; transferCents: number; takenMicro: number } {
+  const feeMicro = c.feeFixedMicro + Math.ceil((grossMicro * c.feeBps) / 10_000);
+  const transferCents = Math.max(0, Math.floor((grossMicro - feeMicro) / 10_000));
+  return { feeMicro, transferCents, takenMicro: transferCents > 0 ? transferCents * 10_000 + feeMicro : 0 };
 }
 
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
@@ -147,6 +173,24 @@ export function parsePayments(env: PaymentsEnv): PaymentsConfig {
   else if (!nonEmpty(env.STRIPE_WEBHOOK_SECRET) || !/^whsec_[A-Za-z0-9+/=_-]{10,250}$/.test(env.STRIPE_WEBHOOK_SECRET.trim())) stripe = { on: false, reason: 'no_webhook_secret' };
   else stripe = { on: true, live: mode[1] === 'live', secretKey: sk, webhookSecret: env.STRIPE_WEBHOOK_SECRET.trim() };
 
+  const payoutMethods = nonEmpty(env.PAYOUT_METHODS) ? env.PAYOUT_METHODS.split(',').map((s) => s.trim()) : ['usdc_base'];
+  let stripePayouts: StripePayoutsConfig;
+  if (!payoutMethods.includes('stripe_connect')) stripePayouts = { on: false, reason: 'method_off' };
+  else if (sk === '') stripePayouts = { on: false, reason: 'not_configured' };
+  else if (!mode) stripePayouts = { on: false, reason: 'bad_key' };
+  // A test key must never "pay" a real seller balance, as test USDC must never buy real credit.
+  else if (mode[1] !== 'live' && env.TOPUP_TESTNET_OK !== 'true') stripePayouts = { on: false, reason: 'test_key' };
+  else {
+    stripePayouts = {
+      on: true,
+      live: mode[1] === 'live',
+      secretKey: sk,
+      feeFixedMicro: intOr(env.PAYOUT_STRIPE_FEE_FIXED_MICRO, 2_250_000, 0, 100_000_000),
+      feeBps: intOr(env.PAYOUT_STRIPE_FEE_BPS, 25, 0, 1_000),
+      country: 'US',
+    };
+  }
+
   return {
     x402,
     topups: {
@@ -163,6 +207,7 @@ export function parsePayments(env: PaymentsEnv): PaymentsConfig {
       enabled: env.PAYOUTS_ENABLED === 'true',
       holdDays: intOr(env.PAYOUT_HOLD_DAYS, 30, 0, 180),
       minMicro: intOr(env.PAYOUT_MIN_MICRO, 10_000_000, 1_000_000, 1_000_000_000),
+      stripe: stripePayouts,
     },
   };
 }

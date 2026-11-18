@@ -19,12 +19,21 @@ export interface StripeOptions {
 
 export class StripeError extends Error {
   readonly status: number;
-  constructor(what: string, status: number) {
+  /** Stripe's own error code when it sent one (for example balance_insufficient). Never a message: those can hold details. */
+  readonly code: string | null;
+  constructor(what: string, status: number, code: string | null = null) {
     super(`stripe ${what} failed (${status})`);
     this.name = 'StripeError';
     this.status = status;
+    this.code = code;
   }
 }
+
+const errorCode = (json: Record<string, unknown>): string | null => {
+  const e = json.error;
+  const c = typeof e === 'object' && e !== null ? (e as { code?: unknown }).code : null;
+  return typeof c === 'string' && /^[a-z0-9_]{1,64}$/.test(c) ? c : null;
+};
 
 /** Whole cents from micro-USD. Stripe takes the smallest currency unit. */
 export const centsOf = (micro: number): number => Math.round(micro / 10_000);
@@ -180,4 +189,153 @@ export async function verifySignature(rawBody: string, header: string | null, se
 /** A Stripe-Signature header for a body, as Stripe would send it. Tests and local tools only. */
 export async function signPayload(rawBody: string, secret: string, tS: number): Promise<string> {
   return `t=${tS},v1=${await hmacSha256Hex(secret, `${tS}.${rawBody}`)}`;
+}
+
+// ---------- Connect: paying a seller to their bank (PAYMENTS.md, flow D) ----------
+// The seller is a Stripe connected account with the Express dashboard. Stripe's hosted form collects their identity
+// and bank details; none of that ever passes through this server. We charge on our own account as always, and pay a
+// seller by a Transfer from our balance to theirs; Stripe then pays their bank.
+
+/** The only host a seller is ever sent to for onboarding. The page checks it again (key.js). */
+export const STRIPE_CONNECT_ORIGIN = 'https://connect.stripe.com';
+
+export function isConnectUrl(url: string): boolean {
+  try {
+    return new URL(url).origin === STRIPE_CONNECT_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+/** What we read from a connected account. No name, address, bank or tax detail is read, kept or logged. */
+export interface AccountView {
+  id: string;
+  country: string | null;
+  detailsSubmitted: boolean;
+  payoutsEnabled: boolean;
+  /** 'active' | 'inactive' | 'pending' | null */
+  transfers: string | null;
+  /** Transfers are on and Stripe pays out to the bank: money sent now reaches the seller. */
+  ready: boolean;
+}
+
+export function accountView(o: unknown): AccountView | null {
+  if (typeof o !== 'object' || o === null) return null;
+  const a = o as Record<string, unknown>;
+  if (a.object !== 'account' || typeof a.id !== 'string' || !/^acct_[A-Za-z0-9]{8,64}$/.test(a.id)) return null;
+  const caps = (typeof a.capabilities === 'object' && a.capabilities !== null ? a.capabilities : {}) as Record<string, unknown>;
+  const transfers = str(caps.transfers);
+  const payoutsEnabled = a.payouts_enabled === true;
+  return { id: a.id, country: str(a.country), detailsSubmitted: a.details_submitted === true, payoutsEnabled, transfers, ready: transfers === 'active' && payoutsEnabled };
+}
+
+export interface TransferView {
+  id: string;
+  amountCents: number;
+  currency: string | null;
+  destination: string | null;
+  reversed: boolean;
+  livemode: boolean;
+}
+
+export function transferView(o: unknown): TransferView | null {
+  if (typeof o !== 'object' || o === null) return null;
+  const t = o as Record<string, unknown>;
+  if (t.object !== 'transfer' || typeof t.id !== 'string' || !/^tr_[A-Za-z0-9]{8,64}$/.test(t.id) || !Number.isSafeInteger(t.amount)) return null;
+  return { id: t.id, amountCents: t.amount as number, currency: str(t.currency), destination: idOf(t.destination), reversed: t.reversed === true, livemode: t.livemode === true };
+}
+
+export class StripeConnect {
+  private readonly o: StripeOptions;
+  constructor(o: StripeOptions) {
+    this.o = o;
+  }
+
+  private async call(method: 'GET' | 'POST', path: string, form?: URLSearchParams, idempotencyKey?: string): Promise<{ status: number; json: Record<string, unknown> }> {
+    const f = this.o.fetchImpl ?? fetch;
+    const headers: Record<string, string> = { Authorization: `Basic ${btoa(`${this.o.secretKey}:`)}`, 'Stripe-Version': STRIPE_VERSION };
+    if (form) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+    const res = await f(STRIPE_API + path, { method, headers, body: form?.toString(), signal: AbortSignal.timeout(this.o.timeoutMs ?? 10_000) });
+    let json: Record<string, unknown> = {};
+    try {
+      json = (await res.json()) as Record<string, unknown>;
+    } catch {
+      /* empty body */
+    }
+    return { status: res.status, json };
+  }
+
+  /**
+   * One connected account for one soul: Express dashboard, our platform pays Stripe's fees and carries losses (the
+   * properties Stripe's hosted-onboarding guide uses), the country fixed, and only the ability to receive transfers.
+   */
+  async createAccount(a: { soulId: string; country: string }): Promise<AccountView> {
+    const form = new URLSearchParams({
+      'controller[fees][payer]': 'application',
+      'controller[losses][payments]': 'application',
+      'controller[stripe_dashboard][type]': 'express',
+      country: a.country,
+      'capabilities[transfers][requested]': 'true',
+      'metadata[soul_id]': a.soulId,
+    });
+    const r = await this.call('POST', '/v1/accounts', form, `acct-${a.soulId}`);
+    if (r.status !== 200) throw new StripeError('create account', r.status, errorCode(r.json));
+    const v = accountView(r.json);
+    if (!v) throw new StripeError('create account', 502);
+    return v;
+  }
+
+  async retrieveAccount(accountId: string): Promise<AccountView | null> {
+    if (!/^acct_[A-Za-z0-9]{8,64}$/.test(accountId)) return null;
+    const r = await this.call('GET', `/v1/accounts/${accountId}`);
+    if (r.status !== 200) throw new StripeError('retrieve account', r.status, errorCode(r.json));
+    return accountView(r.json);
+  }
+
+  /** A one-time link to Stripe's hosted onboarding form. It expires in minutes, so one is made per click. */
+  async createAccountLink(a: { accountId: string; returnUrl: string; refreshUrl: string }): Promise<string> {
+    const form = new URLSearchParams({
+      account: a.accountId,
+      refresh_url: a.refreshUrl,
+      return_url: a.returnUrl,
+      type: 'account_onboarding',
+      'collection_options[fields]': 'eventually_due',
+    });
+    const r = await this.call('POST', '/v1/account_links', form);
+    if (r.status !== 200) throw new StripeError('create account link', r.status, errorCode(r.json));
+    const url = str(r.json.url);
+    if (!url || !isConnectUrl(url)) throw new StripeError('create account link', 502);
+    return url;
+  }
+
+  /** The transfers already made for one payout (its transfer_group). A payout is never sent twice. */
+  async transfersOf(group: string): Promise<TransferView[]> {
+    const r = await this.call('GET', `/v1/transfers?limit=10&transfer_group=${encodeURIComponent(group)}`);
+    if (r.status !== 200) throw new StripeError('list transfers', r.status, errorCode(r.json));
+    const data = Array.isArray(r.json.data) ? r.json.data : [];
+    return data.map(transferView).filter((t): t is TransferView => t !== null);
+  }
+
+  /**
+   * Money from our Stripe balance to the seller's. It fails when our available balance is too small; nothing is retried.
+   * Stripe answers a repeated Idempotency-Key with the first answer it gave, a refusal included. So the key carries
+   * `attempt`: the caller keeps it the same while the outcome is unknown, and raises it only after Stripe has
+   * plainly refused (a 4xx), when nothing was made.
+   */
+  async createTransfer(a: { accountId: string; cents: number; group: string; soulId: string; period: string; attempt: number }): Promise<TransferView> {
+    const form = new URLSearchParams({
+      amount: String(a.cents),
+      currency: 'usd',
+      destination: a.accountId,
+      transfer_group: a.group,
+      'metadata[soul_id]': a.soulId,
+      'metadata[period]': a.period,
+    });
+    const r = await this.call('POST', '/v1/transfers', form, `transfer-${a.group}-${a.attempt}`);
+    if (r.status !== 200) throw new StripeError('create transfer', r.status, errorCode(r.json));
+    const t = transferView(r.json);
+    if (!t) throw new StripeError('create transfer', 502);
+    return t;
+  }
 }

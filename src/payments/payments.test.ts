@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isAddress, NETWORKS, networkByCaip2, networkByName, sameAddress, usd, usdcString } from './chains.ts';
-import { CDP_FACILITATOR_URL, methodStatus, parsePayments, parseX402, TESTNET_FACILITATOR_URL } from './config.ts';
+import { CDP_FACILITATOR_URL, methodStatus, parsePayments, parseX402, stripePayoutSplit, TESTNET_FACILITATOR_URL } from './config.ts';
 import { CdpKeyError, cdpJwt, importCdpSecret } from './cdp-jwt.ts';
 import { checkPayload, decodeHeader, encodeHeader, HttpFacilitator, payerHandle, requirementsFor } from './x402.ts';
 import { MIN_LIST_SIZE, parseList, screen } from './sanctions.ts';
 import { payable, periodOf, reportCsv, type SoulEarnings } from './earnings.ts';
 import { captureFromOrder, captureIdOfRefund, centsString, microFromValue } from './paypal.ts';
 import { checkUsdcTransfer, TRANSFER_TOPIC } from './onchain.ts';
-import { centsOf, hmacSha256Hex, isCheckoutUrl, sessionView, signPayload, verifySignature } from './stripe.ts';
+import { accountView, centsOf, hmacSha256Hex, isCheckoutUrl, isConnectUrl, sessionView, signPayload, transferView, verifySignature } from './stripe.ts';
 import { sourceOf } from './topups.ts';
 
 const HOUSE = '0x1111111111111111111111111111111111111111';
@@ -85,8 +85,9 @@ test('config: top-up methods need their rails; test USDC never buys credit unles
 });
 
 test('config: payout defaults are a 30-day hold and a US$10 minimum; junk falls back to defaults', () => {
-  assert.deepEqual(parsePayments({}).payouts, { enabled: false, holdDays: 30, minMicro: 10_000_000 });
-  assert.deepEqual(parsePayments({ PAYOUTS_ENABLED: 'true', PAYOUT_HOLD_DAYS: '14', PAYOUT_MIN_MICRO: '25000000' }).payouts, { enabled: true, holdDays: 14, minMicro: 25_000_000 });
+  const off = { on: false, reason: 'method_off' };
+  assert.deepEqual(parsePayments({}).payouts, { enabled: false, holdDays: 30, minMicro: 10_000_000, stripe: off });
+  assert.deepEqual(parsePayments({ PAYOUTS_ENABLED: 'true', PAYOUT_HOLD_DAYS: '14', PAYOUT_MIN_MICRO: '25000000' }).payouts, { enabled: true, holdDays: 14, minMicro: 25_000_000, stripe: off });
   assert.equal(parsePayments({ PAYOUT_HOLD_DAYS: '-3' }).payouts.holdDays, 30);
   assert.equal(parsePayments({ PAYOUT_HOLD_DAYS: '999' }).payouts.holdDays, 30);
 });
@@ -412,4 +413,57 @@ test('stripe settings: off without a key and a webhook secret; the key says test
   // Not in TOPUP_METHODS (the default): off, whatever the keys say.
   assert.deepEqual(methodStatus(parsePayments({ TOPUPS_ENABLED: 'true', STRIPE_SECRET_KEY: SK_LIVE, STRIPE_WEBHOOK_SECRET: WHSEC }), 'stripe'), { ok: false, reason: 'method_off' });
   assert.deepEqual(['usdc_signed', 'usdc_transfer', 'stripe', 'paypal'].map((m) => sourceOf(m as never)), ['usdc', 'usdc', 'stripe', 'paypal']);
+});
+
+// ---------- stripe connect: bank payouts ----------
+
+test('bank payouts: off by default; need the method, a key, and a live key outside test places', () => {
+  const on = { PAYOUT_METHODS: 'usdc_base,stripe_connect' };
+  assert.deepEqual(parsePayments({ STRIPE_SECRET_KEY: SK_LIVE }).payouts.stripe, { on: false, reason: 'method_off' });
+  assert.deepEqual(parsePayments(on).payouts.stripe, { on: false, reason: 'not_configured' });
+  assert.deepEqual(parsePayments({ ...on, STRIPE_SECRET_KEY: 'pk_live_abcdefghijklmnop' }).payouts.stripe, { on: false, reason: 'bad_key' });
+  assert.deepEqual(parsePayments({ ...on, STRIPE_SECRET_KEY: SK_TEST }).payouts.stripe, { on: false, reason: 'test_key' });
+  // No webhook secret is needed to pay out: nothing here listens for events.
+  assert.deepEqual(parsePayments({ ...on, STRIPE_SECRET_KEY: SK_LIVE }).payouts.stripe, { on: true, live: true, secretKey: SK_LIVE, feeFixedMicro: 2_250_000, feeBps: 25, country: 'US' });
+  const test_ = parsePayments({ ...on, STRIPE_SECRET_KEY: SK_TEST, TOPUP_TESTNET_OK: 'true', PAYOUT_STRIPE_FEE_FIXED_MICRO: '0', PAYOUT_STRIPE_FEE_BPS: '100' }).payouts.stripe;
+  assert.deepEqual(test_, { on: true, live: false, secretKey: SK_TEST, feeFixedMicro: 0, feeBps: 100, country: 'US' });
+  assert.equal((parsePayments({ ...on, STRIPE_SECRET_KEY: SK_LIVE, PAYOUT_STRIPE_FEE_BPS: '99999' }).payouts.stripe as { feeBps: number }).feeBps, 25);
+});
+
+test('bank payouts: the fee comes out of the seller\'s payout, the transfer is whole cents, and nothing is lost', () => {
+  const fee = { feeFixedMicro: 2_250_000, feeBps: 25 };
+  // US$10.00: fee 2.25 + 0.025 = 2.275. 7.725 left: 772 cents go out and half a cent stays with the seller.
+  assert.deepEqual(stripePayoutSplit(10_000_000, fee), { feeMicro: 2_275_000, transferCents: 772, takenMicro: 9_995_000 });
+  assert.deepEqual(stripePayoutSplit(100_000_000, fee), { feeMicro: 2_500_000, transferCents: 9750, takenMicro: 100_000_000 });
+  // A payout the fee would eat is not made at all: nothing is taken.
+  assert.deepEqual(stripePayoutSplit(2_000_000, fee), { feeMicro: 2_255_000, transferCents: 0, takenMicro: 0 });
+  assert.deepEqual(stripePayoutSplit(1_120_000, { feeFixedMicro: 0, feeBps: 0 }), { feeMicro: 0, transferCents: 112, takenMicro: 1_120_000 });
+  for (const g of [1, 9_999, 10_000, 2_275_001, 2_285_000, 12_345_678, 999_999_999]) {
+    const s = stripePayoutSplit(g, fee);
+    assert.ok(s.takenMicro <= g, String(g));
+    assert.ok(s.takenMicro === 0 || s.takenMicro === s.transferCents * 10_000 + s.feeMicro, String(g));
+    assert.ok(g - s.takenMicro < 10_000 || s.transferCents === 0, String(g));
+  }
+});
+
+test('bank payouts: a ready seller needs no address and no tax form; an unready one is blocked', () => {
+  const base = { ...facts, taxFormOk: false };
+  assert.deepEqual(payable({ ...base, stripe: { ready: true } }).blockers, []);
+  assert.deepEqual(payable({ ...base, stripe: { ready: false } }).blockers, ['stripe_not_ready']);
+  assert.deepEqual(payable({ ...base, hasAddress: false, stripe: { ready: false } }).blockers, ['no_payout_address']);
+  assert.deepEqual(payable({ ...base, addressActive: false, stripe: { ready: true } }).blockers, ['address_waiting']);
+  assert.deepEqual(payable({ ...base, stripe: null }).blockers, ['no_tax_form']);
+  assert.equal(payable({ ...base, stripe: { ready: true }, onHold: true }).payableMicro, 0);
+});
+
+test('stripe connect: an account and a transfer are read without any personal detail; the form link must be on Stripe\'s host', () => {
+  const a = accountView({ object: 'account', id: 'acct_1ABCDEFGH2345678', country: 'US', details_submitted: true, payouts_enabled: true, capabilities: { transfers: 'active' }, individual: { first_name: 'Ada', ssn_last_4: '1234' }, external_accounts: { data: [{ last4: '6789' }] } });
+  assert.deepEqual(a, { id: 'acct_1ABCDEFGH2345678', country: 'US', detailsSubmitted: true, payoutsEnabled: true, transfers: 'active', ready: true });
+  assert.equal(accountView({ object: 'account', id: 'acct_1ABCDEFGH2345678', payouts_enabled: true, capabilities: { transfers: 'pending' } })?.ready, false);
+  assert.equal(accountView({ object: 'account', id: 'acct_1ABCDEFGH2345678', payouts_enabled: false, capabilities: { transfers: 'active' } })?.ready, false);
+  for (const bad of [null, {}, { object: 'customer', id: 'acct_1ABCDEFGH2345678' }, { object: 'account', id: '../v1/payouts' }]) assert.equal(accountView(bad), null);
+  assert.deepEqual(transferView({ object: 'transfer', id: 'tr_1ABCDEFGH2345678', amount: 772, currency: 'usd', destination: { id: 'acct_1ABCDEFGH2345678' }, reversed: false, livemode: true }), { id: 'tr_1ABCDEFGH2345678', amountCents: 772, currency: 'usd', destination: 'acct_1ABCDEFGH2345678', reversed: false, livemode: true });
+  assert.equal(transferView({ object: 'transfer', id: 'tr_1ABCDEFGH2345678', amount: '772' }), null);
+  assert.equal(isConnectUrl('https://connect.stripe.com/setup/e/acct_1/abc'), true);
+  for (const bad of ['http://connect.stripe.com/setup', 'https://connect.stripe.com.evil.example/setup', 'https://checkout.stripe.com/x', 'javascript:alert(1)', '']) assert.equal(isConnectUrl(bad), false, bad);
 });
