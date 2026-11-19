@@ -79,8 +79,8 @@ Edge cases (none of them credit automatically; nothing is lost):
 | Not found yet, or still confirming | 409 `transfer_not_found` with the reason and the confirmation count. Claim again later |
 | Sent on the wrong network (Ethereum, Arbitrum, Polygon...) | Not found on Base. The money is at the same address on the other chain, because the house wallet is a normal EVM address. The founder can recover it from the same wallet and credit by hand |
 | Sent a different token | Not found (no USDC transfer). Same recovery |
-| Underpaid or overpaid | Goes to `review` with the note `underpaid` or `overpaid`. The founder credits what arrived, or refunds |
-| Paid after the 24 hours | Goes to `review` with the note `late` |
+| Underpaid or overpaid | 409 `transfer_not_found`, `amount_mismatch`; nothing is written and the hash stays free. Only the exact amount says whose transfer it is: if a mismatch could be claimed, a stranger watching the house wallet could put another buyer's transfer on their own top-up and block that buyer's claim. The buyer writes to support with the hash; the founder checks it onchain, then credits by hand or refunds |
+| Paid after the 24 hours | The exact amount, landing within 24 hours after the top-up closed (`LATE_GRACE_MS`) while no newer top-up was given the same amount, goes to `review` with the note `late`. Later, or when the amount was handed out again (an expired top-up's tail is free to reuse), 409 `transfer_not_found`, `too_late`, and nothing is written |
 | Hash already used by another top-up | 409 `topup_closed`, `tx_already_claimed` |
 
 Review is resolved with `POST /api/admin/topups/:id/resolve` (founder only): `{action: "credit", amount_micro}` or `{action: "refund", reference}`.
