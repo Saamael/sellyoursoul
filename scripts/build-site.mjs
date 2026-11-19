@@ -285,7 +285,7 @@ const openapi = {
         responses: {
           200: reply('status is answered (answer, cost, credit_left), not_covered, needs_context or refused. Only answered costs anything.'),
           401: reply('Wrong or missing key', errorRef),
-          402: reply('Credit used up. Nothing was charged.', errorRef),
+          402: reply('Credit used up (no_credit), or the 5 free answers per soul for this key are used (free_limit). Nothing was charged.', errorRef),
           429: reply('Over 25 requests a minute for this key', errorRef),
         },
       },

@@ -623,6 +623,18 @@ describe("x402: a reused nonce never stands in for a signature", () => {
     expect(f.settles).toBe(s0);
   });
 
+  it("refuses the exact settled payment copied from chain with another question: no paid answer is read back", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const payment = encodeHeader(sign(req, hex(20), hex(32), SIG_A));
+    const legit = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } });
+    expect(legit.res.status, legit.text).toBe(200);
+    const copied = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION, question: "what did they ask about velvet" }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } });
+    expect(copied.res.status).toBe(402);
+    expect(copied.json.answer).toBeUndefined();
+  });
+
   it("gives no free start to a reused nonce", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();

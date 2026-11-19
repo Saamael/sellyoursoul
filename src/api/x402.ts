@@ -149,6 +149,7 @@ export async function postX402Ask(r: Req): Promise<Response> {
     { ...setup.base, ask: askRunner(r.env, r.deps, (p) => r.ctx.waitUntil(p), { soulId: body.value.soul_id, question: body.value.question, context: body.value.context, channel: 'web' }) },
     {
       soulId: body.value.soul_id,
+      question: body.value.question,
       payment,
       resource: { url: `${parseConfig(r.env).siteUrl}/api/x402/ask`, description: 'One answer from an expert soul on Sell Your Soul', mimeType: 'application/json' },
     },

@@ -58,6 +58,8 @@ export interface X402AskDeps {
 
 export interface X402AskInput {
   soulId: string;
+  /** The question as asked. The paid answer is tied to it, so a copied payment cannot read the answer back with another question. */
+  question: string;
   /** The decoded PaymentPayload, or null when the request carried none. */
   payment: unknown | null;
   resource: Resource;
@@ -81,9 +83,13 @@ export const shadowKeyId = (handle: string) => `key_x402_${handle.slice(0, 24)}`
  */
 export const idemOf = (nonce: string, sigTag: string) => `x4${nonce.slice(2, 32)}${sigTag.slice(0, 32)}`;
 
-/** 32 hex characters of SHA-256 over the signature as sent, lowercased. */
-export async function signatureTag(signature: string): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature.toLowerCase())));
+/**
+ * 32 hex characters of SHA-256 over the signature (lowercased), the soul and the question. A settled payment is public
+ * on chain, so a copy of it with any other question lands on another key and is refused, never given the paid answer.
+ */
+export async function signatureTag(signature: string, soulId: string, question: string): Promise<string> {
+  const bound = [signature.toLowerCase(), soulId, question.trim()].join('|');
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bound)));
   return Array.from(d.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -164,7 +170,7 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
 
   const handle = await payerHandle(deps.pepper, deps.network.caip2, local.payer);
   const keyId = shadowKeyId(handle);
-  const idemKey = idemOf(local.nonce, await signatureTag(local.payload.payload.signature));
+  const idemKey = idemOf(local.nonce, await signatureTag(local.payload.payload.signature, input.soulId, input.question));
   const testnet = deps.network.testnet;
   // A v1 payment goes to the facilitator as v1, with the requirement in v1 form.
   const v1Req = local.version === 1 ? requirementsV1(req, input.resource) : null;

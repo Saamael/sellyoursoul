@@ -187,6 +187,7 @@ export async function handleX402Mcp(request: Request, env: Env, ctx: Ctx, deps: 
       { ...setup.base, ask: askRunner(env, deps, (p) => ctx.waitUntil(p), { soulId: a.data.soul_id, question: a.data.question.trim(), context: a.data.context, channel: 'mcp' }) },
       {
         soulId: a.data.soul_id,
+        question: a.data.question.trim(),
         payment,
         resource: { url: `${parseConfig(env).siteUrl}/x402/mcp`, description: 'One answer from an expert soul on Sell Your Soul', mimeType: 'application/json' },
       },
