@@ -335,12 +335,12 @@ const amount = async (id: string) => (await db.prepare("SELECT amount FROM balan
 const sellerOf = async (soulId: string) => amount((await db.prepare("SELECT seller_balance_id AS b FROM souls WHERE id = ?").bind(soulId).first<{ b: string }>())!.b);
 
 /** A signed x402 payment for the first requirement (the signature is a placeholder: the fake facilitator accepts it). */
-function sign(req: PaymentRequirements, payer = hex(20), nonce = hex(32)) {
+function sign(req: PaymentRequirements, payer = hex(20), nonce = hex(32), signature = `0x${"ab".repeat(65)}`) {
   const now = Math.floor(Date.now() / 1000);
   return {
     x402Version: 2,
     accepted: req,
-    payload: { signature: `0x${"ab".repeat(65)}`, authorization: { from: payer, to: req.payTo, value: req.amount, validAfter: String(now - 5), validBefore: String(now + 300), nonce } }
+    payload: { signature, authorization: { from: payer, to: req.payTo, value: req.amount, validAfter: String(now - 5), validBefore: String(now + 300), nonce } }
   };
 }
 
@@ -573,6 +573,67 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     expect(r.json.cost.to_soul_micro).toBe(0);
     expect(await sellerOf(soulId)).toBe(before);
     expect(f.settles).toBe(1);
+  });
+});
+
+// Security audit 2026-11-19: a settled nonce and its payer address are public on chain. Reusing them with a made-up
+// signature must not skip the facilitator's check, credit a seller, return someone else's paid answer, or take a free start.
+describe("x402: a reused nonce never stands in for a signature", () => {
+  const SIG_A = `0x${"ab".repeat(65)}`;
+  const SIG_B = `0x${"cd".repeat(65)}`;
+
+  it("refuses the nonce from another address with a made-up signature: no seller credit, no settle, no model call", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const nonce = hex(32);
+    const legit = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_A)) } });
+    expect(legit.res.status, legit.text).toBe(200);
+    const before = await sellerOf(soulId);
+    const ext = await amount("ext:x402");
+    const v0 = f.verifies, s0 = f.settles;
+    for (let i = 0; i < 3; i++) {
+      const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION, question: `my velvet sofa looks like plastic ${i}` }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_B)) } });
+      expect(r.res.status).toBe(402);
+      expect(r.json.code).toBe("payment_invalid");
+      expect(r.json.answer).toBeUndefined();
+    }
+    expect(await sellerOf(soulId)).toBe(before);
+    expect(await amount("ext:x402")).toBe(ext);
+    expect(f.verifies - v0).toBe(0);
+    expect(f.settles - s0).toBe(0);
+  });
+
+  it("refuses the payer's own address and nonce with a different signature: the paid answer stays the payer's", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const payer = hex(20);
+    const nonce = hex(32);
+    const legit = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, payer, nonce, SIG_A)) } });
+    expect(legit.res.status, legit.text).toBe(200);
+    const copied = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, payer, nonce, SIG_B)) } });
+    expect(copied.res.status).toBe(402);
+    expect(copied.json.answer).toBeUndefined();
+    // The payer's own retry, byte for byte, still gets its one answer and is not charged twice.
+    const s0 = f.settles;
+    const retry = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, payer, nonce, SIG_A)) } });
+    expect(retry.res.status, retry.text).toBe(200);
+    expect(retry.json.answer_id).toBe(legit.json.answer_id);
+    expect(f.settles).toBe(s0);
+  });
+
+  it("gives no free start to a reused nonce", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const nonce = hex(32);
+    await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "CF-Connecting-IP": "198.51.100.7", "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_A)) } });
+    const v0 = f.verifies;
+    const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: makeEnv({ X402_FREE_START: "true" }), facilitator: f, headers: { "CF-Connecting-IP": "198.51.100.8", "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_B)) } });
+    expect(r.res.status).toBe(402);
+    expect(r.json.answer).toBeUndefined();
+    expect(f.verifies).toBe(v0);
   });
 });
 

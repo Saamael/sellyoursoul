@@ -74,7 +74,18 @@ export type X402AskResult =
   | { kind: 'reply'; reply: X402Reply; settlement?: SettlementResponse };
 
 export const shadowKeyId = (handle: string) => `key_x402_${handle.slice(0, 24)}`;
-export const idemOf = (nonce: string) => `x4${nonce.slice(2, 64)}`;
+/**
+ * The answer's idempotency key for one signed payment: part of the nonce plus a tag of the signature. A request
+ * that copies a public nonce with a made-up signature lands on a different key, so it can never replay the paid
+ * answer of the wallet that really signed (security audit 2026-11-19).
+ */
+export const idemOf = (nonce: string, sigTag: string) => `x4${nonce.slice(2, 32)}${sigTag.slice(0, 32)}`;
+
+/** 32 hex characters of SHA-256 over the signature as sent, lowercased. */
+export async function signatureTag(signature: string): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature.toLowerCase())));
+  return Array.from(d.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 interface SoulPrice {
   price_micro: number;
@@ -124,10 +135,12 @@ interface SettlementRow {
   tx_hash: string | null;
   network: string;
   ref_id: string;
+  payer_handle: string;
+  purpose: string;
 }
 
 const readSettlement = (db: D1Database, nonce: string) =>
-  db.prepare('SELECT status, tx_hash, network, ref_id FROM x402_settlements WHERE nonce = ?').bind(nonce).first<SettlementRow>();
+  db.prepare('SELECT status, tx_hash, network, ref_id, payer_handle, purpose FROM x402_settlements WHERE nonce = ?').bind(nonce).first<SettlementRow>();
 
 function asPaid(reply: AskReply): X402Reply {
   if (reply.status !== 'answered') return reply;
@@ -151,7 +164,7 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
 
   const handle = await payerHandle(deps.pepper, deps.network.caip2, local.payer);
   const keyId = shadowKeyId(handle);
-  const idemKey = idemOf(local.nonce);
+  const idemKey = idemOf(local.nonce, await signatureTag(local.payload.payload.signature));
   const testnet = deps.network.testnet;
   // A v1 payment goes to the facilitator as v1, with the requirement in v1 form.
   const v1Req = local.version === 1 ? requirementsV1(req, input.resource) : null;
@@ -161,7 +174,20 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
   const prior = await readSettlement(db, local.nonce);
   if (prior && prior.status === 'failed') return { kind: 'payment_required', code: 'payment_failed', required: required('this payment failed before; sign a new one') };
 
-  // A nonce with a row was verified before (and may be spent on chain by now), so it is not verified again.
+  // A nonce with a row was verified before (and may be spent on chain by now), so it is not verified again. Nonces
+  // and payer addresses are public on chain, so a row only stands in for the check when this same wallet sent this
+  // same signature for an answer, and that answer exists under this signature's key. Anything else is refused before
+  // any credit, key or model call (security audit 2026-11-19).
+  if (prior) {
+    const replay =
+      prior.payer_handle === handle &&
+      prior.purpose === 'answer' &&
+      (await db.prepare('SELECT 1 AS x FROM answers WHERE api_key_id = ? AND idem_key = ?').bind(keyId, idemKey).first<{ x: number }>()) !== null;
+    if (!replay) {
+      log('x402.nonce_reuse_refused', {});
+      return { kind: 'payment_required', code: 'payment_invalid', required: required('this authorization was already used; sign a new one') };
+    }
+  }
   if (!prior) {
     const v = await deps.facilitator.verify(local.payload, req, wire);
     if (!v.isValid) return { kind: 'payment_required', code: 'payment_invalid', required: required(v.invalidReason) };
@@ -248,6 +274,9 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
     if (row && (row.status === 'settled' || row.status === 'pending') && row.tx_hash && row.ref_id === reply.answer_id) {
       return { kind: 'reply', reply: asPaid(reply), settlement: settlementResponse({ transaction: row.tx_hash, network: row.network, payer: local.payer }) };
     }
+    // This call made and captured an answer, but the nonce belongs to another answer: undo the capture, so no
+    // seller is credited for money that will never arrive.
+    if (createdHere && (!row || row.ref_id !== reply.answer_id)) await reverseCapture(db, reply.answer_id, deps.now());
     if (row && row.status === 'failed') return { kind: 'payment_required', code: 'payment_failed', required: required('settlement failed') };
     return { kind: 'error', code: 'in_progress', http: 409, message: 'Your first try of this question is still running. Nothing was charged twice. Ask again in a moment.' };
   }
