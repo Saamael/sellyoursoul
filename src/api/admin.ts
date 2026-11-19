@@ -20,7 +20,7 @@ import { log } from '../log/redact.ts';
 import { replaceContact } from '../scrub/index.ts';
 import { publishVersion } from '../souls/publish.ts';
 import { MAX_BYTES, readText, runUpload, stripInvisible, type UploadDeps } from '../souls/upload.ts';
-import { hasherOf, ipKeyOf, nowOf, overLimit, type Req } from './keys.ts';
+import { hasherOf, nowOf, type Req } from './keys.ts';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 // The JSON form of a text of MAX_BYTES can be larger (escapes). The text itself is capped by the pipeline.
@@ -88,7 +88,6 @@ interface Existing {
 }
 
 export async function postDemoSoul(r: Req): Promise<Response> {
-  if (await overLimit(r.env.RL_IP, await ipKeyOf(r))) return errorResponse('rate_limited');
   if (!(await authorised(r))) return hidden();
 
   const parsed = await readJsonBody(r.request, MAX_BODY_BYTES);
