@@ -31,11 +31,13 @@ import {
   payerHandle,
   paymentRequired,
   requirementsFor,
+  requirementsV1,
   settlementResponse,
   type Facilitator,
   type PaymentRequired,
   type Resource,
   type SettlementResponse,
+  type V1Wire,
 } from './x402.ts';
 
 export interface X402AskDeps {
@@ -151,6 +153,9 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
   const keyId = shadowKeyId(handle);
   const idemKey = idemOf(local.nonce);
   const testnet = deps.network.testnet;
+  // A v1 payment goes to the facilitator as v1, with the requirement in v1 form.
+  const v1Req = local.version === 1 ? requirementsV1(req, input.resource) : null;
+  const wire: V1Wire | undefined = local.v1 && v1Req ? { payload: local.v1, requirements: v1Req } : undefined;
 
   // A nonce already settled or settling: replay, never a second charge.
   const prior = await readSettlement(db, local.nonce);
@@ -158,7 +163,7 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
 
   // A nonce with a row was verified before (and may be spent on chain by now), so it is not verified again.
   if (!prior) {
-    const v = await deps.facilitator.verify(local.payload, req);
+    const v = await deps.facilitator.verify(local.payload, req, wire);
     if (!v.isValid) return { kind: 'payment_required', code: 'payment_invalid', required: required(v.invalidReason) };
   }
 
@@ -247,7 +252,7 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
     return { kind: 'error', code: 'in_progress', http: 409, message: 'Your first try of this question is still running. Nothing was charged twice. Ask again in a moment.' };
   }
 
-  const s = await deps.facilitator.settle(local.payload, req);
+  const s = await deps.facilitator.settle(local.payload, req, wire);
   if (s.status === 'settled' || s.status === 'pending') {
     await db.batch([
       db.prepare('UPDATE x402_settlements SET status = ?, tx_hash = ?, settled_at = ? WHERE nonce = ?').bind(s.status, s.transaction, deps.now(), local.nonce),

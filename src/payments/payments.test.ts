@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { isAddress, NETWORKS, networkByCaip2, networkByName, sameAddress, usd, usdcString } from './chains.ts';
 import { CDP_FACILITATOR_URL, methodStatus, parsePayments, parseX402, stripePayoutSplit, TESTNET_FACILITATOR_URL } from './config.ts';
 import { CdpKeyError, cdpJwt, importCdpSecret } from './cdp-jwt.ts';
-import { checkPayload, decodeHeader, encodeHeader, HttpFacilitator, payerHandle, requirementsFor } from './x402.ts';
+import { checkPayload, decodeHeader, encodeHeader, facilitatorBody, HttpFacilitator, payerHandle, paymentRequired, paymentRequiredV1, requirementsFor, requirementsV1 } from './x402.ts';
 import { MIN_LIST_SIZE, parseList, screen } from './sanctions.ts';
 import { payable, periodOf, reportCsv, type SoulEarnings } from './earnings.ts';
 import { captureFromOrder, captureIdOfRefund, centsString, microFromValue } from './paypal.ts';
@@ -169,7 +169,9 @@ test('x402: every wrong field is refused before the facilitator is called', () =
   const now = 1_800_000_000;
   const cases: [unknown, string][] = [
     ['nope', 'invalid_payload'],
-    [{ ...payment(), x402Version: 1 }, 'invalid_x402_version'],
+    [{ ...payment(), x402Version: 3 }, 'invalid_x402_version'],
+    // A v2-shaped payment labelled v1 has no v1 scheme field.
+    [{ ...payment(), x402Version: 1 }, 'invalid_scheme'],
     [payment({ network: 'eip155:84532' }), 'invalid_network'],
     [payment({ scheme: 'upto' }), 'invalid_scheme'],
     [payment({ asset: SELLER }), 'invalid_payment_requirements'],
@@ -211,6 +213,88 @@ test('x402: the HTTP facilitator sends v2 bodies, adds a CDP bearer on mainnet, 
   assert.match(seen[1]!.auth ?? '', /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
   assert.equal(seen[1]!.body.x402Version, 2);
   assert.deepEqual(seen[1]!.body.paymentRequirements, want);
+});
+
+// x402 v1: the shape that x402-fetch, x402-axios and the Python x402 package before v2 send.
+function paymentV1(over: Record<string, unknown> = {}, auth: Record<string, unknown> = {}, nowSec = 1_800_000_000) {
+  return {
+    x402Version: 1,
+    scheme: 'exact',
+    network: 'base',
+    payload: {
+      signature: `0x${'ab'.repeat(65)}`,
+      authorization: { from: PAYER, to: HOUSE, value: '50000', validAfter: String(nowSec - 600), validBefore: String(nowSec + 300), nonce: `0x${'CD'.repeat(32)}`, ...auth },
+    },
+    ...over,
+  };
+}
+
+test('x402 v1: the challenge carries the same terms with maxAmountRequired, the network name and the resource', () => {
+  const want = requirementsFor(NETWORKS.base, HOUSE, 50_000);
+  const resource = { url: 'https://example.test/api/x402/ask', description: 'One answer', mimeType: 'application/json' };
+  assert.deepEqual(requirementsV1(want, resource), {
+    scheme: 'exact',
+    network: 'base',
+    maxAmountRequired: '50000',
+    resource: resource.url,
+    description: 'One answer',
+    mimeType: 'application/json',
+    payTo: HOUSE,
+    maxTimeoutSeconds: 300,
+    asset: NETWORKS.base.usdc,
+    extra: { name: 'USD Coin', version: '2' },
+  });
+  const v1 = paymentRequiredV1(paymentRequired('payment required', resource, [want]), 'This answer costs 0.050000 USDC.');
+  assert.equal(v1.x402Version, 1);
+  assert.equal(typeof v1.error, 'string');
+  assert.equal(v1.accepts[0]!.maxAmountRequired, want.amount);
+  const sepolia = requirementsV1(requirementsFor(NETWORKS['base-sepolia'], HOUSE, 50_000), resource);
+  assert.equal(sepolia?.network, 'base-sepolia');
+});
+
+test('x402 v1: a good v1 payment passes the same local checks, and a wrong one is refused the same way', () => {
+  const want = requirementsFor(NETWORKS.base, HOUSE, 50_000);
+  const now = 1_800_000_000;
+  const c = checkPayload(paymentV1(), want, now);
+  assert.ok(c.ok);
+  assert.equal(c.ok && c.version, 1);
+  assert.equal(c.ok && c.nonce, `0x${'cd'.repeat(32)}`);
+  assert.equal(c.ok && c.payer, PAYER);
+  assert.equal(c.ok && c.v1?.network, 'base');
+  assert.deepEqual(c.ok && c.payload.accepted, want);
+  const c2 = checkPayload(payment(), want, now);
+  assert.equal(c2.ok && c2.version, 2);
+  assert.equal(c2.ok && c2.v1, undefined);
+
+  const cases: [unknown, string][] = [
+    [paymentV1({ network: 'base-sepolia' }), 'invalid_network'],
+    [paymentV1({ network: 'eip155:8453' }), 'invalid_network'],
+    [paymentV1({ scheme: 'upto' }), 'invalid_scheme'],
+    [paymentV1({ payload: 'x' }), 'invalid_payload'],
+    [paymentV1({}, { to: SELLER }), 'invalid_exact_evm_payload_recipient_mismatch'],
+    [paymentV1({}, { value: '40000' }), 'invalid_exact_evm_payload_authorization_value_mismatch'],
+    [paymentV1({}, { validBefore: String(now + 30) }), 'invalid_exact_evm_payload_authorization_valid_before'],
+    [paymentV1({}, { nonce: '0x12' }), 'invalid_payload'],
+  ];
+  for (const [raw, reason] of cases) {
+    const r = checkPayload(raw, want, now);
+    assert.equal(!r.ok && r.reason, reason, reason);
+  }
+});
+
+test('x402 v1: the facilitator gets a v1 body for a v1 payment, and a v2 body otherwise', () => {
+  const want = requirementsFor(NETWORKS.base, HOUSE, 50_000);
+  const resource = { url: 'https://example.test/api/x402/ask', description: 'One answer', mimeType: 'application/json' };
+  const c = checkPayload(paymentV1(), want, 1_800_000_000);
+  assert.ok(c.ok && c.v1);
+  const wire = { payload: c.v1!, requirements: requirementsV1(want, resource)! };
+  const b1 = facilitatorBody(c.payload, want, wire) as Record<string, any>;
+  assert.equal(b1.x402Version, 1);
+  assert.equal(b1.paymentPayload.network, 'base');
+  assert.equal(b1.paymentRequirements.maxAmountRequired, '50000');
+  const b2 = facilitatorBody(c.payload, want) as Record<string, any>;
+  assert.equal(b2.x402Version, 2);
+  assert.deepEqual(b2.paymentRequirements, want);
 });
 
 test('x402: an unreachable facilitator is a failed settlement, never a throw', async () => {
