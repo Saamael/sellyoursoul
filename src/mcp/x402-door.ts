@@ -10,9 +10,13 @@
 //   - ask_soul with a payment runs the answer service; a billable answer is settled and the SettlementResponse rides in
 //     the result's `_meta["x402/payment-response"]`. Not covered, needs context and refused answers come back free.
 //   - The payment nonce is the retry key: the same signed payment never charges twice.
+//
+// While wallet payments are off the door still connects: initialize, tools/list and search_souls work, and ask_soul
+// returns a payments_off tool error that names the free path (a free API key, then /mcp or POST /api/ask). An MCP
+// client shows a tool error to its agent; a 503 on initialize it would only show as a failed connection.
 
 import { z } from 'zod';
-import { askRunner, x402Setup } from '../api/x402.ts';
+import { askRunner, PAYMENTS_OFF_MESSAGE, useInstead, x402Setup } from '../api/x402.ts';
 import { clientIp, ipKeyOf, overLimit, type ApiDeps, type Req } from '../api/keys.ts';
 import { parseConfig } from '../config.ts';
 import type { Env } from '../env.ts';
@@ -33,10 +37,17 @@ export const X402_INSTRUCTIONS =
   `${SERVER_INSTRUCTIONS} This door needs no API key: each billable ask_soul answer is paid with one x402 payment in USDC on Base. ` +
   'Call ask_soul once without a payment to read the price and payment requirements. Answers that are not covered, need context or are refused are free.';
 
+/** The instructions while wallet payments are off: true now, and the way that works. */
+export const X402_OFF_INSTRUCTIONS =
+  `${SERVER_INSTRUCTIONS} Paying with a wallet is switched off on this site right now, so ask_soul here returns payments_off and charges nothing. ` +
+  'search_souls works. To ask, take a free API key (POST /api/keys/agent, worth 20 answers) and use the MCP server at /mcp, or POST /api/ask. The steps are at /llms.txt.';
+
 const ASK_DESCRIPTION =
-  'Ask one soul one self-contained question, paid per answer with x402 (USDC on Base). Without `_meta["x402/payment"]` this returns the ' +
-  'payment requirements (isError, PaymentRequired in structuredContent). With a signed payment it returns the answer; only a billable ' +
-  'answer is settled. The same payment sent again returns the same answer and never charges twice.';
+  'Ask one soul one self-contained question, paid per answer with x402 v2 (scheme exact, USDC on Base). The price is the soul\'s price_micro from ' +
+  'search_souls, usually 50000 (0.05 USDC). Without `_meta["x402/payment"]` this returns the payment requirements (isError, PaymentRequired ' +
+  'in structuredContent and as JSON text). Sign one and call again with the PaymentPayload in `_meta["x402/payment"]`. Only a billable answer ' +
+  'is settled; not covered, needs context and refused replies cost nothing. The same payment sent again returns the same answer and never ' +
+  'charges twice. If wallet payments are switched off, this returns payments_off and the free path instead.';
 
 type Rpc = { jsonrpc: '2.0'; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 
@@ -113,7 +124,7 @@ export async function handleX402Mcp(request: Request, env: Env, ctx: Ctx, deps: 
   if (await overLimit(env.RL_IP, await ipKeyOf(req))) return refuse(429, 'rate_limited', "That's a lot of requests in one minute. Nothing was charged. Wait a minute.", { 'Retry-After': '60' });
 
   const setup = x402Setup(env, deps, clientIp(request));
-  if (!setup.ok) return refuse(503, 'payments_off', 'Paying with a wallet is not switched on yet. Nothing was charged. Use an API key on /mcp for now.', { 'Retry-After': '3600' });
+  const site = parseConfig(env).siteUrl || new URL(request.url).origin;
 
   const raw = await request.text();
   if (new TextEncoder().encode(raw).length > MAX_BODY_BYTES) return rpcError(null, -32600, 'Request too large.', 413);
@@ -138,7 +149,7 @@ export async function handleX402Mcp(request: Request, env: Env, ctx: Ctx, deps: 
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: `${SERVER_NAME}-x402`, version: SERVER_VERSION },
-        instructions: X402_INSTRUCTIONS,
+        instructions: setup.ok ? X402_INSTRUCTIONS : X402_OFF_INSTRUCTIONS,
       });
     }
     case 'ping':
@@ -167,6 +178,10 @@ export async function handleX402Mcp(request: Request, env: Env, ctx: Ctx, deps: 
 
     const a = AskSoulInput.safeParse(args);
     if (!a.success) return rpcResult(msg.id, toolFail('invalid_input', 'Send soul_id and a question of 3 to 2,000 bytes. Nothing was charged.'));
+    if (!setup.ok) {
+      const off = { error: { code: 'payments_off', reason: setup.reason, message: PAYMENTS_OFF_MESSAGE, charged_micro: 0, use_instead: useInstead(site) } };
+      return rpcResult(msg.id, toolResult(off, `${PAYMENTS_OFF_MESSAGE}\n\n${JSON.stringify(off.error.use_instead, null, 2)}`, true));
+    }
     const payment = meta[META_PAYMENT] ?? null;
     const result = await payAndAsk(
       { ...setup.base, ask: askRunner(env, deps, (p) => ctx.waitUntil(p), { soulId: a.data.soul_id, question: a.data.question.trim(), context: a.data.context, channel: 'mcp' }) },

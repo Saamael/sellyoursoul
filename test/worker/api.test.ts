@@ -313,13 +313,13 @@ describe("router", () => {
     }
   });
 
-  it("mounts MCP: no key is 401 wrong_key before any tool runs, and /x402/mcp is 503 payments_off until a wallet is set", async () => {
+  it("mounts MCP: no key is 401 wrong_key before any tool runs, and /x402/mcp answers MCP, with ask_soul payments_off until a wallet is set", async () => {
     const a = await call("POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(a.res.status).toBe(401);
     expect(a.json.error.code).toBe("wrong_key");
-    const b = await call("POST", "/x402/mcp", {});
-    expect(b.res.status).toBe(503);
-    expect(b.json.error.code).toBe("payments_off");
+    const b = await call("POST", "/x402/mcp", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask_soul", arguments: { soul_id: "x", question: "how much for a sofa" } } });
+    expect(b.res.status).toBe(200);
+    expect(b.json.result.structuredContent.error.code).toBe("payments_off");
     const c = await call("POST", "/api/topups", { method: "paypal", amount_cents: 1000 });
     expect(c.res.status).toBe(401);
   });
