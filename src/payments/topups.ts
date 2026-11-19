@@ -8,7 +8,8 @@
 //   usdc_transfer  the buyer sends a plain USDC transfer on Base to HOUSE_WALLET for an exact amount with a unique tail
 //                  under one cent (10.004213), then claims it with the transaction hash. The tail binds the transfer to
 //                  this top-up: a stranger who copies the hash cannot claim it, because no other open top-up asks for
-//                  that amount. A mismatch never credits: it goes to review.
+//                  that amount. Only the exact amount can be claimed: any other amount could be anyone's transfer, so
+//                  it is refused and nothing is written (the buyer writes to support with the hash).
 //   stripe         a card, on Stripe's own Checkout page, for one of the fixed packs. The signed webhook credits it;
 //                  the buyer coming back to the site credits it through the same function, whichever is first.
 //   paypal         PayPal order, approved on PayPal, captured here; webhooks back it up. Not offered (17 Nov 2026).
@@ -50,6 +51,12 @@ export const TTL_MS: Record<TopupMethod, number> = {
   stripe: 60 * 60_000,
   paypal: 3 * 60 * 60_000,
 };
+
+/**
+ * A transfer that lands after its top-up expired is still that buyer's (it goes to review as `late`) for this long, and
+ * only while nobody newer was handed the same amount: an expired top-up's amount is free to hand out again.
+ */
+export const LATE_GRACE_MS = 24 * 60 * 60_000;
 
 /** The external balance a method's money comes in from, and goes back to. */
 export type TopupSource = 'usdc' | 'stripe' | 'paypal';

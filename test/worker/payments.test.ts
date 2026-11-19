@@ -801,23 +801,119 @@ describe("USDC top-ups", () => {
     expect(steal.json.error.reason).toBe("tx_already_claimed");
   });
 
-  it("transfer: a wrong amount goes to review, never credited, and the founder can credit it by hand", async () => {
+  const topupRowOf = (id: string) => db.prepare("SELECT status, tx_hash, paid_micro, credited_micro, note, expect_micro, expires_at FROM credit_topups WHERE id = ?").bind(id).first<any>();
+
+  it("transfer: a wrong amount is refused and writes nothing; the exact amount paid late goes to review, and the founder credits it by hand", async () => {
     const { apiKey, keyId } = await seedKey();
     const e = makeEnv(TOPUPS);
-    const t = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(apiKey) });
-    const tx = hex(32);
-    chain.set(tx, { amount: 10_000_000, to: HOUSE, from: hex(20) });
-    const c = await call("POST", `/api/topups/${t.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(apiKey) });
-    expect(c.res.status).toBe(202);
-    expect(c.json).toMatchObject({ status: "review", review: "underpaid" });
+    const t0 = Date.now();
+    const t = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(apiKey), now: t0 });
+    const wrong = hex(32);
+    chain.set(wrong, { amount: 10_000_000, to: HOUSE, from: hex(20) });
+    const c = await call("POST", `/api/topups/${t.json.topup_id}/claim`, { tx_hash: wrong }, { env: e, headers: bearer(apiKey) });
+    expect(c.res.status).toBe(409);
+    expect(c.json.error).toMatchObject({ code: "transfer_not_found", reason: "amount_mismatch" });
+    expect(await topupRowOf(t.json.topup_id)).toMatchObject({ status: "open", tx_hash: null, paid_micro: 0 });
     expect(await amount(buyerBalanceId(keyId))).toBe(0);
 
-    const denied = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: 10_000_000 }, { env: e, headers: bearer("wrong") });
+    // The exact amount, sent an hour after the top-up closed: the tail still says whose it is.
+    const exact = Number(t.json.send.amount_base_units);
+    const late = hex(32);
+    chain.set(late, { amount: exact, to: HOUSE, from: hex(20) });
+    chain.set("__time", (t0 + 25 * 60 * 60_000) as never);
+    try {
+      // Any new top-up marks the old one expired.
+      await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1500 }, { env: e, headers: bearer(apiKey), now: t0 + 25 * 60 * 60_000 });
+      expect((await topupRowOf(t.json.topup_id)).status).toBe("expired");
+      const r = await call("POST", `/api/topups/${t.json.topup_id}/claim`, { tx_hash: late }, { env: e, headers: bearer(apiKey), now: t0 + 26 * 60 * 60_000 });
+      expect(r.res.status, r.text).toBe(202);
+      expect(r.json).toMatchObject({ status: "review", review: "late", tx_hash: late });
+    } finally {
+      chain.delete("__time");
+    }
+    expect(await amount(buyerBalanceId(keyId))).toBe(0);
+
+    const denied = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: exact }, { env: e, headers: bearer("wrong") });
     expect(denied.res.status).toBe(401);
-    const ok = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: 10_000_000 }, { env: e, headers: bearer(ADMIN) });
+    const ok = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: exact }, { env: e, headers: bearer(ADMIN) });
     expect(ok.res.status, ok.text).toBe(200);
-    expect(ok.json).toMatchObject({ status: "paid", credited_micro: 10_000_000 });
-    expect(await amount(buyerBalanceId(keyId))).toBe(10_000_000);
+    expect(ok.json).toMatchObject({ status: "paid", credited_micro: exact });
+    expect(await amount(buyerBalanceId(keyId))).toBe(exact);
+  });
+
+  it("transfer: a stranger cannot take another buyer's transfer onto their own top-up, open or expired; the buyer still claims it", async () => {
+    const e = makeEnv(TOPUPS);
+    const t0 = Date.now();
+    const attacker = await seedKey();
+    const victim = await seedKey();
+    // The attacker keeps one top-up open and lets another expire; amounts differ from the victim's, so neither matches.
+    const stale = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(attacker.apiKey), now: t0 });
+    const later = t0 + 25 * 60 * 60_000;
+    const v = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 2000 }, { env: e, headers: bearer(victim.apiKey), now: later });
+    const open = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 3000 }, { env: e, headers: bearer(attacker.apiKey), now: later });
+    expect((await topupRowOf(stale.json.topup_id)).status).toBe("expired");
+
+    const exact = Number(v.json.send.amount_base_units);
+    const tx = hex(32);
+    chain.set(tx, { amount: exact, to: HOUSE, from: hex(20) });
+    chain.set("__time", (later + 60_000) as never);
+    try {
+      for (const id of [stale.json.topup_id, open.json.topup_id]) {
+        const steal = await call("POST", `/api/topups/${id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(attacker.apiKey), now: later + 120_000 });
+        expect(steal.res.status, steal.text).toBe(409);
+        expect(steal.json.error).toMatchObject({ code: "transfer_not_found", reason: "amount_mismatch" });
+        expect(await topupRowOf(id)).toMatchObject({ tx_hash: null, paid_micro: 0, credited_micro: 0 });
+      }
+      const mine = await call("POST", `/api/topups/${v.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(victim.apiKey), now: later + 180_000 });
+      expect(mine.res.status, mine.text).toBe(200);
+      expect(mine.json).toMatchObject({ status: "paid", credited_micro: exact, tx_hash: tx });
+      const again = await call("POST", `/api/topups/${v.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(victim.apiKey), now: later + 240_000 });
+      expect(again.res.status).toBe(200);
+    } finally {
+      chain.delete("__time");
+    }
+    expect(await amount(buyerBalanceId(victim.keyId))).toBe(exact);
+    expect(await amount(buyerBalanceId(attacker.keyId))).toBe(0);
+  });
+
+  it("transfer: an expired top-up whose amount was handed out again cannot claim the new buyer's transfer, nor one long past its grace", async () => {
+    const e = makeEnv(TOPUPS);
+    const t0 = Date.now();
+    const attacker = await seedKey();
+    const victim = await seedKey();
+    const stale = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(attacker.apiKey), now: t0 });
+    const lone = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 4000 }, { env: e, headers: bearer(attacker.apiKey), now: t0 });
+    const later = t0 + 25 * 60 * 60_000;
+    const v = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(victim.apiKey), now: later });
+    // The same tail handed out again: allowed, since only open top-ups must differ.
+    const same = (await topupRowOf(stale.json.topup_id)).expect_micro;
+    await db.prepare("UPDATE credit_topups SET expect_micro = ? WHERE id = ?").bind(same, v.json.topup_id).run();
+
+    const tx = hex(32);
+    chain.set(tx, { amount: same, to: HOUSE, from: hex(20) });
+    chain.set("__time", (later + 60_000) as never);
+    try {
+      const steal = await call("POST", `/api/topups/${stale.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(attacker.apiKey), now: later + 120_000 });
+      expect(steal.res.status, steal.text).toBe(409);
+      expect(steal.json.error).toMatchObject({ code: "transfer_not_found", reason: "too_late" });
+      expect(await topupRowOf(stale.json.topup_id)).toMatchObject({ status: "expired", tx_hash: null, paid_micro: 0 });
+      const mine = await call("POST", `/api/topups/${v.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(victim.apiKey), now: later + 180_000 });
+      expect(mine.res.status, mine.text).toBe(200);
+      expect(mine.json).toMatchObject({ status: "paid", credited_micro: same });
+
+      // Past the grace, even with nobody newer on that amount, an expired top-up claims nothing.
+      const loneRow = await topupRowOf(lone.json.topup_id);
+      expect(loneRow.status).toBe("expired");
+      const old = hex(32);
+      chain.set(old, { amount: loneRow.expect_micro, to: HOUSE, from: hex(20) });
+      chain.set("__time", (loneRow.expires_at + 25 * 60 * 60_000) as never);
+      const tooLate = await call("POST", `/api/topups/${lone.json.topup_id}/claim`, { tx_hash: old }, { env: e, headers: bearer(attacker.apiKey), now: loneRow.expires_at + 26 * 60 * 60_000 });
+      expect(tooLate.res.status, tooLate.text).toBe(409);
+      expect(tooLate.json.error).toMatchObject({ code: "transfer_not_found", reason: "too_late" });
+    } finally {
+      chain.delete("__time");
+    }
+    expect(await amount(buyerBalanceId(attacker.keyId))).toBe(0);
   });
 
   it("transfer: an unknown hash (wrong network or not sent yet) is transfer_not_found and changes nothing", async () => {

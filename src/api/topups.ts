@@ -29,6 +29,7 @@ import {
   firstSeen,
   freezeKey,
   getTopup,
+  LATE_GRACE_MS,
   sendToReview,
   unfreezeAfterDispute,
   type TopupRow,
@@ -294,17 +295,37 @@ export async function claimTopup(r: Req): Promise<Response> {
     return errorResponse('transfer_not_found', { extra: { reason: c.reason, ...(c.confirmations !== undefined ? { confirmations: c.confirmations, needed: network.confirmations } : {}) } });
   }
 
-  // The exact amount binds the transfer to this top-up. Anything else waits for a person.
+  // The exact amount, with its unique tail, is the only thing that ties a transfer to this top-up. Any other amount
+  // could be anyone's: reserving its hash here would let a stranger who watches the house wallet take another buyer's
+  // transfer onto their own top-up and block that buyer's claim. So it is refused and nothing is written.
   const now = nowOf(r);
-  if (c.amountMicro !== t.expect_micro || t.status === 'expired') {
-    const note = t.status === 'expired' ? 'late' : c.amountMicro < t.expect_micro ? 'underpaid' : 'overpaid';
+  if (c.amountMicro !== t.expect_micro) {
+    return errorResponse('transfer_not_found', {
+      message: 'That transfer is not the exact amount this top-up asks for, so it cannot be claimed here. Nothing was charged or credited. If you sent it, write to hello@sellyoursoul.dev with the transaction hash and a person will check it.',
+      extra: { reason: 'amount_mismatch' },
+    });
+  }
+  if (t.status === 'expired') {
+    // An expired top-up's amount can be handed out again. A late transfer is this buyer's only when it landed within
+    // the grace and no newer top-up had been given the same amount by then.
+    const newer = await db
+      .prepare("SELECT 1 AS n FROM credit_topups WHERE method = 'usdc_transfer' AND network = ? AND expect_micro = ? AND id != ? AND created_at >= ? AND created_at <= ? LIMIT 1")
+      .bind(t.network, t.expect_micro, t.id, t.created_at, c.blockTime + 60_000)
+      .first<{ n: number }>();
+    if (newer || c.blockTime > t.expires_at + LATE_GRACE_MS) {
+      return errorResponse('transfer_not_found', {
+        message: 'That transfer came in after this top-up closed, so it cannot be claimed here. Nothing was charged or credited. If you sent it, write to hello@sellyoursoul.dev with the transaction hash and a person will check it.',
+        extra: { reason: 'too_late' },
+      });
+    }
+    // The exact amount, late: the hash is this buyer's, and a person credits it.
     try {
-      await sendToReview(db, t.id, note, { paidMicro: c.amountMicro, txHash });
+      await sendToReview(db, t.id, 'late', { paidMicro: c.amountMicro, txHash });
     } catch {
       return errorResponse('topup_closed', { extra: { reason: 'tx_already_claimed' } });
     }
-    log('topup.review', { note });
-    return json({ ...topupView((await getTopup(db, t.id)) ?? t, cfg, siteUrl), review: note, message: 'We found your transfer, but it does not match this top-up exactly, so a person will check it and credit it by hand. Nothing is lost.' }, 202);
+    log('topup.review', { note: 'late' });
+    return json({ ...topupView((await getTopup(db, t.id)) ?? t, cfg, siteUrl), review: 'late', message: 'We found your transfer, but it came in after this top-up closed, so a person will check it and credit it by hand. Nothing is lost.' }, 202);
   }
   let credited;
   try {
