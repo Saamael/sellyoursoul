@@ -28,6 +28,8 @@ import { containsKeyShaped } from './answer/guards.ts';
 import { purgeOldAnswerText } from './answer/retention.ts';
 import { purgeOldGaps } from './answer/gaps.ts';
 import { looksPerDay, runLookJobs, type ImageShrinker } from './souls/look-jobs.ts';
+import { parsePayments } from './payments/config.ts';
+import { reconcileX402 } from './payments/x402-reconcile.ts';
 
 export type { ApiDeps } from './api/keys.ts';
 
@@ -268,6 +270,19 @@ export function createWorker(deps: ApiDeps = {}) {
               if (r.opened > 0 || r.payouts_held > 0) log('watch.scan', { opened: r.opened, held: r.payouts_held, notify: r.notify });
             })
             .catch((e: unknown) => log('watch.scan_failed', { class: e instanceof Error ? e.name : 'unknown' })),
+        );
+      }
+      // Every 10 minutes, at minute 5 so it never shares a run with the watch: x402 settlements left 'settling' or
+      // 'pending' are closed, and a capture whose payment never landed is reversed (src/payments/x402-reconcile.ts).
+      if (minute % 10 === 5) {
+        const pay = parsePayments(env);
+        const rpc = pay.x402.on && pay.topups.rpcUrl ? { url: pay.topups.rpcUrl, payTo: pay.x402.payTo } : null;
+        ctx.waitUntil(
+          reconcileX402({ db: env.DB, now: Date.now(), rpc, fetchImpl: deps.fetchImpl })
+            .then((r) => {
+              if (r.stuck + r.stuckTopups + r.settled + r.failed + r.retried > 0) log('x402.reconcile', { ...r });
+            })
+            .catch((e: unknown) => log('x402.reconcile_run_failed', { class: e instanceof Error ? e.name : 'unknown' })),
         );
       }
       // Once an hour: answer text older than 30 days is deleted (R-S7). The rows, the costs and the ledger stay.
