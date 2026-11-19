@@ -40,6 +40,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Permissions-Policy':
     'accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
 };
 
 const NOT_LIVE = {
@@ -144,9 +145,37 @@ function withSecurityHeaders(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+/** True when Cloudflare's edge saw this request arrive over plain HTTP. Local dev and tests never set CF-Visitor. */
+export function arrivedOverHttp(request: Request): boolean {
+  const v = request.headers.get('CF-Visitor');
+  return v !== null && /"scheme"\s*:\s*"http"/.test(v);
+}
+
+/** True for a write a browser sent on behalf of another site. Agents and servers send neither header and pass. */
+export function crossSiteWrite(request: Request, siteUrl: string | undefined): boolean {
+  if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') return false;
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site !== null) return site === 'cross-site' || site === 'same-site';
+  const origin = request.headers.get('Origin');
+  if (origin === null) return false;
+  const own = new URL(request.url).origin;
+  let configured = own;
+  try {
+    if (siteUrl) configured = new URL(siteUrl).origin;
+  } catch {
+    /* keep the request's own origin */
+  }
+  return origin !== own && origin !== configured;
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext, deps: ApiDeps): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
+
+  // A bearer key must never cross plain HTTP. Refuse, never redirect: a redirect lets the key travel first.
+  if (arrivedOverHttp(request) && (path.startsWith('/api/') || path === '/mcp' || path.startsWith('/mcp/') || path.startsWith('/x402/') || path.startsWith('/oauth/') || path === '/authorize')) {
+    return errorResponse('https_required');
+  }
 
   // MCP (task 1.15). /x402/mcp is the x402 wallet door, routed on by the handler.
   if (path === '/mcp' || path.startsWith('/mcp/') || path === '/x402/mcp' || path.startsWith('/x402/mcp/')) {
@@ -155,6 +184,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, deps: Ap
   }
 
   if (path.startsWith('/api/')) {
+    // Another website must not make its visitors' browsers write here: uploads and free keys cost money (security audit 2026-11-19).
+    if (crossSiteWrite(request, env.SITE_URL)) return errorResponse('cross_site');
     // A key never travels in a path or query (security.md). Refuse before anything reads it.
     let decoded = url.pathname + url.search;
     try {

@@ -44,6 +44,7 @@ test('chains: addresses compare without case; amounts keep 6 decimals', () => {
 
 test('config: x402 is off with a placeholder wallet, testnet by default, never mainnet without CDP keys', () => {
   assert.deepEqual(parseX402({ HOUSE_WALLET: 'REPLACE_WITH_PUBLIC_HOUSE_ADDRESS' }), { on: false, reason: 'no_wallet' });
+  assert.deepEqual(parseX402({ HOUSE_WALLET: '0x' + '0'.repeat(40), X402_NETWORK: 'base' }), { on: false, reason: 'no_wallet' });
   const t = parseX402({ HOUSE_WALLET: HOUSE });
   assert.ok(t.on);
   assert.equal(t.on && t.network.name, 'base-sepolia');

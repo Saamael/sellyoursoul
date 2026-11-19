@@ -98,14 +98,17 @@ export async function postStripePayoutMethod(r: Req): Promise<Response> {
 
   let onboardingUrl: string;
   let account: AccountView | null = null;
+  let newAccount = false;
   try {
     let row = await accountRow(db, soulId);
+    newAccount = false;
     // An account made with a test key is never used with a live key, or the other way round.
     if (row && (row.livemode === 1) !== c.live) {
       await db.prepare('DELETE FROM stripe_accounts WHERE soul_id = ?').bind(soulId).run();
       row = null;
     }
     if (!row) {
+      newAccount = true;
       account = await stripe.createAccount({ soulId, country: c.country });
       await db
         .prepare('INSERT INTO stripe_accounts (soul_id, account_id, livemode, country, ready, details_submitted, checked_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (soul_id) DO NOTHING')
@@ -123,7 +126,8 @@ export async function postStripePayoutMethod(r: Req): Promise<Response> {
   // Choosing a new way to be paid waits 7 days, as a new USDC address does: a stolen soul key can't redirect money quickly.
   const prev = await db.prepare('SELECT kind, active_from FROM payout_methods WHERE soul_id = ?').bind(soulId).first<{ kind: string; active_from: number }>();
   let activeFrom = prev?.active_from ?? 0;
-  const changed = !prev || prev.kind !== 'stripe_connect';
+  // A new Stripe account is a new place for the money too, so it waits the same 7 days (security audit 2026-11-19).
+  const changed = !prev || prev.kind !== 'stripe_connect' || newAccount;
   if (changed) {
     activeFrom = now + ADDRESS_WAIT_MS;
     await db

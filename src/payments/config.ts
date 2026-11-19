@@ -137,7 +137,8 @@ function httpsUrl(v: string): boolean {
 export function parseX402(env: PaymentsEnv): X402Config {
   const network = networkByName(nonEmpty(env.X402_NETWORK) ? env.X402_NETWORK.trim() : 'base-sepolia');
   if (!network) return { on: false, reason: 'bad_network' };
-  if (!isAddress(env.HOUSE_WALLET)) return { on: false, reason: 'no_wallet' };
+  // The zero address is a placeholder: USDC sent there is burned (security audit 2026-11-19).
+  if (!isAddress(env.HOUSE_WALLET) || /^0x0{40}$/i.test(env.HOUSE_WALLET)) return { on: false, reason: 'no_wallet' };
   const keys = nonEmpty(env.CDP_API_KEY_ID) && nonEmpty(env.CDP_API_KEY_SECRET) ? { keyId: env.CDP_API_KEY_ID.trim(), secret: env.CDP_API_KEY_SECRET } : null;
   const url = nonEmpty(env.X402_FACILITATOR_URL) ? env.X402_FACILITATOR_URL.trim().replace(/\/+$/, '') : network.testnet ? TESTNET_FACILITATOR_URL : CDP_FACILITATOR_URL;
   if (!httpsUrl(url)) return { on: false, reason: 'bad_facilitator_url' };

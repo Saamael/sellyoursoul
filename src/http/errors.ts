@@ -227,6 +227,15 @@ export const ERRORS = {
     status: 409,
     message: 'The free-credit pool holds less than this gift. Nothing was created. Choose a smaller amount.',
   },
+  // Added: a key or a write must not cross plain HTTP, and another website may not send writes for its visitors.
+  https_required: {
+    status: 400,
+    message: 'This address only works over HTTPS. Nothing was changed or charged. Send it again to https://, and treat any key you sent as seen.',
+  },
+  cross_site: {
+    status: 403,
+    message: 'Another website tried to send this for you. Nothing was changed or charged. Use this site or your agent directly.',
+  },
   server_error: {
     status: 500,
     message: 'Something went wrong on our side. Nothing was charged. Try again in a moment.',
