@@ -110,3 +110,9 @@ The round-1 bans on cartoon ghosts, bats, pumpkins, purple-and-orange palettes a
 - The founder chose `sellyoursoul.dev` ($1.00 the first year, then $12.20). The study (`docs/naming/NAMING.md`) recommended `sellyoursoul.boo`, with `.dev` as the fallback.
 - Pages show `https://sellyoursoul.dev/mcp`. The Worker gets the domain as a custom domain when the backend is built.
 - Risks: Soul.Markets already sells agent "souls"; `SOUL.md` is an agent persona file in OpenClaw and other tools.
+
+## Logo: the soul jar (2026-11-19)
+
+- The founder picked **C2, the soul jar**: a felt ghost pushing the brass lid off a glass jar with its head, smiling and waving. It replaces the lantern in every page header (`#logo-jar`, `.brand-mark`, 40 px).
+- The favicon is the small cut: thick lines, no stitching, cheeks or hand, on a cream tile. This updates the Kiro rule above: our favicon is the jar on cream.
+- Concepts and the two jar versions: `design/logo/concepts.html`, `design/logo/jar.html`.

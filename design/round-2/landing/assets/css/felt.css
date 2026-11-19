@@ -90,7 +90,7 @@ code { font-size: .92em; }
 }
 .topbar-inner::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; border-top: 2.5px dashed rgba(246, 181, 68, .6); pointer-events: none; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; color: var(--cream); font: 400 30px/1 var(--display); letter-spacing: .01em; }
-.brand-lantern { width: 30px; height: 30px; flex: none; }
+.brand-mark { width: 40px; height: 40px; flex: none; }
 .topnav { display: flex; gap: 2px 26px; flex-wrap: wrap; }
 .topnav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; font-weight: 700; font-size: 16px; color: var(--cream); opacity: .92; }
 .topnav a:hover { text-decoration: underline wavy var(--amber) 2px; text-underline-offset: 6px; }
