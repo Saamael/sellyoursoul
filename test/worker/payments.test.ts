@@ -478,6 +478,19 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     expect(w.json).toMatchObject({ code: "payment_invalid", reason: "invalid_network" });
   });
 
+  it("free start: the day's ceiling for everyone holds whatever network or wallet asks; at 0 every wallet pays", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const e = makeEnv({ X402_FREE_START: "true", X402_FREE_STARTS_PER_DAY: "0" });
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f }));
+    for (const ip of ["203.0.113.71", "203.0.113.72"]) {
+      const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: { "CF-Connecting-IP": ip, "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
+      expect(r.res.status, r.text).toBe(200);
+      expect(r.json.funding, ip).toBe("x402");
+    }
+    expect(f.settles).toBe(2);
+  });
+
   it("free start: a new wallet's answers come from US$1 of free credit and are never settled; one free start per IP a day", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();

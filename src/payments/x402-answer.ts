@@ -22,7 +22,7 @@ import type { AskReply, AskSoulResult } from '../answer/service.ts';
 import type { Db, Stmt } from '../keys/db.ts';
 import { buyerBalanceId, freeBalanceId, grantStatements } from '../ledger/service.ts';
 import { hashIp } from '../keys/hash.ts';
-import { quotaBump } from '../keys/quota.ts';
+import { quotaBump, quotaBumpPeriod, utcDay } from '../keys/quota.ts';
 import { commit, postStatements } from '../ledger/post.ts';
 import { log } from '../log/redact.ts';
 import type { UsdcNetwork } from './chains.ts';
@@ -50,7 +50,8 @@ export interface X402AskDeps {
   /** Runs the answer service for the shadow key. `newId` must be passed to askSoul so we know which answers we made. */
   ask: (a: { keyId: string; idemKey: string; newId: () => string }) => Promise<AskSoulResult>;
   /** Mainnet free start for new wallets. Absent: none. The IP slot is shared with free API keys (`mint:<ip hash>`). */
-  freeStart?: { grantMicro: number; ipSalt: string; ip: string; maxPerDay: number };
+  /** maxAllPerDay: free starts for all wallets together in one UTC day (X402_FREE_STARTS_PER_DAY); 0 gives none. */
+  freeStart?: { grantMicro: number; ipSalt: string; ip: string; maxPerDay: number; maxAllPerDay: number };
   /** How long a twin request waits for another request's settlement. */
   waitMs?: number;
   sleep?: (ms: number) => Promise<void>;
@@ -128,7 +129,8 @@ async function tryFreeStart(db: D1Database, keyId: string, f: NonNullable<X402As
   const ipHash = await hashIp(f.ipSalt, f.ip, at);
   const d = db as unknown as Db;
   try {
-    await d.batch([quotaBump(d, `mint:${ipHash}`, at, f.maxPerDay), ...grantStatements({ db: d, keyId, balanceId: freeBalanceId(keyId), amountMicro: f.grantMicro, now })]);
+    // The day's ceiling for everyone too, so many wallets on many networks cannot empty the promo pool (security audit 2026-11-19).
+    await d.batch([quotaBump(d, `mint:${ipHash}`, at, f.maxPerDay), quotaBumpPeriod(d, 'x402_free_start', utcDay(at), f.maxAllPerDay), ...grantStatements({ db: d, keyId, balanceId: freeBalanceId(keyId), amountMicro: f.grantMicro, now })]);
   } catch {
     return false;
   }

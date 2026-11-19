@@ -52,6 +52,14 @@ const BODY = v.object({
 
 
 /** Everything payAndAsk needs except the ask itself. Null when x402 is off (the reason is returned instead). */
+const X402_FREE_STARTS_PER_DAY_DEFAULT = 25;
+
+/** X402_FREE_STARTS_PER_DAY: a whole number from 0 to 10,000 (0 switches free starts off). Anything else reads as the default. */
+export function x402FreeStartsPerDay(env: Env): number {
+  const raw = (env.X402_FREE_STARTS_PER_DAY ?? '').trim();
+  return /^\d{1,5}$/.test(raw) && Number(raw) <= 10_000 ? Number(raw) : X402_FREE_STARTS_PER_DAY_DEFAULT;
+}
+
 export function x402Setup(env: Env, deps: ApiDeps, ip?: string): { ok: true; base: Omit<X402AskDeps, 'ask'> } | { ok: false; reason: string } {
   const cfg = parsePayments(env);
   if (!cfg.x402.on) return { ok: false, reason: cfg.x402.reason };
@@ -66,7 +74,7 @@ export function x402Setup(env: Env, deps: ApiDeps, ip?: string): { ok: true; bas
       payTo: cfg.x402.payTo,
       pepper: env.KEY_PEPPER,
       now: () => (deps.now ?? Date.now)(),
-      freeStart: cfg.x402.freeStart && ip !== undefined ? { grantMicro: DEMO_GRANT_MICRO, ipSalt: env.IP_SALT ?? '', ip, maxPerDay: DEMO_KEYS_PER_IP_PER_DAY } : undefined,
+      freeStart: cfg.x402.freeStart && ip !== undefined ? { grantMicro: DEMO_GRANT_MICRO, ipSalt: env.IP_SALT ?? '', ip, maxPerDay: DEMO_KEYS_PER_IP_PER_DAY, maxAllPerDay: x402FreeStartsPerDay(env) } : undefined,
     },
   };
 }
