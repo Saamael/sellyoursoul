@@ -75,6 +75,9 @@ for await (const file of walk(assets)) {
   await copy(file, path.join(out, 'assets', rel));
 }
 
+// /favicon.ico at the root too: browsers and crawlers ask for it there without reading the page.
+await copy(path.join(assets, 'favicon.ico'), path.join(out, 'favicon.ico'));
+
 // Seller prompt, served at /sell-your-soul.md
 const prompt = path.join(root, 'prompts', 'sell-your-soul.md');
 if (existsSync(prompt)) await copy(prompt, path.join(out, 'sell-your-soul.md'));
