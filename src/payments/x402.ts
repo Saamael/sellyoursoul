@@ -1,5 +1,9 @@
 // x402 v2, `exact` scheme on EVM with EIP-3009 (USDC `transferWithAuthorization`). Spec: github.com/coinbase/x402,
 // specs/x402-specification-v2.md, transports-v2/http.md and mcp.md, schemes/exact/scheme_exact_evm.md.
+// x402 v1 is taken too, over HTTP only, because many deployed clients still speak it (x402-fetch, x402-axios, the
+// Python x402 package before v2): its challenge has `maxAmountRequired`, a network name ("base") and the resource in
+// each requirement; the payment comes in X-PAYMENT and the settlement goes back in X-PAYMENT-RESPONSE. Both versions
+// carry the same EIP-3009 authorization, so the local checks below are shared.
 //
 // This file holds the protocol shapes, the header codec, the local checks a server can make before it asks the
 // facilitator, and the facilitator client (POST /verify, POST /settle). It never moves money itself and never sees a
@@ -13,6 +17,9 @@ export const X402_VERSION = 2;
 export const H_REQUIRED = 'PAYMENT-REQUIRED';
 export const H_SIGNATURE = 'PAYMENT-SIGNATURE';
 export const H_RESPONSE = 'PAYMENT-RESPONSE';
+/** Header names of the v1 HTTP transport. */
+export const H_V1_PAYMENT = 'X-PAYMENT';
+export const H_V1_RESPONSE = 'X-PAYMENT-RESPONSE';
 /** MCP transport `_meta` keys. */
 export const META_PAYMENT = 'x402/payment';
 export const META_RESPONSE = 'x402/payment-response';
@@ -43,6 +50,39 @@ export interface PaymentRequired {
   error: string;
   resource: Resource;
   accepts: PaymentRequirements[];
+}
+
+/** One v1 requirement: the same terms as v2, with the amount as `maxAmountRequired` and the network by name. */
+export interface PaymentRequirementsV1 {
+  scheme: 'exact';
+  network: string;
+  maxAmountRequired: string;
+  resource: string;
+  description: string;
+  mimeType: string;
+  payTo: string;
+  maxTimeoutSeconds: number;
+  asset: string;
+  extra: { name: string; version: string };
+}
+
+export interface PaymentRequiredV1 {
+  x402Version: 1;
+  error: string;
+  accepts: PaymentRequirementsV1[];
+}
+
+export interface PaymentPayloadV1 {
+  x402Version: 1;
+  scheme: 'exact';
+  network: string;
+  payload: { signature: string; authorization: Authorization };
+}
+
+/** How a payment travels to the facilitator when it came in as v1. Absent: v2. */
+export interface V1Wire {
+  payload: PaymentPayloadV1;
+  requirements: PaymentRequirementsV1;
 }
 
 export interface Authorization {
@@ -116,12 +156,36 @@ export function paymentRequired(error: string, resource: Resource, accepts: Paym
   return { x402Version: X402_VERSION, error, resource, accepts };
 }
 
+/** A v2 requirement in v1 form. Null for a network v1 has no name for (none today). */
+export function requirementsV1(req: PaymentRequirements, resource: Resource): PaymentRequirementsV1 | null {
+  const network = networkByCaip2(req.network);
+  if (!network) return null;
+  return {
+    scheme: 'exact',
+    network: network.name,
+    maxAmountRequired: req.amount,
+    resource: resource.url,
+    description: resource.description,
+    mimeType: resource.mimeType,
+    payTo: req.payTo,
+    maxTimeoutSeconds: req.maxTimeoutSeconds,
+    asset: req.asset,
+    extra: { name: req.extra.name, version: req.extra.version },
+  };
+}
+
+/** The same challenge for a v1 client. `error` stays a string, as v1 clients parse it. */
+export function paymentRequiredV1(required: PaymentRequired, error: string): PaymentRequiredV1 {
+  const accepts = required.accepts.map((r) => requirementsV1(r, required.resource)).filter((r): r is PaymentRequirementsV1 => r !== null);
+  return { x402Version: 1, error, accepts };
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Local checks (before the facilitator): shape, the exact requirement we asked for, the time window
 // ---------------------------------------------------------------------------------------------------------------
 
 export type LocalCheck =
-  | { ok: true; payload: PaymentPayload; payer: string; nonce: string; network: UsdcNetwork }
+  | { ok: true; payload: PaymentPayload; payer: string; nonce: string; network: UsdcNetwork; version: 1 | 2; v1?: PaymentPayloadV1 }
   | { ok: false; reason: string };
 
 const UINT_RE = /^\d{1,78}$/;
@@ -132,22 +196,11 @@ function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-export function checkPayload(raw: unknown, want: PaymentRequirements, nowSec: number): LocalCheck {
-  if (!isObj(raw)) return { ok: false, reason: 'invalid_payload' };
-  if (raw.x402Version !== X402_VERSION) return { ok: false, reason: 'invalid_x402_version' };
-  const acc = raw.accepted;
-  const pl = raw.payload;
-  if (!isObj(acc) || !isObj(pl) || !isObj(pl.authorization) || typeof pl.signature !== 'string') return { ok: false, reason: 'invalid_payload' };
-  if (acc.scheme !== 'exact') return { ok: false, reason: 'invalid_scheme' };
-  if (acc.network !== want.network) return { ok: false, reason: 'invalid_network' };
-  const network = networkByCaip2(want.network);
-  if (!network) return { ok: false, reason: 'invalid_network' };
-  if (typeof acc.asset !== 'string' || !sameAddress(acc.asset, want.asset)) return { ok: false, reason: 'invalid_payment_requirements' };
-  if (typeof acc.payTo !== 'string' || !sameAddress(acc.payTo, want.payTo)) return { ok: false, reason: 'invalid_exact_evm_payload_recipient_mismatch' };
-  if (acc.amount !== want.amount) return { ok: false, reason: 'invalid_exact_evm_payload_authorization_value_mismatch' };
-  const extra = acc.extra;
-  if (isObj(extra) && extra.assetTransferMethod !== undefined && extra.assetTransferMethod !== 'eip3009') return { ok: false, reason: 'unsupported_scheme' };
+type AuthCheck = { ok: true; signature: string; authorization: Authorization } | { ok: false; reason: string };
 
+/** The EIP-3009 authorization and its signature: the same in v1 and v2. */
+function checkAuthorization(pl: Record<string, unknown>, want: PaymentRequirements, nowSec: number): AuthCheck {
+  if (!isObj(pl.authorization) || typeof pl.signature !== 'string') return { ok: false, reason: 'invalid_payload' };
   const a = pl.authorization;
   if (!isAddress(a.from) || !isAddress(a.to)) return { ok: false, reason: 'invalid_payload' };
   if (!sameAddress(a.to, want.payTo)) return { ok: false, reason: 'invalid_exact_evm_payload_recipient_mismatch' };
@@ -159,14 +212,59 @@ export function checkPayload(raw: unknown, want: PaymentRequirements, nowSec: nu
   const before = Number(a.validBefore);
   if (after > nowSec + 5) return { ok: false, reason: 'invalid_exact_evm_payload_authorization_valid_after' };
   if (before < nowSec + MIN_SECONDS_LEFT) return { ok: false, reason: 'invalid_exact_evm_payload_authorization_valid_before' };
+  return { ok: true, signature: pl.signature, authorization: a as unknown as Authorization };
+}
+
+/**
+ * Checks a decoded payment against the one requirement we asked for. v2 carries the requirement it accepted; v1
+ * carries only the scheme and the network name, so the authorization alone must match our asset, address and amount.
+ * `payload` is always the v2 form; `v1` is the payment as it came, for the facilitator.
+ */
+export function checkPayload(raw: unknown, want: PaymentRequirements, nowSec: number): LocalCheck {
+  if (!isObj(raw)) return { ok: false, reason: 'invalid_payload' };
+  const network = networkByCaip2(want.network);
+  if (!network) return { ok: false, reason: 'invalid_network' };
+
+  if (raw.x402Version === 1) {
+    if (raw.scheme !== 'exact') return { ok: false, reason: 'invalid_scheme' };
+    if (raw.network !== network.name) return { ok: false, reason: 'invalid_network' };
+    if (!isObj(raw.payload)) return { ok: false, reason: 'invalid_payload' };
+    const auth = checkAuthorization(raw.payload, want, nowSec);
+    if (!auth.ok) return auth;
+    const pl = { signature: auth.signature, authorization: auth.authorization };
+    return {
+      ok: true,
+      payload: { x402Version: X402_VERSION, accepted: want, payload: pl },
+      payer: auth.authorization.from,
+      nonce: auth.authorization.nonce.toLowerCase(),
+      network,
+      version: 1,
+      v1: { x402Version: 1, scheme: 'exact', network: network.name, payload: pl },
+    };
+  }
+
+  if (raw.x402Version !== X402_VERSION) return { ok: false, reason: 'invalid_x402_version' };
+  const acc = raw.accepted;
+  const pl = raw.payload;
+  if (!isObj(acc) || !isObj(pl) || !isObj(pl.authorization) || typeof pl.signature !== 'string') return { ok: false, reason: 'invalid_payload' };
+  if (acc.scheme !== 'exact') return { ok: false, reason: 'invalid_scheme' };
+  if (acc.network !== want.network) return { ok: false, reason: 'invalid_network' };
+  if (typeof acc.asset !== 'string' || !sameAddress(acc.asset, want.asset)) return { ok: false, reason: 'invalid_payment_requirements' };
+  if (typeof acc.payTo !== 'string' || !sameAddress(acc.payTo, want.payTo)) return { ok: false, reason: 'invalid_exact_evm_payload_recipient_mismatch' };
+  if (acc.amount !== want.amount) return { ok: false, reason: 'invalid_exact_evm_payload_authorization_value_mismatch' };
+  const extra = acc.extra;
+  if (isObj(extra) && extra.assetTransferMethod !== undefined && extra.assetTransferMethod !== 'eip3009') return { ok: false, reason: 'unsupported_scheme' };
+
+  const auth = checkAuthorization(pl, want, nowSec);
+  if (!auth.ok) return auth;
 
   const payload: PaymentPayload = {
     x402Version: X402_VERSION,
     ...(isObj(raw.resource) ? { resource: raw.resource as unknown as Resource } : {}),
     accepted: acc as unknown as PaymentRequirements,
-    payload: { signature: pl.signature, authorization: a as unknown as Authorization },
+    payload: { signature: auth.signature, authorization: auth.authorization },
   };
-  return { ok: true, payload, payer: a.from, nonce: a.nonce.toLowerCase(), network };
+  return { ok: true, payload, payer: auth.authorization.from, nonce: auth.authorization.nonce.toLowerCase(), network, version: 2 };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -180,8 +278,16 @@ export type SettleResult =
   | { status: 'failed'; errorReason: string };
 
 export interface Facilitator {
-  verify(payload: PaymentPayload, req: PaymentRequirements): Promise<VerifyResult>;
-  settle(payload: PaymentPayload, req: PaymentRequirements): Promise<SettleResult>;
+  /** `v1`: the payment came in as x402 v1 and goes to the facilitator in that form. */
+  verify(payload: PaymentPayload, req: PaymentRequirements, v1?: V1Wire): Promise<VerifyResult>;
+  settle(payload: PaymentPayload, req: PaymentRequirements, v1?: V1Wire): Promise<SettleResult>;
+}
+
+/** The /verify and /settle body: v2, or v1 when the payment came in as v1. */
+export function facilitatorBody(payload: PaymentPayload, req: PaymentRequirements, v1?: V1Wire): unknown {
+  return v1
+    ? { x402Version: 1, paymentPayload: v1.payload, paymentRequirements: v1.requirements }
+    : { x402Version: X402_VERSION, paymentPayload: payload, paymentRequirements: req };
 }
 
 export interface HttpFacilitatorOptions {
@@ -222,9 +328,9 @@ export class HttpFacilitator implements Facilitator {
     return { status: res.status, json };
   }
 
-  async verify(payload: PaymentPayload, req: PaymentRequirements): Promise<VerifyResult> {
+  async verify(payload: PaymentPayload, req: PaymentRequirements, v1?: V1Wire): Promise<VerifyResult> {
     try {
-      const { json } = await this.post('/verify', { x402Version: X402_VERSION, paymentPayload: payload, paymentRequirements: req });
+      const { json } = await this.post('/verify', facilitatorBody(payload, req, v1));
       if (isObj(json) && json.isValid === true) return { isValid: true, payer: typeof json.payer === 'string' ? json.payer : payload.payload.authorization.from };
       const reason = isObj(json) && typeof json.invalidReason === 'string' ? json.invalidReason : 'unexpected_verify_error';
       return { isValid: false, invalidReason: reason.slice(0, 80) };
@@ -233,9 +339,9 @@ export class HttpFacilitator implements Facilitator {
     }
   }
 
-  async settle(payload: PaymentPayload, req: PaymentRequirements): Promise<SettleResult> {
+  async settle(payload: PaymentPayload, req: PaymentRequirements, v1?: V1Wire): Promise<SettleResult> {
     try {
-      const { json } = await this.post('/settle', { x402Version: X402_VERSION, paymentPayload: payload, paymentRequirements: req });
+      const { json } = await this.post('/settle', facilitatorBody(payload, req, v1));
       if (!isObj(json)) return { status: 'failed', errorReason: 'unexpected_settle_error' };
       const tx = typeof json.transaction === 'string' ? json.transaction : '';
       const network = typeof json.network === 'string' ? json.network : req.network;

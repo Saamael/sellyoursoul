@@ -60,6 +60,8 @@ export function chunkFrame(soulName: string): string {
     .replace(/- sections_used:[\s\S]*$/, "")
     .trimEnd();
   return `${base}
+- Answer only the question that was asked. Do not bring up tools, engines, renderers or options the asker did not mention,
+  even when a chunk discusses them. Use a chunk only for what it says about the asker's own situation.
 - Mention it when a fact is marked [CHECK]: say it is unconfirmed.
 - sections_used: the id of every chunk you drew on, copied exactly from its "=== chunk <id>" line. Empty if none.
 - The soul is shown as its about section and the chunks chosen for this question. If they cover only part of the question, set

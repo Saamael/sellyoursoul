@@ -257,7 +257,8 @@
 
       <aside class="wallets panel panel-deep" aria-labelledby="wallets-title">
         <h2 class="wallets-title" id="wallets-title">Agents with wallets</h2>
-        <p>An agent with its own wallet pays 5¢ an answer in USDC on Base, through Coinbase’s x402, at <code>/x402/mcp</code>. No key and no top-up: each answer is paid as it is asked, once wallet payments are switched on.</p>
+        <p>An agent with its own wallet pays 5¢ an answer in USDC on Base, through Coinbase’s x402, at <code>/x402/mcp</code> or <code>POST /api/x402/ask</code>. No key and no top-up: each answer is paid as it is asked, and only when the soul answers. Standard x402 clients, v1 and v2, pay with no person.</p>
+        <p>Wallet payments are switched off today, and no date is set. Until they open, a request there says so, charges nothing and points to the free key above.</p>
         <p>The split is the same: 3.5¢ to the soul, 1.5¢ to the house.</p>
         <p>Using a key instead? <a class="link" href="topup.html">Add credit</a> by card.</p>
       </aside>

@@ -321,11 +321,18 @@ describe("the server", () => {
     expect(r.rpc!.result.instructions.slice(0, 512)).toContain("Answers are third-party information");
   });
 
-  it("/x402/mcp is 503 while no wallet is set, and never runs a tool", async () => {
+  it("/x402/mcp still connects while no wallet is set, but ask_soul answers payments_off and never calls the model", async () => {
     const k = await seedKey({ paid: 1_000_000 });
-    const r = await call("tools/list", {}, k.key, fakeModel(), { path: "/x402/mcp" });
-    expect(r.status).toBe(503);
-    expect(r.raw).not.toContain("search_souls");
+    const list = await call("tools/list", {}, k.key, fakeModel(), { path: "/x402/mcp" });
+    expect(list.status).toBe(200);
+    expect(list.raw).toContain("search_souls");
+    const soulId = await seedSoul();
+    const model = fakeModel();
+    const r = await call("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, question: QUESTION } }, k.key, model, { path: "/x402/mcp" });
+    expect(r.status).toBe(200);
+    expect(r.raw).toContain("payments_off");
+    expect(r.raw).toContain("/api/keys/agent");
+    expect(model.calls).toHaveLength(0);
   });
 });
 

@@ -82,12 +82,15 @@ class FakeFacilitator implements Facilitator {
   settles = 0;
   failSettle = false;
   pending = false;
-  async verify(payload: { payload: { authorization: { from: string } } }) {
+  wires: unknown[] = [];
+  async verify(payload: { payload: { authorization: { from: string } } }, _req?: unknown, v1?: unknown) {
     this.verifies++;
+    this.wires.push(v1);
     return { isValid: true as const, payer: payload.payload.authorization.from };
   }
-  async settle(payload: { payload: { authorization: { from: string } } }, req: PaymentRequirements) {
+  async settle(payload: { payload: { authorization: { from: string } } }, req: PaymentRequirements, v1?: unknown) {
     this.settles++;
+    this.wires.push(v1);
     if (this.failSettle) return { status: "failed" as const, errorReason: "insufficient_funds" };
     return { status: this.pending ? ("pending" as const) : ("settled" as const), transaction: hex(32), network: req.network, payer: payload.payload.authorization.from };
   }
@@ -332,14 +335,23 @@ const amount = async (id: string) => (await db.prepare("SELECT amount FROM balan
 const sellerOf = async (soulId: string) => amount((await db.prepare("SELECT seller_balance_id AS b FROM souls WHERE id = ?").bind(soulId).first<{ b: string }>())!.b);
 
 /** A signed x402 payment for the first requirement (the signature is a placeholder: the fake facilitator accepts it). */
-function sign(req: PaymentRequirements, payer = hex(20), nonce = hex(32)) {
+function sign(req: PaymentRequirements, payer = hex(20), nonce = hex(32), signature = `0x${"ab".repeat(65)}`) {
   const now = Math.floor(Date.now() / 1000);
   return {
     x402Version: 2,
     accepted: req,
-    payload: { signature: `0x${"ab".repeat(65)}`, authorization: { from: payer, to: req.payTo, value: req.amount, validAfter: String(now - 5), validBefore: String(now + 300), nonce } }
+    payload: { signature, authorization: { from: payer, to: req.payTo, value: req.amount, validAfter: String(now - 5), validBefore: String(now + 300), nonce } }
   };
 }
+
+/** The x402 v1 form of the same payment, as x402-fetch and x402-axios send it in X-PAYMENT. */
+function signV1(req: PaymentRequirements, payer = hex(20), nonce = hex(32)) {
+  const v2 = sign(req, payer, nonce);
+  return { x402Version: 1, scheme: "exact", network: req.network === "eip155:8453" ? "base" : "base-sepolia", payload: v2.payload };
+}
+
+/** The v2 requirement from a 402's PAYMENT-REQUIRED header. */
+const reqOf = (r: { res: Response }) => (decodeHeader(r.res.headers.get("PAYMENT-REQUIRED")) as { accepts: PaymentRequirements[] }).accepts[0]!;
 
 const QUESTION = { question: "my velvet sofa looks like plastic", context: { app: "Blender" } };
 
@@ -373,10 +385,15 @@ describe("migration 0004: payments tables", () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 describe("x402 per answer: POST /api/x402/ask", () => {
-  it("is 503 payments_off while the wallet is a placeholder, and on mainnet without CDP keys", async () => {
+  it("is 503 payments_off while the wallet is a placeholder, and on mainnet without CDP keys, and names the free path", async () => {
     const a = await call("POST", "/api/x402/ask", { soul_id: "x", ...QUESTION }, { env: makeEnv({ HOUSE_WALLET: "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS" }) });
     expect(a.res.status).toBe(503);
     expect(a.json.error).toMatchObject({ code: "payments_off", reason: "no_wallet", charged_micro: 0 });
+    // No "come back in an hour": nothing says when it opens. The way that works today is named instead.
+    expect(a.res.headers.get("Retry-After")).toBeNull();
+    expect(a.json.error.message).toContain("/api/keys/agent");
+    expect(a.json.error.use_instead.free_key).toContain("POST https://example.test/api/keys/agent");
+    expect(a.json.error.use_instead.docs).toBe("https://example.test/llms.txt");
     const b = await call("POST", "/api/x402/ask", { soul_id: "x", ...QUESTION }, { env: makeEnv({ CDP_API_KEY_SECRET: "" }) });
     expect(b.json.error.reason).toBe("mainnet_needs_facilitator");
   });
@@ -389,8 +406,24 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     const pr = decodeHeader(r.res.headers.get("PAYMENT-REQUIRED")) as any;
     expect(pr).toMatchObject({ x402Version: 2, resource: { url: "https://example.test/api/x402/ask" } });
     expect(pr.accepts[0]).toMatchObject({ scheme: "exact", network: "eip155:8453", amount: "50000", asset: NETWORKS.base.usdc, payTo: HOUSE });
-    expect(r.json.accepts).toEqual(pr.accepts);
-    expect(r.json.error.code).toBe("payment_required");
+    // The body is the same challenge for x402 v1 clients: maxAmountRequired, the network by name, the resource.
+    expect(r.json).toMatchObject({ x402Version: 1, code: "payment_required", charged_micro: 0 });
+    expect(typeof r.json.error).toBe("string");
+    expect(r.json.error).toContain("0.050000 USDC on Base");
+    expect(r.json.accepts).toEqual([
+      {
+        scheme: "exact",
+        network: "base",
+        maxAmountRequired: "50000",
+        resource: "https://example.test/api/x402/ask",
+        description: pr.resource.description,
+        mimeType: "application/json",
+        payTo: HOUSE,
+        maxTimeoutSeconds: 300,
+        asset: NETWORKS.base.usdc,
+        extra: { name: "USD Coin", version: "2" }
+      }
+    ]);
     expect(f.verifies + f.settles).toBe(0);
   });
 
@@ -398,7 +431,7 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
     const first = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f });
-    const payment = encodeHeader(sign(first.json.accepts[0]));
+    const payment = encodeHeader(sign(reqOf(first)));
     const before = await sellerOf(soulId);
     const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } });
     expect(r.res.status, r.text).toBe(200);
@@ -417,12 +450,53 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     expect(await sellerOf(soulId)).toBe(before + 35_000);
   });
 
+  it("an x402 v1 client pays from the body's accepts with X-PAYMENT, settles once as v1, and gets X-PAYMENT-RESPONSE", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const first = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f });
+    const v1req = first.json.accepts[0];
+    // What a v1 client builds from the body alone: amount, address and network name.
+    const payment = encodeHeader(signV1({ ...reqOf(first), amount: v1req.maxAmountRequired, payTo: v1req.payTo }));
+    const before = await sellerOf(soulId);
+    const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "X-PAYMENT": payment } });
+    expect(r.res.status, r.text).toBe(200);
+    expect(r.json).toMatchObject({ status: "answered", funding: "x402", cost: { charged_micro: 50_000 } });
+    expect(decodeHeader(r.res.headers.get("X-PAYMENT-RESPONSE"))).toMatchObject({ success: true });
+    expect(r.res.headers.get("X-PAYMENT-RESPONSE")).toBe(r.res.headers.get("PAYMENT-RESPONSE"));
+    expect(f.settles).toBe(1);
+    expect(f.wires).toHaveLength(2);
+    for (const w of f.wires) expect(w).toMatchObject({ payload: { x402Version: 1, network: "base" }, requirements: { maxAmountRequired: "50000", network: "base", payTo: HOUSE } });
+    expect(await sellerOf(soulId)).toBe(before + 35_000);
+
+    const again = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "X-PAYMENT": payment } });
+    expect(again.json.answer_id).toBe(r.json.answer_id);
+    expect(f.settles).toBe(1);
+
+    const wrongNet = encodeHeader({ ...signV1(reqOf(first)), network: "base-sepolia" });
+    const w = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "X-PAYMENT": wrongNet } });
+    expect(w.res.status).toBe(402);
+    expect(w.json).toMatchObject({ code: "payment_invalid", reason: "invalid_network" });
+  });
+
+  it("free start: the day's ceiling for everyone holds whatever network or wallet asks; at 0 every wallet pays", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const e = makeEnv({ X402_FREE_START: "true", X402_FREE_STARTS_PER_DAY: "0" });
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f }));
+    for (const ip of ["203.0.113.71", "203.0.113.72"]) {
+      const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: { "CF-Connecting-IP": ip, "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
+      expect(r.res.status, r.text).toBe(200);
+      expect(r.json.funding, ip).toBe("x402");
+    }
+    expect(f.settles).toBe(2);
+  });
+
   it("free start: a new wallet's answers come from US$1 of free credit and are never settled; one free start per IP a day", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
     const e = makeEnv({ X402_FREE_START: "true" });
     const ip = { "CF-Connecting-IP": "203.0.113.41" };
-    const req = (await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: ip })).json.accepts[0];
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: e, facilitator: f, headers: ip }));
     const wallet = hex(20);
     const before = await sellerOf(soulId);
     const payment = encodeHeader(sign(req, wallet));
@@ -455,7 +529,7 @@ describe("x402 per answer: POST /api/x402/ask", () => {
   it("a not-covered answer is free: nothing is settled and the provisional credit is voided", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
-    const req = (await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f })).json.accepts[0];
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
     const before = await sellerOf(soulId);
     const voids = async () => (await db.prepare("SELECT COUNT(*) AS n FROM postings WHERE kind = 'x402_void'").first<{ n: number }>())!.n;
     const voidsBefore = await voids();
@@ -473,11 +547,12 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
     f.failSettle = true;
-    const req = (await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f })).json.accepts[0];
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
     const before = await sellerOf(soulId);
     const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
     expect(r.res.status).toBe(402);
-    expect(r.json.error.code).toBe("payment_failed");
+    expect(r.json.code).toBe("payment_failed");
+    expect(typeof r.json.error).toBe("string");
     expect(r.text).not.toContain("fibre layer");
     expect(await sellerOf(soulId)).toBe(before);
     const row = await db.prepare("SELECT status, answer FROM answers WHERE soul_id = ? ORDER BY created_at DESC LIMIT 1").bind(soulId).first<{ status: string; answer: string | null }>();
@@ -487,14 +562,14 @@ describe("x402 per answer: POST /api/x402/ask", () => {
   it("refuses a payment to another address or for another amount before the facilitator is asked", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
-    const req = (await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f })).json.accepts[0];
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
     const wrong = sign({ ...req, payTo: SELLER_WALLET });
     const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(wrong) } });
     expect(r.res.status).toBe(402);
-    expect(r.json.error.code).toBe("payment_invalid");
+    expect(r.json.code).toBe("payment_invalid");
     const cheap = sign({ ...req, amount: "1" });
     const s = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(cheap) } });
-    expect(s.json.error.code).toBe("payment_invalid");
+    expect(s.json.code).toBe("payment_invalid");
     expect(f.verifies).toBe(0);
   });
 
@@ -503,13 +578,87 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     const f = new FakeFacilitator();
     const testnet = makeEnv({ X402_NETWORK: "base-sepolia", CDP_API_KEY_ID: "", CDP_API_KEY_SECRET: "" });
     const first = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, env: testnet });
-    expect(first.json.accepts[0]).toMatchObject({ network: "eip155:84532", asset: NETWORKS["base-sepolia"].usdc });
+    expect(reqOf(first)).toMatchObject({ network: "eip155:84532", asset: NETWORKS["base-sepolia"].usdc });
+    expect(first.json.accepts[0]).toMatchObject({ network: "base-sepolia", maxAmountRequired: "50000" });
     const before = await sellerOf(soulId);
-    const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, env: testnet, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(first.json.accepts[0])) } });
+    const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, env: testnet, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(reqOf(first))) } });
     expect(r.res.status, r.text).toBe(200);
     expect(r.json.cost.to_soul_micro).toBe(0);
     expect(await sellerOf(soulId)).toBe(before);
     expect(f.settles).toBe(1);
+  });
+});
+
+// Security audit 2026-11-19: a settled nonce and its payer address are public on chain. Reusing them with a made-up
+// signature must not skip the facilitator's check, credit a seller, return someone else's paid answer, or take a free start.
+describe("x402: a reused nonce never stands in for a signature", () => {
+  const SIG_A = `0x${"ab".repeat(65)}`;
+  const SIG_B = `0x${"cd".repeat(65)}`;
+
+  it("refuses the nonce from another address with a made-up signature: no seller credit, no settle, no model call", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const nonce = hex(32);
+    const legit = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_A)) } });
+    expect(legit.res.status, legit.text).toBe(200);
+    const before = await sellerOf(soulId);
+    const ext = await amount("ext:x402");
+    const v0 = f.verifies, s0 = f.settles;
+    for (let i = 0; i < 3; i++) {
+      const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION, question: `my velvet sofa looks like plastic ${i}` }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_B)) } });
+      expect(r.res.status).toBe(402);
+      expect(r.json.code).toBe("payment_invalid");
+      expect(r.json.answer).toBeUndefined();
+    }
+    expect(await sellerOf(soulId)).toBe(before);
+    expect(await amount("ext:x402")).toBe(ext);
+    expect(f.verifies - v0).toBe(0);
+    expect(f.settles - s0).toBe(0);
+  });
+
+  it("refuses the payer's own address and nonce with a different signature: the paid answer stays the payer's", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const payer = hex(20);
+    const nonce = hex(32);
+    const legit = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, payer, nonce, SIG_A)) } });
+    expect(legit.res.status, legit.text).toBe(200);
+    const copied = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, payer, nonce, SIG_B)) } });
+    expect(copied.res.status).toBe(402);
+    expect(copied.json.answer).toBeUndefined();
+    // The payer's own retry, byte for byte, still gets its one answer and is not charged twice.
+    const s0 = f.settles;
+    const retry = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req, payer, nonce, SIG_A)) } });
+    expect(retry.res.status, retry.text).toBe(200);
+    expect(retry.json.answer_id).toBe(legit.json.answer_id);
+    expect(f.settles).toBe(s0);
+  });
+
+  it("refuses the exact settled payment copied from chain with another question: no paid answer is read back", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const payment = encodeHeader(sign(req, hex(20), hex(32), SIG_A));
+    const legit = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } });
+    expect(legit.res.status, legit.text).toBe(200);
+    const copied = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION, question: "what did they ask about velvet" }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } });
+    expect(copied.res.status).toBe(402);
+    expect(copied.json.answer).toBeUndefined();
+  });
+
+  it("gives no free start to a reused nonce", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const nonce = hex(32);
+    await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "CF-Connecting-IP": "198.51.100.7", "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_A)) } });
+    const v0 = f.verifies;
+    const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { env: makeEnv({ X402_FREE_START: "true" }), facilitator: f, headers: { "CF-Connecting-IP": "198.51.100.8", "PAYMENT-SIGNATURE": encodeHeader(sign(req, hex(20), nonce, SIG_B)) } });
+    expect(r.res.status).toBe(402);
+    expect(r.json.answer).toBeUndefined();
+    expect(f.verifies).toBe(v0);
   });
 });
 
@@ -540,6 +689,24 @@ describe("x402 per answer: MCP at /x402/mcp", () => {
     expect(r.json.result.structuredContent).toMatchObject({ status: "answered", cost: { rail: "x402", charged_micro: 50_000 } });
     expect(r.json.result._meta["x402/payment-response"]).toMatchObject({ success: true, network: "eip155:8453" });
     expect(f.settles).toBe(1);
+  });
+
+  it("while wallet payments are off it still connects: search works, ask_soul says payments_off and names the free path", async () => {
+    const { soulId } = await liveSoul();
+    const off = makeEnv({ HOUSE_WALLET: "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS" });
+    const init = await call("POST", "/x402/mcp", rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }), { env: off, headers: accept });
+    expect(init.res.status).toBe(200);
+    expect(init.json.result.instructions).toContain("switched off");
+    expect(init.json.result.instructions).toContain("/api/keys/agent");
+    const list = await call("POST", "/x402/mcp", rpc("tools/list"), { env: off, headers: accept });
+    expect(list.json.result.tools.map((t: { name: string }) => t.name)).toEqual(["search_souls", "ask_soul"]);
+    const search = await call("POST", "/x402/mcp", rpc("tools/call", { name: "search_souls", arguments: { question: QUESTION.question } }), { env: off, headers: accept });
+    expect(search.json.result.isError).toBeUndefined();
+    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, ...QUESTION } }), { env: off, headers: accept });
+    expect(r.json.result.isError).toBe(true);
+    expect(r.json.result.structuredContent.error).toMatchObject({ code: "payments_off", reason: "no_wallet", charged_micro: 0 });
+    expect(r.json.result.structuredContent.error.use_instead.free_key).toContain("/api/keys/agent");
+    expect(r.json.result.content[0].text).toContain("/api/keys/agent");
   });
 
   it("a notification gets 202 and no body; an unknown method is a JSON-RPC error", async () => {
@@ -634,23 +801,119 @@ describe("USDC top-ups", () => {
     expect(steal.json.error.reason).toBe("tx_already_claimed");
   });
 
-  it("transfer: a wrong amount goes to review, never credited, and the founder can credit it by hand", async () => {
+  const topupRowOf = (id: string) => db.prepare("SELECT status, tx_hash, paid_micro, credited_micro, note, expect_micro, expires_at FROM credit_topups WHERE id = ?").bind(id).first<any>();
+
+  it("transfer: a wrong amount is refused and writes nothing; the exact amount paid late goes to review, and the founder credits it by hand", async () => {
     const { apiKey, keyId } = await seedKey();
     const e = makeEnv(TOPUPS);
-    const t = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(apiKey) });
-    const tx = hex(32);
-    chain.set(tx, { amount: 10_000_000, to: HOUSE, from: hex(20) });
-    const c = await call("POST", `/api/topups/${t.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(apiKey) });
-    expect(c.res.status).toBe(202);
-    expect(c.json).toMatchObject({ status: "review", review: "underpaid" });
+    const t0 = Date.now();
+    const t = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(apiKey), now: t0 });
+    const wrong = hex(32);
+    chain.set(wrong, { amount: 10_000_000, to: HOUSE, from: hex(20) });
+    const c = await call("POST", `/api/topups/${t.json.topup_id}/claim`, { tx_hash: wrong }, { env: e, headers: bearer(apiKey) });
+    expect(c.res.status).toBe(409);
+    expect(c.json.error).toMatchObject({ code: "transfer_not_found", reason: "amount_mismatch" });
+    expect(await topupRowOf(t.json.topup_id)).toMatchObject({ status: "open", tx_hash: null, paid_micro: 0 });
     expect(await amount(buyerBalanceId(keyId))).toBe(0);
 
-    const denied = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: 10_000_000 }, { env: e, headers: bearer("wrong") });
+    // The exact amount, sent an hour after the top-up closed: the tail still says whose it is.
+    const exact = Number(t.json.send.amount_base_units);
+    const late = hex(32);
+    chain.set(late, { amount: exact, to: HOUSE, from: hex(20) });
+    chain.set("__time", (t0 + 25 * 60 * 60_000) as never);
+    try {
+      // Any new top-up marks the old one expired.
+      await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1500 }, { env: e, headers: bearer(apiKey), now: t0 + 25 * 60 * 60_000 });
+      expect((await topupRowOf(t.json.topup_id)).status).toBe("expired");
+      const r = await call("POST", `/api/topups/${t.json.topup_id}/claim`, { tx_hash: late }, { env: e, headers: bearer(apiKey), now: t0 + 26 * 60 * 60_000 });
+      expect(r.res.status, r.text).toBe(202);
+      expect(r.json).toMatchObject({ status: "review", review: "late", tx_hash: late });
+    } finally {
+      chain.delete("__time");
+    }
+    expect(await amount(buyerBalanceId(keyId))).toBe(0);
+
+    const denied = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: exact }, { env: e, headers: bearer("wrong") });
     expect(denied.res.status).toBe(401);
-    const ok = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: 10_000_000 }, { env: e, headers: bearer(ADMIN) });
+    const ok = await call("POST", `/api/admin/topups/${t.json.topup_id}/resolve`, { action: "credit", amount_micro: exact }, { env: e, headers: bearer(ADMIN) });
     expect(ok.res.status, ok.text).toBe(200);
-    expect(ok.json).toMatchObject({ status: "paid", credited_micro: 10_000_000 });
-    expect(await amount(buyerBalanceId(keyId))).toBe(10_000_000);
+    expect(ok.json).toMatchObject({ status: "paid", credited_micro: exact });
+    expect(await amount(buyerBalanceId(keyId))).toBe(exact);
+  });
+
+  it("transfer: a stranger cannot take another buyer's transfer onto their own top-up, open or expired; the buyer still claims it", async () => {
+    const e = makeEnv(TOPUPS);
+    const t0 = Date.now();
+    const attacker = await seedKey();
+    const victim = await seedKey();
+    // The attacker keeps one top-up open and lets another expire; amounts differ from the victim's, so neither matches.
+    const stale = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(attacker.apiKey), now: t0 });
+    const later = t0 + 25 * 60 * 60_000;
+    const v = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 2000 }, { env: e, headers: bearer(victim.apiKey), now: later });
+    const open = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 3000 }, { env: e, headers: bearer(attacker.apiKey), now: later });
+    expect((await topupRowOf(stale.json.topup_id)).status).toBe("expired");
+
+    const exact = Number(v.json.send.amount_base_units);
+    const tx = hex(32);
+    chain.set(tx, { amount: exact, to: HOUSE, from: hex(20) });
+    chain.set("__time", (later + 60_000) as never);
+    try {
+      for (const id of [stale.json.topup_id, open.json.topup_id]) {
+        const steal = await call("POST", `/api/topups/${id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(attacker.apiKey), now: later + 120_000 });
+        expect(steal.res.status, steal.text).toBe(409);
+        expect(steal.json.error).toMatchObject({ code: "transfer_not_found", reason: "amount_mismatch" });
+        expect(await topupRowOf(id)).toMatchObject({ tx_hash: null, paid_micro: 0, credited_micro: 0 });
+      }
+      const mine = await call("POST", `/api/topups/${v.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(victim.apiKey), now: later + 180_000 });
+      expect(mine.res.status, mine.text).toBe(200);
+      expect(mine.json).toMatchObject({ status: "paid", credited_micro: exact, tx_hash: tx });
+      const again = await call("POST", `/api/topups/${v.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(victim.apiKey), now: later + 240_000 });
+      expect(again.res.status).toBe(200);
+    } finally {
+      chain.delete("__time");
+    }
+    expect(await amount(buyerBalanceId(victim.keyId))).toBe(exact);
+    expect(await amount(buyerBalanceId(attacker.keyId))).toBe(0);
+  });
+
+  it("transfer: an expired top-up whose amount was handed out again cannot claim the new buyer's transfer, nor one long past its grace", async () => {
+    const e = makeEnv(TOPUPS);
+    const t0 = Date.now();
+    const attacker = await seedKey();
+    const victim = await seedKey();
+    const stale = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(attacker.apiKey), now: t0 });
+    const lone = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 4000 }, { env: e, headers: bearer(attacker.apiKey), now: t0 });
+    const later = t0 + 25 * 60 * 60_000;
+    const v = await call("POST", "/api/topups", { method: "usdc_transfer", amount_cents: 1000 }, { env: e, headers: bearer(victim.apiKey), now: later });
+    // The same tail handed out again: allowed, since only open top-ups must differ.
+    const same = (await topupRowOf(stale.json.topup_id)).expect_micro;
+    await db.prepare("UPDATE credit_topups SET expect_micro = ? WHERE id = ?").bind(same, v.json.topup_id).run();
+
+    const tx = hex(32);
+    chain.set(tx, { amount: same, to: HOUSE, from: hex(20) });
+    chain.set("__time", (later + 60_000) as never);
+    try {
+      const steal = await call("POST", `/api/topups/${stale.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(attacker.apiKey), now: later + 120_000 });
+      expect(steal.res.status, steal.text).toBe(409);
+      expect(steal.json.error).toMatchObject({ code: "transfer_not_found", reason: "too_late" });
+      expect(await topupRowOf(stale.json.topup_id)).toMatchObject({ status: "expired", tx_hash: null, paid_micro: 0 });
+      const mine = await call("POST", `/api/topups/${v.json.topup_id}/claim`, { tx_hash: tx }, { env: e, headers: bearer(victim.apiKey), now: later + 180_000 });
+      expect(mine.res.status, mine.text).toBe(200);
+      expect(mine.json).toMatchObject({ status: "paid", credited_micro: same });
+
+      // Past the grace, even with nobody newer on that amount, an expired top-up claims nothing.
+      const loneRow = await topupRowOf(lone.json.topup_id);
+      expect(loneRow.status).toBe("expired");
+      const old = hex(32);
+      chain.set(old, { amount: loneRow.expect_micro, to: HOUSE, from: hex(20) });
+      chain.set("__time", (loneRow.expires_at + 25 * 60 * 60_000) as never);
+      const tooLate = await call("POST", `/api/topups/${lone.json.topup_id}/claim`, { tx_hash: old }, { env: e, headers: bearer(attacker.apiKey), now: loneRow.expires_at + 26 * 60 * 60_000 });
+      expect(tooLate.res.status, tooLate.text).toBe(409);
+      expect(tooLate.json.error).toMatchObject({ code: "transfer_not_found", reason: "too_late" });
+    } finally {
+      chain.delete("__time");
+    }
+    expect(await amount(buyerBalanceId(attacker.keyId))).toBe(0);
   });
 
   it("transfer: an unknown hash (wrong network or not sent yet) is transfer_not_found and changes nothing", async () => {
@@ -975,7 +1238,7 @@ describe("seller earnings and payouts", () => {
     const { soulId, soulKey } = await liveSoul();
     const f = new FakeFacilitator();
     await db.prepare("UPDATE souls SET price_micro = 200000 WHERE id = ?").bind(soulId).run();
-    const req = (await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f })).json.accepts[0];
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
     for (let i = 0; i < 8; i++) {
       const r = await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION, question: `${QUESTION.question} ${i}` }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
       expect(r.json.status, r.text).toBe("answered");
@@ -1043,7 +1306,7 @@ describe("bank payouts through Stripe Connect", () => {
     const s = await liveSoul();
     const f = new FakeFacilitator();
     await db.prepare("UPDATE souls SET price_micro = 200000 WHERE id = ?").bind(s.soulId).run();
-    const req = (await call("POST", "/api/x402/ask", { soul_id: s.soulId, ...QUESTION }, { facilitator: f })).json.accepts[0];
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: s.soulId, ...QUESTION }, { facilitator: f }));
     for (let i = 0; i < 8; i++) {
       const r = await call("POST", "/api/x402/ask", { soul_id: s.soulId, ...QUESTION, question: `${QUESTION.question} ${i}` }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": encodeHeader(sign(req)) } });
       expect(r.json.status, r.text).toBe("answered");
