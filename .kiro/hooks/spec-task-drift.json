@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "spec-change-task-drift-check",
+      "description": "R-K2, task 3.7: when a spec file changes, check tasks.md for drift against requirements.md and design.md.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/specs/sell-your-soul/(requirements|design|tasks)\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec in .kiro/specs/sell-your-soul/ changed. Check tasks.md for drift: every requirement id (R-...) named in requirements.md is covered by a task's _Requirements_ line; every task names requirements and design sections that still exist; checked tasks ([x]) match code that exists in the repo (file paths in 'Owns'); no task contradicts a decision in the requirements' decision table. List each drift with file and line and a one-line fix. Do not edit the specs unless asked."
+      }
+    }
+  ]
+}

@@ -37,7 +37,7 @@ flowchart LR
   D -.-> P
 ```
 
-The specs Kiro worked from are in [`.kiro/specs/sell-your-soul/`](.kiro/specs/sell-your-soul/) (requirements, design with the numbered properties P1 to P63, tasks), and the rules every change follows are in [`.kiro/steering/`](.kiro/steering/) (product, security, voice, design). The backend design notes are in [`docs/backend/`](docs/backend/).
+The specs Kiro worked from are in [`.kiro/specs/sell-your-soul/`](.kiro/specs/sell-your-soul/) (requirements, design with the numbered properties P1 to P63, tasks), and the rules every change follows are in [`.kiro/steering/`](.kiro/steering/) (product, security, voice, design). The hooks in [`.kiro/hooks/`](.kiro/hooks/) run the property tests when money or safety code is saved, ask for a screenshot and copy check when a page changes, check the tasks for drift when a spec changes, and fail on a leftover placeholder marker. The backend design notes are in [`docs/backend/`](docs/backend/).
 
 ## Run it locally
 

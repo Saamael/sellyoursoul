@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "fail-on-leftover-buyer-key-marker",
+      "description": "Task 3.7 and 5.7: the buyer key name is chosen (the summoning candle), so a leftover placeholder marker in a page or script fails.",
+      "trigger": "PostFileSave",
+      "matcher": "(design/round-2/landing|scripts|src|prompts)/.*\\.(html|css|js|mjs|ts|md)$",
+      "action": { "type": "command", "command": "npm run check:markers" },
+      "timeout": 30
+    }
+  ]
+}

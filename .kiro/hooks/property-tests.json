@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "property-tests-on-money-and-safety-code",
+      "description": "R-K2, task 3.7: when ledger, keys, rank, scrub, souls, answer, Stripe or x402 code (or the soul format parser) is saved, run the property and unit tests (fast-check) in Node and workerd. A red run means stop and fix the code, never the guard.",
+      "trigger": "PostFileSave",
+      "matcher": "src/(ledger|keys|rank|scrub|souls|answer|payments)/.*\\.ts$|src/api/(x402|payouts-stripe|topups?)\\.ts$|src/mcp/x402-door\\.ts$|src/anthropic/soul-format\\.ts$",
+      "action": { "type": "command", "command": "npm run typecheck && npm run test:node && npm run test:worker" },
+      "timeout": 600
+    }
+  ]
+}

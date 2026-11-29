@@ -18,7 +18,8 @@
     "test:security": "node --test \"src/security/*.test.ts\" \"src/scrub/*.test.ts\" src/answer/guards.test.ts src/answer/gaps.test.ts src/log/log.test.ts && vitest run test/worker/security-redteam.test.ts test/worker/edge-guards.test.ts",
     "setup:check": "node scripts/setup-check.ts",
     "security:battery": "node scripts/security-battery.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:markers": "node scripts/check-markers.mjs"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.2",

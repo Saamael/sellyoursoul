@@ -348,7 +348,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - Depends: M2.
   - _Requirements: R-L5, R-M1_
 
-- [ ] 3.7 Kiro hooks (Group H)
+- [x] 3.7 Kiro hooks (Group H)
   - `.kiro/hooks/`: run the property tests on changes under `src/ledger`, `src/keys`, `src/rank`, `src/scrub`, `src/souls`, `src/answer`, `src/stripe`, `src/x402`, `src/anthropic/soul-format.ts`; remind to screenshot and copy-check on page changes; check tasks for drift on spec changes; fail if a `BUYER-KEY-NAME` marker is left in a page or script. Hooks hold no secret.
   - Owns: `.kiro/hooks/`.
   - Depends: 1.1.

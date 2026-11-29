@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "page-change-screenshot-and-copy-check",
+      "description": "R-K2, task 3.7: when a public page, its CSS or its script changes, remind the agent to screenshot it and check its copy.",
+      "trigger": "PostFileSave",
+      "matcher": "design/round-2/landing/.*\\.(html|css|js)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A page of the site changed. Before you call it done: 1) run `npm run shoot` and look at the changed page at phone and desktop width, light and dark; 2) check every changed sentence against .kiro/steering/voice.md (plain words, no hype, numbers with their situation); 3) check that prices, splits and limits match wrangler.jsonc and src (5c an answer, 3.5c to the soul); 4) where the summoning candle shows, the words \"API key\" appear once nearby. Report what you checked and what you changed."
+      }
+    }
+  ]
+}
