@@ -17,7 +17,7 @@ import type { Suggestion } from '../answer/service.ts';
 import { createModelClient } from '../anthropic/client-factory.ts';
 import { contextInputSchema, intakeForCard } from '../anthropic/intake.ts';
 import type { IntakeField } from '../anthropic/soul-format.ts';
-import { parseConfig, requireSecrets } from '../config.ts';
+import { ConfigError, parseConfig, requireSecrets } from '../config.ts';
 import { errorResponse, json } from '../http/respond.ts';
 import { containsKeyShaped } from '../answer/guards.ts';
 import { lookupSoulKey } from '../keys/store.ts';
@@ -66,7 +66,9 @@ export async function postSoul(r: Req): Promise<Response> {
   let deps: UploadDeps;
   try {
     deps = uploadDeps(r);
-  } catch {
+  } catch (e) {
+    // A set-up failure: names the class and, for a ConfigError, the setting names (never a value).
+    log('upload.setup_failed', { error: e instanceof Error ? e.name : 'unknown', settings: e instanceof ConfigError ? e.names : null });
     return errorResponse('scan_unavailable');
   }
   return handleUpload(r.request, { ...deps, originNet: await originNet(r.env.IP_SALT ?? '', clientIp(r.request)).catch(() => undefined) });

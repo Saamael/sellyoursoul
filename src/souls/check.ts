@@ -8,6 +8,8 @@ import { makeNonce } from "../anthropic/prompt.ts";
 import { buildCheckRequest, parseCheck, type SoulCheck } from "../anthropic/soul-check.ts";
 import { META_CHUNKS, type ParsedChunk } from "../anthropic/soul-format.ts";
 import { guardedCall, type SpendDeps } from "../answer/spend.ts";
+import { AnthropicError } from "../anthropic/errors.ts";
+import { log } from "../log/redact.ts";
 
 export const CHECK_MAX_TOKENS = 10_000;
 /** Quality below this reads as general advice anyone could find (design 5.2, `too_thin`). */
@@ -138,9 +140,21 @@ export async function runCheck(d: CheckDeps, refId: string, text: string, chunks
       return { value: r.text, usage: r.usage, firstTokenMs: r.ttftMs, latencyMs: Date.now() - started, stopReason: r.stopReason };
     }
   );
-  if (!result.ok) return UNAVAILABLE;
+  if (!result.ok) {
+    // Why the scan could not finish, as classes and a status only: never the soul text or the API's message.
+    const e = result.reason === "error" ? result.error : null;
+    log("check.unavailable", {
+      reason: result.reason,
+      kind: e instanceof AnthropicError ? e.kind : e instanceof Error ? e.name : null,
+      status: e instanceof AnthropicError ? e.status : null
+    });
+    return UNAVAILABLE;
+  }
   const parsed = parseCheck(result.value, chunks.map((c) => c.id), lineCount, intakeFields);
-  if (!parsed.ok) return UNAVAILABLE;
+  if (!parsed.ok) {
+    log("check.unavailable", { reason: "unreadable_reply" });
+    return UNAVAILABLE;
+  }
   const verdict = verdictFromCheck(parsed.check, chunks);
   return verdict.ok ? { ...verdict, costNano: result.costNano } : verdict;
 }
