@@ -142,7 +142,7 @@
 	"vars": {
 		"SITE_URL": "https://sellyoursoul.dev",
 		"VISION_MCP_URL": "https://vision.kotsulab.org/mcp",
-		"ANSWER_MODEL": "claude-haiku-5-5",
+		"ANSWER_MODEL": "claude-opus-5-5",
 		"PICK_MODEL": "claude-haiku-5-5",
 		"CHECK_MODEL": "claude-opus-5-5",
 		"FALLBACK_MODEL": "claude-haiku-5-5",
@@ -263,7 +263,7 @@
 			"vars": {
 				"SITE_URL": "https://sell-your-soul-preview.polished-sky-29e3.workers.dev",
 				"VISION_MCP_URL": "https://vision.kotsulab.org/mcp",
-				"ANSWER_MODEL": "claude-haiku-5-5",
+				"ANSWER_MODEL": "claude-opus-5-5",
 				"PICK_MODEL": "claude-haiku-5-5",
 				"CHECK_MODEL": "claude-opus-5-5",
 				"FALLBACK_MODEL": "claude-haiku-5-5",
