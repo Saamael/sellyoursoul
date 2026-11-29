@@ -7,7 +7,7 @@ import { env } from "cloudflare:test";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FtsChunkSearch, indexStatements } from "../../src/answer/fts.ts";
-import { askSoul, type AskReply, type AskSoulDeps, type AskSoulInput, type AskSoulResult } from "../../src/answer/service.ts";
+import { askSoul, DEFAULT_CHUNKS, DEFAULT_LOOKUPS, MAX_LOADED_CHUNKS, type AskReply, type AskSoulDeps, type AskSoulInput, type AskSoulResult } from "../../src/answer/service.ts";
 import { EXTRACTION_REFUSAL, WITHDRAWN_MESSAGE } from "../../src/answer/guards.ts";
 import type { AnthropicClient, MessageResult } from "../../src/anthropic/client.ts";
 import type { Usage } from "../../src/anthropic/cost.ts";
@@ -602,11 +602,17 @@ describe("P24 billing rule and the guards", () => {
     );
   });
 
-  it("one answer call by default: chunks the model names in more_chunks are not fetched, and no titles are offered", async () => {
+  it("lookups are on by default (29 Nov 2026): one lookup turn, 6 chunks up front, room for 8", () => {
+    expect(DEFAULT_LOOKUPS).toBe(1);
+    expect(DEFAULT_CHUNKS).toBe(6);
+    expect(MAX_LOADED_CHUNKS).toBe(8);
+  });
+
+  it("with lookups turned off: chunks the model names in more_chunks are not fetched, and no titles are offered", async () => {
     const { soulId } = await seedSoul();
     const keyId = await seedKey({ paid: 1_000_000 });
     const model = fakeModel({ answer: () => okAnswerJson({ coverage: "partial", not_in_soul: "how to quote it", more_chunks: ["price.quote"] }) });
-    const r = okReply(await askSoul(deps(model), input(keyId, soulId)));
+    const r = okReply(await askSoul(deps(model, { maxChunks: 1, maxLookups: 0 }), input(keyId, soulId)));
     if (r.status !== "answered") throw new Error(`expected answered, got ${r.status}`);
     expect(model.count("answer")).toBe(1);
     expect(r.drawn_from).toEqual([{ id: "look.velvet", title: "Velvet and cloth" }]);

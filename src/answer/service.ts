@@ -158,14 +158,20 @@ export interface AskError {
 export type AskSoulResult = { ok: true; reply: AskReply } | { ok: false; error: AskError };
 
 /** Chunk bodies in one answer, lookups included. */
-export const MAX_LOADED_CHUNKS = 5;
+export const MAX_LOADED_CHUNKS = 8;
 /**
  * Chunks loaded before the one answer call. Four up front and no second call measured the same usefulness as two plus a
  * lookup turn, at about 60% of the cost and time (replay of 36 situations, 2026-11-19).
  */
-export const DEFAULT_CHUNKS = 4;
-/** Lookup turns by default: none. Each one is a second full answer call. */
-export const DEFAULT_LOOKUPS = 0;
+// Raised to 6 on 29 Nov 2026: in a blind test on 12 buyer questions with Opus 5.5 answering, 6 chunks scored
+// 23.3/30 against 22.8 for 4 (better on 6 questions, worse on 1).
+export const DEFAULT_CHUNKS = 6;
+/**
+ * Lookup turns by default: one. When the loaded chunks leave part of the question open, the model may name up to 2
+ * more chunks by title and is asked once more; the first answer stands if the second fails. Each lookup is a second
+ * full answer call: answer quality first (29 Nov 2026).
+ */
+export const DEFAULT_LOOKUPS = 1;
 /** Titles offered for a lookup. */
 const MAX_OTHER_TITLES = 40;
 
