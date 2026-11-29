@@ -74,7 +74,9 @@ Other commands: `npm run deploy:check` builds and dry-runs both environments and
 | `get_balance`, `rate` | Credit left; rate a paid answer 1 to 5 | free |
 | `get_prompt`, `upload`, `list_mine`, `publish_version`, `delete` | Sell a soul from your agent, no website step (keyed door only) | free |
 
-`kotsu_vision` does image analysis and 1:1 visual checks (edge WASM first, a GPU service for neural steps).
+`kotsu_vision` does image analysis and 1:1 visual checks through the Vision Soul.
+
+The Vision Soul is a closed soul that the seller runs on their own server; this repo holds only the code that calls it.
 
 **The x402 flow.** On `/x402/mcp` an agent with a wallet needs no key. `search` and `check_setup` are free. `ask` with no payment returns a `PaymentRequired` result (5¢ USDC on Base); the agent signs it and calls again with the payment in `_meta["x402/payment"]`; the answer comes back with the settlement in `_meta["x402/payment-response"]`. Only a delivered, billable answer is settled: not covered, needs context, refused and failed answers never are.
 

@@ -573,9 +573,28 @@ function makeSolidPngBase64(width = 32, height = 32, rgb: [number, number, numbe
   return `data:image/png;base64,${btoa(bin)}`;
 }
 
-describe("kotsu_vision Edge WASM + Remote Hybrid Router", () => {
-  it("runs Tier-1 ops in Edge WASM with R2 handles, ImageContent PNGs, and D1 billing + release on remote errors", async () => {
+// The Vision Soul is a closed, seller-run soul on its own server (vision.kotsulab.org). These tests point the caller at
+// a fake Vision Soul: it checks the shared secret and answers the way the real one does.
+const VISION_SECRET = "vision-shared-secret-for-tests";
+const visionEnv = () => makeEnv({ VISION_MCP_BEARER_TOKEN: VISION_SECRET });
+function fakeVisionSoul(seen: Array<{ url: string; auth: string | null; body: any }> = []): typeof fetch {
+  return async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const auth = new Headers(init?.headers).get("authorization");
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    seen.push({ url, auth, body });
+    if (auth !== `Bearer ${VISION_SECRET}`) return new Response("unauthorized", { status: 401 });
+    const content: any[] = [{ type: "text", text: JSON.stringify({ action: body.params.name, ok: true }) }];
+    if (["inspect_image", "zoom_region"].includes(body.params.name)) content.push({ type: "image", data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" + "A".repeat(64), mimeType: "image/png" });
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { content } });
+  };
+}
+
+describe("kotsu_vision: the caller side of the Vision Soul", () => {
+  it("sends each op to the Vision Soul with the shared secret and the image inline, returns its PNGs and bills from D1", async () => {
     const k = await seedFundedKey(50_000, 0);
+    const seen: Array<{ url: string; auth: string | null; body: any }> = [];
+    const v = { fetchImpl: fakeVisionSoul(seen), env: visionEnv() };
     const pngDataUri = makeSolidPngBase64(32, 32, [200, 16, 46]);
 
     // 1. register_image caches in R2 at zero cost
@@ -586,35 +605,44 @@ describe("kotsu_vision Edge WASM + Remote Hybrid Router", () => {
     expect(handle).toMatch(/^img_[0-9a-f]{32}$/);
 
     // 2. inspect_image runs in Edge WASM using the R2 handle and returns a grid PNG ImageContent block + charges 10_000 micro-USD
-    const insp = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "inspect_image", image: handle } }, k.key);
+    const insp = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "inspect_image", image: handle } }, k.key, v);
     expect(insp.result.isError).toBeUndefined();
-    expect(insp.result.structuredContent).toMatchObject({ status: "ok", action: "inspect_image", backend: "edge_wasm", image_handle: handle, charged_micro: 10_000 });
+    expect(insp.result.structuredContent).toMatchObject({ status: "ok", action: "inspect_image", backend: "vision_soul", image_handle: handle, charged_micro: 10_000 });
+    expect(seen[0]).toMatchObject({ url: "https://vision.kotsulab.org/mcp", auth: `Bearer ${VISION_SECRET}` });
+    expect(String(seen[0]!.body.params.arguments.image)).toMatch(/^data:image\/png;base64,/);
     expect(insp.result.content.some((c: any) => c.type === "image" && c.mimeType === "image/png" && typeof c.data === "string" && c.data.length > 50)).toBe(true);
 
     // 3. zoom_region (normalized bbox), analyze_color_pantone, analyze_composition, check_ai_and_forensics all run at edge (4 * 10_000 = 40_000 -> total spent 50_000)
     const zoom = await callMcp(
       "tools/call",
       { name: "kotsu_vision", arguments: { action: "zoom_region", image: handle, bbox: [0.1, 0.1, 0.6, 0.6] } },
-      k.key
+      k.key,
+      v
     );
     expect(zoom.result.isError).toBeUndefined();
-    expect(zoom.result.structuredContent).toMatchObject({ status: "ok", backend: "edge_wasm", charged_micro: 10_000 });
+    expect(zoom.result.structuredContent).toMatchObject({ status: "ok", backend: "vision_soul", charged_micro: 10_000 });
     expect(zoom.result.content.some((c: any) => c.type === "image" && c.mimeType === "image/png")).toBe(true);
 
-    const pantone = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "analyze_color_pantone", image: handle, k: 3 } }, k.key);
+    const pantone = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "analyze_color_pantone", image: handle, k: 3 } }, k.key, v);
     expect(pantone.result.isError).toBeUndefined();
-    expect(pantone.result.structuredContent).toMatchObject({ status: "ok", backend: "edge_wasm", charged_micro: 10_000 });
+    expect(pantone.result.structuredContent).toMatchObject({ status: "ok", backend: "vision_soul", charged_micro: 10_000 });
 
-    const comp = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "analyze_composition", image: handle } }, k.key);
+    const comp = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "analyze_composition", image: handle } }, k.key, v);
     expect(comp.result.isError).toBeUndefined();
-    expect(comp.result.structuredContent).toMatchObject({ status: "ok", backend: "edge_wasm", charged_micro: 10_000 });
+    expect(comp.result.structuredContent).toMatchObject({ status: "ok", backend: "vision_soul", charged_micro: 10_000 });
 
-    const foren = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "check_ai_and_forensics", image: handle } }, k.key);
+    const foren = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "check_ai_and_forensics", image: handle } }, k.key, v);
     expect(foren.result.isError).toBeUndefined();
-    expect(foren.result.structuredContent).toMatchObject({ status: "ok", backend: "edge_wasm", charged_micro: 10_000 });
+    expect(foren.result.structuredContent).toMatchObject({ status: "ok", backend: "vision_soul", charged_micro: 10_000 });
+
+    // A wrong secret: the Vision Soul refuses, and the caller releases the hold (nothing charged).
+    const k2 = await seedFundedKey(10_000, 0);
+    const wrong = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "inspect_image", image: pngDataUri } }, k2.key, { fetchImpl: fakeVisionSoul(), env: makeEnv({ VISION_MCP_BEARER_TOKEN: "not-the-secret" }) });
+    expect(wrong.result.isError).toBe(true);
+    expect(wrong.result.structuredContent).toMatchObject({ status: "vision_http_error", status_code: 401, charged_micro: 0 });
 
     // 4. Key now has 0 micro-USD left -> next call refuses with no_credit
-    const empty = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "inspect_image", image: handle } }, k.key);
+    const empty = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "inspect_image", image: handle } }, k.key, v);
     expect(empty.result.isError).toBe(true);
     expect(empty.result.structuredContent).toMatchObject({ status: "no_credit", charged_micro: 0 });
   });
@@ -651,7 +679,7 @@ describe("kotsu_vision Edge WASM + Remote Hybrid Router", () => {
     expect(ok.result.isError).toBeUndefined();
     expect(ok.result.structuredContent).toMatchObject({
       status: "ok",
-      backend: "remote_gpu",
+      backend: "vision_soul",
       action: "find_objects",
       status_code: 200,
       charged_micro: 20_000,
@@ -675,7 +703,7 @@ describe("kotsu_vision Edge WASM + Remote Hybrid Router", () => {
     expect(down.result.isError).toBe(true);
     expect(down.result.structuredContent).toMatchObject({
       status: "vision_unreachable",
-      backend: "remote_gpu",
+      backend: "vision_soul",
       action: "find_objects",
       charged_micro: 0,
     });
@@ -684,7 +712,7 @@ describe("kotsu_vision Edge WASM + Remote Hybrid Router", () => {
     expect(balRow?.amount).toBe(20_000);
   });
 
-  it("executes diff_images via image_a/image_b in Edge WASM, fixes fdic.gov false positive, and blocks /x402/mcp free proxy bypass", async () => {
+  it("sends diff_images (image_a/image_b) to the Vision Soul, fixes the fdic.gov false positive, and blocks the /x402/mcp bypass", async () => {
     const k = await seedFundedKey(50_000, 0);
     const pngA = makeSolidPngBase64(32, 32, [200, 16, 46]);
     const pngB = makeSolidPngBase64(32, 32, [0, 94, 184]);
@@ -692,10 +720,11 @@ describe("kotsu_vision Edge WASM + Remote Hybrid Router", () => {
     const diffRes = await callMcp(
       "tools/call",
       { name: "kotsu_vision", arguments: { action: "diff_images", image_a: pngA, image_b: pngB } },
-      k.key
+      k.key,
+      { fetchImpl: fakeVisionSoul(), env: visionEnv() }
     );
     expect(diffRes.result.isError).toBeUndefined();
-    expect(diffRes.result.structuredContent).toMatchObject({ status: "ok", action: "diff_images", backend: "edge_wasm", charged_micro: 20_000 });
+    expect(diffRes.result.structuredContent).toMatchObject({ status: "ok", action: "diff_images", backend: "vision_soul", charged_micro: 20_000 });
 
     // SSRF checks: public domains starting with fd/fc must NOT be falsely blocked; IPv4/mapped-IPv6 loopback MUST be blocked.
     const ssrfLocal = await callMcp(

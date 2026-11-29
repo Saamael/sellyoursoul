@@ -1,7 +1,9 @@
-// Unified Visual RAG Router (`kotsu_vision` top-level MCP tool).
-// Runs Tier-1 deterministic inspection, crops, Pantone, composition, ELA/forensics, and bounded diffs
-// natively at the Cloudflare edge via `kotsu_vision_core.wasm`, sharing tenant-scoped `img_<sha>` blobs
-// in R2 and routing Tier-2 neural/GPU or 4K/8K spillover jobs to `VISION_MCP_URL` (`vision.kotsulab.org`).
+// The `kotsu_vision` MCP tool: the caller's side of the Vision Soul.
+// The Vision Soul is a closed, seller-run soul: its engine runs on the seller's own server (`VISION_MCP_URL`,
+// vision.kotsulab.org) and is not part of this repo. This file keeps everything that belongs to the marketplace:
+// resolving images into tenant-scoped `img_<sha>` blobs in R2, the per-operation pixel caps, the price, the credit
+// hold and its capture or release. It sends the image inline to the Vision Soul with a shared secret
+// (`VISION_MCP_BEARER_TOKEN`) and charges only for an answer that came back.
 
 import type { Env } from "../env.ts";
 import { post } from "../ledger/post.ts";
@@ -15,17 +17,7 @@ import {
   type VisionToolInput,
   type VisionToolResult,
 } from "./vision-types.ts";
-import {
-  bytesToBase64,
-  sniffImageDimensions,
-  wasmComposition,
-  wasmDiff,
-  wasmForensics,
-  wasmInspectBundle,
-  wasmPantone,
-  wasmZoomBundle,
-  wasmZoomPairBundle,
-} from "./vision-wasm.ts";
+import { bytesToBase64, sniffImageDimensions } from "./image-sniff.ts";
 
 export { VISION_ACTIONS, type VisionAction, type VisionImageBlock, type VisionToolInput, type VisionToolResult };
 
@@ -36,10 +28,6 @@ export interface VisionCallOptions {
   now?: () => number;
 }
 
-const SINGLE_MAX_BYTES = 8_000_000;
-const SINGLE_MAX_PIXELS = 12_000_000;
-const DIFF_MAX_COMBINED_BYTES = 3_000_000;
-const DIFF_MAX_EACH_PIXELS = 1_000_000;
 
 /**
  * Per-operation pixel caps for the edge WASM path (width x height of each input image). Above a cap the call is
@@ -289,45 +277,11 @@ async function resolveImageSource(
   return { rawInput: trimmed };
 }
 
-function toPixelBbox(bbox: number[], width: number, height: number): [number, number, number, number] {
-  const [x0, y0, x1, y1] = bbox as [number, number, number, number];
-  const normalized =
-    x0 >= 0 &&
-    y0 >= 0 &&
-    x1 <= 1 &&
-    y1 <= 1 &&
-    (x0 < 1 || y0 < 1 || x1 < 1 || y1 < 1) &&
-    width > 2 &&
-    height > 2;
-  if (normalized) {
-    return [
-      Math.max(0, Math.floor(x0 * width)),
-      Math.max(0, Math.floor(y0 * height)),
-      Math.min(width, Math.ceil(x1 * width)),
-      Math.min(height, Math.ceil(y1 * height)),
-    ];
-  }
-  return [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)];
-}
-
-function singleFitsWasm(r: ResolvedSource): r is ResolvedSource & { bytes: Uint8Array; width: number; height: number } {
-  if (!r.bytes || !r.width || !r.height) return false;
-  if (r.bytes.byteLength > SINGLE_MAX_BYTES) return false;
-  return r.width * r.height <= SINGLE_MAX_PIXELS;
-}
-
-function diffFitsWasm(a: ResolvedSource, b: ResolvedSource): boolean {
-  if (!a.bytes || !b.bytes || !a.width || !a.height || !b.width || !b.height) return false;
-  if (a.bytes.byteLength + b.bytes.byteLength > DIFF_MAX_COMBINED_BYTES) return false;
-  return a.width * a.height <= DIFF_MAX_EACH_PIXELS && b.width * b.height <= DIFF_MAX_EACH_PIXELS;
-}
-
 function serializeForRemote(resolved: ResolvedSource | null, fallback?: string): string | undefined {
   if (!resolved) return fallback;
   if (resolved.remoteUrl) return resolved.remoteUrl;
-  if (resolved.bytes && resolved.mime && resolved.rawInput.startsWith("img_")) {
-    return `data:${resolved.mime};base64,${bytesToBase64(resolved.bytes)}`;
-  }
+  // The Vision Soul gets the image itself, never a handle or a URL to fetch: it keeps no storage of its own.
+  if (resolved.bytes && resolved.mime) return `data:${resolved.mime};base64,${bytesToBase64(resolved.bytes)}`;
   if (resolved.rawInput) return resolved.rawInput;
   return fallback;
 }
@@ -388,7 +342,6 @@ export async function kotsuVisionTool(
     typeof fetchOrOpts === "function" ? { fetchImpl: fetchOrOpts } : fetchOrOpts;
   const fetchImpl = opts.fetchImpl ?? fetch;
   const endpoint = (env.VISION_MCP_URL ?? "https://vision.kotsulab.org/mcp").trim();
-  const useWasm = env.VISION_EDGE_WASM !== "0";
   const tenantScope = opts.keyId ?? "anon";
   const now = (opts.now ?? Date.now)();
 
@@ -532,95 +485,7 @@ export async function kotsuVisionTool(
     }
   };
 
-  const canTryWasm =
-    useWasm &&
-    resolvedPrimary !== null &&
-    (input.action === "inspect_image" ||
-      input.action === "zoom_region" ||
-      input.action === "analyze_color_pantone" ||
-      input.action === "analyze_composition" ||
-      (input.action === "check_ai_and_forensics" && !input.use_neural_detector) ||
-      (input.action === "diff_images" && !!(resolvedSecondary && diffFitsWasm(resolvedPrimary, resolvedSecondary))));
-
-  if (canTryWasm && resolvedPrimary && singleFitsWasm(resolvedPrimary)) {
-    try {
-      let report: Record<string, unknown>;
-      const images: VisionImageBlock[] = [];
-      const bytes = resolvedPrimary.bytes;
-
-      switch (input.action) {
-        case "inspect_image": {
-          const out = wasmInspectBundle(bytes, input.grid_cols ?? 4, input.grid_rows ?? 3, 1280, true);
-          report = out.report;
-          if (out.pngBytes) {
-            images.push({ type: "image", data: bytesToBase64(out.pngBytes), mimeType: "image/png" });
-          }
-          break;
-        }
-        case "zoom_region": {
-          if (!input.bbox || input.bbox.length !== 4) {
-            await settle(false);
-            return {
-              structured: { status: "invalid_input", action: "zoom_region", charged_micro: 0 },
-              text: "zoom_region requires bbox: [x0, y0, x1, y1]. Nothing was charged.",
-              isError: true,
-            };
-          }
-          const pxBox = toPixelBbox(input.bbox, resolvedPrimary.width, resolvedPrimary.height);
-          if (resolvedSecondary && diffFitsWasm(resolvedPrimary, resolvedSecondary)) {
-            const out = wasmZoomPairBundle(bytes, resolvedSecondary.bytes!, pxBox, input.pad_px ?? 0);
-            report = out.report;
-            if (out.pngBytes) {
-              images.push({ type: "image", data: bytesToBase64(out.pngBytes), mimeType: "image/png" });
-            }
-          } else {
-            const out = wasmZoomBundle(bytes, pxBox, input.pad_px ?? 0, input.max_edge ?? 1568, input.allow_downscale ?? true);
-            report = out.report;
-            if (out.pngBytes) {
-              images.push({ type: "image", data: bytesToBase64(out.pngBytes), mimeType: "image/png" });
-            }
-          }
-          break;
-        }
-        case "analyze_color_pantone":
-          report = wasmPantone(bytes, input.k ?? 6);
-          break;
-        case "analyze_composition":
-          report = wasmComposition(bytes);
-          break;
-        case "check_ai_and_forensics":
-          report = wasmForensics(bytes);
-          break;
-        case "diff_images": {
-          const tgtSource = resolvedSecondary!;
-          report = wasmDiff(bytes, tgtSource.bytes!, 20);
-          break;
-        }
-        default:
-          throw new Error("unsupported wasm action");
-      }
-
-      const charged = await settle(true);
-      const handle = resolvedPrimary.handle;
-      return {
-        structured: {
-          status: "ok",
-          action: input.action,
-          backend: "edge_wasm",
-          ...(handle ? { image_handle: handle } : {}),
-          charged_micro: charged,
-          data: report,
-        },
-        text: JSON.stringify({ ...(handle ? { image_handle: handle } : {}), ...report }),
-        images: images.length > 0 ? images : undefined,
-        isError: false,
-      };
-    } catch {
-      // Spill gracefully to remote Rust/ONNX backend on decode/memory errors
-    }
-  }
-
-  // Forward to remote `kotsu-vision-rs` GPU/ONNX server
+  // Ask the Vision Soul
   const args: Record<string, unknown> = {};
   const remotePrimary = serializeForRemote(resolvedPrimary, primarySrc);
   const remoteSecondary = serializeForRemote(resolvedSecondary, secondarySrc);
@@ -687,7 +552,7 @@ export async function kotsuVisionTool(
       return {
         structured: {
           status: "vision_http_error",
-          backend: "remote_gpu",
+          backend: "vision_soul",
           vision_endpoint: endpoint,
           action: input.action,
           status_code: res.status,
@@ -705,7 +570,7 @@ export async function kotsuVisionTool(
       return {
         structured: {
           status: "vision_tool_error",
-          backend: "remote_gpu",
+          backend: "vision_soul",
           vision_endpoint: endpoint,
           action: input.action,
           status_code: res.status,
@@ -722,7 +587,7 @@ export async function kotsuVisionTool(
     return {
       structured: {
         status: "ok",
-        backend: "remote_gpu",
+        backend: "vision_soul",
         vision_endpoint: endpoint,
         action: input.action,
         status_code: res.status,
@@ -740,13 +605,13 @@ export async function kotsuVisionTool(
     return {
       structured: {
         status: "vision_unreachable",
-        backend: "remote_gpu",
+        backend: "vision_soul",
         vision_endpoint: endpoint,
         action: input.action,
         error: msg,
         charged_micro: 0,
       },
-      text: `Kotsu Vision endpoint (${endpoint}) is unreachable (${msg}). Nothing was charged.`,
+      text: `The Vision Soul (${endpoint}) is unreachable (${msg}). Nothing was charged.`,
       isError: true,
     };
   }

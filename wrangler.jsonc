@@ -14,15 +14,6 @@
 	"limits": {
 		"cpu_ms": 30000
 	},
-	"rules": [
-		{
-			"type": "CompiledWasm",
-			"globs": [
-				"**/*.wasm"
-			],
-			"fallthrough": true
-		}
-	],
 	"assets": {
 		"directory": "./dist/site",
 		"binding": "ASSETS",

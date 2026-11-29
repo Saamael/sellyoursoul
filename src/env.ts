@@ -22,7 +22,6 @@ export interface Env extends PaymentsEnv {
   SITE_URL: string;
   VISION_MCP_URL?: string;
   VISION_MCP_BEARER_TOKEN?: string;
-  VISION_EDGE_WASM?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   /** HMAC key for stored email digests (security.md). Different from KEY_PEPPER. */

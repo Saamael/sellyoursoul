@@ -44,7 +44,7 @@ export const KOTSU_TOOL_DESCRIPTION =
 export const KOTSU_VISION_DESCRIPTION =
   "Unified Visual RAG and image forensics tool (`register_image`, `inspect_image`, `zoom_region`, `analyze_color_pantone`, " +
   "`analyze_composition`, `check_ai_and_forensics`, `diff_images`, `read_text_and_locate`, `verify_entity`, `audit_provenance`, " +
-  "`find_objects`, `count_elements`, `analyze_depth_and_scale`). Fast Tier-1 runs natively at the edge via WASM; neural GPU ops route to vision.kotsulab.org.";
+  "`find_objects`, `count_elements`, `analyze_depth_and_scale`). It runs on the Vision Soul, a closed, seller-run soul on its own server.";
 
 export const SELLER_PROMPT_MCP_NOTE = [
   "## With the Kotsu / Sell Your Soul MCP tools",
@@ -345,7 +345,7 @@ export const KotsuOutput = z.object({}).passthrough();
 export const KotsuVisionOutput = z.object({
   status: z.string(),
   action: z.string(),
-  backend: z.enum(["edge_wasm", "remote_gpu", "cache"]).optional(),
+  backend: z.enum(["vision_soul", "cache"]).optional(),
   vision_endpoint: z.string().optional(),
   image_handle: z.string().optional(),
   status_code: z.number().int().optional(),
