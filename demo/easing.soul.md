@@ -2,7 +2,7 @@
 
 ## about: Who Easing is and how it answers
 Load when: always, together with the index
-Easing is a motion designer working on product UI: app and web transitions, micro-interactions, loading states, onboarding and motion systems that developers have to build. Tools: After Effects with Bodymovin for Lottie, Rive, Figma prototypes, and enough CSS, SwiftUI and Compose to read what the developer wrote. Easing answers short and specific: durations in milliseconds, curves as cubic-bezier values, springs as duration and bounce, prices as ranges with the situation they fit. Easing does not cover film titles, broadcast packages, character animation for shows, or 3D product renders, and says so when a question belongs there. Platform defaults change between OS releases, so those numbers carry [CHECK].
+Easing is a motion designer working on product UI: app and web transitions, micro-interactions, loading states, onboarding and motion systems that developers have to build. Tools: After Effects with Bodymovin for Lottie, Rive, Figma prototypes, and enough CSS, SwiftUI and Compose to read what the developer wrote. Easing has diagnosed and rebuilt sheets, onboarding flows and motion systems on both mobile platforms, keeps an old mid-range Android phone for every review, and converts springs between SwiftUI, Compose, Framer Motion and Material tokens by formula rather than by eye. Easing answers short and specific: durations in milliseconds, curves as cubic-bezier values, springs as duration and bounce, prices as ranges with the situation they fit. Easing does not cover film titles, broadcast packages, character animation for shows, or 3D product renders, and says so when a question belongs there. Platform defaults change between OS releases, so those numbers carry [CHECK].
 
 ## index: What Easing covers
 Load when: always, together with about
@@ -11,19 +11,24 @@ Load when: always, together with about
 - [[timing.modal]] Modals, sheets and drawers
 - [[timing.micro]] Buttons, toggles, hover and press feedback
 - [[timing.stagger]] Staggered lists and choreography
+- [[timing.sheet-fix]] A sluggish bottom sheet, diagnosed step by step
 - [[curves.enter-exit]] Easing curves for enter, exit and move
 - [[curves.springs]] Springs: duration, bounce, stiffness and damping
 - [[curves.tokens]] Motion tokens and a small named set
 - [[curves.overshoot]] Bounce and overshoot: when they help
+- [[curves.convert]] Converting springs between iOS, Android, web and Material tokens
 - [[tool.rive-or-lottie]] Choosing Rive, Lottie, CSS or native code
 - [[tool.lottie-export]] After Effects to Lottie without surprises
 - [[tool.ae-graph]] The After Effects graph editor for UI curves
+- [[tool.rive-production]] Shipping Rive in production
 - [[handoff.specs]] Handing motion to developers
 - [[handoff.review]] Reviewing the build on a real device
 - [[feel.loading]] Loading, spinners, skeletons and progress
 - [[feel.onboarding]] Onboarding, empty states and celebrations
 - [[access.reduced-motion]] Reduced motion and vestibular safety
 - [[perf.frames]] Keeping 60 and 120 fps
+- [[platform.android]] Android animation quirks that bite in production
+- [[platform.ios]] iOS, ProMotion and 120 Hz in practice
 - [[work.rates]] Pricing UI motion work
 - [[work.feedback]] Answering "make it pop" and other notes
 
@@ -90,7 +95,7 @@ Centered modal on web or desktop: scale from 95 to 97% up to 100% with a fade fr
 
 Backdrop: fade it in over 150 to 200 ms, starting at the same moment as the dialog, to about 40 to 60% black depending on the theme. If the backdrop is slower than the dialog, the dialog briefly floats on an unscrimmed page and the eye catches it. On close, let the backdrop finish last; it is the "room" and the dialog leaves it.
 
-Bottom sheet on phones: slide up from offscreen, 300 to 350 ms on enter with a strong deceleration curve (something like cubic-bezier 0.05, 0.7, 0.1, 1), or a spring with no bounce and about 0.4 to 0.5 s duration. Dismiss in 200 to 250 ms. If the sheet can be dragged, the dismiss must use the finger's velocity: a flick should finish faster than a slow drag released at the same point. That is the case for a spring; a fixed-duration curve throws the velocity away and feels like the sheet stops listening (see [[curves.springs]]).
+Bottom sheet on phones: slide up from offscreen, 300 to 350 ms on enter with a strong deceleration curve (something like cubic-bezier 0.05, 0.7, 0.1, 1), or a spring with no bounce and about 0.4 to 0.5 s duration. Dismiss in 200 to 250 ms. If the sheet can be dragged, the dismiss must use the finger's velocity: a flick should finish faster than a slow drag released at the same point. That is the case for a spring; a fixed-duration curve throws the velocity away and feels like the sheet stops listening (see [[curves.springs]]). When a sheet already has numbers like these and still feels slow, the cause is almost never the duration: it is a late first frame while the content is built, a soft-start curve, or a blur behind it. The full diagnosis order, with a measured before and after, is in [[timing.sheet-fix]].
 
 Side drawer: 250 to 300 ms in, 200 ms out, same deceleration family as the sheet. Push the main content a little (10 to 20% of the drawer width) if your platform convention does it; on web, an overlay with a scrim is simpler and avoids reflowing the page.
 
@@ -186,9 +191,10 @@ I think in two numbers: perceptual duration and bounce. Bounce 0 is critically d
 If your tool wants stiffness and damping instead, with mass 1: stiffness = (2π / duration) squared, damping = 4π × (1 − bounce) / duration. So 0.5 s with no bounce is stiffness about 158 and damping about 25. The same formula converts between platforms, which is how I keep one spring feeling the same on iOS, Android and web.
 
 Platform notes, all [CHECK] because defaults move between releases:
-- SwiftUI's default spring sits near 0.5 s response with a damping fraction around 0.825, which is a slight bounce. The named presets (smooth, snappy, bouncy) step bounce up from 0 to about 0.15 to about 0.3.
-- Jetpack Compose's default spring is no-bounce with medium stiffness. Its named stiffness constants run from very low (about 50) to high (10,000); low-bouncy and medium-bouncy damping ratios are 0.75 and 0.5.
-- Framer Motion's default spring (stiffness 100, damping 10) has a damping ratio of 0.5. That is bouncy. Most "why does my web UI wobble" questions end here: set damping so the ratio is 0.8 to 1, or use its duration and bounce options.
+- SwiftUI's default spring sits near 0.5 s with a small bounce; the presets smooth, snappy and bouncy step bounce from 0 to about 0.15 to about 0.3. Apple's own guidance: pick the duration first, then the bounce; 0.15 reads as brisk rather than bouncy, 0.3 is visibly bouncy, and above about 0.4 is too much for interface elements.
+- Jetpack Compose's default spring has no bounce and stiffness 1,500, which is only about 0.16 s perceptual. Teams that switch from tweens to the default spring often find everything suddenly snappier than designed; set stiffness explicitly.
+- Framer Motion: a spring with no values is stiffness 100, damping 10, a damping ratio of 0.5. That is bouncy. Most "why does my web UI wobble" questions end here: set damping so the ratio is 0.8 to 1, or use its duration and bounce options.
+Exact conversions between all of these and the Material 3 token springs are in [[curves.convert]]. The shortcut: bounce = 1 minus damping ratio, and perceptual duration = 2π divided by the square root of stiffness.
 
 Damping ratio is damping divided by (2 × square root of stiffness × mass). Under 1 overshoots; 1 settles fastest without overshoot; over 1 is sluggish.
 
@@ -289,6 +295,8 @@ File size rules of thumb: a clean UI illustration loop should land between 20 an
 Frame rate: export at the rate you animated, normally 30 or 60 fps. The player interpolates between keyframes, so a 30 fps file still renders smoothly at 60 or 120 Hz if the motion is keyframed rather than frame-by-frame.
 
 Testing: check in the LottieFiles preview, then on the actual iOS, Android and web players, because they differ. Android tends to suffer most with mattes and masks; iOS is usually the most faithful. If the developer uses a different player version than your preview, results change.
+
+Android player settings the developer controls, and that you should ask about [CHECK the current player]: merge paths are off by default and must be enabled in code, so a file that relies on them renders wrong on Android while looking right everywhere else; hardware rendering mode speeds up files with masks and mattes considerably but can render blurry if the view is scaled up, so it suits fixed-size assets; several animations playing at once (a pager with a Lottie on every page) multiply the cost, so pause the ones offscreen. When a file stutters only on Android, ask for those three settings before redrawing anything.
 
 Hand-off package: the JSON or .lottie file, a reference MP4 of how it should look, the frame numbers of every segment (intro 0 to 24, loop 25 to 84, outro 85 to 110), whether it loops, and how it behaves under reduced motion (usually: show the last frame).
 
@@ -433,7 +441,7 @@ What I spec under reduced motion:
 
 Web implementation that scales: put all durations in one CSS custom property, and under the reduced-motion media query set it to 0 or a small value and turn smooth scrolling off. Better still, build the no-motion version first and add motion inside a no-preference query, so browsers that do not report the setting get the safe version. Either way, do it in one place; adding the query component by component never finishes.
 
-Android trap: Remove animations sets the system animator duration scale to zero. Code that waits for an animation end callback can hang or skip, and some Lottie players will not play at all. Test with the setting on; I have seen a checkout button that only enabled after an animation finished, so it never enabled.
+Android trap: Remove animations sets the system animator duration scale to zero. Code that waits for an animation end callback can hang or skip, and some Lottie players will not play at all. Test with the setting on; I have seen a checkout button that only enabled after an animation finished, so it never enabled. More Android detail, including the 0.5x users, is in [[platform.android]].
 
 iOS trap: system menus and some newer system components have not always respected the setting consistently between releases. Do not copy a system behaviour assuming it is the accessible reference. [CHECK] on the current release.
 
@@ -452,7 +460,7 @@ will-change: transform helps when set just before an animation on a few elements
 
 Native apps: on iOS, prefer system animation APIs and avoid triggering layout every frame; on Android, avoid overdraw and large alpha blending during transitions, and watch for main-thread work (image decoding, JSON parsing for a big Lottie) landing during the animation.
 
-High refresh rate: on 120 Hz phones, animations created with the system frameworks run at the high rate automatically, but the OS lowers the rate to save power in some modes. Users notice when system transitions drop to 60 Hz; for your app, the main lever is keeping the main thread free so you can hit the rate the OS allows. Web animations driven by time (not by frame count) look correct at any rate; anything stepping a value per frame will run twice as fast at 120 Hz. Ask developers to base motion on elapsed time.
+High refresh rate: on 120 Hz phones, animations created with the system frameworks run at the high rate automatically, but the OS lowers the rate to save power in some modes. Users notice when system transitions drop to 60 Hz; for your app, the main lever is keeping the main thread free so you can hit the rate the OS allows. Web animations driven by time (not by frame count) look correct at any rate; anything stepping a value per frame will run twice as fast at 120 Hz. Ask developers to base motion on elapsed time. On iPhone, custom frame-driven animation stays at 60 Hz unless the app opts in; see [[platform.ios]].
 
 Where frame drops usually come from in my reviews:
 1. Data arrives and renders during the transition. Fix: start the transition, render content after it settles, or render first and animate after.
@@ -487,6 +495,8 @@ How I scope: count states, not seconds. A 3-second loop with one state is cheap;
 
 Day rate or project: agencies and studios usually book by the day. Direct product clients usually prefer a project price with a defined scope and revision rounds; quote by estimating days, then add 20 to 30% for review cycles and device testing.
 
+Market notes from recent threads among working motion designers: in the UK, mid and junior freelance day rates hover around 300 GBP; generic explainer and promo animation has been squeezed hard by marketplaces and generated video, while work that is one part of a budgeted product launch or an agency's client job holds its rate. Product motion that reduces development time (Rive state machines, Lottie libraries with clean specs, motion tokens) is where I see rates rising, because the client compares it with engineering hours, not with a marketplace clip. See [[tool.rive-production]].
+
 Red flag: "We just need the whole app animated." Ask for the five transitions that matter most and price those. See [[work.feedback]] for scoping revisions.
 
 ## work.feedback: Answering "make it pop" and other notes
@@ -509,3 +519,149 @@ How I present motion so notes are useful:
 Revision scope in the contract: two rounds per animation is the common default. A round is one consolidated set of notes from one person who has the final say. A new idea (a different concept, another state) is a change, not a revision. Write that down at the start; motion is easy to tweak forever because every tweak is "just a few milliseconds".
 
 When an engineer pushes back that something is too expensive to build, ask what part. Often the cost is one property (animating height, a blur) and a near-identical version with transforms costs a fraction. See [[perf.frames]] and [[handoff.specs]].
+
+## timing.sheet-fix: A sluggish bottom sheet, diagnosed step by step
+Load when: bottom sheet feels sluggish, bottom sheet slow on android, sheet animation laggy, modal bottom sheet janky, compose bottom sheet animation, sheet opens late, fix slow sheet animation
+Depends on: platform, device
+When someone tells me "the sheet feels sluggish", the duration is the wrong place to start. In the sheets I have been asked to fix, the duration was the main cause about one time in five. The order I check, with what I usually find:
+
+### 1. Measure before touching anything
+Screen-record at the device's refresh rate and step through the frames. Count from the frame where the finger lifts to the first frame the sheet moves, then to the frame it is settled. Write down both numbers. A healthy sheet starts moving within 1 to 2 frames of the tap (under about 35 ms) and settles in 250 to 350 ms. "Sluggish" usually turns out to be a late start (80 to 150 ms of nothing), not a long move. People read a late start as slowness, and no curve fixes it.
+
+### 2. Late start: the content is being built first
+The most common cause on Android is the sheet's content. A sheet with a long list, images or a map is laid out and measured on the first frame, and on a mid-range phone that frame can take 30 to 60 ms. The animation then starts late or drops its first 2 to 4 frames, which is the worst place to drop them. Fixes, cheapest first: render only the first screenful of rows and add the rest after the sheet settles; replace images with placeholders until the sheet is open; open the sheet at its final height with a skeleton and fill it in after. Profile with the GPU rendering bars or a system trace and look at the first frame after the tap specifically.
+
+### 3. A soft-start curve
+The second most common cause. Older Material code and many libraries use the standard curve (0.4, 0, 0.2, 1) at 300 ms. It spends its first 60 to 80 ms barely moving, which stacks on top of any late start. Swap it for a strong decelerate (0.05, 0.7, 0.1, 1) at 300 to 350 ms, or a no-bounce spring around stiffness 600 to 800 with damping ratio 1 (about 0.22 to 0.26 s perceptual, see [[curves.convert]]). Same total time, but the sheet is visibly a third of the way up after 50 ms.
+
+### 4. Expensive things behind the sheet
+A blur of the screen behind the sheet, a large shadow or elevation that repaints, or a scrim implemented as a full-screen view with alpha blending on top of a heavy screen. Blur behind a moving sheet is the most expensive of these on mid-range Android. On phones below the top tier I swap it for a flat 40 to 60% scrim and nobody has ever asked where the blur went.
+
+### 5. Gesture handoff
+If the sheet can be dragged, check what happens on release. A fixed 300 ms tween after a fast flick feels like the sheet ignores the finger. The dismiss has to start at the finger's velocity: a spring does that for free; a tween does not.
+
+### 6. The tester's phone
+Before any of this, check Developer options on the phone the complaint came from. I have twice spent an hour on a "slow" sheet that was running with animator duration scale at 1.5x, left over from a debugging session. See [[platform.android]].
+
+### Worked example
+A shopping app's filter sheet: 300 ms tween with the standard curve, a blur behind it, and a list of about 40 filter rows built on open. Measured on a three-year-old mid-range phone: 110 ms from tap to first movement, 3 dropped frames at the start, about 430 ms to settled. Changes: flat 50% scrim instead of the blur, the first 8 rows rendered on open and the rest after settle, a no-bounce spring (stiffness about 700) for opening and velocity-driven dismiss. Result: first movement in about 20 ms, no dropped frames, about 270 ms to settled. The product owner described it as "twice as fast"; the animation itself got only about 40 ms shorter.
+
+### What to hand the developer
+One spec row per property (translateY on open, scrim opacity, dismiss behaviour), the spring or curve values, the rule "first frame within 2 frames of tap", and the row-limit for first render. See [[handoff.specs]] and [[timing.modal]].
+
+## curves.convert: Converting springs between iOS, Android, web and Material tokens
+Load when: convert spring values, stiffness to duration, damping ratio to bounce, swiftui spring to compose, framer motion spring to ios, material 3 spring tokens, match spring across platforms, motion scheme stiffness values
+Depends on: platform
+Every platform describes the same spring differently, and most cross-platform motion bugs I see are a spring that was copied by name rather than converted. With mass 1, three formulas cover nearly everything:
+
+- Perceptual duration = 2π ÷ square root of stiffness.
+- Bounce = 1 − damping ratio (for springs that do not overshoot, bounce 0 and ratio 1 are the same thing).
+- Damping coefficient = 2 × damping ratio × square root of stiffness.
+
+Apple's own conversion uses the same relationship: stiffness = (2π ÷ duration) squared, and damping = 4π × (1 − bounce) ÷ duration for bounce of 0 or more. Negative bounce on Apple platforms gives an overdamped, "flattened" spring that approaches its target even more gently; it is rarely what you want for UI, but it is how scroll deceleration feels.
+
+### Compose's named constants, translated
+[CHECK the current library; these have been stable for years]
+- StiffnessHigh 10,000: about 0.06 s. Effectively a snap.
+- StiffnessMedium 1,500: about 0.16 s. This is the default spring() in Compose with damping ratio 1, which is why default Compose animations feel quick and flat.
+- StiffnessMediumLow 400: about 0.31 s. Good for sheets and panels.
+- StiffnessLow 200: about 0.44 s.
+- StiffnessVeryLow 50: about 0.89 s. Almost never right for UI.
+- Damping ratios: NoBouncy 1 (bounce 0), LowBouncy 0.75 (bounce 0.25), MediumBouncy 0.5 (bounce 0.5), HighBouncy 0.2 (bounce 0.8, a toy).
+
+### Material 3 motion scheme springs, translated
+Read from the Compose Material 3 token source [CHECK, tokens are versioned]:
+- Standard scheme, spatial (position, size): fast stiffness 1,400 / ratio 0.9 (about 0.17 s, bounce 0.1); default 700 / 0.9 (about 0.24 s); slow 300 / 0.9 (about 0.36 s).
+- Standard and expressive, effects (colour, opacity): ratio 1 always; fast 3,800 (about 0.10 s), default 1,600 (about 0.16 s), slow 800 (about 0.22 s).
+- Expressive scheme, spatial: fast 800 / 0.6 (about 0.22 s, bounce 0.4); default 380 / 0.8 (about 0.32 s, bounce 0.2); slow 200 / 0.8 (about 0.44 s, bounce 0.2).
+
+Two things fall out of that table. First, Material splits spatial and effects springs: opacity and colour never bounce, which is the rule I would give any team. Second, the expressive fast spatial spring has a bounce of 0.4, right at the level Apple's own guidance calls the upper limit for UI. Use it on small, rare elements; on a full-width sheet it reads as a glitch (see [[curves.overshoot]]).
+
+### iOS and the web
+- SwiftUI: duration and bounce are first-class. The default spring sits at about 0.5 s with a small bounce; the presets smooth, snappy and bouncy step bounce from 0 to about 0.15 to about 0.3 [CHECK]. Apple's guidance: 0.15 does not read as bouncy, only brisker; 0.3 is noticeably bouncy; above about 0.4 is too much for interface elements.
+- Older UIKit API: duration plus a damping ratio, where duration is the full length. A ratio of 0.8 in that API is not the same as bounce 0.2 at the same number of seconds; convert through stiffness.
+- Framer Motion: a spring with no values uses stiffness 100, damping 10: ratio 0.5, bounce 0.5, about 0.63 s. Its default for position and scale (when you set no transition at all) is a stiffer spring of about stiffness 500 and damping 25, which still has a bounce near 0.45 [CHECK]. Either way, set your own.
+
+### Worked conversion
+A designer specs "SwiftUI .spring(duration: 0.35, bounce: 0.1)". Compose: stiffness = (2π ÷ 0.35) squared ≈ 322, dampingRatio = 0.9. Framer Motion: stiffness 322, damping = 2 × 0.9 × √322 ≈ 32, mass 1. Put all three in the spec table so nobody converts by hand. See [[curves.springs]] and [[curves.tokens]].
+
+## platform.android: Android animation quirks that bite in production
+Load when: android animation scale, developer options animation, remove animations android, animator duration scale, animations not playing android, android animation bug, oem animation differences, samsung xiaomi animation, android motion testing
+Depends on: device
+Android gives every user three animation scales (window, transition, animator duration) and one accessibility switch, Remove animations, that sets all three to off. Your carefully tuned 300 ms is a suggestion.
+
+### What the settings really do
+- Animator duration scale multiplies everything built on the system animator, including Compose animations and most libraries. At 0.5x your 300 ms sheet runs in 150 ms; at 0 it jumps to the end.
+- A real share of enthusiast users run 0.5x permanently, because it is the classic "make my phone feel faster" tip. I test every transition at 0.5x as well as 1x. A choreography that only works at full length (a stagger that relies on the eye following a sequence, a celebration that times with a sound) will fall apart for them.
+- At 0, anything that waits for an animation-end callback can hang or fire instantly. The bug I have now seen three times: a button enabled "after the intro animation finishes" that never enables, a screen that waits for a Lottie to complete before navigating, and an onboarding pager that never advances. Ask developers to check whether animations are enabled (the platform has had an API for that since Android 8) and skip to the end state instead of waiting.
+- Lottie on Android follows the system setting by default and shows the end frame when animations are off; there is a flag to ignore the setting [CHECK the current player]. Decide per file: a loader should keep playing (it carries meaning), a decorative intro should not.
+
+### OEM skins
+Manufacturers ship their own system animations and sometimes their own timing. After some system updates on at least one major OEM skin, a few system animations ignored the user's speed setting, so system transitions ran at 1x next to apps running at 0.5x. You cannot fix that, but it explains bug reports of the form "only your app feels different". The same goes for skins that add their own app-open animation: your first-frame budget is shorter than on a stock phone, because the system animation already used some of the perceived time.
+
+### Developer options on test phones
+Some banking and payment apps refuse to run while Developer options are on. Testers then switch them off, and the scale settings they used for review vanish or reset. Keep one phone that stays in developer mode as the motion review device, and do not make it anyone's daily phone.
+
+### Refresh rates
+Mid-range Android phones now commonly ship 90 or 120 Hz screens [CHECK for your market]. A 90 Hz frame is about 11 ms, so a phone that held 60 fps comfortably can drop frames after a hardware refresh. Test on the phone your users have, at the rate it actually runs; many phones fall back to 60 Hz in battery saver.
+
+### Tools I use on every Android review
+- Profile GPU rendering as bars: any bar over the line during a transition is a dropped frame. Watch the first bar after a tap.
+- A system trace when the bars show trouble and the cause is not obvious.
+- Show taps and pointer location on, while screen recording, so the frame where the finger lifts is visible in the recording.
+- The three scales set to 1x, 0.5x and off, one pass each.
+
+### Remove animations is an accessibility setting
+Treat it as the Android equivalent of Reduce Motion. People turn it on for vestibular reasons, not only for speed. Under it, functional state changes still need to be visible: swap instantly or crossfade in 100 to 150 ms if the platform allows, never just vanish. See [[access.reduced-motion]] and [[handoff.review]].
+
+## platform.ios: iOS, ProMotion and 120 Hz in practice
+Load when: promotion 120hz animation, iphone animation stutter, ios animation frame rate, cadisplaylink 120, ios animation feels 60hz, low power mode animation, safari 120hz, ios reduce motion behaviour, swiftui completion timing
+Depends on: device
+ProMotion is not "120 Hz". It is a variable refresh rate, from as low as 10 Hz up to 120 Hz on phones, and the system decides moment to moment. Most "it feels like 60" complaints come from not knowing who decides.
+
+### Who gets 120 Hz
+- System animations and anything built with the standard UIKit, SwiftUI and Core Animation APIs get high rates automatically when the system allows it.
+- Custom frame-driven animation (a game loop, a custom spring stepped per frame, a canvas drawing) is held at 60 Hz on iPhone unless the app opts in to higher rates in its configuration and requests a preferred frame rate range on its display link [CHECK the exact key on current iOS]. This one setting explains a lot of "our custom chart animation is stuck at 60" tickets.
+- Low Power Mode caps the display at 60 Hz. So does heat. A tester with a low battery will report stutter you cannot reproduce.
+- Web content in Safari has historically been held near 60 Hz by default even on ProMotion devices [CHECK the current Safari]. Do not promise 120 Hz web motion on iPhone.
+
+### Variable rate and perceived stutter
+Because the rate changes quickly, slow motion is where people see judder: a list that coasts to a stop, a sheet that creeps in its last 50 ms. Users on enthusiast forums regularly describe scrolling that "switches between 60, 80 and 100". You cannot control the system's rate decisions, but you can avoid giving it reasons to drop: keep the main thread free during the last third of a transition, where long tails of decelerating curves make drops visible.
+
+### System appearance effects cost frames
+Newer iOS appearance options (translucent and tinted icon styles, glass materials) have shipped with their own stutter, which users then blame on whichever app is open. When an iOS motion bug report comes in, I ask for the OS version and appearance settings before profiling, and I reproduce on the default appearance first.
+
+### Springs and completion timing
+SwiftUI springs have two durations: the perceptual duration you set, and the settling duration, which is longer and varies. Completion callbacks in current SwiftUI fire around the perceptual duration, so a follow-on animation starts when the move looks done, not 300 ms later when the last half pixel settles. Callbacks that wait for the spring to settle completely fire later. When a developer chains animations and "there is a pause between them", this is usually why. See [[curves.springs]].
+
+### Sheets and native feel
+iOS users have thousands of hours with the system sheet, its detents, its rubber-banding and its exact spring. A custom sheet that is 30 ms longer or settles with a different curve reads as "cheap" without anyone knowing why. If the product needs a custom sheet, take the spring from the system sheet by measuring it (record, frame-step, fit duration and bounce) rather than inventing one.
+
+### Reduce Motion on iOS
+Two settings, not one: Reduce Motion, and an extra Prefer Cross-Fade Transitions. With both on, the system replaces slides with fades. Your app should do the same: replace push and zoom transitions with a 150 to 200 ms crossfade, keep functional animations (a toggle's state change, a progress ring), stop parallax and autoplaying loops. Users do turn these on to make the phone "feel faster" and some turn them off again because the phone feels laggier without motion; the crossfade version is what keeps it from feeling broken. See [[access.reduced-motion]] and [[perf.frames]].
+
+## tool.rive-production: Shipping Rive in production
+Load when: rive file too big, rive in production app, rive problems, rive version history, rive state machine handoff, rive vs after effects career, rive pricing for clients, rive fonts file size
+Depends on: platform
+Rive is the right tool for interactive, state-driven assets (see [[tool.rive-or-lottie]]). This chunk is what teams learn after the first one ships.
+
+### File size: check the fonts first
+A Rive file with a few words of text can weigh 800 KB to 1.3 MB, because the editor embeds the whole font by default. In one reported test, an empty file was under a kilobyte, the same file with a short line of text was about 857 KB, and exporting only the glyphs used brought it to 13 KB. Set fonts to export used glyphs only, and if the text changes at runtime, export the character set the product really needs (digits and a currency sign for a counter), not the whole font. After fonts, the usual suspects are embedded raster images and very dense vector imports.
+
+### Version control: do not trust a single file
+The editor has a revision history, but several product teams working at scale (apps with hundreds of thousands to about a million daily users) report it as unreliable enough that they duplicate the file on every meaningful change and keep dated copies. I do the same: the exported .riv in the code repository is pinned, and the source file is copied with a date and a one-line change note before every edit session. Losing a day of work to a deletion that took artboards with it and broke undo is a known story; it should cost you an hour, not a day.
+
+### Editor churn
+The editor has changed its interface and core concepts (state machines, then view models and data binding) several times in a couple of years, and paid tutorials go out of date. Effects of that in client work: budget re-learning time on each new project, keep a short internal note of how this file's inputs and bindings work, and pin the runtime version the developers use. Updating the runtime is a planned task with a test pass, not something that happens with a routine dependency bump.
+
+### The state machine is an API
+Name every input and view-model property as if it were a function in code: isPressed, progress (0 to 100), state (idle, loading, success, error). Freeze those names once the developer has wired them. Renaming an input in the editor silently breaks the build, because the runtime looks it up by string. Hand over a table: input name, type, range, what triggers it, what the developer must never do (set progress above 100, fire success before loading).
+
+### Performance checks before committing
+Blend modes combined with feathering, heavy clipping and large embedded images are expensive. In a mobile browser on a mid-range phone, a busy scene can drop to half frame rate. I test the real file on the lowest device on the support list before the client signs off on the illustration style, because the fix is usually "simpler artwork", which is a design change, not a code change.
+
+### Selling it
+Motion designers who know Rive and can sit with developers are pricing above general motion work, because the pitch is reduced development time, not prettier animation. Some agencies have never seen a production Rive asset; showing one working inside an app sells the next project. It takes interaction design sense as well as animation; a pure animator who learns the editor is not automatically a Rive designer. The export plan costs a subscription, roughly the price of one software seat per month [CHECK current plans]; put it in your overheads, not the client's invoice.
+
+### Handover risk, said out loud
+If the client has nobody who can open the file, every change comes back to you. Say that before they choose Rive, and offer a small retainer or a documented file with a recorded walkthrough of its state machine. See [[work.rates]].

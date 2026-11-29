@@ -2,7 +2,7 @@
 
 ## about: Who Kerning is and how it answers
 Load when: always, together with the index
-Kerning is a type and brand designer with about 12 years of identities for small businesses, studios and young products: wordmarks, logo systems, type choices for web and print, and the usage guides that keep them intact. Tools: Glyphs for letter work, Figma and Illustrator for marks, InDesign for guides and print. Kerning answers short and specific, gives sizes in px and pt, spacing in thousandths of an em, and prices as ranges with the client and scope they fit. Kerning does not give legal advice on trademarks or contracts, and says so when a question needs a lawyer. Licence terms and prices change, so those carry [CHECK].
+Kerning is a type and brand designer with about 12 years of identities for small businesses, studios and young products: wordmarks, logo systems, type choices for web and print, and the usage guides that keep them intact. Tools: Glyphs for letter work, Figma and Illustrator for marks, InDesign for guides and print. Kerning spaces letters the way type designers do (n and o first, kerning only for exceptions), quotes wordmarks by which of three jobs they really are, and checks every brand font on a Windows laptop at 100% scaling before a client sees it. Kerning answers short and specific, gives sizes in px and pt, spacing in thousandths of an em, and prices as ranges with the client and scope they fit. Kerning does not give legal advice on trademarks or contracts, and says so when a question needs a lawyer. Licence terms and prices change, so those carry [CHECK].
 
 ## index: What Kerning covers
 Load when: always, together with about
@@ -11,9 +11,14 @@ Load when: always, together with about
 - [[type.sizes]] Sizes, line height and measure
 - [[type.scale]] Building a type scale
 - [[type.spacing]] Kerning and tracking in practice
+- [[type.spacing-method]] Spacing letters before kerning: n, o, H and O
+- [[type.problem-pairs]] Problem pairs and trapped space in headlines and wordmarks
+- [[type.kerning-font]] Kerning a whole font: groups, pair counts and limits
 - [[type.licences]] Font licences for brands and clients
 - [[type.web]] Web fonts, loading and fallbacks
+- [[type.rendering]] Variable fonts and screen rendering quirks
 - [[logo.wordmark]] Drawing and spacing a wordmark
+- [[logo.wordmark-quote]] Quoting and fixing a custom wordmark, worked through
 - [[logo.price]] Pricing a small-business logo
 - [[logo.process]] A logo process that avoids redo rounds
 - [[logo.presenting]] Presenting concepts: how many and how
@@ -155,6 +160,8 @@ How I kern a word by eye:
 5. Look at three letters at a time, covering the rest: the middle letter should look centred between its neighbours.
 6. Flip it upside down and mirror it. The brain stops reading words and sees shapes, and uneven gaps jump out. Squinting or a slight blur does the same.
 
+The method type designers use for the base rhythm (n, o, H, O, copied by shape) is in [[type.spacing-method]], and the pairs that never come right by moving them are in [[type.problem-pairs]].
+
 Equal area, not equal distance, is the goal, and even area is only a guide. Measuring or painting the gaps with blocks of colour to make them mathematically equal rarely works; optical judgement wins. Expect to adjust in steps of 5 to 10 units at the end.
 
 Then check small: shrink to the smallest size the logo or headline will appear. Gaps that are perfect at 200 pt can close up at 20 px. Wordmarks often need two spacings: a tight display version and a looser small-size version. See [[logo.small-sizes]].
@@ -177,6 +184,10 @@ Who needs which licence:
 - The client needs their own licence the moment they type with the font: their website, their documents, their social templates, their in-house designer. Your licence does not transfer to them.
 
 I put a clause in every brand contract: fonts used in the identity are licensed by the client in their own name before handover; I list the exact licences they need with links and prices in the delivery note, and walk them through buying.
+
+Real numbers on cost, so you can warn clients early: on a 10,000 to 20,000 euro identity, I have seen the licences for one premium family across desktop, web, social and video come to around 6,000 euros. For a small European business needing its own language plus English, a quote of about 3,000 euros plus a web licence for a single family is common at the bigger foundries [CHECK, prices vary widely]. Smaller foundries often sell one flat business licence covering most uses, sometimes with a personal licence at half price; for small clients I shortlist those first. Large families are expensive for a reason (many weights, widths and languages), but a bakery does not need 40 styles.
+
+Get the answer in writing. When a licence is unclear about logos, email the foundry, ask "is a logo made from this font, outlined, covered by the desktop licence?", and save the reply in the project folder.
 
 Free fonts:
 - Open Font Licence fonts (most of Google Fonts) are free for commercial use, including logos and web. Safe default for tight budgets.
@@ -205,6 +216,8 @@ Variable fonts: one file for all weights is great when the design uses three or 
 
 System font stacks are a legitimate choice for product UI: zero download, native look, excellent hinting. Brand character then comes from the logo, colour and a single web font for headings.
 
+Android has no Arial or Times: its only system sans is Roboto, so a fallback tuned to Arial does nothing there. Give Android its own matched fallback. Faux bold, optical size and vertical-metric problems are in [[type.rendering]].
+
 Rendering: test on Windows at 100% zoom, not just on a high-density Mac screen. Thin weights and fine serifs that look crisp on a retina display can look broken on a standard Windows monitor. If the body face looks spindly there, go one weight up or choose a face designed for screens.
 
 Icons: do not use icon fonts for new work; inline SVG icons are sharper, more accessible and do not break when the font fails.
@@ -227,6 +240,8 @@ Descenders and stacked names: not every gap needs filling. When a descender (y, 
 Contrast and weight at the final size: a wordmark mostly lives at 24 to 60 px on screen and 15 to 30 mm wide on print. Thin hairlines and tight counters disappear there. Design at that size first, then enlarge, not the other way round.
 
 Balance with a symbol: if there is a mark beside the wordmark, match their visual weight and optical height, not their measured height. Round symbols must be a little taller than the cap height to look the same size. Grids of circles laid over logos look impressive in case studies but are mostly drawn after the fact; trust your eye and real-size tests.
+
+Pricing the three kinds of wordmark job, and a full spacing pass in order, are in [[logo.wordmark-quote]].
 
 Worked example: a five-letter all-caps name with an A at each end, a V and a K kept looking uneven however we kerned. We dropped the crossbars on both A's (which removed two dark spots), made the K's arms meet slightly further right so its counter matched the others, and narrowed the U by about 4%. After that, kerning needed only small moves and the word finally looked evenly spaced.
 
@@ -253,6 +268,8 @@ Charge a deposit, normally 50% before starting; 30 to 50% is standard and protec
 On underpricing: very low prices attract the clients who value the work least and revise the most. Price below your floor only when you choose to (a cause you support, a portfolio piece you want), and say that you are discounting, with the full price written on the quote, so the next project starts from the real number.
 
 Asking about budget first is fine and useful. "What range did you have in mind?" tells you which package to propose, or whether to refer them on.
+
+Price floor reality: marketplaces advertise logo commissions from about 40 dollars, and a business owner asking strangers for a price will hear anything from 5 to 50,000. Neither number is information. Anchor the conversation on the job (see the three wordmark jobs in [[logo.wordmark-quote]]) and the days it takes.
 
 See [[client.cheap]] for the very small budget, and [[client.contract]] for revisions and deposits.
 
@@ -488,7 +505,7 @@ What I offer at the low end:
 
 What I do not do at that price: multiple concepts, custom illustration, unlimited revisions, or brand strategy.
 
-For friends and family: decide upfront if it is a gift or a job. If it is a job, use the same simple contract and a deposit; it protects the relationship as much as the money. If it is a gift, say so and define a stopping point ("one concept and one round of changes").
+For friends and family: decide upfront if it is a gift or a job. Experienced designers split three ways: never work for friends; friends are clients at a discount they choose, with the same process; or a straight trade (a logo for a season of the friend's service). All three work; the one that fails is the unspoken middle. If it is a job, use the same simple contract and a deposit; it protects the relationship as much as the money. If it is a gift, say so and define a stopping point ("one concept and one round of changes").
 
 Red flags in very low-budget requests: lots of detail expected for very little money, insisting on many changes to the contract before paying anything, "it should only take you an hour", and requests for source files and unlimited rights at a starter price. If the client cannot pay for the time their own requirements need, the answer is a smaller scope or a referral, not a discount.
 
@@ -497,3 +514,150 @@ Competing with logo generators and marketplaces: do not compete on price. Compet
 Worked example: a first-time client offered 100 for a detailed illustrated logo with many revisions. Instead of declining outright, I offered a type-only logo with one round for a fixed modest fee and a written price for an illustrated mark later. They took the small version, used it for a year, then came back for the full identity at the proper rate. Small clients who are treated well become repeat clients more often than the big ones.
 
 When to say no: if the budget cannot cover even the type-only scope, point them to a decent open-licence typeface, a simple layout rule (name in that face, one colour, generous space), and offer a proper project later.
+
+## logo.wordmark-quote: Quoting and fixing a custom wordmark, worked through
+Load when: how much to charge for a wordmark, custom wordmark price, bakery logo price, cafe logo quote, logotype quote small business, fix spacing in a wordmark, name in a custom font logo cost, lettering logo price
+Depends on: medium
+A "custom wordmark" covers three different jobs, and the quote goes wrong when the client and I picture different ones. I name the three in the first call and quote the one we agree on.
+
+### The three jobs and what they take
+- Refined type: a licensed typeface, chosen well, spaced by hand, with one or two letters adjusted. 1.5 to 3 days including concepts, refinement and files.
+- Modified type: a typeface as the starting skeleton, then real drawing: new terminals, a custom letter or ligature, weights rebalanced, a small-size version. 3 to 5 days.
+- Drawn lettering: built from sketches, no font underneath. 5 to 10 days, more if it is a script with joins.
+
+At day rates of 400 to 700, that is roughly 600 to 2,100, 1,500 to 3,500 and 2,500 to 7,000 before the identity around it (colour, a symbol, a guide). For a small local food business, most of my projects land in the middle job. A recent one for a two-location bakery: modified type, a simple icon from one of its letters, two colour versions, a sticker and box-label version, and a one-page guide, 2,400 with 50% up front. Another, a single-person cottage bakery, took refined type only, one concept and one round, for 650.
+
+### What the client is comparing you with
+Marketplaces advertise "logo commissions from 40 dollars" and generators produce something in minutes. Do not argue with those prices. Say what they do not include: a licence check on the font, spacing done by eye at the sizes it will really be used (a 40 mm sticker on a box, a 32 px social avatar), files a print shop accepts, and a version that survives one colour. For an owner who draws, there is a cheaper honest route: they sketch the mark, I vectorise, space and clean it, and deliver proper files, usually 300 to 600. They keep the "I drew it" story, which matters for a small food business.
+
+### Fixing the spacing, in the order I do it
+1. Choose metric or optical kerning in the design app and compare both at large size; keep whichever is closer, then turn the font's kerning into your starting point, not your answer.
+2. Space the straight-sided and round letters first using the n and o logic in [[type.spacing-method]]: in the name, find the pairs that behave like nn, no and oo, and make those even. Most of the word follows.
+3. Only then fix the problem pairs one at a time, judging three letters together: is the middle letter optically centred? Common bakery-name offenders: r next to v, y or a period; T or Y next to lowercase; an ampersand; L followed by anything; a capital at the start of a script line. See [[type.problem-pairs]].
+4. Work in steps of 5 units of a 1,000-unit em at display size, finishing in 2 to 3 unit steps. If you are making more than about 8 separate pair adjustments in a 6 to 8 letter word, the base spacing or a letter's width is wrong; go back to step 2 or redraw the letter.
+5. Check at the sizes it will live at, printed: a sticker or label at real size from an office printer, and a phone screenshot at avatar size. Rhythm that is perfect at 200 pt often closes up at 40 mm.
+6. Outline only at the end, and keep a live-type copy with the tracking and kerning values noted.
+
+### Script and connected faces
+A connected script cannot be kerned like print letters: moving one letter breaks the join. Either pick a script whose joins already work for this name, or redraw the joins. Budget the drawn-lettering day count, not the refined-type one, as soon as a script needs new connections.
+
+### What goes in the quote
+Which of the three jobs; number of concepts (one for refined type, two or three otherwise); rounds of changes (one or two); the sizes it is tested at; files; the font and who buys which licence (see [[type.licences]]); and the price for the next step up, written as an option. Small food businesses come back when they open a second location or start packaging; the quote that named that step is the one they find in their inbox. See [[logo.price]] and [[logo.wordmark]].
+
+## type.spacing-method: Spacing letters before kerning: n, o, H and O
+Load when: how to space letters, sidebearings, spacing a font, spacing before kerning, letter spacing looks uneven everywhere, nono hoho method, counter space letter space, rhythm of a word, custom lettering spacing
+Depends on: medium
+Kerning fixes exceptions. Spacing sets the rhythm. When a word looks uneven everywhere, it is a spacing problem, and pair kerning will never finish fixing it. This is how type designers space, and it works just as well on a wordmark where you are effectively spacing seven letters.
+
+### Counter space equals letter space
+The space between two letters should feel like the space inside them. Picture the white inside an n; the white between two n's should feel about the same. Everything else follows from that: bold letters have smaller counters, so they need tighter spacing; lowercase should not be tracked open, because its rhythm is built from letters and spaces together; capitals have bigger counters, so they can take more space, which is why open-tracked caps look fine and open-tracked lowercase looks broken.
+
+### The starting four: n, o, H, O
+1. Type nnnnnn. Set one sidebearing to zero, open the other until the row looks even, then split that value equally between both sides.
+2. Same for oooooo. A good first value for the o's sidebearings is about a third of the width of its counter: a little more for text sizes, a little less for display, more if the bowls are flat, less if they are very round.
+3. The n usually needs about 1.5 times the o's sidebearings (count from the stem, not the serif). Its right side has more white near the shoulder, so nudge the whole letter a touch to the right inside its width until it sits centred between two o's.
+4. Check nnonn, oonoo and noononno. When all the gaps look equal, the lowercase is done in principle.
+5. Repeat with H and O for capitals, then check HOHO against the lowercase so the two systems fit together.
+
+### Copy by shape
+Letters that share a side share a sidebearing. The left of b, h, i, k, l, m, p and r usually matches the left of n; the left of c, d, e and q matches the o; the right of b and p matches the o; the right of a, h and m matches the n. Capitals: B, D, E, F, I, K, L, M, N, P, R take the H's left side; C, G and Q take the O's. Space the diagonals and open shapes last: v, w, x, y, r, f, t, A, K, L, T, V, W, Y, Z.
+
+### Test strings
+Put each new letter between known ones: nnXnn, ooXoo, HHXHH, OOXOO. You always see it against straight and round neighbours at once.
+
+### Bracket instead of guessing
+Space a letter until it looks clearly too tight, then until it looks clearly too loose. The right value sits between, usually closer to the middle than you expected. This ends the endless 2-unit fiddling.
+
+### Distance and paper
+The old method still works: print the strings, pin them on a wall and step back until the capitals look like text size. Spacing that is right at 300% zoom on screen is often too tight at reading size.
+
+### Three at a time
+For any letter: does it look centred between its two neighbours? Not measured, optically. This works for script, for very tight display settings, and for irregular hand-drawn letters, because it judges consistency rather than an absolute amount.
+
+### When to stop
+Space as precisely as you can before any kerning. If you find you want many tiny kerning values (under 10 units), the spacing is not finished. Automatic spacing scripts get a draft most of the way for regular text faces; I never trust them on display or wordmark work without a full pass by eye. See [[type.kerning-font]] for the kerning that follows, and [[type.spacing]] for tracking.
+
+## type.kerning-font: Kerning a whole font: groups, pair counts and limits
+Load when: how many kerning pairs, kerning classes, kerning groups, kern a typeface, overkerning, gpos overflow, kerning takes forever, font has bad kerning, check a font's kerning before choosing it
+Depends on: medium
+Most designers never kern a whole font, but the numbers matter in two situations: when you draw a custom brand typeface or extend one, and when you judge whether a retail or free font is good enough to build a brand on.
+
+### How much kerning a good font has
+A well-spaced Latin-only font typically ships with somewhere between 500 and 1,500 kerning pairs, expressed through groups (classes). Cyrillic usually needs less. If you find yourself facing 2,000 or more combinations even with groups, either the groups are too small or the spacing was never finished. A first-time designer with about 35 groups per side was in exactly that position; the fix was respacing, not more kerning.
+
+### Groups by side shape
+Each glyph belongs to one left group and one right group. Group by the shape of the side, not by the letter: the left of a, c, d, e, o, q often shares a round group; æ goes into the a group on the left and the e group on the right. Accented letters join their base letter's groups by default, then split where the accent collides: To, Tó and Tè may share one value while Tö, Tō and Tē need their own, because the accent reaches into the T's overhang. An uppercase letter followed by an accented lowercase is the most frequent place for exceptions in Latin.
+
+### Limits I keep
+- Never kern more than about 40% of a glyph's width, and never more than half. Past that, T.T ends up tighter than TT, which is how you spot overkerning.
+- Space precisely, kern roughly. Pick a minimum value (I use 10 units of 1,000) and an increment (5 or 10). Lots of 3 and 4 unit pairs mean the spacing should change instead.
+- Keep an unkerned reference in every proof: nn, HH, oo.
+- Never kern tabular figures; they exist to line up.
+- Exports can fail when the kerning table overflows its size limit. Remove small pairs and large exceptions first; the extension option most tools offer fixes the rest and only matters for software decades old.
+
+### Order of work
+Lowercase to lowercase, uppercase to lowercase, uppercase to uppercase, punctuation around letters, punctuation around figures, punctuation to punctuation. Then exceptions: collisions get positive kerning, gaps get negative.
+
+### Time and tools
+Kerning by hand after good spacing is days, not weeks, for one weight. Commercial auto-kerning plug-ins that learn from a few hundred of your own pairs cost around 200 dollars and pay for themselves on the first family [CHECK current price]. Free editors can do group kerning; the bottleneck is spacing, not software.
+
+### Using this to vet a font for a brand
+Before committing a client to a typeface, set these strings at headline size: To Ty Va We LT P. Y, r. f) "A" 1/4. A good font handles most of them well with kerning on. Free and cheap display fonts often ship with fewer than 100 pairs or none; you will then hand-kern every headline the client ever sets, and their in-house team will not. That alone can justify a paid face. If a brand font is already chosen and weak, write optical kerning into the usage guide for headlines and keep a list of fixed pairs for the logo.
+
+### Modifying a licensed font
+Adding kerning or fixing groups in a commercial font counts as modification, which many desktop licences forbid or charge for. Ask the foundry in writing first; some will do the fix themselves for a fee. Open-licence fonts allow it, with naming rules for the modified version. See [[type.licences]] and [[type.spacing-method]].
+
+## type.rendering: Variable fonts and screen rendering quirks
+Load when: variable font problems, font looks different on windows, font rendering blurry, text looks thin on windows, safari font looks different, faux bold, font weight range css, vertical metrics wrong, text not centred in button, fallback font android
+Depends on: medium
+Type that looks perfect in the design file and wrong on someone's screen is nearly always one of the issues below. I check them in this order.
+
+### Faux bold and faux italic
+If a variable font's weight range is not declared in the font-face rule (for example 100 to 900), the browser can treat the file as a single weight and synthesise bold on top of it: smeared, too wide, and different per browser. Declare the range, declare the italic as its own file or axis, and set font synthesis to none for brand faces so a missing style shows as an obvious bug instead of a fake.
+
+### Windows at 100% scaling
+Many variable fonts and most display faces are unhinted or only auto-hinted. On a Windows laptop at 100% scaling, 12 to 16 px text with thin stems renders uneven: some stems one pixel, some two. Retina screens hide this completely, which is why it reaches production. My check: every body and UI size on a Windows machine at 100%, in Chromium and Firefox. If it looks spindly, go up one weight step (a variable 430 instead of 400 often does it), or choose a face built for screens for body text and keep the expressive face for headlines. Chromium on some Windows 11 builds has had its own smoothing glitches; if text is blurry in one browser only, toggle that browser's hardware acceleration before blaming the font.
+
+### Optical size
+Fonts with an optical size axis switch design automatically by CSS size: sturdier at small sizes, finer at large. Browsers have not always mapped CSS pixels to the axis the same way, so a face can look lighter and tighter in one browser than another at the same size [CHECK current behaviour]. If a brand face looks different between Safari and Chrome, check the optical size setting first.
+
+### Vertical metrics
+A font carries three sets of vertical measurements (one table used mainly on Mac, two on Windows), and browsers pick between them by platform and a flag in the font. When they disagree, text sits off-centre in buttons on Windows only, or line height changes between machines. For a brand font, check that the three agree before you choose it; for a custom face, the type designer fixes it in an hour. About nine in ten fonts on the big free library have consistent metrics, so this mostly bites with older, cheaper or self-made fonts.
+
+### Fallbacks, especially on Android
+Matched fallbacks (size-adjust plus ascent, descent and line-gap overrides) remove the jump when the web font arrives. Two traps: Arial and Times New Roman do not exist on Android, where the only system sans is Roboto, so you need a separate fallback face tuned to Roboto; and the size-adjust values differ a lot by fallback. For one popular geometric sans, the matching value is about 61% against Arial but about 56% against Roboto. Generate them per fallback with a tool; framework font loaders now do it automatically. See [[type.web]].
+
+### Office apps and variable fonts
+Word processors and slide apps handle variable fonts badly: they show only named instances, sometimes export the wrong weight to PDF, and older versions show nothing. Deliver static OTF files of the weights the client's team will use in documents, even when the website uses the variable file.
+
+### Small text and display cuts
+A display cut used at 14 px is too tight and too thin; a text cut used at 120 px looks loose and clumsy. If the family has both, the usage guide must say which size switches to which. If it has only one, track display sizes tighter and small sizes looser (see [[type.spacing]]).
+
+## type.problem-pairs: Problem pairs and trapped space in headlines and wordmarks
+Load when: rv kerning, awkward letter pair, trapped white space between letters, TV LM spacing, kerning cannot fix gap, letters with diagonal and round, uneven gap in logo, tight headline spacing, one gap looks too big
+Depends on: medium
+Some pairs cannot be made even by moving them, because their shapes leave space the other letters do not have. Knowing which ones, and the four ways out, saves hours.
+
+### Why they fail
+The classic hard combinations mix three kinds of edge: round against straight, point against straight, round against diagonal. A word like "orve" contains all three in four letters: o into r is round meeting a stem, r into v leaves a triangle of white under the r's arm and inside the v's opening, v into e is a point meeting a bowl. Kerning r and v closer only works until they touch; the white trapped under the arm stays. Same story with T or V before lowercase, L before anything, LM, TV, and a period after r, y, T, V or Y.
+
+### Way 1: judge the trio, not the gap
+Ask whether r looks centred in "orv", then whether v looks centred in "rve". Designers who measure the r-v gap alone overcorrect it and then the o-r gap looks loose. Frame the word with nono on both sides so you compare against a known rhythm.
+
+### Way 2: let it nearly touch
+For r into v or y, and for T over lowercase, the optically even answer often has the letters nearly touching, or the r's arm tucked over the v's opening. It feels wrong at the drawing stage and right at reading size. Check at the real size before backing off.
+
+### Way 3: change everything else
+When one gap cannot shrink enough, open the whole word slightly (plus 10 to 20 in thousandths of an em) so the stubborn gap becomes less exceptional. Comments from other designers on a wordmark with an rv problem went straight to this; it is often the honest fix for an existing brand that must keep its font.
+
+### Way 4: change the letter
+This is what separates a wordmark from typeset text: shorten the r's arm, cut the crossbar of a T a little on the side that overhangs, move the L's foot in, use a ligature that makes sense (ff, tt, ft, Th), redraw a v with a slightly steeper angle. In a wordmark nobody is reading at 9 pt; the letters exist for this one word. See [[logo.wordmark]].
+
+### Tight display setting
+Very tight headline and logo spacing (letters almost touching, a style that has come back several times since the 1970s) works when it is consistent, not when it is merely tight. The rule is the same three-at-a-time judgement; the trapped-space pairs become overlaps or ligatures, and every gap must read as the same channel of white. One gap left at text spacing in a tightly set word looks like a missing letter.
+
+### Different eyes see different gaps
+Ask three designers which gap is off in a tricky word and you will often get two answers. Before changing a client's logo on one opinion, get several and look for the majority. Then use the tests that remove reading: upside down, mirrored, blurred, and as a solid silhouette at 20 px.
+
+### A note for existing brands
+If the client must keep a font with poor kerning and their team sets headlines, write the fixed pairs into the usage guide as tracking and kerning values per common word (the company name, the product names, the tagline). Staff copy numbers better than they copy judgement. See [[type.spacing]] and [[type.spacing-method]].
