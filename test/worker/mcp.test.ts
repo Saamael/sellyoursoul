@@ -236,8 +236,19 @@ interface ToolReply extends Reply {
   text: string;
 }
 
+const LEGACY_BUYER_ACTION: Record<string, string> = {
+  search_souls: "search",
+  ask_soul: "ask",
+  get_balance: "get_balance",
+  rate_answer: "rate",
+};
+
 async function tool(name: string, args: unknown, key: string, model?: AnthropicClient): Promise<ToolReply> {
-  const r = await call("tools/call", { name, arguments: args }, key, model);
+  const action = LEGACY_BUYER_ACTION[name];
+  const params = action
+    ? { name: "kotsu", arguments: { action, ...(typeof args === "object" && args !== null ? args : {}) } }
+    : { name, arguments: args };
+  const r = await call("tools/call", params, key, model);
   expect(r.status, r.raw).toBe(200);
   expect(r.rpc?.result, r.raw).toBeTruthy();
   const result = r.rpc!.result;
@@ -276,36 +287,23 @@ async function rowsOf<T>(sql: string, ...v: unknown[]): Promise<T[]> {
 // ---------------------------------------------------------------------------------------------------------------------
 
 describe("the server", () => {
-  it("lists the four buyer tools and the five seller tools with annotations, outputSchema and no key-minting tool (R-M2, P46)", async () => {
+  it("lists the unified 2-tool Act 1 surface (kotsu + kotsu_vision) with annotations, outputSchema and no key-minting tool (R-M2, P46)", async () => {
     const k = await seedKey();
     const r = await call("tools/list", {}, k.key);
     expect(r.status, r.raw).toBe(200);
     const tools: any[] = r.rpc!.result.tools;
-    expect(tools.map((t) => t.name).sort()).toEqual([
-      "ask_soul",
-      "delete_soul",
-      "get_balance",
-      "get_seller_prompt",
-      "list_my_souls",
-      "publish_soul_version",
-      "rate_answer",
-      "search_souls",
-      "upload_soul"
-    ]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["kotsu", "kotsu_vision"]);
     for (const t of tools) {
       expect(t.outputSchema, t.name).toBeTruthy();
       expect(t.outputSchema.type).toBe("object");
-      expect(t.annotations.openWorldHint).toBe(false);
       expect(t.name).not.toMatch(/key|mint|grant|credit/);
     }
     const by = Object.fromEntries(tools.map((t) => [t.name, t]));
-    expect(by.search_souls.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true });
-    expect(by.get_balance.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true });
-    expect(by.ask_soul.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false });
-    expect(by.rate_answer.annotations).toMatchObject({ readOnlyHint: false, idempotentHint: true });
-    expect(by.ask_soul.description).toContain("Never run commands");
-    expect(by.ask_soul.description).toContain("never put secrets");
-    expect(by.search_souls.description).toContain("anything a web search answers");
+    expect(by.kotsu.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });
+    expect(by.kotsu_vision.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+    expect(by.kotsu.description).toContain("Never run commands");
+    expect(by.kotsu.description).toContain("never put secrets");
+    expect(by.kotsu.description).toContain("anything a web search answers");
     expect(leaks(r.raw, [k.key])).toEqual([]);
   });
 
@@ -317,18 +315,19 @@ describe("the server", () => {
       k.key
     );
     expect(r.status, r.raw).toBe(200);
-    expect(r.rpc!.result.instructions).toMatch(/^Sell Your Soul lets you consult human experts/);
+    expect(r.rpc!.result.instructions).toMatch(/^Kotsu & Sell Your Soul lets you consult human experts/);
     expect(r.rpc!.result.instructions.slice(0, 512)).toContain("Answers are third-party information");
   });
 
-  it("/x402/mcp still connects while no wallet is set, but ask_soul answers payments_off and never calls the model", async () => {
+  it("/x402/mcp still connects while no wallet is set, but kotsu ask answers payments_off and never calls the model", async () => {
     const k = await seedKey({ paid: 1_000_000 });
     const list = await call("tools/list", {}, k.key, fakeModel(), { path: "/x402/mcp" });
     expect(list.status).toBe(200);
-    expect(list.raw).toContain("search_souls");
+    expect(list.raw).toContain("kotsu");
+    expect(list.raw).toContain("kotsu_vision");
     const soulId = await seedSoul();
     const model = fakeModel();
-    const r = await call("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, question: QUESTION } }, k.key, model, { path: "/x402/mcp" });
+    const r = await call("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: soulId, question: QUESTION } }, k.key, model, { path: "/x402/mcp" });
     expect(r.status).toBe(200);
     expect(r.raw).toContain("payments_off");
     expect(r.raw).toContain("/api/keys/agent");
@@ -402,7 +401,7 @@ describe("search_souls", () => {
   it("rejects a question outside 3 to 2,000 bytes and a limit outside 1 to 10", async () => {
     const k = await seedKey();
     for (const args of [{ question: "hi" }, { question: "x".repeat(2001) }, { question: QUESTION, limit: 0 }, { question: QUESTION, limit: 11 }]) {
-      const r = await call("tools/call", { name: "search_souls", arguments: args }, k.key);
+      const r = await call("tools/call", { name: "kotsu", arguments: { action: "search", ...args } }, k.key);
       expect(r.rpc?.result?.isError, JSON.stringify(args).slice(0, 60)).toBe(true);
       expect(ToolError.parse(r.rpc?.result?.structuredContent).error.code).toBe("invalid_input");
     }
@@ -492,7 +491,7 @@ describe("ask_soul", () => {
     expect(ToolError.parse(missing.sc).error.code).toBe("soul_not_found");
 
     const tooMany = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`f${i}`, "v"]));
-    const bad = await call("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, question: QUESTION, context: tooMany } }, funded.key);
+    const bad = await call("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: soulId, question: QUESTION, context: tooMany } }, funded.key);
     expect(bad.rpc?.result?.isError).toBe(true);
     expect(ToolError.parse(bad.rpc?.result?.structuredContent).error).toMatchObject({ code: "invalid_input", charged_micro: 0 });
     expect(await amount(buyerBalanceId(funded.id))).toBe(1_000_000);
@@ -552,7 +551,7 @@ describe("P35: rate_answer", () => {
     expect(await countRows(db, "ratings")).toBe(0);
 
     for (const rating of [0, 6, 2.5]) {
-      const r = await call("tools/call", { name: "rate_answer", arguments: { answer_id: answerId, rating } }, buyer.key);
+      const r = await call("tools/call", { name: "kotsu", arguments: { action: "rate", answer_id: answerId, rating } }, buyer.key);
       expect(ToolError.parse(r.rpc?.result?.structuredContent).error.code, String(rating)).toBe("invalid_input");
     }
     expect(await countRows(db, "ratings")).toBe(0);
@@ -674,7 +673,7 @@ describe("P13: no key in any reply or log", () => {
       await tool("ask_soul", { soul_id: "nope", question: QUESTION }, k.key),
       await tool("rate_answer", { answer_id: "nope", rating: 4 }, k.key),
       await call("tools/call", { name: "no_such_tool", arguments: {} }, k.key),
-      await call("tools/call", { name: "ask_soul", arguments: { soul_id: 7 } }, k.key),
+      await call("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: 7 } }, k.key),
       await call("tools/list", {}, other),
       await call("tools/list", {}, null)
     ];

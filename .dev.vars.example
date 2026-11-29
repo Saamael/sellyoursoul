@@ -6,6 +6,12 @@ IP_SALT=
 TURNSTILE_SECRET_KEY=
 # Public, but set per host: the Turnstile widget's site key. Can be a var or a secret.
 TURNSTILE_SITE_KEY=
+# Google OAuth 2.0 credentials for Google Sign-In ($5.00 starter credit & identity link)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# HMAC key for stored Google email digests. Random, different from KEY_PEPPER, never changed once set.
+EMAIL_PEPPER=
+KOTSU_ALLOW_DEV_GOOGLE_MOCK=
 # Founder-only routes (payout report, recording payouts, resolving top-ups). At least 32 random characters.
 ADMIN_SECRET=
 # Payments (PAYMENTS.md). Coinbase Developer Platform API key for the x402 facilitator (needed on mainnet).

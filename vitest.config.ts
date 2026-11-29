@@ -13,6 +13,7 @@ export default defineConfig(async () => {
         miniflare: {
           compatibilityDate: "2026-11-13",
           compatibilityFlags: ["nodejs_compat"],
+          modulesRules: [{ type: "CompiledWasm", include: ["**/*.wasm"], fallthrough: true }],
           d1Databases: ["DB"],
           r2Buckets: ["SOULS"],
           // The key door's storage (src/mcp/door.ts). Only test/worker/door.test.ts passes it on to the Worker.

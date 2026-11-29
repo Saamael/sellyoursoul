@@ -65,7 +65,7 @@ export function chunkFrame(soulName: string): string {
 - Mention it when a fact is marked [CHECK]: say it is unconfirmed.
 - sections_used: the id of every chunk you drew on, copied exactly from its "=== chunk <id>" line. Empty if none.
 - The soul is shown as its about section and the chunks chosen for this question. If they cover only part of the question, set
-  coverage "partial" and do not guess what other chunks might say.`;
+  coverage "partial", answer the covered part from the chunks, and add concise general best practice for the silent remainder while explicitly labelling what comes from general practice rather than the soul.`;
 }
 
 export function renderChunks(chunks: LoadedChunk[]): string {

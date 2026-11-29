@@ -118,8 +118,20 @@ interface ToolReply extends Reply {
   isError: boolean;
 }
 
+const LEGACY_SELLER_ACTION: Record<string, string> = {
+  get_seller_prompt: "get_prompt",
+  upload_soul: "upload",
+  list_my_souls: "list_mine",
+  publish_soul_version: "publish_version",
+  delete_soul: "delete",
+};
+
 async function tool(name: string, args: unknown, key: string, o: { client?: AnthropicClient; env?: Env } = {}): Promise<ToolReply> {
-  const r = await call("tools/call", { name, arguments: args }, key, o);
+  const action = LEGACY_SELLER_ACTION[name];
+  const params = action
+    ? { name: "kotsu", arguments: { action, ...(typeof args === "object" && args !== null ? args : {}) } }
+    : { name, arguments: args };
+  const r = await call("tools/call", params, key, o);
   expect(r.status, r.raw.slice(0, 300)).toBe(200);
   const result = r.rpc?.result;
   expect(result, r.raw.slice(0, 300)).toBeTruthy();
@@ -174,26 +186,23 @@ async function soulRow(id: string) {
 
 // ---------------------------------------------------------------------------------------------------------------------
 
-describe("the seller tools are listed on /mcp", () => {
-  it("five more tools with output schemas and annotations; the server instructions point at get_seller_prompt", async () => {
+describe("the seller actions are exposed via unified kotsu on /mcp", () => {
+  it("lists kotsu and kotsu_vision with output schemas and annotations; the server instructions point at kotsu action=get_prompt", async () => {
     const k = await seedKey();
     const r = await call("tools/list", {}, k.key);
     const by = Object.fromEntries((r.rpc.result.tools as any[]).map((t) => [t.name, t]));
-    for (const name of ["get_seller_prompt", "upload_soul", "list_my_souls", "publish_soul_version", "delete_soul"]) {
+    expect(Object.keys(by).sort()).toEqual(["kotsu", "kotsu_vision"]);
+    for (const name of ["kotsu", "kotsu_vision"]) {
       expect(by[name], name).toBeTruthy();
       expect(by[name].outputSchema.type, name).toBe("object");
-      expect(by[name].annotations.openWorldHint, name).toBe(false);
     }
-    expect(by.get_seller_prompt.annotations).toMatchObject({ readOnlyHint: true });
-    expect(by.list_my_souls.annotations).toMatchObject({ readOnlyHint: true });
-    expect(by.upload_soul.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
-    expect(by.delete_soul.annotations).toMatchObject({ destructiveHint: true });
-    expect(by.upload_soul.inputSchema.required).toEqual(["soul_markdown"]);
-    expect(by.delete_soul.inputSchema.required.sort()).toEqual(["confirm", "soul_id"]);
+    expect(by.kotsu.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, openWorldHint: false });
+    expect(by.kotsu_vision.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, openWorldHint: true });
+    expect(by.kotsu.inputSchema.required).toEqual(["action"]);
 
     const init = await call("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }, k.key);
-    expect(init.rpc.result.instructions).toMatch(/^Sell Your Soul lets you consult human experts/);
-    expect(init.rpc.result.instructions).toContain("call get_seller_prompt first and follow it");
+    expect(init.rpc.result.instructions).toMatch(/^Kotsu & Sell Your Soul lets you consult human experts/);
+    expect(init.rpc.result.instructions).toContain('call `kotsu` with action="get_prompt" first');
   });
 });
 
@@ -289,7 +298,7 @@ describe("upload_soul: the same pipeline as POST /api/souls", () => {
     expect(e.problems!.length).toBeGreaterThan(0);
     expect(e.problems!.every((p) => typeof p.code === "string" && (p.line === null || Number.isInteger(p.line)))).toBe(true);
     expect(e.message).toContain("Nothing was saved");
-    expect(e.message).toContain("call upload_soul again");
+    expect(e.message).toContain('call kotsu with action="upload" again');
     expect(r.raw).not.toContain("for more");
     expect(await snapshot()).toEqual(before);
   });

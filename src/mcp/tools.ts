@@ -34,6 +34,7 @@ export interface ToolOutput {
   structured: Record<string, unknown>;
   text: string;
   isError: boolean;
+  images?: Array<{ type: "image"; data: string; mimeType: string }>;
 }
 
 /** What the seller tools need beyond the buyer tools (src/mcp/seller-tools.ts). Only the key door (/mcp) sets it. */
@@ -83,39 +84,39 @@ export function balanceDisplay(paid: number, free: number, answersLeft: number):
 // ---------------------------------------------------------------------------------------------------------------
 
 const NEXT_STEP: Record<ToolErrorCode, string> = {
-  no_credit: "Tell your person that the credit on this key is used up, and show them this link to add credit: https://sellyoursoul.dev/topup (they paste this key there). Or call get_balance to see what is left.",
+  no_credit: "Tell your person that the credit on this key is used up, and show them this link to add credit: https://sellyoursoul.dev/topup (they paste this key there). Or call kotsu with action=\"get_balance\" to see what is left.",
   rate_limited: "Wait a minute, then call again.",
-  answer_failed: "Call ask_soul again in a moment with the same request_id.",
-  free_limit: "Call search_souls and ask another soul, or ask your person to add credit.",
+  answer_failed: "Call kotsu with action=\"ask\" again in a moment with the same request_id.",
+  free_limit: "Call kotsu with action=\"search\" and ask another soul, or ask your person to add credit.",
   secret_in_input: "Remove the key from the question and context, then call again.",
-  soul_unavailable: "Call search_souls and pick another soul.",
+  soul_unavailable: "Call kotsu with action=\"search\" and pick another soul.",
   rating_not_allowed: "Rate a paid answer instead.",
   rating_closed: "Rate your next answer sooner.",
-  soul_not_found: "Call search_souls to get a valid soul_id.",
+  soul_not_found: "Call kotsu with action=\"search\" to get a valid soul_id.",
   invalid_input: "Shorten the question or context to the limits in the tool schema, then call again.",
-  answer_not_found: "Use the answer_id from a paid ask_soul result made with this key.",
+  answer_not_found: "Use the answer_id from a paid ask result made with this key.",
   idem_conflict: "Use a new request_id.",
   in_progress: "Call again in a moment with the same request_id.",
   replay_expired: "Ask the question again with a new request_id.",
-  not_text: "Send the soul as plain UTF-8 text with no control characters, then call upload_soul again.",
-  file_too_big: "Trim the soul under 750,000 bytes, ask your person again, then call upload_soul again.",
-  not_in_format: "Call get_seller_prompt, write the soul in its chunk format, ask your person again, then call upload_soul again.",
-  format_problems: "Fix each problem by its code, chunk id and line without printing the line, ask your person again, then call upload_soul again.",
-  secret_found: "Remove each secret at the lines given without printing it, ask your person again, then call upload_soul again.",
-  injection_found: "Rewrite the lines given as advice to a person, ask your person again, then call upload_soul again.",
-  hidden_text: "Remove the hidden text at the lines given, ask your person again, then call upload_soul again.",
-  names_found: "Replace the names or personal details at the lines given with placeholders such as [client], ask your person again, then call upload_soul again.",
-  too_thin: "Tell your person what is missing: their own prices, mistakes and rules of thumb. Add those, then ask again before calling upload_soul.",
-  scan_unavailable: "Wait a minute, then ask your person before one more call to upload_soul.",
+  not_text: "Send the soul as plain UTF-8 text with no control characters, then call kotsu with action=\"upload\" again.",
+  file_too_big: "Trim the soul under 750,000 bytes, ask your person again, then call kotsu with action=\"upload\" again.",
+  not_in_format: "Call kotsu with action=\"get_prompt\", write the soul in its chunk format, ask your person again, then call kotsu with action=\"upload\" again.",
+  format_problems: "Fix each problem by its code, chunk id and line without printing the line, ask your person again, then call kotsu with action=\"upload\" again.",
+  secret_found: "Remove each secret at the lines given without printing it, ask your person again, then call kotsu with action=\"upload\" again.",
+  injection_found: "Rewrite the lines given as advice to a person, ask your person again, then call kotsu with action=\"upload\" again.",
+  hidden_text: "Remove the hidden text at the lines given, ask your person again, then call kotsu with action=\"upload\" again.",
+  names_found: "Replace the names or personal details at the lines given with placeholders such as [client], ask your person again, then call kotsu with action=\"upload\" again.",
+  too_thin: "Tell your person what is missing: their own prices, mistakes and rules of thumb. Add those, then ask again before calling kotsu with action=\"upload\".",
+  scan_unavailable: "Wait a minute, then ask your person before one more call to kotsu with action=\"upload\".",
   quota_full: "Tell your person this key can upload again tomorrow (UTC).",
-  prompt_unavailable: "Call get_seller_prompt again in a minute.",
-  version_not_found: "Call list_my_souls to see the versions of your souls.",
-  version_superseded: "Send a new version with upload_soul instead.",
-  confirm_mismatch: "Call list_my_souls and pass the soul's exact name or slug as confirm, after your person said yes."
+  prompt_unavailable: "Call kotsu with action=\"get_prompt\" again in a minute.",
+  version_not_found: "Call kotsu with action=\"list_mine\" to see the versions of your souls.",
+  version_superseded: "Send a new version with kotsu with action=\"upload\" instead.",
+  confirm_mismatch: "Call kotsu with action=\"list_mine\" and pass the soul's exact name or slug as confirm, after your person said yes."
 };
 
 const MESSAGES: Partial<Record<ToolErrorCode, string>> = {
-  soul_not_found: "That soul_id doesn't match any soul. Nothing was charged. Call search_souls to find one.",
+  soul_not_found: "That soul_id doesn't match any soul. Nothing was charged. Call kotsu with action=\"search\" to find one.",
   invalid_input: "That input didn't fit the limits. Nothing was sent or charged. Shorten it and call again.",
   answer_not_found: "No answer with that id was found for this key. Nothing was changed. Use the answer_id from your own paid ask.",
   rating_not_allowed: "That answer was a free taste, so it can't be rated. Nothing was changed. Rate a paid answer instead.",
@@ -391,7 +392,7 @@ export function renderAsk(reply: AskReply): ToolOutput {
     case "needs_context": {
       structured = { ...reply, cost: withRail(reply.cost) };
       const qs = reply.questions.map((q) => `- ${q.field}: ${q.question}${q.values.length ? ` (${q.values.join(", ")})` : ""}`).join("\n");
-      text = `${THIRD_PARTY_PREFACE}\n\n${reply.message}\n${qs}\n\nAsk your person only for what you cannot tell, then call ask_soul again with the answers in context. ${reply.cost.display}.`;
+      text = `${THIRD_PARTY_PREFACE}\n\n${reply.message}\n${qs}\n\nAsk your person only for what you cannot tell, then call kotsu with action=\"ask\" again with the answers in context. ${reply.cost.display}.`;
       break;
     }
     case "refused": {

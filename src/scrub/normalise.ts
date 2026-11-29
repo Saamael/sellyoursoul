@@ -1,6 +1,8 @@
 // Scan copy of a text. The stored text keeps its original characters; only the copy
 // that the rules read is normalised (NFKC, invisible characters removed).
 
+import { foldConfusables } from './confusables.ts';
+
 // Zero-width, soft hyphen, word joiner, BOM, bidi controls, tag characters, variation selectors supplement.
 export const INVISIBLE_RE =
   /[\u00AD\u180E\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
@@ -14,6 +16,15 @@ export function splitLines(text: string): string[] {
 
 export function scanCopy(line: string): string {
   return line.normalize('NFKC').replace(INVISIBLE_RE, '');
+}
+
+/**
+ * The copy the secret and injection rules read: the scan copy with look-alike letters folded to Latin
+ * (src/scrub/confusables.ts), so "іgnоre" with Cyrillic letters reads as "ignore". Never stored: contact
+ * replacement (contact.ts) keeps using scanCopy, so a soul in another script keeps its letters.
+ */
+export function matchCopy(line: string): string {
+  return foldConfusables(scanCopy(line));
 }
 
 // Joiners with an honest use: the zero-width joiner inside an emoji (a family, a flag, a skin tone), and the

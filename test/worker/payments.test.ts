@@ -666,32 +666,32 @@ describe("x402 per answer: MCP at /x402/mcp", () => {
   const rpc = (method: string, params: unknown = {}) => ({ jsonrpc: "2.0", id: 7, method, params });
   const accept = { Accept: "application/json, text/event-stream" };
 
-  it("lists search_souls and ask_soul with no API key; ask_soul without payment returns PaymentRequired as a tool error", async () => {
+  it("lists kotsu and kotsu_vision with no API key; kotsu ask without payment returns PaymentRequired as a tool error", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
     const init = await call("POST", "/x402/mcp", rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }), { facilitator: f, headers: accept });
     expect(init.json.result.instructions).toContain("x402");
     const list = await call("POST", "/x402/mcp", rpc("tools/list"), { facilitator: f, headers: accept });
-    expect(list.json.result.tools.map((t: { name: string }) => t.name)).toEqual(["search_souls", "ask_soul"]);
-    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, ...QUESTION } }), { facilitator: f, headers: accept });
+    expect(list.json.result.tools.map((t: { name: string }) => t.name)).toEqual(["kotsu", "kotsu_vision"]);
+    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: soulId, ...QUESTION } }), { facilitator: f, headers: accept });
     expect(r.json.result.isError).toBe(true);
     expect(r.json.result.structuredContent).toMatchObject({ x402Version: 2, accepts: [{ amount: "50000", payTo: HOUSE }] });
     expect(JSON.parse(r.json.result.content[0].text).x402Version).toBe(2);
   });
 
-  it("ask_soul with _meta x402/payment answers and returns the settlement in _meta x402/payment-response", async () => {
+  it("kotsu ask with _meta x402/payment answers and returns the settlement in _meta x402/payment-response", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
-    const call1 = await call("POST", "/x402/mcp", rpc("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, ...QUESTION } }), { facilitator: f, headers: accept });
+    const call1 = await call("POST", "/x402/mcp", rpc("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: soulId, ...QUESTION } }), { facilitator: f, headers: accept });
     const req = call1.json.result.structuredContent.accepts[0];
-    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, ...QUESTION }, _meta: { "x402/payment": sign(req) } }), { facilitator: f, headers: accept });
+    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: soulId, ...QUESTION }, _meta: { "x402/payment": sign(req) } }), { facilitator: f, headers: accept });
     expect(r.json.result.isError).toBeUndefined();
     expect(r.json.result.structuredContent).toMatchObject({ status: "answered", cost: { rail: "x402", charged_micro: 50_000 } });
     expect(r.json.result._meta["x402/payment-response"]).toMatchObject({ success: true, network: "eip155:8453" });
     expect(f.settles).toBe(1);
   });
 
-  it("while wallet payments are off it still connects: search works, ask_soul says payments_off and names the free path", async () => {
+  it("while wallet payments are off it still connects: search works, kotsu ask says payments_off and names the free path", async () => {
     const { soulId } = await liveSoul();
     const off = makeEnv({ HOUSE_WALLET: "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS" });
     const init = await call("POST", "/x402/mcp", rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } }), { env: off, headers: accept });
@@ -699,10 +699,10 @@ describe("x402 per answer: MCP at /x402/mcp", () => {
     expect(init.json.result.instructions).toContain("switched off");
     expect(init.json.result.instructions).toContain("/api/keys/agent");
     const list = await call("POST", "/x402/mcp", rpc("tools/list"), { env: off, headers: accept });
-    expect(list.json.result.tools.map((t: { name: string }) => t.name)).toEqual(["search_souls", "ask_soul"]);
-    const search = await call("POST", "/x402/mcp", rpc("tools/call", { name: "search_souls", arguments: { question: QUESTION.question } }), { env: off, headers: accept });
+    expect(list.json.result.tools.map((t: { name: string }) => t.name)).toEqual(["kotsu", "kotsu_vision"]);
+    const search = await call("POST", "/x402/mcp", rpc("tools/call", { name: "kotsu", arguments: { action: "search", question: QUESTION.question } }), { env: off, headers: accept });
     expect(search.json.result.isError).toBeUndefined();
-    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "ask_soul", arguments: { soul_id: soulId, ...QUESTION } }), { env: off, headers: accept });
+    const r = await call("POST", "/x402/mcp", rpc("tools/call", { name: "kotsu", arguments: { action: "ask", soul_id: soulId, ...QUESTION } }), { env: off, headers: accept });
     expect(r.json.result.isError).toBe(true);
     expect(r.json.result.structuredContent.error).toMatchObject({ code: "payments_off", reason: "no_wallet", charged_micro: 0 });
     expect(r.json.result.structuredContent.error.use_instead.free_key).toContain("/api/keys/agent");

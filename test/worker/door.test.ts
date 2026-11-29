@@ -291,7 +291,7 @@ describe("letting an agent in", () => {
     const list = await mcp(access);
     expect(list.res.status, list.text.slice(0, 300)).toBe(200);
     const names = (list.rpc.result.tools as Array<{ name: string }>).map((t) => t.name).sort();
-    expect(names).toEqual(["ask_soul", "delete_soul", "get_balance", "get_seller_prompt", "list_my_souls", "publish_soul_version", "rate_answer", "search_souls", "upload_soul"]);
+    expect(names).toEqual(["kotsu", "kotsu_vision"]);
 
     // The API key itself still works in the header, as before.
     const byKey = await mcp(apiKey);
@@ -303,7 +303,7 @@ describe("letting an agent in", () => {
     const { access, apiKey, keyId } = await signIn();
     // /mcp takes its model client from `client` (the stub is for the REST routes).
     const worker = createWorker({ client: createStubClient([{ text: checkJson() }]) });
-    const body = JSON.stringify({ jsonrpc: "2.0", id: ++seq, method: "tools/call", params: { name: "upload_soul", arguments: { soul_markdown: simpleSoul(3, 80, 5, "Door Window") } } });
+    const body = JSON.stringify({ jsonrpc: "2.0", id: ++seq, method: "tools/call", params: { name: "kotsu", arguments: { action: "upload", soul_markdown: simpleSoul(3, 80, 5, "Door Window") } } });
     const res = await worker.fetch(
       new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", Authorization: `Bearer ${access}` }, body }),
       makeEnv(),

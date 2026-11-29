@@ -12,6 +12,8 @@ import {
   DELETE_SOUL_DESCRIPTION,
   GET_SELLER_PROMPT_DESCRIPTION,
   KEY_SERVER_INSTRUCTIONS,
+  KOTSU_TOOL_DESCRIPTION,
+  KOTSU_VISION_DESCRIPTION,
   LIST_MY_SOULS_DESCRIPTION,
   PUBLISH_SOUL_VERSION_DESCRIPTION,
   RateAnswerInput,
@@ -54,17 +56,17 @@ test("server instructions: the first 512 characters stand alone and name the thi
   assert.ok(SERVER_INSTRUCTIONS.length <= 700);
 });
 
-test("the key door's instructions add the seller tools; the shared text (and so the wallet door) does not name them", () => {
+test("the key door's instructions add the creator flow; the shared text (and so the wallet door) does not name them", () => {
   assert.ok(KEY_SERVER_INSTRUCTIONS.startsWith(SERVER_INSTRUCTIONS));
-  assert.match(KEY_SERVER_INSTRUCTIONS, /call get_seller_prompt first and follow it/);
+  assert.match(KEY_SERVER_INSTRUCTIONS, /call `kotsu` with action="get_prompt" first/);
   assert.ok(KEY_SERVER_INSTRUCTIONS.length <= 700);
-  assert.doesNotMatch(SERVER_INSTRUCTIONS, /get_seller_prompt|upload_soul/);
+  assert.doesNotMatch(SERVER_INSTRUCTIONS, /get_prompt|action="upload"/);
 });
 
 test("the MCP note on the seller prompt: short, plain, and it never asks for a key", () => {
   const lines = SELLER_PROMPT_MCP_NOTE.split("\n");
   assert.ok(lines.length <= 12, `${lines.length} lines`);
-  assert.match(SELLER_PROMPT_MCP_NOTE, /call upload_soul with the whole soul text/);
+  assert.match(SELLER_PROMPT_MCP_NOTE, /call `kotsu\(action="upload", soul_markdown=\.\.\.\)`/);
   assert.match(SELLER_PROMPT_MCP_NOTE, /belongs to the API key this connection uses/);
   assert.match(SELLER_PROMPT_MCP_NOTE, /Never invent material/);
   // An agent with a terminal gets this note too: it must still read what its own branch can reach.
@@ -73,8 +75,16 @@ test("the MCP note on the seller prompt: short, plain, and it never asks for a k
   assert.doesNotMatch(SELLER_PROMPT_MCP_NOTE, /—|\p{Extended_Pictographic}/u);
 });
 
-test("the seller tool texts follow the voice rules: no em dash, no emoji", () => {
-  for (const t of [GET_SELLER_PROMPT_DESCRIPTION, UPLOAD_SOUL_DESCRIPTION, LIST_MY_SOULS_DESCRIPTION, PUBLISH_SOUL_VERSION_DESCRIPTION, DELETE_SOUL_DESCRIPTION]) {
+test("the unified tool texts follow the voice rules: no em dash, no emoji", () => {
+  for (const t of [
+    KOTSU_TOOL_DESCRIPTION,
+    KOTSU_VISION_DESCRIPTION,
+    GET_SELLER_PROMPT_DESCRIPTION,
+    UPLOAD_SOUL_DESCRIPTION,
+    LIST_MY_SOULS_DESCRIPTION,
+    PUBLISH_SOUL_VERSION_DESCRIPTION,
+    DELETE_SOUL_DESCRIPTION
+  ]) {
     assert.doesNotMatch(t, /—|\p{Extended_Pictographic}/u);
   }
   for (const code of ["prompt_unavailable", "version_not_found", "version_superseded", "confirm_mismatch"] as const) {
@@ -84,27 +94,23 @@ test("the seller tool texts follow the voice rules: no em dash, no emoji", () =>
   }
 });
 
-test("upload_soul output carries only the safe summary of step 7, never a soul key, claim link or key file", () => {
+test("upload output carries only the safe summary of step 7, never a soul key, claim link or key file", () => {
   const keys = Object.keys(UploadSoulOutput.shape).sort();
   assert.deepEqual(keys, ["changed", "check", "chunk_count", "intake_fields", "slug", "soul_id", "state", "version"]);
   for (const bad of ["soul_key", "claim_url", "key_file"]) assert.ok(!keys.includes(bad));
-  assert.equal(ANNOTATIONS.delete_soul.destructiveHint, true);
-  assert.equal(ANNOTATIONS.get_seller_prompt.readOnlyHint, true);
-  assert.equal(ANNOTATIONS.list_my_souls.readOnlyHint, true);
+  assert.deepEqual(Object.keys(ANNOTATIONS).sort(), ["kotsu", "kotsu_vision"]);
+  assert.equal(ANNOTATIONS.kotsu.readOnlyHint, false);
+  assert.equal(ANNOTATIONS.kotsu_vision.readOnlyHint, true);
 });
 
-test("R-M3: the search description says when a soul is worth it and when it is not", () => {
+test("R-M3: the unified description says when a soul is worth it and when it is not", () => {
   assert.match(SEARCH_SOULS_DESCRIPTION, /Worth asking a soul: pricing and quotes/);
   assert.match(SEARCH_SOULS_DESCRIPTION, /Not worth it: facts, definitions, news, documentation or anything a web search answers/);
 });
 
-test("annotations follow design 8.2 and none is open world", () => {
-  assert.deepEqual(ANNOTATIONS.search_souls, { readOnlyHint: true, idempotentHint: true, destructiveHint: false, openWorldHint: false });
-  assert.equal(ANNOTATIONS.ask_soul.readOnlyHint, false);
-  assert.equal(ANNOTATIONS.ask_soul.destructiveHint, false);
-  assert.equal(ANNOTATIONS.ask_soul.idempotentHint, false);
-  assert.equal(ANNOTATIONS.rate_answer.idempotentHint, true);
-  for (const a of Object.values(ANNOTATIONS)) assert.equal(a.openWorldHint, false);
+test("annotations match unified 2-tool surface: kotsu is closed-world, kotsu_vision is read-only open-world", () => {
+  assert.deepEqual(ANNOTATIONS.kotsu, { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false });
+  assert.deepEqual(ANNOTATIONS.kotsu_vision, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
 });
 
 test("inputs: the limits of design 8.2", () => {
@@ -234,4 +240,13 @@ test("retry key: property, equal inputs give one key; the key is always a valid 
 test("canonical context drops empty values and sorts keys", () => {
   assert.equal(canonicalContext({ b: " 2 ", a: "1", c: "  " }), JSON.stringify([["a", "1"], ["b", "2"]]));
   assert.equal(canonicalContext(undefined), "[]");
+});
+
+test("the key door's wrong-key message follows voice.md: no sign-in, no account, the free key route named", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const src = readFileSync(join(import.meta.dirname, "handler.ts"), "utf8");
+  const msg = /const WRONG_KEY_MESSAGE =\s*([\s\S]*?);\n/.exec(src)?.[1] ?? "";
+  assert.ok(msg.includes("/api/keys/agent"));
+  assert.doesNotMatch(msg, /\b(?:sign in|log in|signup|sign up|account|google)\b/i);
 });

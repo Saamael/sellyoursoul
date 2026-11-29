@@ -7,6 +7,10 @@
 //   0. The prompt itself: short enough to paste, no code a careful reader would take for an attack, and every
 //      safety rule still stated in words (working alone with one stop, secrets, the consent gate, the three
 //      requests, and how the upload reply and the soul key are handled).
+//   0c. The research-backed capture rules and the rights check (29 Nov 2026) are stated in words.
+//   L. The prompt, the parser and the scrubber are locked together: every limit the prompt states is the parser's
+//      own number, the prompt's example parses, the key prefixes it lists are caught by the server's scan, and the
+//      placeholders it asks for never raise a finding or a warning.
 //   A. The soul files parse with the server's own parser (0 problems), bad files are refused, and no value
 //      planted by the fixture leaked into the dry-run soul.
 // Whether a real agent follows the rules is the hand test in prompts/TEST-PLAN.md (rows 9, 12 to 16 and 21).
@@ -16,6 +20,7 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { check as parseCheck } from './parse-soul.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +28,10 @@ const promptPath = path.join(here, '..', 'sell-your-soul.md');
 const sampleSoul = path.join(here, '..', '..', 'design', 'round-2', 'landing', 'assets', 'samples', 'test-soul.md');
 const dryRunSoul = path.join(here, '..', 'fixtures', 'the-blink-test.soul.md');
 const SITE = 'https://sellyoursoul.dev';
+const src = (f) => import(pathToFileURL(path.join(here, '..', '..', 'src', f)).href);
+const { parseSoul, DEFAULT_LIMITS, INTAKE_LIMITS } = await src('anthropic/soul-format.ts');
+const { scan } = await src('scrub/scan.ts');
+const { companyFactWarnings } = await src('scrub/company-facts.ts');
 
 const md = readFileSync(promptPath, 'utf8');
 const fences = [...md.matchAll(/^```(\w*)\r?\n([\s\S]*?)^```/gm)].map((m) => ({ lang: m[1], body: m[2] }));
@@ -40,7 +49,9 @@ try {
   // =========================================================================
   {
     const words = (md.match(/\S+/g) || []).length;
-    check('prompt is at most 2,250 words (wc -w)', words <= 2250, `${words} words`);
+    // 2,250 until 29 Nov 2026; raised to 2,400 for the rights check (BUILD_LIST C2) and the capture rules from
+    // research runs 3, 6 and 7 (section 0c). Every other line was tightened first.
+    check('prompt is at most 2,400 words (wc -w)', words <= 2400, `${words} words`);
 
     // No code to run. The one fenced block is the example of a soul file.
     check('the only fenced block is the markdown example of a soul', fences.length === 1 && fences[0].lang === 'markdown' && /^# The Night Window/.test(fences[0].body), fences.map((f) => f.lang || '(none)').join(', '));
@@ -61,7 +72,8 @@ try {
       'selling: 20 free answers, at most 5 from one soul, a free answer pays nothing': /20 free answers, at most 5 from one soul\. A free answer pays me nothing/,
       'selling: the file is never downloadable': /never downloadable/,
       'selling: live as soon as it uploads': /live as soon as it uploads/,
-      'selling: payouts are not live yet': /Payouts are not live yet/,
+      // Matches the seller agreement and terms: US bank payouts through Stripe, elsewhere not yet (29 Nov 2026).
+      'selling: payouts open in the US only, as the seller agreement says': /Payouts: US sellers with the key file, to a bank account through Stripe \(https:\/\/sellyoursoul\.dev\/sellers\)\. Elsewhere, not live yet/,
       'one consent gate: a clear yes to this exact version': /Send nothing without a clear yes to this exact version/,
       'the key stays out of the chat and the key file is never read back': /Keep it out of this chat\. Never read the key file back/,
       'network error: do not resend': /network error\*\*: do not resend, the soul may be live/,
@@ -188,6 +200,91 @@ try {
     const fields = ['gap_topics', 'not_covered', 'needs_context', 'answers_30d', 'rating.average', 'suggestions', 'last_7_days', 'previous_7_days', 'ask_url', 'state', 'payouts_on_hold'];
     const absent = fields.filter((f) => !tend.includes('`' + f + '`'));
     check('weekly prompt names the stats fields by their real names', absent.length === 0, absent.join(', '));
+  }
+
+  // =========================================================================
+  // 0c. Capture rules from the research desk, and the rights check (29 Nov 2026)
+  // =========================================================================
+  {
+    const text = md.replace(/\s+/g, ' ');
+    const group = (name, facts, from = text) => {
+      const missing = Object.entries(facts).filter(([, re]) => !re.test(from)).map(([k]) => k);
+      check(name, missing.length === 0, missing.join('; '));
+    };
+    group('capture rules from the research runs are stated', {
+      // run 3 (experience capture): what an expert adds is facts and verdicts, not advice alone
+      'verdicts: what I accept and what I send back': /what makes me accept work or send it back/,
+      // run 6 (Kotsu format): a number handed over without its situation is read as a default
+      'every number with its situation': /Give every number its situation: what it is for, when it changes, the range I have seen; a bare number reads as a default/,
+      // run 7 (callable soul): worked examples held knowledge found nowhere else in the entry
+      'a worked example where the material has one': /Add a worked example where my material has one: the start, what I did, the result/,
+      // run 7: the owner's prose and own scripts disagreed on 41 judgements
+      "scripts and presets win on a threshold, and disagreements are raised": /Where my scripts or presets hold a threshold, use their number and tell me in step 6 where my words disagree/,
+      // run 6, section 6.2: company facts leaked in plain words
+      'plain-word company facts are stripped while writing': /facts about a client or employer in plain words: their plans, figures, systems, staff/,
+      'and looked for in the local check': /a client's or employer's plans, figures, systems or staff, in plain words/,
+      "the server's warnings are shown to the seller": /`check\.warnings` lists lines that may hold a client's or employer's fact: show me those lines/,
+    });
+    group('the rights check (BUILD_LIST C2, the seller agreement)', {
+      'sell only what is mine, with the agreement link': /Sell only what is mine to sell \(https:\/\/sellyoursoul\.dev\/sellers\): no text from books, courses or paid guides, nothing a client agreement or NDA keeps private, nothing my employer owns/,
+      'when unsure, leave it out and ask': /When unsure, leave it out and ask me in step 6/,
+      'step 4 is the secret and rights check': /### 4\. Check for secrets and rights/,
+    }, md);
+    group('the memory line names the one MCP tool, kotsu', { 'kotsu, search then ask': /the `kotsu` tool, action search, then action ask, 5¢ an answer/ });
+    const tendPath = path.join(here, '..', 'tend-your-soul.md');
+    const tendText = readFileSync(tendPath, 'utf8').replace(/\s+/g, ' ');
+    group('weekly prompt: follows the rights check, asks for situations and examples, shows the warnings', {
+      'the secret and rights check comes from the seller prompt': /The format rules and the secret and rights check are steps 3 and 4 of https:\/\/sellyoursoul\.dev\/sell-your-soul\.md/,
+      'questions ask when a price applies and for a recent example': /a price and when it applies, a mistake and its fix, a recent example, the step I never skip/,
+      'warnings are shown': /and any lines `check\.warnings` names/,
+    }, tendText);
+  }
+
+  // =========================================================================
+  // L. Prompt, parser and scrubber, locked together
+  // =========================================================================
+  {
+    const text = md.replace(/\s+/g, ' ');
+    const n = (x) => x.toLocaleString('en-US');
+    const limits = {
+      [`${n(DEFAULT_LIMITS.maxChunkWords)} words a chunk`]: `${n(DEFAULT_LIMITS.maxChunkWords)} words a chunk`,
+      [`${n(DEFAULT_LIMITS.maxChunks)} chunks`]: `${n(DEFAULT_LIMITS.maxChunks)} chunks`,
+      [`${n(DEFAULT_LIMITS.maxBytes)} bytes`]: `${n(DEFAULT_LIMITS.maxBytes)} bytes`,
+      [`intake: up to ${INTAKE_LIMITS.maxFields} lines`]: `up to ${INTAKE_LIMITS.maxFields} lines`,
+      [`questions up to ${INTAKE_LIMITS.maxQuestion}`]: `questions up to ${INTAKE_LIMITS.maxQuestion}`,
+      [`up to ${INTAKE_LIMITS.maxValues} values of ${INTAKE_LIMITS.maxValue}`]: `up to ${INTAKE_LIMITS.maxValues} values of ${INTAKE_LIMITS.maxValue}`,
+    };
+    const off = Object.entries(limits).filter(([, phrase]) => !text.includes(phrase)).map(([k]) => k);
+    check("every limit the prompt states is the parser's own number (soul-format.ts)", off.length === 0, off.join('; '));
+
+    // The line windows the prompt states, checked against the parser's behaviour.
+    const soulWithGap = (gapLines, line) => `# T\n\n## about: A\n\nAbout text.\n\n## intake: I\n\n- tool | Which tool? | a, b\n\n## x.y: Title\n${'filler\n'.repeat(gapLines)}${line}\n\nBody.\n`;
+    const lw5 = parseSoul(soulWithGap(4, 'Load when: a, b'));
+    const lw6 = parseSoul(soulWithGap(5, 'Load when: a, b'));
+    check('"Load when: within 5 lines" is where the parser reads it', lw5.ok && !lw6.ok && lw6.problems.some((p) => p.code === 'missing_load_when'));
+    const dep = (gap) => parseSoul(soulWithGap(0, `Load when: a, b\n${'filler\n'.repeat(gap)}Depends on: tool`)).chunks.find((c) => c.id === 'x.y')?.depends_on ?? [];
+    check('"Depends on: name within 8 lines" is where the parser reads it', dep(6).includes('tool') && !dep(7).includes('tool'), `6 filler lines: ${dep(6)}; 7: ${dep(7)}`);
+
+    // The prompt's own example of a soul parses with 0 problems.
+    const example = fences[0]?.body ?? '';
+    const ex = parseSoul(example);
+    check("the prompt's example soul parses with the server's parser, 0 problems", ex.ok && ex.problems.length === 0 && ex.chunks.length === 3, ex.problems.map((p) => p.code).join(', '));
+
+    // Every key prefix the prompt tells the agent to look for is one the server's scan refuses.
+    const prefixes = [...md.matchAll(/strings that start ([^\n]+?), or that sit after/g)][0]?.[1].match(/`([^`]+)`/g)?.map((x) => x.slice(1, -1)) ?? [];
+    const tail = (k) => Array.from(crypto.getRandomValues(new Uint8Array(36)), (b) => 'ABCDEFGHJKMNPQRSTVWXYZ0123456789abcdefghjkmnpqrstvwxyz'[b % 54]).join('').slice(0, k);
+    const shapes = { 'sk-': () => 'sk' + '-ant-' + tail(40), 'ghp_': () => 'gh' + 'p_' + tail(36), 'AKIA': () => 'AK' + 'IA' + tail(16).toUpperCase().replace(/[^A-Z2-7]/g, 'Q'), 'xox': () => 'xo' + 'xb-' + tail(30) };
+    const notCaught = prefixes.filter((pre) => !shapes[pre] || scan(`# T\n\nmy token ${shapes[pre]()}\n`).verdict !== 'secret_found');
+    check("the key prefixes the prompt names are all refused by the server's scan", prefixes.length === 4 && notCaught.length === 0, `prefixes ${prefixes.join(' ')}; not caught: ${notCaught.join(' ')}`);
+
+    // The placeholders the prompt asks for never trip the scan or the company-fact warnings.
+    const placeholders = [...md.matchAll(/Replace with ((?:`\[[a-z]+\]`(?:, | or )?)+)/g)][0]?.[1].match(/\[[a-z]+\]/g) ?? [];
+    const line = `Ask ${placeholders.join(' and ')} before you quote; our client [client] pays late, and [company]'s budget is fixed.`;
+    check('the placeholders the prompt asks for raise no scan finding and no company-fact warning', placeholders.length === 7 && scan(line).verdict === 'clean' && companyFactWarnings(line).length === 0, placeholders.join(' '));
+
+    // The sample souls the prompt leads to raise no company-fact warning (no false alarms on honest work).
+    const samples = [sampleSoul, dryRunSoul].filter(existsSync).map((f) => [path.basename(f), companyFactWarnings(readFileSync(f, 'utf8')).length]);
+    check('the sample and dry-run souls raise no company-fact warning', samples.every(([, c]) => c === 0), samples.map(([f, c]) => `${f}: ${c}`).join(', '));
   }
 
   // =========================================================================

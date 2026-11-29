@@ -1,175 +1,296 @@
-﻿// One Worker: static pages plus the backend paths. D1, R2, rate limits and crons are bound below.
+// One Worker: static pages plus the backend paths. D1, R2, rate limits and crons are bound below.
 // The ids marked REPLACE_ are placeholders. The lead fills them after creating the real resources
 // (docs/deploy/DEPLOY.md section 4). Local `wrangler dev --local` and the tests do not need real ids.
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sell-your-soul",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-11-13",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  // Parsing 750,000 bytes and scrubbing it is CPU work. Model waits are not CPU time.
-  "limits": { "cpu_ms": 30000 },
-
-  "assets": {
-    "directory": "./dist/site",
-    "binding": "ASSETS",
-    "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page",
-    // The Worker runs first only for these paths. /authorize is the key door (src/mcp/door.ts): the Worker adds
-    // the agent's request to the static page, or hands the page on as it is when nobody is asking.
-    "run_worker_first": [
-      "/api/*",
-      "/mcp",
-      "/mcp/*",
-      "/x402/mcp",
-      "/x402/mcp/*",
-      "/oauth/*",
-      "/authorize",
-      "/.well-known/oauth-protected-resource",
-      "/.well-known/oauth-protected-resource/mcp",
-      "/.well-known/oauth-authorization-server"
-    ]
-  },
-
-  "observability": {
-    "enabled": true,
-    "logs": { "enabled": true, "invocation_logs": true },
-    "traces": { "enabled": true }
-  },
-
-  // Preview and production do not inherit routes: workers_dev is off at the top and on in preview.
-  "workers_dev": false,
-  "preview_urls": false,
-  "routes": [{ "pattern": "sellyoursoul.dev", "custom_domain": true }],
-
-  // Bindings, vars and triggers are not inherited by `env.preview`, so each is written twice.
-  // Names follow sys-<thing>-<env>. Preview and production never share a resource.
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "sys-prod",
-      "database_id": "c5e6c129-becc-4a20-9f09-05a7afdc5c88",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-prod" }],
-  // The key door's storage (src/mcp/door.ts): OAuth clients, grants and tokens, as hashes. Without this binding
-  // the door stays shut. The id is the namespace the first deploy made (17 Nov 2026); keep it, or every agent that
-  // came through the door has to come through again. Preview has no id: wrangler makes its namespace on first deploy.
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "aa9d3eca4c5747e4bafecb2f43f70541" }],
-  // Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts).
-  "images": { "binding": "IMAGES" },
-  // Burst guards only. Credit, quotas and the promo pool are the real limits.
-  "ratelimits": [
-    { "name": "RL_IP", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
-    { "name": "RL_KEY", "namespace_id": "1002", "simple": { "limit": 25, "period": 60 } },
-    { "name": "RL_MINT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
-    { "name": "RL_UP", "namespace_id": "1004", "simple": { "limit": 2, "period": 60 } }
-  ],
-  // Every minute: sweep holds and reservations. Daily 03:17 UTC: drafts, old answer text, cleanup.
-  "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
-  // Secrets are not here. Set them with `wrangler secret put` (see .dev.vars.example for the names).
-  "vars": {
-    "SITE_URL": "https://sellyoursoul.dev",
-    "ANSWER_MODEL": "claude-opus-5-5",
-    "PICK_MODEL": "claude-haiku-5-5",
-    "CHECK_MODEL": "claude-opus-5-5",
-    "FALLBACK_MODEL": "claude-haiku-5-5",
-    "MONTHLY_SPEND_CAP_USD": "200",
-    "PRICE_MICRO": "50000",
-    // Payouts are on, and sellers in the US can choose a bank payout through Stripe Connect (PAYMENTS.md flow D).
-    // Money only moves in the founder's monthly run. USDC payouts cannot be recorded while HOUSE_WALLET is a placeholder.
-    // To stop bank payouts, take "stripe_connect" out of PAYOUT_METHODS and deploy.
-    "PAYOUTS_ENABLED": "true",
-    "PAYOUT_METHODS": "usdc_base,stripe_connect",
-    "MAP_MODE": "off",
-    "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
-    // Payments (PAYMENTS.md). Everything stays off until HOUSE_WALLET is a real 0x address.
-    // base-sepolia is test USDC. "base" needs a mainnet facilitator: CDP_API_KEY_ID and CDP_API_KEY_SECRET,
-    // or X402_FACILITATOR_URL set to a keyless one such as https://facilitator.payai.network (PAYMENTS.md section 7).
-    "X402_NETWORK": "base-sepolia",
-    // Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). 0 switches it off.
-    "AGENT_KEYS_PER_DAY": "25",
-    // Free starts new x402 wallets may take, for everyone together per UTC day (mainnet only). 0 switches them off.
-    "X402_FREE_STARTS_PER_DAY": "25",
-    // Free browser keys (POST /api/keys/demo): a ceiling for everyone per UTC day (0 switches them off), the device
-    // mark ("off"; "non_eu": not read in the EU, EEA, UK or Switzerland; "ask_eu": read only on a yes there, and no free key on a no; "all"),
-    // and the refusal on hosting and
-    // VPN networks ("on" or "off").
-    "BROWSER_KEYS_PER_DAY": "50",
-    // The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
-    "LOOKS_PER_DAY": "20",
-    "DEVICE_MARK": "ask_eu",
-    "CANDLE_HOSTING_BLOCK": "on",
-    // Top-ups are on for cards (PAYMENTS.md flow C): "stripe" runs once STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET
-    // are set as secrets, and only with a live key. The two USDC ways stay off until HOUSE_WALLET is a real address
-    // and X402_NETWORK is "base". To switch cards off, take "stripe" out of TOPUP_METHODS and deploy.
-    "TOPUPS_ENABLED": "true",
-    "TOPUP_METHODS": "usdc_signed,usdc_transfer,stripe",
-    "PAYPAL_ENV": "sandbox",
-    "PAYOUT_HOLD_DAYS": "30",
-    "PAYOUT_MIN_MICRO": "10000000"
-  },
-
-  "env": {
-    "preview": {
-      "name": "sell-your-soul-preview",
-      "workers_dev": true,
-      "preview_urls": false,
-      "routes": [],
-      "observability": {
-        "enabled": true,
-        "logs": { "enabled": true, "invocation_logs": true },
-        "traces": { "enabled": true }
-      },
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "sys-preview",
-          "database_id": "e9a811e8-4181-462c-9e42-7057c8fbd047",
-          "migrations_dir": "migrations"
-        }
-      ],
-      "r2_buckets": [{ "binding": "SOULS", "bucket_name": "sys-souls-preview" }],
-      "kv_namespaces": [{ "binding": "OAUTH_KV" }],
-      "images": { "binding": "IMAGES" },
-      "ratelimits": [
-        { "name": "RL_IP", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } },
-        { "name": "RL_KEY", "namespace_id": "2002", "simple": { "limit": 25, "period": 60 } },
-        { "name": "RL_MINT", "namespace_id": "2003", "simple": { "limit": 3, "period": 60 } },
-        { "name": "RL_UP", "namespace_id": "2004", "simple": { "limit": 2, "period": 60 } }
-      ],
-      "triggers": { "crons": ["* * * * *", "17 3 * * *"] },
-      "vars": {
-        "SITE_URL": "https://sell-your-soul-preview.polished-sky-29e3.workers.dev",
-        "ANSWER_MODEL": "claude-opus-5-5",
-        "PICK_MODEL": "claude-haiku-5-5",
-        "CHECK_MODEL": "claude-opus-5-5",
-        "FALLBACK_MODEL": "claude-haiku-5-5",
-        "MONTHLY_SPEND_CAP_USD": "200",
-        "PRICE_MICRO": "50000",
-        "PAYOUTS_ENABLED": "false",
-        "MAP_MODE": "off",
-        "HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
-        "X402_NETWORK": "base-sepolia",
-        // PayAI is free on test networks and needs no key.
-        "X402_FACILITATOR_URL": "https://facilitator.payai.network",
-        // Base Sepolia's public RPC, for "send from any wallet" top-ups.
-        "BASE_RPC_URL": "https://sepolia.base.org",
-        "AGENT_KEYS_PER_DAY": "25",
-        "BROWSER_KEYS_PER_DAY": "50",
-        // The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
-        "LOOKS_PER_DAY": "20",
-        "DEVICE_MARK": "ask_eu",
-        "CANDLE_HOSTING_BLOCK": "on",
-        "TOPUPS_ENABLED": "true",
-        "TOPUP_METHODS": "usdc_signed,usdc_transfer",
-        // Preview only: test USDC may buy (preview) credit. Production never sets this.
-        "TOPUP_TESTNET_OK": "true",
-        "PAYPAL_ENV": "sandbox",
-        "PAYOUT_HOLD_DAYS": "30",
-        "PAYOUT_MIN_MICRO": "10000000"
-      }
-    }
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "sell-your-soul",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-13",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	// Parsing 750,000 bytes and scrubbing it is CPU work. Model waits are not CPU time.
+	"limits": {
+		"cpu_ms": 30000
+	},
+	"rules": [
+		{
+			"type": "CompiledWasm",
+			"globs": [
+				"**/*.wasm"
+			],
+			"fallthrough": true
+		}
+	],
+	"assets": {
+		"directory": "./dist/site",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "404-page",
+		// The Worker runs first only for these paths. /authorize is the key door (src/mcp/door.ts): the Worker adds
+		// the agent's request to the static page, or hands the page on as it is when nobody is asking.
+		"run_worker_first": [
+			"/api/*",
+			"/mcp",
+			"/mcp/*",
+			"/x402/mcp",
+			"/x402/mcp/*",
+			"/auth/google/*",
+			"/oauth/*",
+			"/authorize",
+			"/.well-known/oauth-protected-resource",
+			"/.well-known/oauth-protected-resource/mcp",
+			"/.well-known/oauth-authorization-server"
+		]
+	},
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": true
+		},
+		"traces": {
+			"enabled": true
+		}
+	},
+	// Preview and production do not inherit routes: workers_dev is off at the top and on in preview.
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [
+		{
+			"pattern": "sellyoursoul.dev",
+			"custom_domain": true
+		},
+		{
+			"pattern": "mcp.kotsulab.org",
+			"custom_domain": true
+		}
+	],
+	// Bindings, vars and triggers are not inherited by `env.preview`, so each is written twice.
+	// Names follow sys-<thing>-<env>. Preview and production never share a resource.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "sys-prod",
+			"database_id": "c5e6c129-becc-4a20-9f09-05a7afdc5c88",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "SOULS",
+			"bucket_name": "sys-souls-prod"
+		}
+	],
+	// The key door's storage (src/mcp/door.ts): OAuth clients, grants and tokens, as hashes. Without this binding
+	// the door stays shut. The id is the namespace the first deploy made (17 Nov 2026); keep it, or every agent that
+	// came through the door has to come through again. Preview has no id: wrangler makes its namespace on first deploy.
+	"kv_namespaces": [
+		{
+			"binding": "OAUTH_KV",
+			"id": "aa9d3eca4c5747e4bafecb2f43f70541"
+		}
+	],
+	// Cloudflare Images: shrinks a generated soul picture to a small WebP (src/souls/look-jobs.ts).
+	"images": {
+		"binding": "IMAGES"
+	},
+	// Burst guards only. Credit, quotas and the promo pool are the real limits.
+	"ratelimits": [
+		{
+			"name": "RL_IP",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 30,
+				"period": 60
+			}
+		},
+		{
+			"name": "RL_KEY",
+			"namespace_id": "1002",
+			"simple": {
+				"limit": 25,
+				"period": 60
+			}
+		},
+		{
+			"name": "RL_MINT",
+			"namespace_id": "1003",
+			"simple": {
+				"limit": 3,
+				"period": 60
+			}
+		},
+		{
+			"name": "RL_UP",
+			"namespace_id": "1004",
+			"simple": {
+				"limit": 2,
+				"period": 60
+			}
+		}
+	],
+	// Every minute: sweep holds and reservations. Daily 03:17 UTC: drafts, old answer text, cleanup.
+	"triggers": {
+		"crons": [
+			"* * * * *",
+			"17 3 * * *"
+		]
+	},
+	// Secrets are not here. Set them with `wrangler secret put` (see .dev.vars.example for the names).
+	"vars": {
+		"SITE_URL": "https://sellyoursoul.dev",
+		"VISION_MCP_URL": "https://vision.kotsulab.org/mcp",
+		"ANSWER_MODEL": "claude-haiku-5-5",
+		"PICK_MODEL": "claude-haiku-5-5",
+		"CHECK_MODEL": "claude-opus-5-5",
+		"FALLBACK_MODEL": "claude-haiku-5-5",
+		"MONTHLY_SPEND_CAP_USD": "200",
+		"PRICE_MICRO": "50000",
+		// Payouts are on, and sellers in the US can choose a bank payout through Stripe Connect (PAYMENTS.md flow D).
+		// Money only moves in the founder's monthly run. USDC payouts cannot be recorded while HOUSE_WALLET is a placeholder.
+		// To stop bank payouts, take "stripe_connect" out of PAYOUT_METHODS and deploy.
+		"PAYOUTS_ENABLED": "true",
+		"PAYOUT_METHODS": "usdc_base,stripe_connect",
+		"MAP_MODE": "off",
+		"HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
+		// Payments (PAYMENTS.md). Everything stays off until HOUSE_WALLET is a real 0x address.
+		// base-sepolia is test USDC. "base" needs a mainnet facilitator: CDP_API_KEY_ID and CDP_API_KEY_SECRET,
+		// or X402_FACILITATOR_URL set to a keyless one such as https://facilitator.payai.network (PAYMENTS.md section 7).
+		"X402_NETWORK": "base-sepolia",
+		// Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). 0 switches it off.
+		"AGENT_KEYS_PER_DAY": "25",
+		// Free starts new x402 wallets may take, for everyone together per UTC day (mainnet only). 0 switches them off.
+		"X402_FREE_STARTS_PER_DAY": "25",
+		// Free browser keys (POST /api/keys/demo): a ceiling for everyone per UTC day (0 switches them off), the device
+		// mark ("off"; "non_eu": not read in the EU, EEA, UK or Switzerland; "ask_eu": read only on a yes there, and no free key on a no; "all"),
+		// and the refusal on hosting and
+		// VPN networks ("on" or "off").
+		"BROWSER_KEYS_PER_DAY": "50",
+		// The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
+		"LOOKS_PER_DAY": "20",
+		"DEVICE_MARK": "ask_eu",
+		"CANDLE_HOSTING_BLOCK": "on",
+		// Top-ups are on for cards (PAYMENTS.md flow C): "stripe" runs once STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET
+		// are set as secrets, and only with a live key. The two USDC ways stay off until HOUSE_WALLET is a real address
+		// and X402_NETWORK is "base". To switch cards off, take "stripe" out of TOPUP_METHODS and deploy.
+		"TOPUPS_ENABLED": "true",
+		"TOPUP_METHODS": "usdc_signed,usdc_transfer,stripe",
+		"PAYPAL_ENV": "sandbox",
+		"PAYOUT_HOLD_DAYS": "30",
+		"PAYOUT_MIN_MICRO": "10000000"
+	},
+	"env": {
+		"preview": {
+			"name": "sell-your-soul-preview",
+			"workers_dev": true,
+			"preview_urls": false,
+			"routes": [],
+			"observability": {
+				"enabled": true,
+				"logs": {
+					"enabled": true,
+					"invocation_logs": true
+				},
+				"traces": {
+					"enabled": true
+				}
+			},
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "sys-preview",
+					"database_id": "e9a811e8-4181-462c-9e42-7057c8fbd047",
+					"migrations_dir": "migrations"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "SOULS",
+					"bucket_name": "sys-souls-preview"
+				}
+			],
+			"kv_namespaces": [
+				{
+					"binding": "OAUTH_KV",
+					"id": "7c0f9d277a3f46aebc5988187dd3a23c"
+				}
+			],
+			"images": {
+				"binding": "IMAGES"
+			},
+			"ratelimits": [
+				{
+					"name": "RL_IP",
+					"namespace_id": "2001",
+					"simple": {
+						"limit": 30,
+						"period": 60
+					}
+				},
+				{
+					"name": "RL_KEY",
+					"namespace_id": "2002",
+					"simple": {
+						"limit": 25,
+						"period": 60
+					}
+				},
+				{
+					"name": "RL_MINT",
+					"namespace_id": "2003",
+					"simple": {
+						"limit": 3,
+						"period": 60
+					}
+				},
+				{
+					"name": "RL_UP",
+					"namespace_id": "2004",
+					"simple": {
+						"limit": 2,
+						"period": 60
+					}
+				}
+			],
+			"triggers": {
+				"crons": [
+					"* * * * *",
+					"17 3 * * *"
+				]
+			},
+			"vars": {
+				"SITE_URL": "https://sell-your-soul-preview.polished-sky-29e3.workers.dev",
+				"VISION_MCP_URL": "https://vision.kotsulab.org/mcp",
+				"ANSWER_MODEL": "claude-haiku-5-5",
+				"PICK_MODEL": "claude-haiku-5-5",
+				"CHECK_MODEL": "claude-opus-5-5",
+				"FALLBACK_MODEL": "claude-haiku-5-5",
+				"MONTHLY_SPEND_CAP_USD": "200",
+				"PRICE_MICRO": "50000",
+				"PAYOUTS_ENABLED": "false",
+				"MAP_MODE": "off",
+				"HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
+				"X402_NETWORK": "base-sepolia",
+				// PayAI is free on test networks and needs no key.
+				"X402_FACILITATOR_URL": "https://facilitator.payai.network",
+				// Base Sepolia's public RPC, for "send from any wallet" top-ups.
+				"BASE_RPC_URL": "https://sepolia.base.org",
+				"AGENT_KEYS_PER_DAY": "25",
+				"BROWSER_KEYS_PER_DAY": "50",
+				// The most soul pictures started in one UTC day (src/souls/look-jobs.ts). Needs the LEONARDO_API_KEY secret; 0 switches them off.
+				"LOOKS_PER_DAY": "20",
+				"DEVICE_MARK": "ask_eu",
+				"CANDLE_HOSTING_BLOCK": "on",
+				"TOPUPS_ENABLED": "true",
+				"TOPUP_METHODS": "usdc_signed,usdc_transfer",
+				// Preview only: test USDC may buy (preview) credit. Production never sets this.
+				"TOPUP_TESTNET_OK": "true",
+				"PAYPAL_ENV": "sandbox",
+				"PAYOUT_HOLD_DAYS": "30",
+				"PAYOUT_MIN_MICRO": "10000000"
+			}
+		}
+	}
 }

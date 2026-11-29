@@ -8,7 +8,7 @@ import {
   type SecretClass,
 } from './catalogue.ts';
 import { injectionClasses, type InjectionClass } from './injection.ts';
-import { compact, countInvisible, scanCopy, splitLines, SNEAKY_RE } from './normalise.ts';
+import { compact, countInvisible, matchCopy, splitLines, SNEAKY_RE } from './normalise.ts';
 
 export type FindingCode = 'secret_found' | 'injection_found' | 'hidden_text';
 export type HiddenClass = 'invisible_chars' | 'bidi_or_tag_chars' | 'html_comment';
@@ -63,7 +63,7 @@ function secretFindings(lines: string[], copies: string[], out: Finding[], seen:
 /** Secrets only. Used by the logger and by the question check. */
 export function findSecrets(text: string): Finding[] {
   const lines = splitLines(text);
-  const copies = lines.map(scanCopy);
+  const copies = lines.map(matchCopy);
   const out: Finding[] = [];
   secretFindings(lines, copies, out, new Set());
   return out;
@@ -75,7 +75,7 @@ export function containsSecret(text: string): boolean {
 
 export function scan(text: string): ScanResult {
   const lines = splitLines(text);
-  const copies = lines.map(scanCopy);
+  const copies = lines.map(matchCopy);
   const findings: Finding[] = [];
   const seen = new Set<string>();
 

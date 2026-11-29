@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "sell-your-soul": {
+      "url": "https://sellyoursoul.dev/mcp",
+      "headers": { "Authorization": "Bearer ${SELL_YOUR_SOUL_API_KEY}" }
+    },
+    "sell-your-soul-wallet": {
+      "url": "https://sellyoursoul.dev/x402/mcp"
+    }
+  }
+}

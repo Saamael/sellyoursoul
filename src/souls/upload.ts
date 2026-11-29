@@ -17,6 +17,7 @@ import type { Db } from "../keys/db.ts";
 import { log } from "../log/redact.ts";
 import { replaceContact, scan, totalContact, type ContactCounts, type ScanResult } from "../scrub/index.ts";
 import { INVISIBLE_RE } from "../scrub/normalise.ts";
+import { companyFactWarnings, type CompanyFactWarning } from "../scrub/company-facts.ts";
 import { runCheck, type CheckMeta } from "./check.ts";
 import { commitVersion, liveHashes } from "./store.ts";
 import { publishVersion, summariseChange, type ChangedSummary } from "./publish.ts";
@@ -86,6 +87,11 @@ export interface UploadReply {
     suggestions: Array<{ chunk_id: string; load_when: string; note: string }>;
     intake_suggestions: CheckMeta["intake"];
     findings: [];
+    /**
+     * Lines that may hold a client's or employer's fact in plain words (src/scrub/company-facts.ts). A warning for
+     * the seller to look at, by class and line: it never blocks the upload and never carries the text.
+     */
+    warnings: CompanyFactWarning[];
   };
   next: string;
 }
@@ -429,7 +435,8 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
       summary: verdict.meta.summary,
       suggestions: verdict.meta.suggestions.map((s) => ({ chunk_id: s.id, load_when: s.kind === "load_when" ? s.text : "", note: s.kind === "split" ? s.text : "" })),
       intake_suggestions: verdict.meta.intake,
-      findings: []
+      findings: [],
+      warnings: companyFactWarnings(stored)
     },
     next:
       state === "live"

@@ -7,6 +7,7 @@ import { errorResponse } from './http/respond.ts';
 import { log } from './log/redact.ts';
 import type { Env } from './env.ts';
 import { postAsk } from './api/ask.ts';
+import { handleGoogleAuth } from './api/google-auth.ts';
 import { balance, mintAgent, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
 import { adminPostSoul, adminPutLook, deleteSoulRoute, listSouls, postSoul, publish, putSoul, soulCard, soulLook } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
@@ -175,14 +176,22 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, deps: Ap
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
 
   // A bearer key must never cross plain HTTP. Refuse, never redirect: a redirect lets the key travel first.
-  if (arrivedOverHttp(request) && (path.startsWith('/api/') || path === '/mcp' || path.startsWith('/mcp/') || path.startsWith('/x402/') || path.startsWith('/oauth/') || path === '/authorize')) {
+  if (arrivedOverHttp(request) && (path.startsWith('/api/') || path === '/mcp' || path.startsWith('/mcp/') || path.startsWith('/x402/') || path.startsWith('/oauth/') || path.startsWith('/auth/google/') || path === '/authorize')) {
     return errorResponse('https_required');
+  }
+
+  if (path.startsWith('/auth/google/')) {
+    return handleGoogleAuth(request, env, deps, url, path);
   }
 
   // MCP (task 1.15). /x402/mcp is the x402 wallet door, routed on by the handler.
   if (path === '/mcp' || path.startsWith('/mcp/') || path === '/x402/mcp' || path.startsWith('/x402/mcp/')) {
     if (path === '/x402/mcp' || path.startsWith('/x402/mcp/')) return handleX402Mcp(request, env, ctx, deps);
-    return handleMcp(request, env, ctx, deps.client ? { client: deps.client, now: deps.now } : {});
+    return handleMcp(request, env, ctx, {
+      ...(deps.client ? { client: deps.client } : {}),
+      ...(deps.now ? { now: deps.now } : {}),
+      ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
+    });
   }
 
   if (path.startsWith('/api/')) {

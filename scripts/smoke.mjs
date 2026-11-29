@@ -95,14 +95,21 @@ check('POST /api/ask (not covered, free)', nc.status === 200 && n?.status === 'n
 const mcpHeaders = { ...auth, accept: 'application/json, text/event-stream', 'content-type': 'application/json' };
 const list = await call('POST', '/mcp', { headers: mcpHeaders, body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
 const tools = (list.json ?? sseJson(list.text))?.result?.tools?.map((t) => t.name) ?? [];
-check('MCP tools/list', list.status === 200 && tools.includes('ask_soul'), `${list.status} ${tools.join(',')}`);
+check('MCP tools/list', list.status === 200 && tools.includes('kotsu'), `${list.status} ${tools.join(',')}`);
 
 const mcpAsk = await call('POST', '/mcp', { headers: mcpHeaders, body: { jsonrpc: '2.0', id: 2, method: 'tools/call',
-  params: { name: 'ask_soul', arguments: { soul_id: soulId, question: 'When should I use a chamfer instead of a rounded bevel?', request_id: randomUUID() } } } });
+  params: { name: 'kotsu', arguments: { action: 'ask', soul_id: soulId, question: 'When should I use a chamfer instead of a rounded bevel?', request_id: randomUUID() } } } });
 const mr = (mcpAsk.json ?? sseJson(mcpAsk.text))?.result;
-check('MCP ask_soul', mcpAsk.status === 200 && !mr?.isError && !!mr?.structuredContent,
+check('MCP kotsu ask', mcpAsk.status === 200 && !mr?.isError && !!mr?.structuredContent,
   `${mcpAsk.status} status=${mr?.structuredContent?.status ?? '?'} funding=${mr?.structuredContent?.funding ?? '?'}`);
 check('MCP reply has no key', !echoes(mcpAsk.text));
+
+// The free Paper #1 check: no model call, nothing charged.
+const setup = await call('POST', '/mcp', { headers: mcpHeaders, body: { jsonrpc: '2.0', id: 4, method: 'tools/call',
+  params: { name: 'kotsu', arguments: { action: 'check_setup', rule_text: 'Use pnpm.', effort: 'xhigh' } } } });
+const sr = (setup.json ?? sseJson(setup.text))?.result;
+check('MCP kotsu check_setup (free)', setup.status === 200 && !sr?.isError && sr?.structuredContent?.charged_micro === 0,
+  `${setup.status} findings=${sr?.structuredContent?.findings?.length ?? '?'}`);
 
 const noKey = await call('POST', '/mcp', { headers: { accept: mcpHeaders.accept, 'content-type': 'application/json' }, body: { jsonrpc: '2.0', id: 3, method: 'tools/list' } });
 check('MCP without a key is refused', noKey.status === 401, String(noKey.status));

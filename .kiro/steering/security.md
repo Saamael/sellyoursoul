@@ -41,6 +41,7 @@ These rules apply to every file you write in this repo, including tests, scripts
 - Use the shared `redact()` logger. Never call `console.log` with a request body.
 - Personal data found on the server is replaced with placeholders or rejected. It is never stored as found.
 - The one exception is a paying buyer's email. It is read once from Stripe's payment event, turned into `HMAC(EMAIL_PEPPER, normalised email)`, and the email itself is dropped. The hash is used only to find credit after a lost key, only for keys that paid, and it is deleted with the key. `EMAIL_PEPPER` is a Cloudflare secret, different from `KEY_PEPPER`. The email and its hash never appear in a log, error, URL, analytics event or prompt.
+- Google identity (Kotsu Act 1) follows the same rule: `google_identities.email` holds only `hmac1:` plus `HMAC(EMAIL_PEPPER, normalised email)`, or nothing when `EMAIL_PEPPER` is unset, and no display name is stored. The identity is found by `google_sub`, never by email.
 - A starter edition number (1 to 500) is not secret. It is never logged next to a key, a key hash or a key handle.
 - Delete removes the R2 objects, the D1 chunk rows, the search rows and the other D1 rows together.
 

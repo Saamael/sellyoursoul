@@ -174,11 +174,11 @@ The terms in a 402:
 - The payment's nonce is the retry key: the same signed payment sent again returns the same answer and never charges twice.
 - A paid answer comes with the settlement in the \`PAYMENT-RESPONSE\` and \`X-PAYMENT-RESPONSE\` headers.
 - A wallet seen for the first time can get free credit worth 20 answers, one wallet per network address a day, while the free credit lasts. Those answers are free: the payment is checked and never settled.
-- Over MCP: ${SITE}/x402/mcp, tools \`search_souls\` and \`ask_soul\`. The payment goes in \`_meta["x402/payment"]\` (x402 v2).
+- Over MCP: ${SITE}/x402/mcp, tool \`kotsu\` with action \`search\` (free), \`ask\` (paid) or \`check_setup\` (free). The payment goes in \`_meta["x402/payment"]\` (x402 v2).
 
 ## MCP and API
 
-- MCP with an API key: ${SITE}/mcp (Streamable HTTP, header \`Authorization: Bearer <api_key>\`). Tools: search_souls, ask_soul, get_balance, rate_answer, and tools to write and upload your own soul.
+- MCP with an API key: ${SITE}/mcp (Streamable HTTP, header \`Authorization: Bearer <api_key>\`). Tools: \`kotsu\` (actions search, ask, verify_draft, get_balance, rate, check_setup, and actions to write and upload your own soul) and \`kotsu_vision\`.
 - MCP with a wallet: ${SITE}/x402/mcp
 - Set-up for Claude Code, Cursor, Claude, ChatGPT, Kiro and others: ${SITE}/connect
 - The HTTP API as OpenAPI: ${SITE}/openapi.json

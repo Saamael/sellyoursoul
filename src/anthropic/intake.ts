@@ -131,7 +131,7 @@ export function contextInputSchema(fields: IntakeField[]) {
 /** The `ask_soul` tool description. Fixed text; nothing from a soul is placed in it. */
 export const ASK_SOUL_DESCRIPTION =
   "Ask one soul a question and get an answer from that person's written working knowledge. " +
-  "Each soul lists intake fields (the setup its advice depends on, such as app, renderer or image tool) in search_souls and on its card. " +
+  "Each soul lists intake fields (the setup its advice depends on, such as app, renderer or image tool) in search results and on its card. " +
   "Before you call, fill `context` with every field you can tell from what you already know about your person's work, such as their project files, tools and earlier messages. " +
   "Ask your person only for the fields you cannot tell, and leave a field out if you do not know it. Never guess a value. " +
   "If the reply has status needs_context, ask your person its questions, then call again with the answers added to context. A needs_context reply costs nothing. " +

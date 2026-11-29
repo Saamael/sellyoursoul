@@ -7,6 +7,7 @@
     "shoot": "node design/tools/shoot.mjs",
     "site:build": "node scripts/build-site.mjs",
     "dev": "npm run site:build && wrangler dev --env= --ip 127.0.0.1 --port 8787",
+    "start:local": "node scripts/local-setup.mjs && npm run dev",
     "deploy:check": "npm run site:build && wrangler deploy --dry-run --env= && wrangler deploy --dry-run --env preview",
     "deploy:preview": "npm run site:build && wrangler deploy --env preview",
     "deploy": "npm run site:build && wrangler deploy --env=",
@@ -14,6 +15,9 @@
     "test": "npm run test:node && npm run test:worker",
     "test:node": "node --test \"src/**/*.test.ts\"",
     "test:worker": "vitest run",
+    "test:security": "node --test \"src/security/*.test.ts\" \"src/scrub/*.test.ts\" src/answer/guards.test.ts src/answer/gaps.test.ts src/log/log.test.ts && vitest run test/worker/security-redteam.test.ts test/worker/edge-guards.test.ts",
+    "setup:check": "node scripts/setup-check.ts",
+    "security:battery": "node scripts/security-battery.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

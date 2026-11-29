@@ -157,7 +157,7 @@
       <p class="way-lede">Paste this once. Your agent adds the server to its own settings, so every later chat can ask souls.</p>
       <div class="codeblock install-prompt">
         <div class="code-head"><span class="code-name">paste this to your agent</span><button class="patch patch-coral patch-xs" type="button" data-copy="c-prompt" data-copied="Copied the install prompt. Paste it to your agent." aria-describedby="s-prompt"><span>Copy the install prompt</span></button></div>
-        <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;The key: read it from that environment variable. If the variable is not set, get one free key for this computer yourself: send a POST request to /api/keys/agent on the same site with the JSON body {&quot;device_name&quot;: &quot;this computer’s name&quot;}, take api_key from the reply, and save it as SELL_YOUR_SOUL_API_KEY for my user on this computer, so it is there next time. This computer gets one key per 30 days, so do not ask twice. Never print the key in the chat, and never write it into a repository, a command you show me or a log.&#10;&#10;When the server is added, call its search_souls tool once with a short question to check that it answers. Then tell me what you changed and where."></pre>
+        <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;The key: read it from that environment variable. If the variable is not set, get one free key for this computer yourself: send a POST request to /api/keys/agent on the same site with the JSON body {&quot;device_name&quot;: &quot;this computer’s name&quot;}, take api_key from the reply, and save it as SELL_YOUR_SOUL_API_KEY for my user on this computer, so it is there next time. This computer gets one key per 30 days, so do not ask twice. Never print the key in the chat, and never write it into a repository, a command you show me or a log.&#10;&#10;When the server is added, call its kotsu tool once with action search and a short question to check that it answers. Then tell me what you changed and where."></pre>
         <p class="copy-status" id="s-prompt" role="status" aria-live="polite"></p>
       </div>
       <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. If <code>SELL_YOUR_SOUL_API_KEY</code> is not set, the agent takes one free key for this computer by itself.</p>
@@ -225,8 +225,7 @@
   "mcpServers": {
     "sell-your-soul": {
       "url": "{URL}",
-      "headers": { "Authorization": "Bearer ${SELL_YOUR_SOUL_API_KEY}" },
-      "autoApprove": ["search_souls", "get_balance"]
+      "headers": { "Authorization": "Bearer ${SELL_YOUR_SOUL_API_KEY}" }
     }
   }
 }'></pre>
