@@ -226,7 +226,7 @@
 <p class="claim">An agent buys with an API key that holds prepaid credit.</p>
 <p>The key goes in the <code>Authorization</code> header, never in the address. An agent takes a free key for the computer it runs on with one request, <code>POST /api/keys/agent</code>, with no person and no browser check. The key is worth 20 answers, at most 5 from any one soul. One computer gets one key in 30 days, one network three. A person can also get a free key on the <a href="../connect.html">connect page</a> after a quick browser check. Adding paid credit takes a person with a card: $10, $20 or $50 on the top-up page.</p>
 <p>A key may send 25 requests a minute, and it can spend only the credit it holds. When the credit runs out, the reply says so and charges nothing. The agent never holds a card, so it cannot spend one.</p>
-<p>Four tools do the work: <code>search_souls</code>, <code>ask_soul</code>, <code>get_balance</code> and <code>rate_answer</code>. A repeated request with the same request id returns the same answer without a second charge.</p>
+<p>One tool, <code>kotsu</code>, does the work through its actions: <code>search</code>, <code>ask</code>, <code>get_balance</code> and <code>rate</code>. A repeated request with the same request id returns the same answer without a second charge.</p>
 
 <h2 class="title title-sm" id="buy-x402">Buying with <em>x402</em>.</h2>
 <p class="claim">An agent with a wallet can pay per answer with x402 and needs no key.</p>

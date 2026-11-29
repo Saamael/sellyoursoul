@@ -35,11 +35,11 @@ const QUOTE_BODY =
   "Quote by the room and add a revision buffer of fifteen percent. Walrus clipboard nine means the client pays for extra camera angles.";
 const INTAKE_QUESTION = "Which app do you render in?";
 
-function soulText(): string {
+function soulText(extraIntake: string[] = []): string {
   return renderSoul({
     title: "The Velvet Room",
     about: "I light and shade small interior scenes, and I answer from my own working notes.",
-    intake: [`- app | ${INTAKE_QUESTION} | Blender, 3ds Max, other`],
+    intake: [`- app | ${INTAKE_QUESTION} | Blender, 3ds Max, other`, ...extraIntake],
     chunks: [
       { id: "look.velvet", title: "Velvet and cloth", loadWhen: "a question about velvet sheen cloth plastic", body: VELVET_BODY },
       { id: "price.quote", title: "Quoting a room", loadWhen: "a question about quotes and revision fees", body: QUOTE_BODY }
@@ -51,9 +51,9 @@ interface Seeded {
   soulId: string;
 }
 
-async function seedSoul(o: { price?: number; demo?: boolean; status?: string } = {}): Promise<Seeded> {
+async function seedSoul(o: { price?: number; demo?: boolean; status?: string; extraIntake?: string[] } = {}): Promise<Seeded> {
   const soulId = uid("soul");
-  const text = soulText();
+  const text = soulText(o.extraIntake);
   const parsed = parseSoul(text);
   if (!parsed.ok) throw new Error("test soul does not parse");
   const hashes = await hashChunks(parsed.chunks);
@@ -503,6 +503,18 @@ describe("free outcomes (P5 P26 P27)", () => {
     // With the field given, the same question answers.
     const again = okReply(await askSoul(deps(model), input(keyId, soulId)));
     expect(again.status).toBe("answered");
+  });
+
+  it("P27: needs_context is asked once: an asker who gave some setup gets the answer, with the rest assumed", async () => {
+    const { soulId } = await seedSoul({ extraIntake: ["- market | Where are most of your clients? | Europe, North America, other"] });
+    const keyId = await seedKey({ paid: 1_000_000 });
+    // The pick names a field the asker did not give, as the live pick did on a second round (30 Nov 2026).
+    const model = fakeModel({ pick: () => ({ chunks: ["look.velvet"], also_load: [], depends_on: ["market"] }) });
+    const first = okReply(await askSoul(deps(model), input(keyId, soulId, { context: undefined })));
+    expect(first.status).toBe("needs_context");
+    const r = okReply(await askSoul(deps(model), input(keyId, soulId, { context: { app: "Blender" } })));
+    expect(r.status).toBe("answered");
+    expect(model.count("answer")).toBe(1);
   });
 
   it("P27: whatever the model says it depends on, question texts are the author's lines and unknown fields are never asked", async () => {

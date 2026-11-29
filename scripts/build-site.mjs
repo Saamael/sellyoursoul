@@ -178,7 +178,7 @@ The terms in a 402:
 
 ## MCP and API
 
-- MCP with an API key: ${SITE}/mcp (Streamable HTTP, header \`Authorization: Bearer <api_key>\`). Tools: \`kotsu\` (actions search, ask, verify_draft, get_balance, rate, check_setup, and actions to write and upload your own soul) and \`kotsu_vision\`.
+- MCP with an API key: ${SITE}/mcp (Streamable HTTP, header \`Authorization: Bearer <api_key>\`). Tools: \`kotsu\` (actions search, ask, verify_draft, get_balance, rate, check_setup, and actions to write and upload your own soul) and \`kotsu_vision\` (the Vision Soul: measures an image for your agent. Grid and zoom, colours with Pantone, composition, signs of editing or AI generation, and the difference between two images. 1¢ a look, 2¢ a comparison, refused before any charge above 2.9 MP for forensics, 4.6 MP for inspect, 1.0 MP for a comparison).
 - MCP with a wallet: ${SITE}/x402/mcp
 - Set-up for Claude Code, Cursor, Claude, ChatGPT, Kiro and others: ${SITE}/connect
 - The HTTP API as OpenAPI: ${SITE}/openapi.json

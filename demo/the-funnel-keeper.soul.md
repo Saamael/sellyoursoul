@@ -64,7 +64,7 @@ Load when: what is a good trial conversion rate, free to paid benchmark, freemiu
 Depends on: model, audience
 Links: [[metrics.funnel-math]] [[trial.model-choice]]
 
-The most useful public dataset I know comes from a 2023 survey of over 1,000 products run by Lenny Rachitsky, Kyle Poyar of OpenView and Pendo. It measured the share of new accounts paying within their first 6 months, counted by cohort. Their bands:
+The most useful public dataset I know comes from a 2023 survey of over 1,000 products run by a large product newsletter together with OpenView and Pendo. It measured the share of new accounts paying within their first 6 months, counted by cohort. Their bands:
 
 - **Freemium, self-serve**: good 3 to 5%, great 6 to 8%.
 - **Freemium with sales assist**: good 5 to 7%, great 10 to 15%.

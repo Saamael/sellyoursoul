@@ -572,8 +572,12 @@ async function pipeline(deps: AskSoulDeps, input: AskSoulInput): Promise<AskSoul
     if (!covered) return notCovered(given);
   }
 
-  // 8. needs context: the picked chunks depend on setup the asker did not give
-  let missingNeeded = modelIds.length ? neededFields(gp.pick.depends_on, live.fields, given) : [];
+  // 8. needs context: the picked chunks depend on setup the asker did not give. Asked once only: an asker who already
+  // gave some setup (in `context` or in the question's words) gets the answer, with the setup it assumes named in its
+  // first sentence (assumptionRule below). The pick names fields afresh on each call, so asking again could go on for
+  // several rounds, a different field each time (live check, 30 Nov 2026).
+  const gaveSetup = Object.keys(given).length > 0;
+  let missingNeeded = modelIds.length && !gaveSetup ? neededFields(gp.pick.depends_on, live.fields, given) : [];
   if (missingNeeded.length > 0 && deps.elicit) {
     const res = await deps.elicit(elicitRequest(live.fields, missingNeeded));
     if (res.action === "accept") {
