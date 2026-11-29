@@ -52,7 +52,7 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [x] The wallet door lists `kotsu` and `kotsu_vision` and answers `check_setup` free.
 - [x] A `kotsu_vision` call on production is answered by the Vision Soul and charged 1 cent of free credit; an image over the cap is refused with nothing charged.
 - [x] Judge access: a free agent key works with no expiry; the free-key pool holds 491 of 500.
-- [ ] Cloudflare zone settings (Security > Bots, AI Crawl Control): Bot Fight Mode off, "Block AI bots" off, so agents are never challenged (`docs/deploy/DEPLOY.md`).
+- [x] Agents are not challenged: ClaudeBot, GPTBot, python-requests and curl all get 200 on `/llms.txt`, `/sell-your-soul.md`, `/api/souls` and `/x402/mcp` (checked 30 Nov 2026).
 - [ ] One real test payout to a US bank account ($10), to prove Stripe payouts end to end.
 - Rollback if needed: `npx wrangler rollback` (code only; migrations and secrets stay).
 
@@ -69,7 +69,8 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 
 - [x] Filtered copy built locally in `~/Projects/sell-your-soul-public` from a fresh clone of `main`, with the approved strip list removed from every commit (git filter-repo). the same commit count before and after (all of `main`, 203 commits at the last rebuild), first commit 12 Nov 2026; typecheck, Node, Worker and security tests and the dry run all pass there. Not pushed anywhere.
 - [x] gitleaks 8.30.1 (`gitleaks git --redact --log-opts=--all`), allowed by Igor on 30 Nov 2026: the filtered copy has 5 findings, all false positives (a runtime-built test PEM, a fake soul key in three round-1 mockups, a line in `PAYMENTS.md` that only names settings). The private repo's other 73 are judge-call ids in `spikes/model-replay/`, which the filter strips.
-- [ ] After a clean gitleaks run and Igor's go: create the public GitHub repo, push the filtered copy, set the About section and the MIT license.
+- [x] The filtered copy is pushed to a new **private** GitHub repo, `Saamael/sellyoursoul` (About text, homepage sellyoursoul.dev, topics; GitHub detects the MIT license). The working repo `Saamael/sell-your-soul` stays private.
+- [ ] Igor switches `Saamael/sellyoursoul` to public (Settings > Danger Zone > Change visibility), or: `gh repo edit Saamael/sellyoursoul --visibility public --accept-visibility-change-consequences`.
 - [ ] The video link and the live URL in the submission, before 4 Dec 2026, 14:00 PST.
 
 ## 3. Not done, and why
