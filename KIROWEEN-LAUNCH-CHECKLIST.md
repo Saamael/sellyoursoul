@@ -67,8 +67,8 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 
 ### 2e. Public repo and submit
 
-- [x] Filtered copy built locally in `~/Projects/sell-your-soul-public` from a fresh clone of `main`, with the approved strip list removed from every commit (git filter-repo). 201 commits before and after, first commit 12 Nov 2026; typecheck, Node, Worker and security tests and the dry run all pass there. Not pushed anywhere.
-- [ ] gitleaks over the full history of the private repo and the filtered copy (waiting for Igor to allow it).
+- [x] Filtered copy built locally in `~/Projects/sell-your-soul-public` from a fresh clone of `main`, with the approved strip list removed from every commit (git filter-repo). the same commit count before and after (all of `main`, 203 commits at the last rebuild), first commit 12 Nov 2026; typecheck, Node, Worker and security tests and the dry run all pass there. Not pushed anywhere.
+- [x] gitleaks 8.30.1 (`gitleaks git --redact --log-opts=--all`), allowed by Igor on 30 Nov 2026: the filtered copy has 5 findings, all false positives (a runtime-built test PEM, a fake soul key in three round-1 mockups, a line in `PAYMENTS.md` that only names settings). The private repo's other 73 are judge-call ids in `spikes/model-replay/`, which the filter strips.
 - [ ] After a clean gitleaks run and Igor's go: create the public GitHub repo, push the filtered copy, set the About section and the MIT license.
 - [ ] The video link and the live URL in the submission, before 4 Dec 2026, 14:00 PST.
 
@@ -76,7 +76,6 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 
 | Item | Why it is open | Cost to close |
 |---|---|---|
-| gitleaks on the full history | The binary download was blocked by the permission system; Igor allows it before the public push. The repo's own scanner found no real secret in 4,064 text blobs. | 5 minutes once allowed |
 | A real-model red-team rerun (the S7 prompts) with Opus 5.5 as the answer model | The guards are tested without a model; the last real-model run used Haiku. | About US$0.50 |
 | A per-key coverage meter for drip extraction | Designed (a farming-watch rule over `answers.chunk_ids`), not built: it changes the watch and its tests. | Half a day |
 | An independent battery for the new guards and the company-fact warnings | Both sets were written alongside the code, so their 100% is in-sample. | A second person or session writes fresh attacks |
