@@ -18,10 +18,18 @@ function wranglerVars(): { prod: PaymentsEnv & Record<string, string>; preview: 
 // A made-up address for the test, never a real wallet.
 const TEST_WALLET = `0x${'5a'.repeat(20)}`;
 
-test('go-live: with the placeholder address x402 and USDC stay off in production', () => {
+test('go-live: production x402 follows HOUSE_WALLET (placeholder = off; a real address = on, paying that address)', () => {
   const { prod } = wranglerVars();
-  assert.equal(parseX402(prod).on, false);
-  assert.deepEqual(parseX402(prod), { on: false, reason: 'no_wallet' });
+  if (prod.HOUSE_WALLET === 'REPLACE_WITH_PUBLIC_HOUSE_ADDRESS') {
+    assert.deepEqual(parseX402(prod), { on: false, reason: 'no_wallet' });
+    return;
+  }
+  // A public address only: 0x plus 40 hex characters, never a key.
+  assert.match(prod.HOUSE_WALLET, /^0x[0-9a-fA-F]{40}$/);
+  const x = parseX402(prod);
+  assert.ok(x.on);
+  assert.equal(x.payTo, prod.HOUSE_WALLET);
+  assert.equal(x.network.caip2, 'eip155:8453');
 });
 
 test('go-live: a real address turns on x402 on Base mainnet through PayAI, and nothing else in USDC', () => {
