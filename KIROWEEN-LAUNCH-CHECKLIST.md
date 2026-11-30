@@ -91,3 +91,7 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 | A per-key coverage meter for drip extraction | Designed (a farming-watch rule over `answers.chunk_ids`), not built: it changes the watch and its tests. | Half a day |
 | An independent battery for the new guards and the company-fact warnings | Both sets were written alongside the code, so their 100% is in-sample. | A second person or session writes fresh attacks |
 | A live test payout | Stripe bank payouts are on in production but not yet proven with a real payout. | One payout of $10, about 5 minutes plus Stripe's timing |
+
+## 4. December, after the submission
+
+- [ ] Sign-in on `https://mcp.kotsulab.org` (Igor's decision, 1 Dec: start Sat 5 Dec, not before). Make it a proper OAuth resource on the same Worker, served at the root as well as `/mcp`, with sellyoursoul.dev unchanged. Its protected-resource metadata names `mcp.kotsulab.org`; authorization-server metadata and registration answer there (CIMD and dynamic client registration, PKCE, an `offline_access` scope); its 401 challenges point to its own metadata; Anthropic's IP range is allowed through Cloudflare. Then test from claude.ai, Claude Desktop and ChatGPT, and deploy only on Igor's go. Research: `~/Projects/kotsulab-site/research/2026-12-01-one-click-mcp.md` (sections 5 and 6) and `2026-12-01-state-of-kotsu.md`. Until then the kotsulab.org site ships its Connect block switched off.
