@@ -147,7 +147,7 @@
 		"MAP_MODE": "off",
 		// x402 on Base mainnet. It stays off until HOUSE_WALLET is a real 0x address: the founder's
 		// public receiving address, never a key. Revert: X402_NETWORK "base-sepolia", deploy.
-		"HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
+		"HOUSE_WALLET": "0xEE5BE04c955C7CE7DCfAeB832aeB799ad0321059",
 		// PayAI needs no key: 1,000 free settlements per receiving wallet, then about $0.0016 each (PAYMENTS.md section 7).
 		"X402_NETWORK": "base",
 		"X402_FACILITATOR_URL": "https://facilitator.payai.network",
