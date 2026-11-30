@@ -426,7 +426,9 @@ describe("the owner: new version, list, publish, delete", () => {
       ask_url: `${SITE}/summon?soul=${s1.slug}`
     });
     expect(r.text).toContain("7 paid answers, 4 free tastes");
-    expect(r.text).not.toContain("11");
+    // Paid answers and free tastes are shown apart, never added up (7 + 4 = 11). The random soul_id and slug are taken
+    // out first, since either can hold "11" by chance.
+    expect(r.text.replaceAll(s1.soul_id, "").replaceAll(s1.slug, "")).not.toContain("11");
     expect(ListMySoulsOutput.parse((await tool("list_my_souls", {}, b.key)).sc).souls.map((s) => s.soul_id)).toEqual([s2.soul_id]);
     const none = await seedKey();
     expect(ListMySoulsOutput.parse((await tool("list_my_souls", {}, none.key)).sc).souls).toEqual([]);
