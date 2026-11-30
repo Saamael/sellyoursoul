@@ -1,7 +1,7 @@
 # Kiroween 2026 launch checklist
 
 Deadline: **4 Dec 2026, 14:00 PST** (22:00 UTC); our own target is Thu 3 Dec. Branch: `main`, pushed to the private repo.
-Production runs version `29702880` (deployed 30 Nov 2026); later commits change only hooks, docs and this file. Updated 30 Nov 2026.
+Production runs version `ae1064b4` (deployed 30 Nov 2026: the Vision Soul description and a "How to read this" note on forensics replies); later commits change only docs and this file. Updated 30 Nov 2026.
 
 Part 1 is what the repo proves on its own, with the results of the last run. Part 2 is what is done live and what is
 left for the founder. Part 3 is what is not done.
@@ -54,6 +54,9 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [x] Judge access: a free agent key works with no expiry; the free-key pool holds 491 of 500.
 - [x] Agents are not challenged: ClaudeBot, GPTBot, python-requests and curl all get 200 on `/llms.txt`, `/sell-your-soul.md`, `/api/souls` and `/x402/mcp` (checked 30 Nov 2026).
 - [ ] One real test payout to a US bank account ($10), to prove Stripe payouts end to end.
+- [x] The Vision Soul is described as it is: `tools/list` names only the 7 served actions, the forensics check says it is a metadata and compression check and not an AI-image detector, and every forensics reply ends with "How to read this" (checked live on a public-domain photo).
+- [ ] Waiting for Igor's go: x402 on Base mainnet, deployed from branch `x402-mainnet-live` with the house address added, then one real test payment.
+- [x] Vision Soul engine update live (kotsu-vision-soul 6c2947b0, 30 Nov): AI markers only from generator fields. Live check through sellyoursoul.dev: two public-domain photos with Lightroom XMP read `camera_provenance_present` and `inconclusive_no_provenance_markers`, `ai_markers` empty, caveat still attached.
 - Rollback if needed: `npx wrangler rollback` (code only; migrations and secrets stay).
 
 ### 2d. The demo (record once, about 3 minutes)
