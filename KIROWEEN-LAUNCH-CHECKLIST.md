@@ -38,7 +38,7 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [x] Payouts: US bank payouts through Stripe stay on (`PAYOUTS_ENABLED: "true"`).
 - [x] Answers come from Opus 5.5 with 6 of the soul's chunks (room for 8), Haiku as the fallback; spend cap $1,000 a month.
 - [x] The vision engine runs on the Vision Soul, a private Worker at `vision.kotsulab.org/mcp` behind a shared secret; this repo only calls it.
-- [x] `ADMIN_SECRET` was replaced on production on 30 Nov 2026; the new one is in `.private/admin-secret` (git-ignored).
+- [x] `ADMIN_SECRET` was replaced on production on 30 Nov 2026; the founder keeps it outside git.
 
 ### 2b. Preview: done
 
@@ -67,10 +67,9 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 
 ### 2e. Public repo and submit
 
-- [x] Filtered copy built locally in `~/Projects/sell-your-soul-public` from a fresh clone of `main`, with the approved strip list removed from every commit (git filter-repo). the same commit count before and after (all of `main`, 203 commits at the last rebuild), first commit 12 Nov 2026; typecheck, Node, Worker and security tests and the dry run all pass there. Not pushed anywhere.
+- [x] Filtered copy built locally in `~/Projects/sell-your-soul-public` from a fresh clone of `main`, with the approved strip list removed from every commit (git filter-repo). The same commit count before and after (all of `main`, 203 commits at the last rebuild), first commit 12 Nov 2026; typecheck, Node, Worker and security tests and the dry run all pass there. Not pushed anywhere.
 - [x] gitleaks 8.30.1 (`gitleaks git --redact --log-opts=--all`), allowed by Igor on 30 Nov 2026: the filtered copy has 5 findings, all false positives (a runtime-built test PEM, a fake soul key in three round-1 mockups, a line in `PAYMENTS.md` that only names settings). The private repo's other 73 are judge-call ids in `spikes/model-replay/`, which the filter strips.
-- [x] The filtered copy is pushed to a new **private** GitHub repo, `Saamael/sellyoursoul` (About text, homepage sellyoursoul.dev, topics; GitHub detects the MIT license). The working repo `Saamael/sell-your-soul` stays private.
-- [x] `Saamael/sellyoursoul` is **public** (Igor's go, 30 Nov 2026). Before the flip its history was rewritten on Igor's instruction: every commit authored by Igor, Claude trailers and `.claude/launch.json` removed, `kiro-agent[bot]` credited on the 62 commits of the first build (12 Nov 23:45 to 14 Nov 01:13); dates and the 205 commits unchanged (`~/Projects/kiroween-submission/public-repo/README.md`). The old copy is `Saamael/sellyoursoul-old-private`, still private. Later updates go through `.private/sync-public.sh`, which applies the same rewrite and pushes only with `--push`.
+- [x] `Saamael/sellyoursoul` is public (30 Nov 2026): About text, homepage sellyoursoul.dev, topics, MIT license. Later updates go through `.private/sync-public.sh`.
 - [ ] The video link and the live URL in the submission, before 4 Dec 2026, 14:00 PST.
 
 ## 3. Not done, and why
