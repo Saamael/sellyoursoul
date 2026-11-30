@@ -1,7 +1,7 @@
 # Kiroween 2026 launch checklist
 
 Deadline: **4 Dec 2026, 14:00 PST** (22:00 UTC); our own target is Thu 3 Dec. Branch: `main`, pushed to the private repo.
-Production runs version `ae1064b4` (deployed 30 Nov 2026: the Vision Soul description and a "How to read this" note on forensics replies); later commits change only docs and this file. Updated 30 Nov 2026.
+Production runs version `ae1064b4` (deployed 30 Nov 2026: the Vision Soul description and a "How to read this" note on forensics replies); later commits change only docs and this file. The Vision Soul runs `6c2947b0` (engine fix, 30 Nov). Updated 30 Nov 2026, evening.
 
 Part 1 is what the repo proves on its own, with the results of the last run. Part 2 is what is done live and what is
 left for the founder. Part 3 is what is not done.
@@ -14,11 +14,11 @@ Last run: 30 Nov 2026, on `main` and again on the filtered public copy (`~/Proje
 |---|---|---|
 | Types | `npm run typecheck` | exit 0 |
 | Unit and property tests | `npm run test:node` | exit 0, 359 of 359 pass |
-| Worker tests, workerd with local D1 and R2 | `npm run test:worker` | exit 0, 29 files, 473 pass, 6 skipped |
+| Worker tests, workerd with local D1 and R2 | `npm run test:worker` | exit 0, 29 files, 475 pass, 6 skipped |
 | Red-team suite | `npm run test:security` | exit 0, 86 Node tests and 15 Worker tests pass |
 | Prompt, parser and scrubber locked together | `node prompts/tests/run-tests.mjs` | exit 0, 33 of 33 |
 | Leftover placeholder marker | `npm run check:markers` | exit 0, none in pages, scripts, src or prompts |
-| Build and dry run, both environments | `npm run deploy:check` | exit 0, 2,066 KiB upload (434 KiB gzip), nothing deployed |
+| Build and dry run, both environments | `npm run deploy:check` | exit 0, 2,067 KiB upload (434 KiB gzip), nothing deployed |
 | Attack battery, before and after | `node scripts/security-battery.ts --ref HEAD` and without `--ref` | see the table in `docs/SECURITY.md` section 5 |
 | Local run | `npm run start:local` | a free agent key, `tools/list` shows `kotsu` and `kotsu_vision`, `check_setup` answers on the wallet door with no key |
 
@@ -55,8 +55,11 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [x] Agents are not challenged: ClaudeBot, GPTBot, python-requests and curl all get 200 on `/llms.txt`, `/sell-your-soul.md`, `/api/souls` and `/x402/mcp` (checked 30 Nov 2026).
 - [ ] One real test payout to a US bank account ($10), to prove Stripe payouts end to end.
 - [x] The Vision Soul is described as it is: `tools/list` names only the 7 served actions, the forensics check says it is a metadata and compression check and not an AI-image detector, and every forensics reply ends with "How to read this" (checked live on a public-domain photo).
-- [ ] Waiting for Igor's go: x402 on Base mainnet, deployed from branch `x402-mainnet-live` with the house address added, then one real test payment.
+- [ ] Waiting for Igor's go: x402 on Base mainnet, deployed from branch `x402-mainnet-live` with the house address added, then one real test payment. The branch also switches the connect, blog, privacy, refunds and sellers pages to "wallet payments are on" (PayAI named); revert is deploying `main`. The step-by-step notes stay in the private repo.
 - [x] Vision Soul engine update live (kotsu-vision-soul 6c2947b0, 30 Nov): AI markers only from generator fields. Live check through sellyoursoul.dev: two public-domain photos with Lightroom XMP read `camera_provenance_present` and `inconclusive_no_provenance_markers`, `ai_markers` empty, caveat still attached.
+- [x] Readiness re-run on production, 30 Nov evening, no paid call: `tools/list` on the wallet door names the 7 served Vision actions and the honest forensics line; `/mcp` with no key answers 401; `check_setup` answers free with findings by line; `search` finds souls; `/api/souls` lists 15 (12 demo, 3 uploaded); a wallet `ask` and `POST /api/x402/ask` answer `payments_off` (503) with nothing charged; `/sell-your-soul.md`, `/llms.txt` and `/connect` load and match what production does.
+- [ ] Not re-run after today's deploys: the paid ask (5¢, demo step 3) and the look-alike refusal (step 4) need an API key. This machine's network already took its one free agent key and the reboot deleted the saved copy. A key from the Connect page in a browser, or Igor's own key, closes it.
+- [ ] Found on the re-run, not changed (a guard): the secret scanner reads a mixed-case relative path of 20 or more characters, such as `design/round-2/mascot/GENERATION-LOG.md`, as a random key (`high_entropy`). `check_setup` on this repo's own `.kiro/steering/` then warns "looks like a key" on 3 lines, and an upload with such a path stops at `secrets`. Paths starting with `./` pass. Fixing it means changing `lineHasHighEntropy` in `src/scrub/catalogue.ts` with property P2 kept; Igor decides.
 - Rollback if needed: `npx wrangler rollback` (code only; migrations and secrets stay).
 
 ### 2d. The demo (record once, about 3 minutes)
@@ -73,6 +76,8 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [x] Filtered copy built locally in `~/Projects/sell-your-soul-public` from a fresh clone of `main`, with the approved strip list removed from every commit (git filter-repo). The same commit count before and after (all of `main`, 203 commits at the last rebuild), first commit 12 Nov 2026; typecheck, Node, Worker and security tests and the dry run all pass there. Not pushed anywhere.
 - [x] gitleaks 8.30.1 (`gitleaks git --redact --log-opts=--all`), allowed by Igor on 30 Nov 2026: the filtered copy has 5 findings, all false positives (a runtime-built test PEM, a fake soul key in three round-1 mockups, a line in `PAYMENTS.md` that only names settings). The private repo's other 73 are judge-call ids in `spikes/model-replay/`, which the filter strips.
 - [x] `Saamael/sellyoursoul` is public (30 Nov 2026): About text, homepage sellyoursoul.dev, topics, MIT license. Later updates go through `.private/sync-public.sh`.
+- [x] Public repo updated by the sync on 30 Nov (public main 690dc8b), with Igor's go; three private notes (the Vision check and the two x402 go-live notes) are left out, and the sync's stop-checks now read a log file, so a match can no longer slip past them.
+- [x] The sync after x402 is ready: a no-push dry run from `x402-mainnet-live` builds 215 commits, 5 new on the public main, with both x402 docs absent; typecheck, 362 Node tests, 475 Worker tests and the dry run pass in that copy. Five comments there name the stripped docs (`scripts/x402-buyer/`, `src/payments/golive.test.ts`, `wrangler.jsonc`); harmless, or reword before the push.
 - [ ] The video link and the live URL in the submission, before 4 Dec 2026, 14:00 PST.
 
 ## 3. Not done, and why
