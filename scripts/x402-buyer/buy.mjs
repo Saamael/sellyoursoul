@@ -1,4 +1,4 @@
-// Pays for one answer on Sell Your Soul with x402, from a buyer wallet (TEST-PAYMENT.md). A person runs this; an
+// Pays for one answer on Sell Your Soul with x402, from a buyer wallet. A person runs this; an
 // agent never does, and never sees the key.
 //
 //   cd scripts/x402-buyer && npm install

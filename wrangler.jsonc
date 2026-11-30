@@ -145,7 +145,7 @@
 		"PAYOUTS_ENABLED": "true",
 		"PAYOUT_METHODS": "usdc_base,stripe_connect",
 		"MAP_MODE": "off",
-		// x402 on Base mainnet (X402-GO-LIVE.md). It stays off until HOUSE_WALLET is a real 0x address: the founder's
+		// x402 on Base mainnet. It stays off until HOUSE_WALLET is a real 0x address: the founder's
 		// public receiving address, never a key. Revert: X402_NETWORK "base-sepolia", deploy.
 		"HOUSE_WALLET": "REPLACE_WITH_PUBLIC_HOUSE_ADDRESS",
 		// PayAI needs no key: 1,000 free settlements per receiving wallet, then about $0.0016 each (PAYMENTS.md section 7).
@@ -156,7 +156,7 @@
 		// Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). 0 switches it off.
 		"AGENT_KEYS_PER_DAY": "25",
 		// Free starts new x402 wallets may take, for everyone together per UTC day (mainnet only). 0 switches them off.
-		// 0 only while the founder's first real test payment runs, so it settles; back to 25 right after (X402-GO-LIVE.md step 4).
+		// 0 only while the founder's first real test payment runs, so it settles; back to 25 right after it.
 		"X402_FREE_STARTS_PER_DAY": "0",
 		// Free browser keys (POST /api/keys/demo): a ceiling for everyone per UTC day (0 switches them off), the device
 		// mark ("off"; "non_eu": not read in the EU, EEA, UK or Switzerland; "ask_eu": read only on a yes there, and no free key on a no; "all"),

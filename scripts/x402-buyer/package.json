@@ -2,7 +2,7 @@
   "name": "x402-buyer",
   "private": true,
   "type": "module",
-  "description": "Pays for one Sell Your Soul answer with x402 from a buyer wallet (TEST-PAYMENT.md). Run by a person, never by an agent.",
+  "description": "Pays for one Sell Your Soul answer with x402 from a buyer wallet. Run by a person, never by an agent.",
   "dependencies": {
     "viem": "2.57.20"
   }

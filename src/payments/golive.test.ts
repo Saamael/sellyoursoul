@@ -1,4 +1,4 @@
-// X402-GO-LIVE.md: the production vars in wrangler.jsonc, read as they will deploy. With the placeholder address x402
+// x402 go-live: the production vars in wrangler.jsonc, read as they will deploy. With the placeholder address x402
 // stays off; with a real address the only change is x402 on Base mainnet through PayAI, while USDC top-ups stay
 // off and preview stays on test USDC.
 import { test } from 'node:test';
