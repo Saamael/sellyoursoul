@@ -944,20 +944,26 @@ describe("properties over every reply", () => {
   it("P13: no reply (body or headers) except the one that created a key holds any 8-character piece of it, or an encoded form; no log line does", () => {
     expect(recorded.length).toBeGreaterThan(50);
     expect(plantedKeys.size).toBeGreaterThan(8);
+    // Every piece is checked against every reply and log line; the hits are collected and asserted once, because
+    // tens of thousands of separate expect() calls made this test take about 4 s.
+    const hays = recorded.map((r) => `${r.text}\n${r.headers}`);
+    const leaks: string[] = [];
     for (const key of plantedKeys) {
       const pieces = forms(key);
-      for (const r of recorded) {
-        if (r.creates === key) continue;
-        const hay = `${r.text}\n${r.headers}`;
-        for (const p of pieces) expect(hay.includes(p), `${r.method} ${r.path} ${r.status}`).toBe(false);
-      }
-      for (const line of logged) for (const p of pieces) expect(line.includes(p)).toBe(false);
+      recorded.forEach((r, i) => {
+        if (r.creates === key) return;
+        for (const p of pieces) if (hays[i]!.includes(p)) leaks.push(`${r.method} ${r.path} ${r.status}`);
+      });
+      logged.forEach((line, i) => {
+        for (const p of pieces) if (line.includes(p)) leaks.push(`log line ${i}`);
+      });
     }
+    expect(leaks).toEqual([]);
     // the creating replies do hold their key, once
     const creators = recorded.filter((r) => r.creates !== null);
     expect(creators.length).toBeGreaterThan(3);
     for (const c of creators) expect(c.text.split(c.creates!).length - 1).toBeGreaterThanOrEqual(1);
-  });
+  }, 20_000);
 
   it("P34: every error body has a code from the table, its table status and charged_micro 0; every reply carries the security headers", () => {
     const errors = recorded.filter((r) => r.path.startsWith("/api/") && r.status >= 400 && r.text.startsWith("{") && r.text.includes('"error":{'));
