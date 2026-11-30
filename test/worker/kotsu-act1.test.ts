@@ -634,6 +634,10 @@ describe("kotsu_vision: the caller side of the Vision Soul", () => {
     const foren = await callMcp("tools/call", { name: "kotsu_vision", arguments: { action: "check_ai_and_forensics", image: handle } }, k.key, v);
     expect(foren.result.isError).toBeUndefined();
     expect(foren.result.structuredContent).toMatchObject({ status: "ok", backend: "vision_soul", charged_micro: 10_000 });
+    // The forensics report always carries how to read it: never "AI-made" from a keyword or a hotspot alone.
+    const forenText = foren.result.content.filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("\n");
+    expect(forenText).toContain("not an AI-image detector");
+    expect(comp.result.content.map((c: { text?: string }) => c.text ?? "").join("\n")).not.toContain("not an AI-image detector");
 
     // A wrong secret: the Vision Soul refuses, and the caller releases the hold (nothing charged).
     const k2 = await seedFundedKey(10_000, 0);

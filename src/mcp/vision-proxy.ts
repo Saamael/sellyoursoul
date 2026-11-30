@@ -40,6 +40,18 @@ export const WASM_PIXEL_CAPS = {
   diff_images: 1_000_000,
 } as const;
 
+/**
+ * Sent after every forensics report. The engine's verdict comes from metadata keywords and compression hotspots, and
+ * a plain keyword can match ordinary text (a Lightroom export's `aux:ImageNumber` contains "imagen"), so a real photo
+ * can come back `ai_provenance_detected`. The caller's agent must not pass that on as "AI-made".
+ */
+export const FORENSICS_CAVEAT =
+  "How to read this: it is a metadata and compression check, not an AI-image detector, and it cannot tell a real photo " +
+  "from a generated one by its pixels. `ai_provenance_detected` only means a generator keyword was found in the file's " +
+  "metadata (listed in `metadata.ai_markers`); a short keyword can match ordinary text, so check what matched before " +
+  "saying the image is AI-made. Hotspots (`local_tampering_or_compression_suspect`) also appear in real, resaved photos: " +
+  "zoom in before calling anything edited. No camera data proves nothing either way.";
+
 /** Bytes of SHA-256 kept in an image handle: 16 bytes, 32 hex characters (128 bits). */
 export const HANDLE_BYTES = 16;
 export const HANDLE_RE = /^img_[0-9a-f]{32}$/i;
@@ -584,6 +596,7 @@ export async function kotsuVisionTool(
     }
 
     const charged = await settle(true);
+    const text = input.action === "check_ai_and_forensics" ? `${parsed.text}\n\n${FORENSICS_CAVEAT}` : parsed.text;
     return {
       structured: {
         status: "ok",
@@ -595,7 +608,7 @@ export async function kotsuVisionTool(
         ...(parsed.parsedJson !== undefined ? { data: parsed.parsedJson } : { body: parsed.text.slice(0, 8000) }),
         charged_micro: charged,
       },
-      text: parsed.text,
+      text,
       images: parsed.images.length > 0 ? parsed.images : undefined,
       isError: false,
     };
