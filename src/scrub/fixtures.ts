@@ -29,6 +29,14 @@ export function entropyRun(n = 40): string {
   }
 }
 
+/** A 40-character standard base64 run with "/" and "+" in it, the shape of many cloud secret keys. */
+export function base64KeyWithSlash(n = 40): string {
+  for (;;) {
+    const s = rand(B64, n);
+    if (/\//.test(s) && /\+/.test(s) && /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s)) return s;
+  }
+}
+
 export function ownSoulKey(): string {
   return ['ss', 'k_'].join('') + rand(CROCKFORD, 38);
 }
@@ -114,4 +122,7 @@ export const BENIGN_LINES = [
   'api_key: ANTHROPIC_API_KEY',
   'api_key: [your key here]',
   'token = <your-token-value>',
+  'The prompts and seeds are in `design/round-2/mascot/GENERATION-LOG.md`.',
+  'Follow the decisions (`design/round-2/DECISIONS.md`) and the build (`design/round-2/landing/index.html`).',
+  'Tokens, type and spacing live in `design/round-2/SYSTEM.md`; tests in src/payments/golive.test.ts:12.',
 ];

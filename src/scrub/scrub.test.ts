@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { scan, findSecrets, linesOf, containsSecret } from './index.ts';
-import { BENIGN_LINES, SECRET_SAMPLES, WRAPS, rand, randInt, ownSoulKey, ownApiKey, entropyRun } from './fixtures.ts';
+import { BENIGN_LINES, SECRET_SAMPLES, WRAPS, rand, randInt, ownSoulKey, ownApiKey, entropyRun, base64KeyWithSlash } from './fixtures.ts';
 
 /** True when any 8-character window of `secret` appears in `haystack`. */
 function leaks(haystack: string, secret: string): boolean {
@@ -141,4 +143,42 @@ test('performance: 2,000 lines scan in well under a second', () => {
   const t = performance.now();
   scan(lines.join('\n'));
   assert.ok(performance.now() - t < 1000);
+});
+
+test('relative file paths are not keys: this repo\'s own steering files scan clean', () => {
+  const dir = path.resolve(import.meta.dirname, '../../.kiro/steering');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    const r = scan(readFileSync(path.join(dir, f), 'utf8'));
+    assert.deepEqual(linesOf(r, 'secret_found'), [], f);
+  }
+  assert.equal(containsSecret('design/round-2/mascot/GENERATION-LOG.md'), false);
+});
+
+test('a base64 key with "/" and "+" is still found, alone, quoted, labelled and in prose', () => {
+  for (let i = 0; i < 50; i++) {
+    const k = base64KeyWithSlash();
+    const lead = '/' + k.slice(1); // a key can start with "/", which looks like an absolute path
+    for (const text of [k, `\`${k}\``, `(${k})`, `secret: ${k}`, `the key ${k} goes here`, `${k}==`, lead, `the key ${lead} here`]) {
+      assert.equal(containsSecret(text), true, text);
+    }
+  }
+});
+
+test('a key used as a folder in a relative file path is still found', () => {
+  for (let i = 0; i < 50; i++) {
+    for (const k of [entropyRun(40), rand('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-', 40)]) {
+      for (const text of [`docs/${k}/notes.md`, `see \`docs/${k}/notes.md\`.`, `(./docs/${k}/notes.md)`, `${k}/readme.md`]) {
+        if (/[a-z]/.test(k) && /[A-Z]/.test(k) && /\d/.test(k)) assert.equal(containsSecret(text), true, text);
+      }
+    }
+  }
+});
+
+test('a base64 key with "/" in it, written as folders of a relative file path, is still found', () => {
+  for (let i = 0; i < 50; i++) {
+    const k = base64KeyWithSlash();
+    for (const text of [`docs/${k}/notes.md`, `see \`docs/${k}/notes.md\`.`]) assert.equal(containsSecret(text), true, text);
+  }
 });

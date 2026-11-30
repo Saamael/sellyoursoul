@@ -126,6 +126,11 @@ export const OWN_KEY_RE_G = new RegExp(OWN_KEY_RE.source, 'g');
 
 const TOKEN_RE = /[A-Za-z0-9+/=_.~-]{20,}/g;
 
+// A relative file path, such as `design/round-2/mascot/GENERATION-LOG.md`: a "/" and a last segment that ends in a
+// file extension. Base64 and base64url have no ".", so a key alone never ends this way. Such a path is split at "/"
+// like a URL and every segment is still checked, so a key used as a folder name is still found.
+const FILE_PATH_RE = /\/[^/]*\.[A-Za-z][A-Za-z0-9]{0,7}$/;
+
 function classCount(s: string): number {
   let n = 0;
   if (/[a-z]/.test(s)) n++;
@@ -150,15 +155,22 @@ export function lineHasHighEntropy(copy: string): boolean {
     const start = m.index ?? 0;
     const token = m[0].replace(/^[.=~-]+|[.=~-]+$/g, '');
     if (token.length < 20) continue;
-    // URL paths are split at "/"; elsewhere a "/" can belong to a base64 secret.
+    // URL paths and relative file paths are split at "/"; elsewhere a "/" can belong to a base64 secret.
     let ws = start;
     while (ws > 0 && !/\s/.test(copy[ws - 1] ?? '')) ws--;
     let we = start + m[0].length;
     while (we < copy.length && !/\s/.test(copy[we] ?? '')) we++;
     const word = copy.slice(ws, we);
-    const pathLike = /:\/\//.test(word) || /^[./~]/.test(word);
+    const pathLike = /:\/\//.test(word) || /^[./~]/.test(word) || FILE_PATH_RE.test(token);
     const segs = (pathLike ? token.split('/') : [token]).flatMap((s) => s.replace(/=+$/, '').split('='));
     for (const seg of segs) if (isHighEntropy(seg)) return true;
+    // A base64 key holds "/" itself, so a path split cuts it into pieces (and a key can start with "/"). Outside URLs,
+    // the path without its file name is also read as one run, and caught when that run mixes upper case, lower case
+    // and digits, as a random key does.
+    if (pathLike && !/:\/\//.test(word)) {
+      const run = FILE_PATH_RE.test(token) ? token.slice(0, token.lastIndexOf('/')) : token;
+      if (/[a-z]/.test(run) && /[A-Z]/.test(run) && /\d/.test(run) && isHighEntropy(run)) return true;
+    }
   }
   return false;
 }
