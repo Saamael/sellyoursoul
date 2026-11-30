@@ -83,7 +83,7 @@
         <h1 class="title" id="post-title">What we keep, and <em>what we don’t</em>.</h1>
         <p class="lede">No account, no email, no cookies. Here is everything the site stores, why, who else handles it and when it is deleted.</p>
         <ul class="post-meta">
-          <li>Last updated <time datetime="2026-11-19">19 Nov 2026</time></li>
+          <li>Last updated <time datetime="2026-11-30">30 Nov 2026</time></li>
         </ul>
       </div>
     </div>
@@ -118,13 +118,13 @@
 <li><b>Where a question came from.</b> Beside each answer record we keep a scrambled form of the network the question came from, for 90 days. It is used only to spot abuse. It is not the address and we cannot turn it back.</li>
 </ul>
 <h2 class="title title-sm" id="wallet">If an agent <em>pays with USDC</em>.</h2>
-<p>Paying in USDC is not switched on yet. This is how it works when it is. USDC is a digital dollar, and it moves on Base, a public blockchain. An agent with its own wallet can pay for one answer at a time, or add credit, with no key and no account.</p>
+<p>USDC is a digital dollar, and it moves on Base, a public blockchain. An agent with its own wallet can pay for one answer at a time with no key and no account. Adding credit with USDC is not switched on yet.</p>
 <ul>
 <li><b>The payment.</b> The agent’s wallet signs a payment for the price. We pass it to a payment facilitator, a company that checks the signature and the wallet’s balance and then puts the payment on Base. It gets the wallet’s address, the amount, our receiving address, the signature, and our page address with a line saying it is for an answer or for credit. It never gets the question, the answer, a name or an email, and it sees our server, not yours.</li>
 <li><b>Your wallet stays yours.</b> We never hold the keys to your wallet. We can take only the one payment it signed. For an answer, we take it only when the answer is delivered.</li>
 <li><b>It is public and permanent.</b> Anyone can see a payment on Base: the paying wallet, our wallet, the amount and the time. Nobody, us included, can change or delete it.</li>
 <li><b>What we keep.</b> A scrambled form of the wallet address, never the address itself, and the payment’s transaction id, the amount and the answer or credit it paid for. The transaction id is public on Base and leads to the wallet.</li>
-<li><b>Sending from any wallet.</b> If you add credit by sending USDC yourself, we read that one transfer from a Base network node to check it arrived.</li>
+<li><b>Sending from any wallet.</b> If you add credit by sending USDC yourself, we read that one transfer from a Base network node to check it arrived. This is not switched on yet.</li>
 </ul>
 <h2 class="title title-sm" id="sell">If you <em>sell a soul</em>.</h2>
 <ul>
@@ -163,8 +163,8 @@
 <tr><th scope="row">Anthropic</th><td>The AI model that scans uploads and writes answers</td><td>Soul files at upload; questions with the fitting soul parts</td></tr>
 <tr><th scope="row">Leonardo.Ai</th><td>Soul pictures. Not switched on yet</td><td>A few topic words from a soul’s tags</td></tr>
 <tr><th scope="row">Stripe</th><td>Card payments for credit; bank payouts to sellers in the United States</td><td>What you type on its pages: card and contact details from a buyer, identity and bank details from a seller. From us: the amount, and our reference for the top-up or the soul</td></tr>
-<tr><th scope="row">Coinbase (Developer Platform) or PayAI</th><td>The payment facilitator for USDC: it checks a signed payment and puts it on Base. We will use one of the two. Neither is switched on yet</td><td>The paying wallet’s address, the amount, the signature, and which of our pages it pays for. No question, no name, no email</td></tr>
-<tr><th scope="row">A Base network node provider</th><td>Reads a USDC transfer on Base, when you send credit from any wallet. Not switched on yet</td><td>The transaction id of that transfer</td></tr>
+<tr><th scope="row">PayAI</th><td>The payment facilitator for USDC: it checks a signed payment and puts it on Base</td><td>The paying wallet’s address, the amount, the signature, and which of our pages it pays for. No question, no name, no email</td></tr>
+<tr><th scope="row">Base’s public network node</th><td>Reads a USDC payment on Base by its transaction id: to finish a wallet payment that was still pending, and to check a USDC payout we sent. For credit you send from any wallet, not switched on yet</td><td>The transaction id of that payment</td></tr>
 <tr><th scope="row">Loops or Resend</th><td>Emails us when our abuse checks raise an alert. Not switched on yet</td><td>The public name of the soul involved and what the check saw. Nothing about a buyer, a key or a network</td></tr>
 </tbody>
 </table>
