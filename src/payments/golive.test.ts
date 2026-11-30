@@ -25,7 +25,7 @@ test('go-live: production x402 follows HOUSE_WALLET (placeholder = off; a real a
     return;
   }
   // A public address only: 0x plus 40 hex characters, never a key.
-  assert.match(prod.HOUSE_WALLET, /^0x[0-9a-fA-F]{40}$/);
+  assert.match(prod.HOUSE_WALLET ?? '', /^0x[0-9a-fA-F]{40}$/);
   const x = parseX402(prod);
   assert.ok(x.on);
   assert.equal(x.payTo, prod.HOUSE_WALLET);
