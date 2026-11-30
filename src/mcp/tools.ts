@@ -7,6 +7,7 @@
 // `paying_buyers` and never an answer count or a free-taste count (R-Y13). A question, a context value or a note is
 // never put in a log line or an error.
 
+import { suggestSoul } from "../api/souls.ts";
 import { FtsChunkSearch, buildMatch } from "../answer/fts.ts";
 import { redactKeys } from "../answer/guards.ts";
 import { askSoul, type AskReply, type AskSoulDeps, type Cost as ServiceCost, type Suggestion } from "../answer/service.ts";
@@ -385,8 +386,8 @@ export function renderAsk(reply: AskReply): ToolOutput {
     }
     case "not_covered": {
       structured = { ...reply, cost: withRail(reply.cost) };
-      const hint = reply.suggestion ? `\n\n${THIRD_PARTY_PREFACE}\nAnother soul may cover it: ${reply.suggestion.name} (${reply.suggestion.reason}), soul_id: ${reply.suggestion.soul_id}.` : "";
-      text = `${reply.answer} ${reply.cost.display}.${hint}`;
+      const hint = reply.suggestion ? `\n\nAnother soul may cover it: ${reply.suggestion.name} (${reply.suggestion.reason}), soul_id: ${reply.suggestion.soul_id}.` : "";
+      text = reply.suggestion ? `${THIRD_PARTY_PREFACE}\n\n${reply.answer} ${reply.cost.display}.${hint}` : `${reply.answer} ${reply.cost.display}.`;
       break;
     }
     case "needs_context": {
@@ -397,7 +398,7 @@ export function renderAsk(reply: AskReply): ToolOutput {
     }
     case "refused": {
       structured = { ...reply, cost: withRail(reply.cost) };
-      text = `${reply.message} ${reply.cost.display}.`;
+      text = /nothing was charged/i.test(reply.message) ? reply.message : `${reply.message} ${reply.cost.display}.`;
       break;
     }
   }
@@ -441,10 +442,8 @@ export async function askSoulTool(deps: ToolDeps, input: AskToolInput): Promise<
     capNusd: deps.config.monthlyCapNusd,
     waitUntil: deps.waitUntil,
     elicit: deps.elicit,
-    suggest: async (q, exclude): Promise<Suggestion | undefined> => {
-      const [s] = await findSouls(deps.db, q, 1, exclude);
-      return s ? { soul_id: s.soul_id, name: s.name, reason: s.reason } : undefined;
-    },
+    // The same suggestion as the site and the wallet door (src/api/souls.ts): only a soul whose chunk heads match.
+    suggest: (q, exclude): Promise<Suggestion | undefined> => suggestSoul(deps.db, new FtsChunkSearch(deps.db), q, exclude),
     now: deps.now,
     originNet: deps.originNet
   };

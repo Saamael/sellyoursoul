@@ -1,6 +1,6 @@
 ﻿# 04. Chunked souls: format, upload, picking, answering
 
-Date: 2026-11-13. Status: draft for the lead to merge into design.md. Written from `CHUNKED-SOULS-FOUNDER.md` (it wins over `CHUNKED-SOULS-BRIEF.md`), then built and measured on the founder's arch-viz soul (`spikes/anthropic/chunked.ts`, `docs/backend/spikes/S3-chunked-archvyz.md`). Code: `src/anthropic/soul-format.ts`, `search.ts`, `pick.ts`, `answer-chunks.ts`, `verbatim.ts`, `soul-check.ts`, `chunk-map.ts`. 89 tests pass (`node --test "src/**/*.test.ts"`). Section 12 adds intake (the buyer's setup) on top of all of this.
+Date: 2026-11-13. Status: draft for the lead to merge into design.md. Written from the founder's private chunked-souls notes (not in the public repo; they win over `CHUNKED-SOULS-BRIEF.md`), then built and measured on the founder's arch-viz soul (`spikes/anthropic/chunked.ts`, `docs/backend/spikes/S3-chunked-archvyz.md`). Code: `src/anthropic/soul-format.ts`, `search.ts`, `pick.ts`, `answer-chunks.ts`, `verbatim.ts`, `soul-check.ts`, `chunk-map.ts`. 89 tests pass (`node --test "src/**/*.test.ts"`). Section 12 adds intake (the buyer's setup) on top of all of this.
 
 ## 1. Summary
 

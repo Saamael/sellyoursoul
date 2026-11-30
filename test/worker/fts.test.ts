@@ -1,4 +1,4 @@
-// Task 1.3 / spike S4: D1 FTS5 against the 15 acceptance questions of docs/backend/CHUNKED-SOULS-FOUNDER.md section 6.
+// Task 1.3 / spike S4: D1 FTS5 against the 15 acceptance questions from the founder's private chunked-souls notes.
 // The founder's arch-viz soul is read as data at test time from outside the repo and never copied in.
 // The test prints chunk ids, titles and scores only. Findings go to docs/backend/spikes/S4-fts5.md.
 import { env } from "cloudflare:test";

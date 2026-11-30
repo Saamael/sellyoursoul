@@ -349,6 +349,7 @@ export async function soulCard(r: Req): Promise<Response> {
 export async function suggestSoul(db: D1Database, search: FtsChunkSearch, question: string, excludeSoulId: string): Promise<Suggestion | undefined> {
   const tokens = queryTokens(question).slice(0, 8);
   if (tokens.length === 0) return undefined;
+  const need = Math.min(2, tokens.length);
   const any = tokens.map((_, i) => `${TEXT_COLUMNS} LIKE ?${i + 3}`).join(' OR ');
   const rows = await db
     .prepare(
@@ -360,12 +361,18 @@ export async function suggestSoul(db: D1Database, search: FtsChunkSearch, questi
   for (const s of rows.results) {
     const hit = (await search.search(s.id, s.version, question, 1))[0];
     if (!hit) continue;
+    // Offered only when at least two words of the question (one, for a one-word question) are in its chunk titles or
+    // Load when lines. A body match, or one shared word, is not enough: a sourdough question once got the furniture
+    // maker on "beginner" alone (30 Nov 2026).
+    let inHeads = 0;
+    for (const t of tokens) if ((await search.headScore(s.id, s.version, t)) > 0 && ++inHeads >= need) break;
+    if (inHeads < need) continue;
     const t = await db
       .prepare('SELECT title FROM soul_chunks WHERE soul_id = ? AND version = ? AND chunk_id = ?')
       .bind(s.id, s.version, hit.id)
       .first<{ title: string }>();
     if (!t) continue;
-    return { soul_id: s.id, slug: s.slug, name: s.name ?? s.slug, reason: `Knows ${t.title}` };
+    return { soul_id: s.id, slug: s.slug, name: s.name ?? s.slug, reason: `notes on ${t.title}` };
   }
   log('suggest_none', { tokens: tokens.length });
   return undefined;

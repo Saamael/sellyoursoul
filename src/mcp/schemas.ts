@@ -298,6 +298,7 @@ export const UploadSoulOutput = z.object({
   version: z.number().int().positive(),
   state: z.enum(["live", "draft"]),
   chunk_count: z.number().int().positive(),
+  test_soul: z.boolean().optional(),
   intake_fields: z.array(z.string()),
   changed: Changed,
   check: z.object({

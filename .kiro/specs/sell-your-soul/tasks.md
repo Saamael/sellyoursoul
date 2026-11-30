@@ -53,7 +53,7 @@ Goal: the Worker is deployed with D1 and R2. A soul is uploaded through the drop
   - _Requirements: R-T1, R-S5, R-L1_
 
 - [x] 1.3 Spike: D1 FTS5 on the acceptance questions (Group A)
-  - Load the arch-viz soul from the founder's path (outside the repo, read as data, never copied in) into local D1 with `chunk_fts` as in design section 3. Run the 15 acceptance questions of `CHUNKED-SOULS-FOUNDER.md` section 6 and the sourdough question. Record top-3 hits, the lowest score of a real question, and the score of the sourdough question. Repeat on remote preview D1 once 1.2 is done.
+  - Load the arch-viz soul from the founder's path (outside the repo, read as data, never copied in) into local D1 with `chunk_fts` as in design section 3. Run the 15 acceptance questions from the founder's private chunked-souls notes (they are written out in `test/worker/fts.test.ts`) and the sourdough question. Record top-3 hits, the lowest score of a real question, and the score of the sourdough question. Repeat on remote preview D1 once 1.2 is done.
   - Write `src/answer/fts.ts`: the `ChunkSearch` interface and the FTS5 implementation (bound parameters, safe MATCH builder, lower-casing at index and query time). If FTS5 fails or ranks worse, add the second implementation over `src/anthropic/search.ts` and report.
   - Report in `docs/backend/spikes/S4-fts5.md`.
   - Owns: `src/answer/fts.ts`, `src/answer/fts.test.ts`, `docs/backend/spikes/S4-fts5.md`.

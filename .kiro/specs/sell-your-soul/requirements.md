@@ -9,7 +9,7 @@ One line: Web search reads websites. Soul search consults people.
 
 | Area | Change | Why |
 |---|---|---|
-| Soul format | Frontmatter and fixed `##` sections REMOVED. Souls are chunked: `## id: Title`, `Load when:`, `[[links]]`, `about`, `index`, optional `intake`. New caps. | Founder's chunked-souls brief (`docs/backend/CHUNKED-SOULS-FOUNDER.md`, `04-chunked-souls.md`). |
+| Soul format | Frontmatter and fixed `##` sections REMOVED. Souls are chunked: `## id: Title`, `Load when:`, `[[links]]`, `about`, `index`, optional `intake`. New caps. | Founder's chunked-souls brief (private, not in the public repo; its content is in `docs/backend/04-chunked-souls.md`). |
 | Answering | One Haiku 5.5 call over a whole soul REMOVED. Now: word search plus a Haiku picker, 2 chunks by default, then one answer call. No embeddings for picking. | Founder decision. |
 | Models | The answering model is one config value. Default Opus 5.5, with a monthly spend cap enforced in the Worker and a fall-back to Haiku 5.5. | Founder decision. |
 | Intake | New section. `intake` chunk, `context` object, free `needs_context` reply, MCP elicitation. | Founder decision. |

@@ -62,7 +62,7 @@ export const EVIDENCE = {
   },
   measuredWording: {
     claim: "Saying the code's size is measured did not reliably beat the direct sentence, and made code harder to read.",
-    figures: "-1.5% tokens against the direct sentence (range -4.2% to +0.8%) on 24 problems; readability -1.44 (Claude) and -1.00 (Codex) on a 1 to 5 scale against bare; +25.1 points more one-letter names.",
+    figures: "-1.5% tokens against the direct sentence (range -4.2% to +0.8%) on 24 problems; readability -1.44 on Claude's code and -1.00 on Codex's code (1 to 5 scale, against bare, judged by the other family); +25.1 points more one-letter names.",
     bed: "CS50 course problems (P2, CS50-2F), two model families.",
     ref: "Draft 3, section 3.1 and summary item 2"
   },
@@ -91,8 +91,8 @@ export const EVIDENCE = {
     ref: "Draft 3, summary item 3"
   },
   longRuleFile: {
-    claim: "A long repository rule file alone raised cost with no change in diff size or asked work.",
-    figures: "A 698-line AGENTS.md added to a bare session: +71% cost (range +33% to +119%), one run per task.",
+    claim: "A long repository rule file alone raised cost.",
+    figures: "One app's 698-line AGENTS.md added to a bare session: +71% cost (range +33% to +119%), one run per task. Diff size and asked work were not reported for this arm.",
     bed: "T5b, 11 tasks.",
     ref: "Draft 3, section 4.3"
   }

@@ -96,7 +96,7 @@ test("the unified tool texts follow the voice rules: no em dash, no emoji", () =
 
 test("upload output carries only the safe summary of step 7, never a soul key, claim link or key file", () => {
   const keys = Object.keys(UploadSoulOutput.shape).sort();
-  assert.deepEqual(keys, ["changed", "check", "chunk_count", "intake_fields", "slug", "soul_id", "state", "version"]);
+  assert.deepEqual(keys, ["changed", "check", "chunk_count", "intake_fields", "slug", "soul_id", "state", "test_soul", "version"]);
   for (const bad of ["soul_key", "claim_url", "key_file"]) assert.ok(!keys.includes(bad));
   assert.deepEqual(Object.keys(ANNOTATIONS).sort(), ["kotsu", "kotsu_vision"]);
   assert.equal(ANNOTATIONS.kotsu.readOnlyHint, false);

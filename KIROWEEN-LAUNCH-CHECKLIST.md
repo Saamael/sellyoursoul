@@ -81,4 +81,3 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 | A per-key coverage meter for drip extraction | Designed (a farming-watch rule over `answers.chunk_ids`), not built: it changes the watch and its tests. | Half a day |
 | An independent battery for the new guards and the company-fact warnings | Both sets were written alongside the code, so their 100% is in-sample. | A second person or session writes fresh attacks |
 | A live test payout | Stripe bank payouts are on in production but not yet proven with a real payout. | One payout of $10, about 5 minutes plus Stripe's timing |
-| Some docs still name `CHUNKED-SOULS-FOUNDER.md` | The file is private and stripped from the public copy; the mentions are plain text, nothing loads it. | Leave, or reword 6 lines |

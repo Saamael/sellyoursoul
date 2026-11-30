@@ -7,7 +7,7 @@ The hackathon wants the Kiro spec flow visible: requirements, then design, then 
 ## Read first
 
 - `.kiro/steering/*.md`; `.kiro/specs/sell-your-soul/requirements.md` (draft 1).
-- `docs/backend/01-architecture.md`, `02-agents-and-payments.md`, `03-answer-engine-and-trust.md`, `04-chunked-souls.md`, `MERGE-NOTES.md`, `CHUNKED-SOULS-FOUNDER.md`; `docs/backend/spikes/S1-anthropic.md` and `S2-model-compare.md`.
+- `docs/backend/01-architecture.md`, `02-agents-and-payments.md`, `03-answer-engine-and-trust.md`, `04-chunked-souls.md`, `MERGE-NOTES.md`, the founder's private chunked-souls notes (not in the public repo); `docs/backend/spikes/S1-anthropic.md` and `S2-model-compare.md`.
 - `docs/deploy/DEPLOY.md`; `docs/payments/CREEM-PLAN.md`; `prompts/sell-your-soul.md`; `design/round-2/DECISIONS.md` and `SYSTEM.md`.
 - The code: `src/index.ts` (Worker stub), `src/anthropic/` (parser, search, picker, chunk answer, cost, client; 63 tests), `wrangler.jsonc`, `package.json`.
 

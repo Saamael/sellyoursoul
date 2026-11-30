@@ -4,6 +4,7 @@
 // The model is the stub client with scripted check replies. Keys and secrets are generated at runtime.
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import sampleSoul from "../../design/round-2/landing/assets/samples/test-soul.md?raw";
 import type { AnthropicClient } from "../../src/anthropic/client.ts";
 import type { Env } from "../../src/env.ts";
 import { createWorker } from "../../src/index.ts";
@@ -251,6 +252,18 @@ describe("upload_soul: the same pipeline as POST /api/souls", () => {
     expect(leaks(r.raw, [k.key])).toBe(0);
     expect(logged.join("\n")).not.toMatch(/ssk_[0-9a-z]{8,}/i);
     expect(leaks(logged.join("\n"), [k.key])).toBe(0);
+  });
+
+  it("the site's sample soul stays private, and the reply says so instead of giving a public link", async () => {
+    const k = await seedKey();
+    const r = await upload(k.key, sampleSoul);
+    expect(r.isError, r.text).toBe(false);
+    const out = UploadSoulOutput.parse(r.sc);
+    expect(out.test_soul).toBe(true);
+    expect(r.text).toContain("private test soul");
+    expect(r.text).not.toContain("/summon?soul=");
+    expect(r.text).not.toContain("Anyone can ask it");
+    expect(await soulRow(out.soul_id)).toMatchObject({ public: 0, is_test: 1 });
   });
 
   it("the soul it makes looks like a REST upload of the same file, apart from its owner", async () => {

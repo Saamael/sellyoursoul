@@ -77,6 +77,8 @@ export interface UploadReply {
   /** "live" when the version was published with the upload; "draft" only if that last step failed. */
   state: "live" | "draft";
   chunk_count: number;
+  /** True for the site's provided sample soul: a private test soul that never lists (Q6). */
+  test_soul?: boolean;
   changed: ChangedSummary;
   intake_fields: string[];
   redacted: ContactCounts;
@@ -388,7 +390,8 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
   });
   if (!done.ok) return stop("commit", fail("scan_unavailable"));
   // Q6: the provided sample soul stays a private test soul (publish sets public = 0 when is_test = 1).
-  if (await isSampleSoul(stripped)) await deps.db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(soulId).run();
+  const sample = await isSampleSoul(stripped);
+  if (sample) await deps.db.prepare("UPDATE souls SET is_test = 1 WHERE id = ?").bind(soulId).run();
   if (deps.markDemo) await deps.db.prepare("UPDATE souls SET is_demo = 1 WHERE id = ?").bind(soulId).run();
   // Where a new soul came from, for the farming watch. A side record: a failure here never fails the upload.
   if (deps.originNet && soulKey) {
@@ -426,6 +429,7 @@ export async function runUpload(deps: UploadDeps, body: UploadBody, emit: Emit =
     version: done.version,
     state,
     chunk_count: parsed.chunks.length,
+    ...(sample ? { test_soul: true } : {}),
     changed: summariseChange(before, hashes),
     intake_fields: (parsed.intake ?? []).map((f) => f.name),
     redacted: contact.counts,

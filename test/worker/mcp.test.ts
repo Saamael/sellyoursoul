@@ -25,6 +25,7 @@ import {
   ToolError
 } from "../../src/mcp/schemas.ts";
 import { renderSoul } from "../../src/souls/fixtures.ts";
+import { suggestSoul } from "../../src/api/souls.ts";
 import { countRows } from "./helpers/db.ts";
 
 const db = env.DB;
@@ -370,6 +371,22 @@ describe("P14: auth closes", () => {
 async function amount(id: string): Promise<number> {
   return (await db.prepare("SELECT amount FROM balances WHERE id = ?").bind(id).first<{ amount: number }>())?.amount ?? 0;
 }
+
+describe("the suggestion of a not-covered reply", () => {
+  it("offers another soul only when its chunk titles or Load when lines match the question", async () => {
+    await seedSoul({ name: "The Velvet Room" });
+    const asked = await seedSoul({ name: "The Asked Room" });
+    const search = new FtsChunkSearch(db);
+    const hit = await suggestSoul(db, search, "why does my velvet sheen look plastic", asked);
+    expect(hit?.reason).toBe("notes on Velvet and cloth");
+    // "light" matches the soul's tags and body only, and "velvet" is a single shared head word: neither is enough
+    // (30 Nov 2026: a sourdough question was offered the furniture maker on one shared word).
+    for (const q of ["a light sourdough loaf for a beginner", "a velvet cake recipe for a sourdough beginner"]) {
+      const loose = await suggestSoul(db, search, q, asked);
+      expect(loose, q).toBeUndefined();
+    }
+  });
+});
 
 describe("search_souls", () => {
   it("returns souls with paying_buyers, never an answer count, and opens with the third-party preface (R-Y13, R-M7)", async () => {
