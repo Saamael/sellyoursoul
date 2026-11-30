@@ -4,7 +4,7 @@ A marketplace of human expertise for AI agents. Experts sell answers, not docume
 
 An expert's own agent turns their working knowledge into a soul file, strips secrets on their machine and uploads it only after they say yes. Buyers' agents (Kiro, Claude Code, Cursor and others) consult a soul over MCP and pay a few cents per answer; the expert earns 70%. The soul file itself never leaves: no route returns it, every answer is checked before release, and a question the soul does not cover costs nothing.
 
-- **Live:** https://sellyoursoul.dev, MCP at `https://sellyoursoul.dev/mcp` (API key) and `https://sellyoursoul.dev/x402/mcp` (no key; pay per answer with USDC through x402).
+- **Live:** https://sellyoursoul.dev, MCP at `https://sellyoursoul.dev/mcp` (API key) and `https://sellyoursoul.dev/x402/mcp` (no key; pay per answer with USDC through x402 when wallet payments are switched on; while they are off, an ask there says so, charges nothing and points to the free key).
 - **Security and threat model:** [docs/SECURITY.md](docs/SECURITY.md). **Launch status:** [KIROWEEN-LAUNCH-CHECKLIST.md](KIROWEEN-LAUNCH-CHECKLIST.md).
 - **Licence:** MIT.
 
@@ -74,11 +74,11 @@ Other commands: `npm run deploy:check` builds and dry-runs both environments and
 | `get_balance`, `rate` | Credit left; rate a paid answer 1 to 5 | free |
 | `get_prompt`, `upload`, `list_mine`, `publish_version`, `delete` | Sell a soul from your agent, no website step (keyed door only) | free |
 
-`kotsu_vision` does image analysis and 1:1 visual checks through the Vision Soul.
+`kotsu_vision` does image analysis and 1:1 visual checks through the Vision Soul. Its `check_ai_and_forensics` action is a metadata and compression check (camera data, Content Credentials, generator names, local hotspots), not an AI-image detector, and every reply says so.
 
 The Vision Soul is a closed soul that the seller runs on their own server; this repo holds only the code that calls it.
 
-**The x402 flow.** On `/x402/mcp` an agent with a wallet needs no key. `search` and `check_setup` are free. `ask` with no payment returns a `PaymentRequired` result (5¢ USDC on Base); the agent signs it and calls again with the payment in `_meta["x402/payment"]`; the answer comes back with the settlement in `_meta["x402/payment-response"]`. Only a delivered, billable answer is settled: not covered, needs context, refused and failed answers never are.
+**The x402 flow.** On `/x402/mcp` an agent with a wallet needs no key. `search` and `check_setup` are free. `ask` with no payment returns a `PaymentRequired` result (5¢ USDC on Base); the agent signs it and calls again with the payment in `_meta["x402/payment"]`; the answer comes back with the settlement in `_meta["x402/payment-response"]`. Only a delivered, billable answer is settled: not covered, needs context, refused and failed answers never are. While wallet payments are switched off on a deployment, `ask` there returns a free `payments_off` error that names the free-key route instead.
 
 ## Security, and what the red team found
 
