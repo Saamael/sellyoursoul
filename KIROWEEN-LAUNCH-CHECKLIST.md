@@ -56,7 +56,7 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [ ] One real test payout to a US bank account ($10), to prove Stripe payouts end to end.
 - [x] The Vision Soul is described as it is: `tools/list` names only the 7 served actions, the forensics check says it is a metadata and compression check and not an AI-image detector, and every forensics reply ends with "How to read this" (checked live on a public-domain photo).
 - [ ] Waiting for Igor's go: x402 on Base mainnet, deployed from branch `x402-mainnet-live` with the house address added, then one real test payment.
-- [ ] Waiting for Igor's go: the Vision Soul engine update that reads AI markers only from generator fields (tested on real photos; no false "AI" on Lightroom metadata).
+- [x] Vision Soul engine update live (kotsu-vision-soul 6c2947b0, 30 Nov): AI markers only from generator fields. Live check through sellyoursoul.dev: two public-domain photos with Lightroom XMP read `camera_provenance_present` and `inconclusive_no_provenance_markers`, `ai_markers` empty, caveat still attached.
 - Rollback if needed: `npx wrangler rollback` (code only; migrations and secrets stay).
 
 ### 2d. The demo (record once, about 3 minutes)
