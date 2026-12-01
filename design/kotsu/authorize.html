@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allow your agent: Kotsu Lab</title>
+<meta name="description" content="Your agent is asking to use Kotsu Lab with your API key. Allow it or not.">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/kotsu/kotsu.css">
+</head>
+<body data-state="idle">
+<div class="wrap">
+  <header><a class="brand" href="https://kotsulab.org">Kotsu Lab</a></header>
+
+  <main id="main">
+    <!-- the request: who asks, where it sends you back -->
+    <section id="ask" aria-labelledby="ask-title">
+      <h1 id="ask-title" tabindex="-1">Allow <span id="req-client">your agent</span> to use Kotsu Lab?</h1>
+      <div class="panel">
+        <p>It will pay from the credit on the API key you choose: usually 5¢ an answer, 1¢ or 2¢ to measure an image.</p>
+        <p>When you decide, you go back to <code id="req-host">your agent</code>.</p>
+        <p class="muted" id="req-note" hidden></p>
+      </div>
+      <div class="note" id="loopback" hidden>
+        <p><b>This agent runs on your own computer.</b></p>
+        <p>It sends you back to <code id="loop-host">127.0.0.1</code>. Allow it only if you started it yourself, just now.</p>
+      </div>
+
+      <form id="choose" novalidate>
+        <fieldset id="choices">
+          <legend>Which API key?</legend>
+          <label class="choice" id="choice-browser"><input type="radio" name="k" value="browser" checked><b id="browser-label">The key saved in this browser</b><span>From an earlier sign-in or free key here.</span></label>
+          <label class="choice"><input type="radio" name="k" value="paste" id="k-paste"><b>Paste a key</b><span>An API key from Kotsu Lab or sellyoursoul.dev.</span></label>
+        </fieldset>
+        <div id="paste-box">
+          <label class="field" for="paste">API key</label>
+          <input type="password" id="paste" name="paste" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="auth-status">
+          <p class="muted">No key yet? <button class="link" type="button" id="get-key">Get a free key</button> with 20 answers.</p>
+          <div id="ts-box"></div>
+        </div>
+        <p class="status" id="auth-status" role="status" aria-live="polite"></p>
+        <div id="auth-banner"></div>
+        <div class="row">
+          <button class="primary" type="submit" id="let-in">Allow</button>
+          <button type="button" id="turn-away">Don't allow</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- a new key, shown once -->
+    <section id="minted" aria-labelledby="minted-title" hidden>
+      <h1 id="minted-title" tabindex="-1">Your new API key</h1>
+      <p id="minted-lede">Save it now if you want to use it elsewhere. It is shown once.</p>
+      <code class="once" id="minted-key"></code>
+      <div class="row">
+        <button type="button" id="minted-copy">Copy</button>
+      </div>
+      <p class="status" id="minted-status" role="status" aria-live="polite"></p>
+      <div class="row">
+        <button class="primary" type="button" id="minted-let-in">Allow with this key</button>
+        <button type="button" id="minted-turn-away">Don't allow</button>
+      </div>
+    </section>
+
+    <!-- endings -->
+    <section id="done" aria-labelledby="done-title" hidden>
+      <h1 id="done-title" tabindex="-1"></h1>
+      <p id="done-lede"></p>
+      <p class="muted" id="done-next"></p>
+    </section>
+  </main>
+
+  <footer><a href="https://kotsulab.org">kotsulab.org</a> · <a href="https://sellyoursoul.dev/privacy">Privacy</a> · <a href="https://sellyoursoul.dev/terms">Terms</a></footer>
+</div>
+<script src="/assets/js/api.js" defer></script>
+<script src="/kotsu/authorize.js" defer></script>
+</body>
+</html>

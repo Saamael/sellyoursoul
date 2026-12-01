@@ -20,8 +20,10 @@
 		"html_handling": "auto-trailing-slash",
 		"not_found_handling": "404-page",
 		// The Worker runs first only for these paths. /authorize is the key door (src/mcp/door.ts): the Worker adds
-		// the agent's request to the static page, or hands the page on as it is when nobody is asking.
+		// the agent's request to the static page, or hands the page on as it is when nobody is asking. "/" is here so
+		// that mcp.kotsulab.org shows Kotsu Lab's page; on every other host the Worker hands "/" to the assets unchanged.
 		"run_worker_first": [
+			"/",
 			"/api/*",
 			"/mcp",
 			"/mcp/*",

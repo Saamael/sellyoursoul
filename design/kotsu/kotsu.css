@@ -1,0 +1,82 @@
+/* Kotsu Lab's two pages on mcp.kotsulab.org: the root and the sign-in door. Plain on purpose: system fonts, one
+   accent, light and dark from the visitor's setting. No images, no web fonts. */
+:root {
+  --bg: #f7f6f3;
+  --ink: #1d1c1a;
+  --muted: #5f5c56;
+  --line: #d9d5cc;
+  --panel: #ffffff;
+  --accent: #2f5d50;
+  --accent-ink: #ffffff;
+  --warn-bg: #fff4dc;
+  --warn-line: #e3c16f;
+  --err-bg: #fdecea;
+  --err-line: #e0a39b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614;
+    --ink: #ecebe7;
+    --muted: #a8a59e;
+    --line: #34332f;
+    --panel: #1f1f1c;
+    --accent: #7fb8a6;
+    --accent-ink: #10201b;
+    --warn-bg: #2e2716;
+    --warn-line: #6e5a26;
+    --err-bg: #2f1b19;
+    --err-line: #7a3d35;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.wrap { max-width: 36rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+.brand { font-weight: 600; letter-spacing: .01em; color: var(--ink); text-decoration: none; }
+header { margin-bottom: 2rem; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 1rem; font-weight: 600; }
+h2 { font-size: 1.05rem; margin: 2rem 0 .5rem; font-weight: 600; }
+p { margin: 0 0 .9rem; }
+.muted { color: var(--muted); }
+a { color: var(--accent); }
+code, .mono { font: .92em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 1rem; }
+.address { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.address code { flex: 1 1 14rem; overflow-wrap: anywhere; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+li { margin: .25rem 0; }
+.note { border-radius: 10px; padding: .8rem 1rem; margin: 0 0 1rem; border: 1px solid var(--warn-line); background: var(--warn-bg); }
+.error { border-radius: 10px; padding: .8rem 1rem; margin: 0 0 1rem; border: 1px solid var(--err-line); background: var(--err-bg); }
+.error p, .note p { margin: 0; }
+.error p + p, .note p + p { margin-top: .3rem; }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+legend { font-weight: 600; margin-bottom: .4rem; padding: 0; }
+.choice { display: block; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 8px; margin-bottom: .5rem; background: var(--panel); cursor: pointer; }
+.choice input { margin-right: .5rem; }
+.choice span { display: block; color: var(--muted); font-size: .9rem; margin-left: 1.6rem; }
+label.field { display: block; font-weight: 600; margin-bottom: .35rem; }
+input[type="password"], input[type="text"] {
+  width: 100%; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--ink); font: inherit;
+}
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+button {
+  font: inherit; padding: .6rem 1.1rem; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.link { border: 0; padding: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+.status { min-height: 1.4em; color: var(--muted); margin: .5rem 0 0; }
+.once { overflow-wrap: anywhere; display: block; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); margin: .5rem 0; }
+.dc-ask { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .8rem; margin-top: .6rem; background: var(--panel); }
+.dc-buttons { display: flex; gap: .5rem; margin-top: .5rem; }
+footer { margin-top: 2.5rem; color: var(--muted); font-size: .9rem; }
+footer a { color: var(--muted); }
+[hidden] { display: none !important; }

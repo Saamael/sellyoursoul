@@ -14,7 +14,13 @@
 //   doorKeyId(env, url, token)               access token -> the API key id it stands for, or null. Throws when KV fails.
 //   handleDoor(request, env, ctx, path)      the door's own paths; null for any other path, or when the door is shut.
 //
-//   Paths, all on the site's own origin:
+//   Each host on the allowlist has its own door, with itself as issuer and its own /mcp as the only resource:
+//     - SITE_URL's host (sellyoursoul.dev in production): exactly as before, named "Sell Your Soul".
+//     - KOTSU_ORIGIN (https://mcp.kotsulab.org): the same flow, named "Kotsu Lab", with its own page.
+//   Any other host gets SITE_URL's door, as before. A token is bound to the resource it was issued for, so a token
+//   from one host never opens the other: each door's server knows only its own resource.
+//
+//   Paths, on each door's own origin:
 //     GET  /.well-known/oauth-protected-resource[/mcp]   which authorization server guards /mcp (RFC 9728)
 //     GET  /.well-known/oauth-authorization-server       endpoints (RFC 8414)                      library
 //     POST /oauth/register                               dynamic client registration (RFC 7591)    library
@@ -26,7 +32,7 @@
 //   - OAuth props hold { api_key_id } only. A raw key is never stored, logged or sent back. The key id is not
 //     sent to the client either: codes and tokens carry a keyed hash of it as the grant's user id.
 //   - No request, no decision: /oauth/approve needs the handle the page was given and the cookie that came
-//     with it (the library binds the two), and an Origin that is this site.
+//     with it (the library binds the two), and an Origin that is the door's own host.
 //   - A wrong key leaves the handle unused, so the person can try again on the same page.
 //   - The page names the client and the host it sends the person back to; both come from the client and are
 //     only ever set as text by the page (assets/js/authorize.js).
@@ -58,22 +64,43 @@ const KEY_ID = /^key_[0-9A-Za-z]{1,40}$/;
 
 const WRONG_API_KEY = "We couldn’t find that API key. Nothing was charged or shared. Check it and paste it again.";
 
+/** How a door names itself on its host: the metadata's resource_name, the 401's realm and the static page it serves. */
+interface Brand {
+  name: string;
+  realm: string;
+  page: string;
+}
+
+const SELL_YOUR_SOUL: Brand = { name: "Sell Your Soul", realm: "sell-your-soul", page: "/authorize" };
+const KOTSU_LAB: Brand = { name: "Kotsu Lab", realm: "kotsu-lab", page: "/kotsu/authorize" };
+
+/** Kotsu Lab's MCP host. Its door is its own: issuer, resource, metadata, registration, tokens and page. */
+export const KOTSU_ORIGIN = "https://mcp.kotsulab.org";
+
+/** True for a request to Kotsu Lab's host. */
+export const isKotsuHost = (url: URL): boolean => url.origin === KOTSU_ORIGIN;
+
 interface Door {
   issuer: string;
   resource: string;
+  brand: Brand;
   server: OAuthAuthorizationServer<Env>;
 }
 
-// One server per issuer for the life of the isolate. The issuer is fixed per environment, so this holds one entry.
+// One server per issuer for the life of the isolate: one for SITE_URL and one for Kotsu Lab's host at most.
 const doors = new Map<string, Door>();
 
-/** The issuer: SITE_URL, or the request's own origin on a loopback address (wrangler dev), where SITE_URL names production. */
-function issuerOf(env: Env, url: URL): string | null {
-  if (LOOPBACK_HOST.test(url.hostname)) return url.origin;
+/**
+ * The issuer and how the door names itself. Kotsu Lab's host is its own issuer. Any other host gets SITE_URL, as before,
+ * or the request's own origin on a loopback address (wrangler dev), where SITE_URL names production.
+ */
+function issuerOf(env: Env, url: URL): { issuer: string; brand: Brand } | null {
+  if (isKotsuHost(url)) return { issuer: KOTSU_ORIGIN, brand: KOTSU_LAB };
+  if (LOOPBACK_HOST.test(url.hostname)) return { issuer: url.origin, brand: SELL_YOUR_SOUL };
   const site = (env.SITE_URL ?? "").trim().replace(/\/+$/, "");
   try {
     const u = new URL(site);
-    return u.protocol === "https:" && u.origin === site ? site : null;
+    return u.protocol === "https:" && u.origin === site ? { issuer: site, brand: SELL_YOUR_SOUL } : null;
   } catch {
     return null;
   }
@@ -81,14 +108,16 @@ function issuerOf(env: Env, url: URL): string | null {
 
 function doorOf(env: Env, url: URL): Door | null {
   if (!env.OAUTH_KV) return null;
-  const issuer = issuerOf(env, url);
-  if (!issuer) return null;
+  const at = issuerOf(env, url);
+  if (!at) return null;
+  const { issuer, brand } = at;
   let door = doors.get(issuer);
   if (!door) {
     const resource = `${issuer}/mcp`;
     door = {
       issuer,
       resource,
+      brand,
       server: new OAuthAuthorizationServer<Env>({
         issuer,
         resources: [resource],
@@ -114,7 +143,8 @@ const metadataUrl = (door: Door): string => `${door.issuer}/.well-known/oauth-pr
 /** The challenge a 401 at /mcp carries. With the door open it names the metadata, so a client can find the door. */
 export function mcpChallenge(env: Env, url: URL): string {
   const door = doorOf(env, url);
-  return door ? `Bearer realm="sell-your-soul", resource_metadata="${metadataUrl(door)}"` : 'Bearer realm="sell-your-soul"';
+  if (door) return `Bearer realm="${door.brand.realm}", resource_metadata="${metadataUrl(door)}"`;
+  return isKotsuHost(url) ? 'Bearer realm="kotsu-lab"' : 'Bearer realm="sell-your-soul"';
 }
 
 /**
@@ -157,7 +187,7 @@ export async function handleDoor(request: Request, env: Env, ctx: ExecutionConte
   if (path === "/.well-known/oauth-protected-resource" || path === "/.well-known/oauth-protected-resource/mcp") {
     if (request.method !== "GET" && request.method !== "HEAD") return errorResponse("method_not_allowed", {}, { Allow: "GET" });
     return json(
-      { resource: door.resource, authorization_servers: [door.issuer], bearer_methods_supported: ["header"], resource_name: "Sell Your Soul" },
+      { resource: door.resource, authorization_servers: [door.issuer], bearer_methods_supported: ["header"], resource_name: door.brand.name },
       200,
       { "Access-Control-Allow-Origin": "*" }
     );
@@ -166,9 +196,9 @@ export async function handleDoor(request: Request, env: Env, ctx: ExecutionConte
   return door.server.fetch(request, env, ctx);
 }
 
-/** The static page from the assets layer. `/authorize` is its clean address; a redirect to it is followed once. */
-async function staticPage(env: Env, url: URL): Promise<Response> {
-  let res = await env.ASSETS.fetch(new Request(new URL("/authorize", url).toString()));
+/** The door's static page from the assets layer (`/authorize`, or Kotsu Lab's). A redirect to its clean address is followed once. */
+async function staticPage(env: Env, url: URL, door: Door): Promise<Response> {
+  let res = await env.ASSETS.fetch(new Request(new URL(door.brand.page, url).toString()));
   if (res.status >= 300 && res.status < 400) {
     const to = res.headers.get("Location");
     if (to) res = await env.ASSETS.fetch(new Request(new URL(to, url).toString()));
@@ -201,7 +231,7 @@ function withFacts(page: Response, facts: PageFacts, extra: Headers | null, stat
 const clip = (s: string, max: number): string => s.replace(/\p{Cc}/gu, " ").trim().slice(0, max);
 
 async function authorizePage(request: Request, env: Env, door: Door, url: URL): Promise<Response> {
-  const page = await staticPage(env, url);
+  const page = await staticPage(env, url, door);
   if (!page.ok) return errorResponse("server_error");
   // Opened by hand, or by the site check: no request to decide on. The page says so itself.
   if (!url.searchParams.has("client_id")) return page;
@@ -252,7 +282,7 @@ function sendBack(redirectTo: string, from: Headers): Response {
 }
 
 async function approve(request: Request, env: Env, door: Door): Promise<Response> {
-  // The page is on this site. A form or script on another site never gets this far.
+  // The page is on this door's own host. A form or script on another site, or on the other door's host, never gets this far.
   if (request.headers.get("Origin") !== door.issuer) return errorResponse("invalid_input", { extra: { field: "(origin)" } });
 
   if (env.RL_IP?.limit) {

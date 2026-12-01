@@ -25,6 +25,11 @@ const ORIGIN = "https://example.test";
 const RESOURCE = `${ORIGIN}/mcp`;
 const CALLBACK = "https://agent.example/callback";
 const PAGE = '<!doctype html><html lang="en-GB"><head><title>Key door</title></head><body class="night"><main>the door</main></body></html>';
+// Kotsu Lab's host has its own door: issuer, resource, metadata, registration, tokens and pages (src/mcp/door.ts).
+const KOTSU = "https://mcp.kotsulab.org";
+const KOTSU_PAGE = '<!doctype html><html lang="en-GB"><head><title>Kotsu Lab door</title></head><body><main>kotsu door</main></body></html>';
+const KOTSU_HOME = '<!doctype html><html lang="en-GB"><head><title>Kotsu Lab</title></head><body><main>kotsu home</main></body></html>';
+const html = (body: string) => new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 
 function makeEnv(over: Record<string, unknown> = {}): Env {
   return {
@@ -35,10 +40,13 @@ function makeEnv(over: Record<string, unknown> = {}): Env {
     IP_SALT: env.IP_SALT,
     MODEL_STUB: "1",
     ASSETS: {
-      fetch: async (r: Request) =>
-        new URL(r.url).pathname === "/authorize"
-          ? new Response(PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } })
-          : new Response(`asset:${new URL(r.url).pathname}`)
+      fetch: async (r: Request) => {
+        const path = new URL(r.url).pathname;
+        if (path === "/authorize") return html(PAGE);
+        if (path === "/kotsu/authorize") return html(KOTSU_PAGE);
+        if (path === "/kotsu/") return html(KOTSU_HOME);
+        return new Response(`asset:${path}`);
+      }
     },
     SITE_URL: ORIGIN,
     ANSWER_MODEL: "claude-opus-5-5",
@@ -68,11 +76,11 @@ interface Reply {
   json: any;
 }
 
-async function call(method: string, path: string, o: { body?: BodyInit; headers?: Record<string, string>; env?: Env } = {}): Promise<Reply> {
+async function call(method: string, path: string, o: { body?: BodyInit; headers?: Record<string, string>; env?: Env; origin?: string } = {}): Promise<Reply> {
   const worker = createWorker({ stub: createStubClient() });
   const pending: Promise<unknown>[] = [];
   const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext;
-  const res = await worker.fetch(new Request(`${ORIGIN}${path}`, { method, headers: o.headers, body: o.body, redirect: "manual" }), o.env ?? makeEnv(), ctx);
+  const res = await worker.fetch(new Request(`${o.origin ?? ORIGIN}${path}`, { method, headers: o.headers, body: o.body, redirect: "manual" }), o.env ?? makeEnv(), ctx);
   const text = await res.text();
   await Promise.all(pending);
   let json: any = null;
@@ -84,8 +92,8 @@ async function call(method: string, path: string, o: { body?: BodyInit; headers?
   return { res, text, json };
 }
 
-const postJson = (path: string, body: unknown, headers: Record<string, string> = {}, e?: Env) =>
-  call("POST", path, { body: JSON.stringify(body), headers: { "Content-Type": "application/json", ...headers }, env: e });
+const postJson = (path: string, body: unknown, headers: Record<string, string> = {}, e?: Env, origin?: string) =>
+  call("POST", path, { body: JSON.stringify(body), headers: { "Content-Type": "application/json", ...headers }, env: e, origin });
 
 /** An API key with a known value. The row stores only the hash. */
 async function seedKey(): Promise<{ apiKey: string; keyId: string }> {
@@ -108,14 +116,20 @@ async function pkce(): Promise<{ verifier: string; challenge: string }> {
   return { verifier, challenge: b64url(new Uint8Array(digest)) };
 }
 
-async function register(name = "Test Agent", redirect = CALLBACK): Promise<string> {
-  const r = await postJson("/oauth/register", {
-    client_name: name,
-    redirect_uris: [redirect],
-    token_endpoint_auth_method: "none",
-    grant_types: ["authorization_code", "refresh_token"],
-    response_types: ["code"]
-  });
+async function register(name = "Test Agent", redirect = CALLBACK, origin = ORIGIN): Promise<string> {
+  const r = await postJson(
+    "/oauth/register",
+    {
+      client_name: name,
+      redirect_uris: [redirect],
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"]
+    },
+    {},
+    undefined,
+    origin
+  );
   expect(r.res.status, r.text).toBe(201);
   expect(typeof r.json.client_id).toBe("string");
   return r.json.client_id as string;
@@ -132,6 +146,7 @@ function factsOf(html: string): any {
 const cookiesOf = (res: Response): string => res.headers.getSetCookie().map((c) => c.split(";")[0]!).join("; ");
 
 interface Opened {
+  origin: string;
   clientId: string;
   verifier: string;
   state: string;
@@ -142,9 +157,10 @@ interface Opened {
 }
 
 /** Register a client and open the door page for it, the way the agent's Connect step does. */
-async function openDoor(o: { name?: string; redirect?: string } = {}): Promise<Opened> {
+async function openDoor(o: { name?: string; redirect?: string; origin?: string } = {}): Promise<Opened> {
+  const origin = o.origin ?? ORIGIN;
   const redirect = o.redirect ?? CALLBACK;
-  const clientId = await register(o.name, redirect);
+  const clientId = await register(o.name, redirect, origin);
   const { verifier, challenge } = await pkce();
   const state = uid("state");
   const q = new URLSearchParams({
@@ -154,32 +170,34 @@ async function openDoor(o: { name?: string; redirect?: string } = {}): Promise<O
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    resource: RESOURCE
+    resource: `${origin}/mcp`
   });
-  const page = await call("GET", `/authorize?${q}`);
+  const page = await call("GET", `/authorize?${q}`, { origin });
   expect(page.res.status, page.text.slice(0, 300)).toBe(200);
   const facts = factsOf(page.text);
-  return { clientId, verifier, state, handle: facts.handle, cookie: cookiesOf(page.res), facts, page };
+  return { origin, clientId, verifier, state, handle: facts.handle, cookie: cookiesOf(page.res), facts, page };
 }
 
 const decide = (d: Opened, decision: "approve" | "deny", key: string | null, over: Record<string, string> = {}) =>
   postJson(
     "/oauth/approve",
     { handle: d.handle, decision },
-    { Origin: ORIGIN, Cookie: d.cookie, ...(key ? { Authorization: `Bearer ${key}` } : {}), ...over }
+    { Origin: d.origin, Cookie: d.cookie, ...(key ? { Authorization: `Bearer ${key}` } : {}), ...over },
+    undefined,
+    d.origin
   );
 
-async function tokenFor(d: Opened, redirectTo: string): Promise<Reply> {
+async function tokenFor(d: Opened, redirectTo: string, at: string = d.origin): Promise<Reply> {
   const code = new URL(redirectTo).searchParams.get("code")!;
-  const form = new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CALLBACK, client_id: d.clientId, code_verifier: d.verifier, resource: RESOURCE });
-  return call("POST", "/oauth/token", { body: form.toString(), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+  const form = new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: CALLBACK, client_id: d.clientId, code_verifier: d.verifier, resource: `${d.origin}/mcp` });
+  return call("POST", "/oauth/token", { body: form.toString(), headers: { "Content-Type": "application/x-www-form-urlencoded" }, origin: at });
 }
 
 let seq = 0;
-async function mcp(bearer: string | null, method = "tools/list", params: unknown = {}, e?: Env): Promise<Reply & { rpc: any }> {
+async function mcp(bearer: string | null, method = "tools/list", params: unknown = {}, e?: Env, origin?: string): Promise<Reply & { rpc: any }> {
   const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
-  const r = await call("POST", "/mcp", { body: JSON.stringify({ jsonrpc: "2.0", id: ++seq, method, params }), headers, env: e });
+  const r = await call("POST", "/mcp", { body: JSON.stringify({ jsonrpc: "2.0", id: ++seq, method, params }), headers, env: e, origin });
   let rpc: any = r.json;
   if ((r.res.headers.get("content-type") ?? "").includes("event-stream")) {
     const line = r.text.split("\n").find((l) => l.startsWith("data:"));
@@ -189,9 +207,9 @@ async function mcp(bearer: string | null, method = "tools/list", params: unknown
 }
 
 /** The whole sign-in. Returns the tokens and the key they stand for. */
-async function signIn(): Promise<{ access: string; refresh: string | undefined; apiKey: string; keyId: string; d: Opened; token: any }> {
+async function signIn(origin = ORIGIN): Promise<{ access: string; refresh: string | undefined; apiKey: string; keyId: string; d: Opened; token: any }> {
   const { apiKey, keyId } = await seedKey();
-  const d = await openDoor();
+  const d = await openDoor({ origin });
   const ok = await decide(d, "approve", apiKey);
   expect(ok.res.status, ok.text).toBe(200);
   const t = await tokenFor(d, ok.json.redirect_to);
@@ -494,5 +512,191 @@ describe("the door shut (no KV binding)", () => {
   it("an API key in the header still opens /mcp", async () => {
     const { apiKey } = await seedKey();
     expect((await mcp(apiKey, "tools/list", {}, shut())).res.status).toBe(200);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// A door per host. sellyoursoul.dev must answer exactly as it did before (the Kiroween judges use it until
+// 29 Jan 2027); mcp.kotsulab.org gets its own door; a token, code or approval from one host never works on the other.
+// ---------------------------------------------------------------------------------------------------------------
+
+const SYS = "https://sellyoursoul.dev";
+const sysEnv = () => makeEnv({ SITE_URL: SYS });
+
+describe("sellyoursoul.dev answers as it did before the door per host", () => {
+  // Today's answers, recorded on 1 Dec 2026 from the live code (wrangler dev as sellyoursoul.dev, before this change).
+  const PRM_TODAY = { resource: `${SYS}/mcp`, authorization_servers: [SYS], bearer_methods_supported: ["header"], resource_name: "Sell Your Soul" };
+  const ASM_TODAY = {
+    issuer: SYS,
+    authorization_endpoint: `${SYS}/authorize`,
+    token_endpoint: `${SYS}/oauth/token`,
+    protected_resources: [`${SYS}/mcp`],
+    registration_endpoint: `${SYS}/oauth/register`,
+    response_types_supported: ["code"],
+    response_modes_supported: ["query"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
+    token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post", "none", "private_key_jwt"],
+    token_endpoint_auth_signing_alg_values_supported: ["RS256", "ES256"],
+    revocation_endpoint: `${SYS}/oauth/token`,
+    code_challenge_methods_supported: ["S256"],
+    authorization_response_iss_parameter_supported: true,
+    client_id_metadata_document_supported: true
+  };
+
+  it("the two metadata documents, the 401 and registration are today's", async () => {
+    for (const p of ["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"]) {
+      const r = await call("GET", p, { env: sysEnv(), origin: SYS });
+      expect(r.res.status, p).toBe(200);
+      expect(r.json, p).toEqual(PRM_TODAY);
+      expect(r.res.headers.get("access-control-allow-origin")).toBe("*");
+      expect(r.res.headers.get("cache-control")).toBe("no-store");
+    }
+    const s = await call("GET", "/.well-known/oauth-authorization-server", { env: sysEnv(), origin: SYS });
+    expect(s.res.status).toBe(200);
+    // The library adds three fields only with the global_fetch_strictly_public flag (client ID metadata documents and
+    // private_key_jwt with its algorithms). wrangler.jsonc sets it, this test runtime does not, so without it the
+    // answer must be today's minus exactly those three. The wrangler dev capture, with the flag, matched all of today's.
+    const { token_endpoint_auth_signing_alg_values_supported: _algs, ...rest } = ASM_TODAY;
+    const todayWithoutFlag = {
+      ...rest,
+      token_endpoint_auth_methods_supported: ASM_TODAY.token_endpoint_auth_methods_supported.filter((m) => m !== "private_key_jwt"),
+      client_id_metadata_document_supported: false
+    };
+    expect(s.json).toEqual(s.json.client_id_metadata_document_supported ? ASM_TODAY : todayWithoutFlag);
+
+    const a = await mcp(null, "tools/list", {}, sysEnv(), SYS);
+    expect(a.res.status).toBe(401);
+    expect(a.json.error.code).toBe("wrong_key");
+    expect(a.res.headers.get("www-authenticate")).toBe(`Bearer realm="sell-your-soul", resource_metadata="${SYS}/.well-known/oauth-protected-resource/mcp"`);
+
+    const reg = await postJson(
+      "/oauth/register",
+      { client_name: "Judge", redirect_uris: [CALLBACK], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] },
+      {},
+      sysEnv(),
+      SYS
+    );
+    expect(reg.res.status).toBe(201);
+    expect(Object.keys(reg.json).sort()).toEqual(["client_id", "client_id_issued_at", "client_name", "grant_types", "redirect_uris", "response_types", "token_endpoint_auth_method"]);
+  });
+
+  it("/authorize is the Sell Your Soul page, plain or with a request; / is the Sell Your Soul home", async () => {
+    const plain = await call("GET", "/authorize", { env: sysEnv(), origin: SYS });
+    expect(plain.res.status).toBe(200);
+    expect(plain.text).toBe(PAGE);
+    const home = await call("GET", "/", { env: sysEnv(), origin: SYS });
+    expect(home.text).toBe("asset:/");
+  });
+});
+
+describe("Kotsu Lab's own door on mcp.kotsulab.org", () => {
+  it("names itself as issuer and resource in both metadata documents and in the 401", async () => {
+    for (const p of ["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"]) {
+      const r = await call("GET", p, { origin: KOTSU });
+      expect(r.res.status, p).toBe(200);
+      expect(r.json).toEqual({ resource: `${KOTSU}/mcp`, authorization_servers: [KOTSU], bearer_methods_supported: ["header"], resource_name: "Kotsu Lab" });
+    }
+    const s = await call("GET", "/.well-known/oauth-authorization-server", { origin: KOTSU });
+    expect(s.res.status).toBe(200);
+    expect(s.json.issuer).toBe(KOTSU);
+    expect(s.json.authorization_endpoint).toBe(`${KOTSU}/authorize`);
+    expect(s.json.token_endpoint).toBe(`${KOTSU}/oauth/token`);
+    expect(s.json.registration_endpoint).toBe(`${KOTSU}/oauth/register`);
+    expect(s.json.protected_resources).toEqual([`${KOTSU}/mcp`]);
+    expect(s.json.code_challenge_methods_supported).toContain("S256");
+
+    const a = await mcp(null, "tools/list", {}, undefined, KOTSU);
+    expect(a.res.status).toBe(401);
+    expect(a.res.headers.get("www-authenticate")).toBe(`Bearer realm="kotsu-lab", resource_metadata="${KOTSU}/.well-known/oauth-protected-resource/mcp"`);
+    expect((await call("GET", "/api/site", { origin: KOTSU })).json.key_door).toBe(true);
+  });
+
+  it("/ and /authorize are Kotsu Lab's pages; a request's facts go on its page", async () => {
+    expect((await call("GET", "/", { origin: KOTSU })).text).toBe(KOTSU_HOME);
+    const plain = await call("GET", "/authorize", { origin: KOTSU });
+    expect(plain.res.status).toBe(200);
+    expect(plain.text).toBe(KOTSU_PAGE);
+    const d = await openDoor({ origin: KOTSU, name: "Claude" });
+    expect(d.page.text).toContain("<main>kotsu door</main>");
+    expect(d.page.text).not.toContain("the door</main>");
+    expect(d.facts.client).toBe("Claude");
+    expect(d.facts.host).toBe("agent.example");
+    expect(d.page.res.headers.get("cache-control")).toBe("no-store");
+    expect(d.page.res.headers.get("content-security-policy") ?? "").toContain("frame-ancestors 'none'");
+  });
+
+  it("a whole sign-in: register, key at the door, code, token, refresh, then /mcp runs with the token", async () => {
+    const { access, refresh, apiKey, d, token } = await signIn(KOTSU);
+    expect(token.token_type.toLowerCase()).toBe("bearer");
+    expect(token.expires_in).toBe(ACCESS_TOKEN_TTL_S);
+    expect(access).not.toContain(apiKey);
+    const list = await mcp(access, "tools/list", {}, undefined, KOTSU);
+    expect(list.res.status, list.text.slice(0, 300)).toBe(200);
+    expect((list.rpc.result.tools as Array<{ name: string }>).map((t) => t.name).sort()).toEqual(["kotsu", "kotsu_vision"]);
+
+    const form = new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh!, client_id: d.clientId });
+    const again = await call("POST", "/oauth/token", { body: form.toString(), headers: { "Content-Type": "application/x-www-form-urlencoded" }, origin: KOTSU });
+    expect(again.res.status, again.text).toBe(200);
+    expect((await mcp(again.json.access_token, "tools/list", {}, undefined, KOTSU)).res.status).toBe(200);
+  });
+
+  it("sends the person back with the code and Kotsu Lab as the issuer", async () => {
+    const { apiKey } = await seedKey();
+    const d = await openDoor({ origin: KOTSU });
+    const ok = await decide(d, "approve", apiKey);
+    expect(ok.res.status, ok.text).toBe(200);
+    const back = new URL(ok.json.redirect_to);
+    expect(back.searchParams.get("iss")).toBe(KOTSU);
+    expect(back.searchParams.get("state")).toBe(d.state);
+    expect(back.searchParams.get("code")).toBeTruthy();
+  });
+});
+
+describe("a token from one host never opens the other", () => {
+  it("each host's token opens its own /mcp and is refused on the other, both ways", async () => {
+    const here = await signIn(ORIGIN);
+    const kotsu = await signIn(KOTSU);
+    expect((await mcp(here.access)).res.status).toBe(200);
+    expect((await mcp(kotsu.access, "tools/list", {}, undefined, KOTSU)).res.status).toBe(200);
+
+    const crossA = await mcp(here.access, "tools/list", {}, undefined, KOTSU);
+    expect(crossA.res.status).toBe(401);
+    expect(crossA.json.error.code).toBe("wrong_key");
+    const crossB = await mcp(kotsu.access);
+    expect(crossB.res.status).toBe(401);
+    expect(crossB.json.error.code).toBe("wrong_key");
+  });
+
+  it("a code or a refresh token from one host is refused by the other's token endpoint", async () => {
+    const { apiKey } = await seedKey();
+    const d = await openDoor({ origin: KOTSU });
+    const ok = await decide(d, "approve", apiKey);
+    const wrongHost = await tokenFor(d, ok.json.redirect_to, ORIGIN);
+    expect(wrongHost.res.status, wrongHost.text).toBeGreaterThanOrEqual(400);
+    expect(wrongHost.json?.access_token).toBeUndefined();
+
+    const signed = await signIn(KOTSU);
+    const form = new URLSearchParams({ grant_type: "refresh_token", refresh_token: signed.refresh!, client_id: signed.d.clientId });
+    const refreshElsewhere = await call("POST", "/oauth/token", { body: form.toString(), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+    expect(refreshElsewhere.res.status, refreshElsewhere.text).toBeGreaterThanOrEqual(400);
+    expect(refreshElsewhere.json?.access_token).toBeUndefined();
+  });
+
+  it("an approval is refused unless it comes from the door's own host", async () => {
+    const { apiKey } = await seedKey();
+    const k = await openDoor({ origin: KOTSU });
+    const fromHere = await decide(k, "approve", apiKey, { Origin: ORIGIN });
+    expect(fromHere.res.status).toBe(400);
+    expect(fromHere.json.error.code).toBe("invalid_input");
+
+    const h = await openDoor();
+    const fromKotsu = await decide(h, "approve", apiKey, { Origin: KOTSU });
+    expect(fromKotsu.res.status).toBe(400);
+    expect(fromKotsu.json.error.code).toBe("invalid_input");
+
+    // A handle from one host's page, sent to the other host with its own Origin, opens nothing either.
+    const swapped = await postJson("/oauth/approve", { handle: h.handle, decision: "approve" }, { Origin: KOTSU, Cookie: h.cookie, Authorization: `Bearer ${apiKey}` }, undefined, KOTSU);
+    expect(swapped.res.status).toBe(400);
+    expect(swapped.json.redirect_to).toBeUndefined();
   });
 });

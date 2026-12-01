@@ -1,6 +1,7 @@
 // Copies the public pages and assets into dist/site/. Run with `npm run site:build`.
 // Public: index, souls, summon, key, drop, connect, authorize, 404, assets/ (minus the system sheet),
-// the seller prompt at /sell-your-soul.md and the sample soul. Nothing else leaves design/.
+// the seller prompt at /sell-your-soul.md and the sample soul, and Kotsu Lab's two pages from design/kotsu/.
+// Nothing else leaves design/.
 import { mkdir, rm, stat, readdir, copyFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -48,6 +49,18 @@ for (const page of PAGES) {
     process.exit(1);
   }
   await copy(from, path.join(out, `${page}.html`));
+}
+
+// Kotsu Lab's two pages on its own MCP host (mcp.kotsulab.org): its root and its sign-in door. The Worker serves them
+// there at / and /authorize (src/mcp/door.ts); here they are plain files under /kotsu/.
+const KOTSU = ['index.html', 'authorize.html', 'kotsu.css', 'authorize.js'];
+for (const f of KOTSU) {
+  const from = path.join(root, 'design', 'kotsu', f);
+  if (!existsSync(from)) {
+    console.error(`Missing Kotsu Lab file: design/kotsu/${f}. Build stopped; nothing was deployed.`);
+    process.exit(1);
+  }
+  await copy(from, path.join(out, 'kotsu', f));
 }
 
 // Blog: blog.html, blog/<slug>.html and blog/feed.xml. Wrangler serves them as /blog and /blog/<slug>.

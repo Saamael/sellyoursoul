@@ -11,7 +11,7 @@ import { handleGoogleAuth } from './api/google-auth.ts';
 import { balance, mintAgent, mintDemo, pool, type ApiDeps, type Handler } from './api/keys.ts';
 import { adminPostSoul, adminPutLook, deleteSoulRoute, listSouls, postSoul, publish, putSoul, soulCard, soulLook } from './api/souls.ts';
 import { handleMcp } from './mcp/handler.ts';
-import { handleDoor } from './mcp/door.ts';
+import { handleDoor, isKotsuHost } from './mcp/door.ts';
 import { handleX402Mcp } from './mcp/x402-door.ts';
 import { postX402Ask } from './api/x402.ts';
 import { adminPayoutReport, adminRecordPayout, adminResolveTopup, adminSetTax, getEarnings, putPayoutMethod } from './api/earnings.ts';
@@ -216,6 +216,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext, deps: Ap
     if (UNBUILT.has(`${request.method} ${path}`)) return notLive();
     if (allowed.length > 0) return errorResponse('method_not_allowed', {}, { Allow: allowed.join(', ') });
     return notLive();
+  }
+
+  // Kotsu Lab's MCP host shows its own plain page at its root (design/kotsu/), not the Sell Your Soul home. On every
+  // other host "/" falls through to the assets below, as before.
+  if (path === '/' && (request.method === 'GET' || request.method === 'HEAD') && isKotsuHost(url)) {
+    return env.ASSETS.fetch(new Request(new URL('/kotsu/', url).toString(), { method: request.method }));
   }
 
   // The key door (task 3.2): /authorize, /oauth/* and the two discovery documents. Null when the path is not
