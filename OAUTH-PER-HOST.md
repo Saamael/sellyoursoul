@@ -82,11 +82,17 @@ All on this branch, 1 Dec 2026.
 ## Deploy and roll back
 
 ```
-cd ~/Projects/wt/sys-scanner-fix        # the worktree with branch oauth-per-host
-git status                              # clean, on oauth-per-host
-npm run deploy                          # site build, then wrangler deploy to production
-npx wrangler deployments list --env=    # note the new version id
+cd ~/Projects/wt/sys-scanner-fix                                   # the worktree with branch oauth-per-host
+[ -e node_modules ] || ln -s ../sys-x402-live/node_modules node_modules   # this worktree has no node_modules of its own
+git status --short                                                 # on oauth-per-host; only "?? node_modules" (the link)
+npm run deploy:check                                               # dry run, both environments: must end without an error
+npm run deploy                                                     # site build, then wrangler deploy to production
+npx wrangler deployments list --env=                               # note the new version id
+bash scripts/check-door-hosts.sh                                   # right away: see the next section
 ```
+
+The link points at the same packages as `x402-live-ledger` (`package.json` and `package-lock.json` are identical), and
+`npm run deploy:check` from this folder, with the link, passed on 1 Dec 2026.
 
 Roll back to what runs now:
 
@@ -97,6 +103,18 @@ npx wrangler rollback 07c2f382-e80c-40d1-b838-5a3d9041178d --env=
 (Code only; D1, KV and secrets are untouched by either.)
 
 ## Checks right after deploy, no key
+
+`bash scripts/check-door-hosts.sh`, read-only, prints one line per check and exits non-zero if any fails:
+
+- sellyoursoul.dev must answer exactly as before the deploy: `/` (body and its static CSP header), both
+  protected-resource documents, the authorization-server document, and the `/mcp` 401 (status, body, challenge).
+  These are compared with hashes recorded from the live site on 1 Dec 2026; all 8 passed against production then.
+- mcp.kotsulab.org must answer with its own door: `/` is Kotsu Lab's page, its protected-resource document and issuer
+  name mcp.kotsulab.org, `/oauth/register` exists, and the 401 challenge is `realm="kotsu-lab"` with its own metadata.
+  Before the deploy 5 of these 6 fail, by design (on 1 Dec only the 401 status passed).
+
+If a sellyoursoul.dev line fails, roll back at once. If only a mcp.kotsulab.org line fails, sellyoursoul.dev is fine;
+look at that answer before deciding. The same checks by hand:
 
 ```
 curl -s https://sellyoursoul.dev/.well-known/oauth-protected-resource/mcp
