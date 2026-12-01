@@ -3,7 +3,7 @@
    Turnstile, and the credit shown is the server's (GET /api/balance). A key you already have can be pasted in.
    The key is masked by default, shown only on request, and only ever copied by this page.
    Code blocks name it by environment variable and never put it in a URL.
-   States by URL: connect.html?state=has-key|shown|no-key|minting|mint-failed[&tab=claude|claude-code|chatgpt|kiro|cursor] */
+   States by URL: connect.html?state=has-key|shown|no-key|minting|mint-failed[&tab=claude|chatgpt|claude-code|codex|cursor|vscode|kiro|other] */
 (() => {
   'use strict';
   const F = window.Felt;
@@ -17,14 +17,19 @@
     $('mcp-url').textContent = u;
     const site = u.replace(/\/mcp$/, '');   // the plain requests go to the site itself, not to the MCP address
     document.querySelectorAll('pre[data-tpl]').forEach((p) => { p.textContent = p.dataset.tpl.replaceAll('{URL}', u).replaceAll('{SITE}', site); });
-    // Cursor's install link (cursor.com/docs: mcp install links): name, plus this one server's settings as
-    // base64 of JSON, in the same shape as an entry of ~/.cursor/mcp.json. The key is not in it: Cursor reads
-    // it from the environment variable named here.
-    const cursor = $('cursor-install');
-    if (cursor) {
-      const config = JSON.stringify({ url: u, headers: { Authorization: 'Bearer ${env:SELL_YOUR_SOUL_API_KEY}' } });
-      cursor.href = `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent('sell-your-soul')}&config=${encodeURIComponent(btoa(config))}`;
-    }
+    // One-click install links, each with the address ONLY: no key and no header, so the app opens the key door
+    // (an app with an Authorization header in its settings never does). Formats read 2 Dec 2026:
+    //   Cursor: cursor://anysphere.cursor-deeplink/mcp/install?name=..&config=<base64 of the server's JSON>
+    //   VS Code: vscode:mcp/install?<url-encoded JSON with name, type, url>, through vscode.dev/redirect so it
+    //            also works from browsers that won't open a vscode: link from a page
+    //   Kiro: https://kiro.dev/launch/mcp/add?name=..&config=<url-encoded JSON>
+    const NAME = 'sell-your-soul';
+    const links = {
+      'cursor-install': `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent(NAME)}&config=${encodeURIComponent(btoa(JSON.stringify({ url: u })))}`,
+      'vscode-install': `https://vscode.dev/redirect?url=${encodeURIComponent(`vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: NAME, type: 'http', url: u }))}`)}`,
+      'kiro-install': `https://kiro.dev/launch/mcp/add?name=${encodeURIComponent(NAME)}&config=${encodeURIComponent(JSON.stringify({ url: u }))}`,
+    };
+    for (const [id, href] of Object.entries(links)) { const a = $(id); if (a) a.href = href; }
   };
   fillUrl(`${location.origin}/mcp`);
 
@@ -33,7 +38,7 @@
   const fixed = Boolean(STATE);
   let key = fixed ? (['has-key', 'shown'].includes(STATE) ? F.keys.mint('api') : null) : A.key.get();   // review states: a look-alike
   let bal = fixed ? { paid_micro_usd: 0, free_micro_usd: 850_000, answers_left: 17 } : null;
-  // The key door (claude.ai, Claude Desktop, ChatGPT): the page says "soon" until the server says the door is open.
+  // The key door: every tab leads with it. If the server says it is shut, a note sends people to the key-in-settings way.
   const doorOpen = (open) => {
     document.querySelectorAll('[data-door-shut]').forEach((n) => { n.hidden = open; });
     document.querySelectorAll('[data-door-open]').forEach((n) => { n.hidden = !open; });
@@ -156,6 +161,15 @@
   /* ---------- tabs: pick from the URL ---------- */
   const tab = F.params.get('tab');
   if (tab) { const t = document.querySelector(`[role="tab"][data-tab="${CSS.escape(tab)}"]`); if (t) t.click(); }
+  // A link into a folded section (index.html#alone-title, candle.js #wallets-title) opens it before it scrolls there.
+  const unfold = () => {
+    let n = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    if (!n) return;
+    const d = n.closest('details');
+    if (d && !d.open) { d.open = true; n.scrollIntoView(); }
+  };
+  unfold();
+  window.addEventListener('hashchange', unfold);
   document.querySelectorAll('.hang-star').forEach((s, i) => F.swing(s, { k: 1.4 + i * 0.5, period: 1.8 + i * 0.4 }));
 
   refresh();

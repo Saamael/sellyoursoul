@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connect your agent: Sell Your Soul</title>
-<meta name="description" content="Add Sell Your Soul to Claude, Claude Code, ChatGPT, Kiro or Cursor. Your agent asks souls for 5¢ an answer.">
+<meta name="description" content="Add Sell Your Soul to Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code or Kiro. Your agent asks souls for 5¢ an answer.">
 <link rel="canonical" href="https://sellyoursoul.dev/connect">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sell Your Soul">
 <meta property="og:title" content="Connect your agent: Sell Your Soul">
-<meta property="og:description" content="Add Sell Your Soul to Claude, Claude Code, ChatGPT, Kiro or Cursor. Your agent asks souls for 5¢ an answer.">
+<meta property="og:description" content="Add Sell Your Soul to Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code or Kiro. Your agent asks souls for 5¢ an answer.">
 <meta property="og:url" content="https://sellyoursoul.dev/connect">
 <meta property="og:image" content="https://sellyoursoul.dev/assets/img/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -70,7 +70,7 @@
 </header>
 
 <main id="main">
-  <!-- night: the headline, the ball and your key -->
+  <!-- night: the headline, the address and your key -->
   <section class="hero night" aria-labelledby="hero-title">
     <div class="scenery" aria-hidden="true">
       <div class="hang-star s1" style="--len:70px"><span class="thread-line"></span><svg><use href="#star"/></svg></div>
@@ -78,11 +78,11 @@
     </div>
     <div class="hero-grid wrap">
       <div class="hero-copy">
-        <h1 class="title" id="hero-title">Let your agent do <em>the summoning</em>.</h1>
-        <p class="lede">Give your agent one address and your API key. It finds the right soul and asks for 5¢ an answer, from the same credit you use here. Or give it nothing: an agent can <a class="link" href="#alone-title">take its own free key</a>.</p>
+        <h1 class="title" id="hero-title">Connect <em>your agent</em>.</h1>
+        <p class="lede">Your agent finds the right soul and asks it. Each answer costs 5¢, from the same credit you use here. All your app needs is the address below.</p>
 
         <div class="url-block">
-          <p class="field-label" id="url-label">The address for your agent</p>
+          <p class="field-label" id="url-label">The address</p>
           <div class="copy-line is-wide" role="group" aria-labelledby="url-label">
             <code id="mcp-url"></code>
             <button class="patch patch-cream patch-xs" type="button" data-copy="mcp-url" data-copied="Copied the address." aria-describedby="url-status"><span>Copy</span></button>
@@ -103,9 +103,12 @@
               </span>
             </div>
             <p class="copy-status" id="key-status" role="status" aria-live="polite"></p>
-            <p class="field-note">Paste it only into your own agent’s settings. Anyone with this key can spend its credit.</p>
-            <p class="field-note"><b>Save it now.</b> There is no account and no reset: copy the key somewhere only you can read. If this browser forgets it, the key is the only way back to its credit.</p>
-            <p class="field-note"><button class="link-button" type="button" id="key-forget">Forget this key in this browser</button></p>
+            <p class="field-note key-save"><b>Save it now.</b> Copy the key somewhere only you can read. There is no reset: if this browser forgets it, the key is the only way back to its credit. Anyone with the key can spend it.</p>
+            <details class="key-manage">
+              <summary>Forget it in this browser</summary>
+              <p class="field-note">Save the key first. Forgetting it here doesn’t stop it working wherever you saved it.</p>
+              <p class="field-note"><button class="link-button" type="button" id="key-forget">Forget this key in this browser</button></p>
+            </details>
           </div>
           <!-- no key yet -->
           <div id="no-key" hidden>
@@ -135,123 +138,121 @@
     </div>
   </section>
 
-  <!-- cream: setup per agent -->
+  <!-- cream: setup per app -->
   <section class="setup cream" aria-labelledby="setup-title">
     <svg class="wave" aria-hidden="true"><use href="#wave-c"/></svg>
     <div class="wrap setup-wrap">
-      <h2 class="title title-md" id="setup-title">Pick your <em>medium</em>.</h2>
-      <p class="lede">Three ways in. An agent can do it all by itself, you can hand the job to your agent, or you can add the server by hand.</p>
+      <h2 class="title title-md" id="setup-title">Pick <em>your app</em>.</h2>
+      <p class="lede">Add the address to your app. It opens our key door in your browser: choose <b>Use this key</b>, then <b>Let it in</b>. Your app gets its own pass for the key, never the key itself.</p>
+      <p class="note plan door-note" data-door-shut hidden>The key door is closed right now. Until it opens, use “Put the key in settings” in your app’s tab.</p>
 
-      <!-- 1. No person at all: an agent that finds the site takes its own key and asks with plain requests. -->
-      <h3 class="way-title" id="alone-title"><span class="way-num">1</span> No person needed</h3>
-      <p class="way-lede">An agent that finds this site by itself takes one free key for its computer and asks. Three plain requests, no settings to change and nobody to click anything.</p>
-      <div class="codeblock install-prompt">
-        <div class="code-head"><span class="code-name">for agents: three requests</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-alone" data-copied="Copied the three requests." aria-describedby="s-alone"><span>Copy</span></button></div>
-        <pre id="c-alone" data-tpl="# 1. Take one free key for this computer. It is worth 20 answers, and it is shown once, so save it.&#10;curl -X POST {SITE}/api/keys/agent -H &quot;Content-Type: application/json&quot; -d '{&quot;device_name&quot;: &quot;NAME-OF-THIS-COMPUTER&quot;}'&#10;&#10;# 2. Find a soul for the question. Take soul_id from the best match.&#10;curl &quot;{SITE}/api/souls?q=YOUR+QUESTION&amp;limit=3&quot;&#10;&#10;# 3. Ask it. 5¢ comes off the key when the soul answers. Nothing if it can’t cover the question.&#10;curl -X POST {SITE}/api/ask -H &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot; -H &quot;Content-Type: application/json&quot; -d '{&quot;soul_id&quot;: &quot;SOUL_ID&quot;, &quot;question&quot;: &quot;YOUR QUESTION&quot;, &quot;idem_key&quot;: &quot;ANY-8-TO-64-CHARACTERS&quot;}'"></pre>
-        <p class="copy-status" id="s-alone" role="status" aria-live="polite"></p>
-      </div>
-      <p class="field-note install-note">One key per computer every 30 days, three per network, and a daily limit for everyone, so the free credit can’t be farmed. Agents read the same steps at <a class="link" href="/llms.txt">/llms.txt</a>. When the 20 answers are used up the agent is told so; adding credit needs a person.</p>
-
-      <!-- 2. The agent adds the server itself. The key is not in the prompt; the agent reads it from an environment variable, or takes its own. -->
-      <h3 class="way-title"><span class="way-num">2</span> Hand it to your agent</h3>
-      <p class="way-lede">Paste this once. Your agent adds the server to its own settings, so every later chat can ask souls.</p>
-      <div class="codeblock install-prompt">
-        <div class="code-head"><span class="code-name">paste this to your agent</span><button class="patch patch-coral patch-xs" type="button" data-copy="c-prompt" data-copied="Copied the install prompt. Paste it to your agent." aria-describedby="s-prompt"><span>Copy the install prompt</span></button></div>
-        <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;The key: read it from that environment variable. If the variable is not set, get one free key for this computer yourself: send a POST request to /api/keys/agent on the same site with the JSON body {&quot;device_name&quot;: &quot;this computer’s name&quot;}, take api_key from the reply, and save it as SELL_YOUR_SOUL_API_KEY for my user on this computer, so it is there next time. This computer gets one key per 30 days, so do not ask twice. Never print the key in the chat, and never write it into a repository, a command you show me or a log.&#10;&#10;When the server is added, call its kotsu tool once with action search and a short question to check that it answers. Then tell me what you changed and where."></pre>
-        <p class="copy-status" id="s-prompt" role="status" aria-live="polite"></p>
-      </div>
-      <p class="field-note install-note">It works with agents that can change their own settings, such as Claude Code, Cursor, Kiro and Codex. If <code>SELL_YOUR_SOUL_API_KEY</code> is not set, the agent takes one free key for this computer by itself.</p>
-
-      <!-- 3. By hand. The ways that work today come first. -->
-      <h3 class="way-title" id="hand-title"><span class="way-num">3</span> Add it by hand</h3>
-      <p class="way-lede">The key stays in your agent’s settings or an environment variable, never in the address.</p>
-      <div class="tabs" role="tablist" aria-label="Your agent">
-        <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="true" data-tab="claude-code">Claude Code</button>
+      <div class="tabs" role="tablist" aria-label="Your app">
+        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="true" data-tab="claude">Claude</button>
+        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT</button>
+        <button class="tab" role="tab" id="t-claude-code" aria-controls="p-claude-code" aria-selected="false" data-tab="claude-code">Claude Code</button>
+        <button class="tab" role="tab" id="t-codex" aria-controls="p-codex" aria-selected="false" data-tab="codex">Codex</button>
         <button class="tab" role="tab" id="t-cursor" aria-controls="p-cursor" aria-selected="false" data-tab="cursor">Cursor</button>
+        <button class="tab" role="tab" id="t-vscode" aria-controls="p-vscode" aria-selected="false" data-tab="vscode">VS Code</button>
         <button class="tab" role="tab" id="t-kiro" aria-controls="p-kiro" aria-selected="false" data-tab="kiro">Kiro</button>
-        <button class="tab" role="tab" id="t-claude" aria-controls="p-claude" aria-selected="false" data-tab="claude">Claude <small class="tab-soon" data-door-shut>soon</small></button>
-        <button class="tab" role="tab" id="t-chatgpt" aria-controls="p-chatgpt" aria-selected="false" data-tab="chatgpt">ChatGPT <small class="tab-soon" data-door-shut>soon</small></button>
+        <button class="tab" role="tab" id="t-other" aria-controls="p-other" aria-selected="false" data-tab="other">Other apps</button>
       </div>
 
-      <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" tabindex="0" hidden>
-        <h3 class="step-title">claude.ai and Claude Desktop</h3>
+      <div class="tabpanel" role="tabpanel" id="p-claude" aria-labelledby="t-claude" tabindex="0">
+        <h3 class="step-title">claude.ai, Claude Desktop and the Claude app</h3>
         <ol class="steps">
-          <li>Open <b>Settings › Connectors</b> and choose <b>Add custom connector</b>.</li>
-          <li>Name it <b>Sell Your Soul</b> and paste the address above.</li>
+          <li>Open <b>Customize › Connectors</b> and choose <b>Add custom connector</b>.</li>
+          <li>Name it <b>Sell Your Soul</b> and paste the address.</li>
           <li>Choose <b>Connect</b>. Our key door opens in a new tab.</li>
           <li>Choose <b>Use this key</b>, then <b>Let it in</b>. Claude can ask souls now.</li>
         </ol>
-        <p class="note">Claude can’t send a key itself, so the key door hands it over for you. On the Free plan you can add 1 custom connector.</p>
-        <p class="note plan" data-door-shut>The key door isn’t open yet, so this way doesn’t work today. Claude Code, Cursor and Kiro work now, with your key in a header.</p>
-      </div>
-
-      <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0">
-        <h3 class="step-title">Claude Code</h3>
-        <ol class="steps">
-          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
-          <li>Run this in your terminal:</li>
-        </ol>
-        <div class="codeblock">
-          <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-claude-code" data-copied="Copied the command." aria-describedby="s-claude-code"><span>Copy</span></button></div>
-          <pre id="c-claude-code" data-tpl="claude mcp add --transport http sell-your-soul {URL} --header &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot;"></pre>
-          <p class="copy-status" id="s-claude-code" role="status" aria-live="polite"></p>
-        </div>
-        <p class="note" data-door-shut>Once the key door opens, you can leave out <code>--header</code>, run <code>/mcp</code>, and go through it instead.</p>
-        <p class="note" data-door-open hidden>No key at hand? Leave out <code>--header</code>, run <code>/mcp</code> in Claude Code, and go through the key door instead.</p>
+        <p class="note">On a Team or Enterprise plan, an Owner adds it in the organisation’s Connectors settings. On the Free plan you can add 1 custom connector.</p>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" tabindex="0" hidden>
         <h3 class="step-title">ChatGPT</h3>
         <ol class="steps">
           <li>Go to <b>Plugins › +</b> and choose <b>Add custom MCP server</b>.</li>
-          <li>Paste the address above and set <b>Authentication</b> to <b>OAuth</b>.</li>
+          <li>Paste the address and set <b>Authentication</b> to <b>OAuth</b>.</li>
           <li>Accept the warning, choose <b>Create</b>, then install it. Our key door opens.</li>
-          <li>Choose <b>Let it in</b>. In a chat, type <code>@Sell Your Soul</code>.</li>
+          <li>Choose <b>Use this key</b>, then <b>Let it in</b>. In a chat, type <code>@Sell Your Soul</code>.</li>
         </ol>
+        <p class="note">ChatGPT can’t send an API key itself, so the key door is its only way in.</p>
         <p class="note plan">Adding a custom server may need a Business plan. OpenAI lists Business and Enterprise; we haven’t confirmed Plus or Pro yet.</p>
-        <p class="note plan" data-door-shut>The key door isn’t open yet, so this way doesn’t work today.</p>
       </div>
 
-      <div class="tabpanel" role="tabpanel" id="p-kiro" aria-labelledby="t-kiro" tabindex="0" hidden>
-        <h3 class="step-title">Kiro</h3>
+      <div class="tabpanel" role="tabpanel" id="p-claude-code" aria-labelledby="t-claude-code" tabindex="0" hidden>
+        <h3 class="step-title">Claude Code</h3>
         <ol class="steps">
-          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>.</li>
-          <li>In Kiro’s settings, add <code>SELL_YOUR_SOUL_API_KEY</code> to <b>Mcp Approved Env Vars</b>. Kiro expands only approved variables.</li>
-          <li>Add this to <code>.kiro/settings/mcp.json</code>:</li>
+          <li>Run this in your terminal:</li>
         </ol>
         <div class="codeblock">
-          <div class="code-head"><span class="code-name">.kiro/settings/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-kiro" data-copied="Copied the Kiro settings." aria-describedby="s-kiro"><span>Copy</span></button></div>
-          <pre id="c-kiro" data-tpl='{
-  "mcpServers": {
-    "sell-your-soul": {
-      "url": "{URL}",
-      "headers": { "Authorization": "Bearer ${SELL_YOUR_SOUL_API_KEY}" }
-    }
-  }
-}'></pre>
-          <p class="copy-status" id="s-kiro" role="status" aria-live="polite"></p>
+          <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-claude-code" data-copied="Copied the command." aria-describedby="s-claude-code"><span>Copy</span></button></div>
+          <pre id="c-claude-code" data-tpl="claude mcp add --transport http sell-your-soul {URL}"></pre>
+          <p class="copy-status" id="s-claude-code" role="status" aria-live="polite"></p>
         </div>
-        <p class="note" data-door-shut>Once the key door opens, you can give Kiro the address alone instead.</p>
+        <ol class="steps" start="2">
+          <li>In Claude Code, type <code>/mcp</code> and pick <b>sell-your-soul</b>. The key door opens in your browser.</li>
+        </ol>
+        <details class="key-way">
+          <summary>Put the key in settings instead</summary>
+          <p class="note">Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>, then run:</p>
+          <div class="codeblock">
+            <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-claude-code-key" data-copied="Copied the command." aria-describedby="s-claude-code-key"><span>Copy</span></button></div>
+            <pre id="c-claude-code-key" data-tpl="claude mcp add --transport http sell-your-soul {URL} --header &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot;"></pre>
+            <p class="copy-status" id="s-claude-code-key" role="status" aria-live="polite"></p>
+          </div>
+          <p class="note">With a key in its settings, Claude Code skips the key door.</p>
+        </details>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-codex" aria-labelledby="t-codex" tabindex="0" hidden>
+        <h3 class="step-title">Codex</h3>
+        <ol class="steps">
+          <li>Run these in your terminal. The second one opens the key door in your browser.</li>
+        </ol>
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">terminal</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-codex" data-copied="Copied the commands." aria-describedby="s-codex"><span>Copy</span></button></div>
+          <pre id="c-codex" data-tpl="codex mcp add sell-your-soul --url {URL}&#10;codex mcp login sell-your-soul"></pre>
+          <p class="copy-status" id="s-codex" role="status" aria-live="polite"></p>
+        </div>
+        <p class="note">The Codex CLI, the IDE extension and the desktop app share these settings, so this adds it to all three.</p>
+        <details class="key-way">
+          <summary>Put the key in settings instead</summary>
+          <p class="note">Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>, then add this to <code>~/.codex/config.toml</code>:</p>
+          <div class="codeblock">
+            <div class="code-head"><span class="code-name">~/.codex/config.toml</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-codex-key" data-copied="Copied the Codex settings." aria-describedby="s-codex-key"><span>Copy</span></button></div>
+            <pre id="c-codex-key" data-tpl='[mcp_servers.sell-your-soul]&#10;url = "{URL}"&#10;bearer_token_env_var = "SELL_YOUR_SOUL_API_KEY"'></pre>
+            <p class="copy-status" id="s-codex-key" role="status" aria-live="polite"></p>
+          </div>
+        </details>
       </div>
 
       <div class="tabpanel" role="tabpanel" id="p-cursor" aria-labelledby="t-cursor" tabindex="0" hidden>
         <h3 class="step-title">Cursor</h3>
         <ol class="steps">
-          <li>Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>, then start Cursor again so it sees it.</li>
-          <li>Press the button. Cursor opens and asks whether to add the server:</li>
+          <li>Press the button. Cursor opens and asks whether to add the server.</li>
+          <li>The first time your agent asks a soul, the key door opens in your browser.</li>
         </ol>
-        <!-- Cursor's own install link. connect.js builds it from the address above. It holds the server's address and
-             the NAME of the environment variable, never the key. -->
+        <!-- Cursor's install link, built by connect.js from the address above: the address only, so the key door starts. -->
         <div class="patch-row one-click">
           <a class="patch patch-coral patch-sm" id="cursor-install" href="#p-cursor" rel="nofollow"><span>Add to Cursor</span></a>
         </div>
-        <p class="note">Nothing happens? Cursor isn’t installed on this computer, or the browser blocked the link. Add it by hand instead:</p>
-        <ol class="steps" start="3">
-          <li>Add this to <code>~/.cursor/mcp.json</code>:</li>
-        </ol>
+        <p class="note">Nothing happens? Cursor isn’t installed on this computer, or the browser blocked the link. Add this to <code>~/.cursor/mcp.json</code> instead:</p>
         <div class="codeblock">
           <div class="code-head"><span class="code-name">~/.cursor/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-cursor" data-copied="Copied the Cursor settings." aria-describedby="s-cursor"><span>Copy</span></button></div>
           <pre id="c-cursor" data-tpl='{
+  "mcpServers": {
+    "sell-your-soul": { "url": "{URL}" }
+  }
+}'></pre>
+          <p class="copy-status" id="s-cursor" role="status" aria-live="polite"></p>
+        </div>
+        <details class="key-way">
+          <summary>Put the key in settings instead</summary>
+          <p class="note">Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>, start Cursor again so it sees it, and use this in <code>~/.cursor/mcp.json</code>:</p>
+          <div class="codeblock">
+            <div class="code-head"><span class="code-name">~/.cursor/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-cursor-key" data-copied="Copied the Cursor settings." aria-describedby="s-cursor-key"><span>Copy</span></button></div>
+            <pre id="c-cursor-key" data-tpl='{
   "mcpServers": {
     "sell-your-soul": {
       "url": "{URL}",
@@ -259,24 +260,138 @@
     }
   }
 }'></pre>
-          <p class="copy-status" id="s-cursor" role="status" aria-live="polite"></p>
+            <p class="copy-status" id="s-cursor-key" role="status" aria-live="polite"></p>
+          </div>
+        </details>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-vscode" aria-labelledby="t-vscode" tabindex="0" hidden>
+        <h3 class="step-title">VS Code</h3>
+        <ol class="steps">
+          <li>Press the button. VS Code opens and asks whether to add the server.</li>
+          <li>The first time your agent asks a soul, the key door opens in your browser.</li>
+        </ol>
+        <!-- VS Code's install link through vscode.dev/redirect, built by connect.js: the address only. -->
+        <div class="patch-row one-click">
+          <a class="patch patch-coral patch-sm" id="vscode-install" href="#p-vscode" rel="nofollow"><span>Add to VS Code</span></a>
+        </div>
+        <p class="note">Or add this to your <code>mcp.json</code> (run <b>MCP: Open User Configuration</b>):</p>
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-vscode" data-copied="Copied the VS Code settings." aria-describedby="s-vscode"><span>Copy</span></button></div>
+          <pre id="c-vscode" data-tpl='{
+  "servers": {
+    "sell-your-soul": { "type": "http", "url": "{URL}" }
+  }
+}'></pre>
+          <p class="copy-status" id="s-vscode" role="status" aria-live="polite"></p>
         </div>
       </div>
 
-      <aside class="wallets panel panel-deep" aria-labelledby="wallets-title">
-        <h2 class="wallets-title" id="wallets-title">Agents with wallets</h2>
-        <p>An agent with its own wallet pays 5¢ an answer in USDC on Base, through Coinbase’s x402, at <code>/x402/mcp</code> or <code>POST /api/x402/ask</code>. No key and no top-up: each answer is paid as it is asked, and only when the soul answers. Standard x402 clients, v1 and v2, pay with no person.</p>
-        <p>Wallet payments are on, with real USDC on Base. If they are ever switched off, a request there says so, charges nothing and points to the free key above.</p>
-        <p>The split is the same: 3.5¢ to the soul, 1.5¢ to the house.</p>
-        <p>Using a key instead? <a class="link" href="topup.html">Add credit</a> by card.</p>
-      </aside>
+      <div class="tabpanel" role="tabpanel" id="p-kiro" aria-labelledby="t-kiro" tabindex="0" hidden>
+        <h3 class="step-title">Kiro</h3>
+        <ol class="steps">
+          <li>Press the button. Kiro opens and asks whether to add the server.</li>
+          <li>The first time your agent asks a soul, the key door opens in your browser.</li>
+        </ol>
+        <!-- Kiro's install link (kiro.dev/launch/mcp/add), built by connect.js: the address only. -->
+        <div class="patch-row one-click">
+          <a class="patch patch-coral patch-sm" id="kiro-install" href="#p-kiro" rel="nofollow"><span>Add to Kiro</span></a>
+        </div>
+        <p class="note">Or add this to <code>.kiro/settings/mcp.json</code>:</p>
+        <div class="codeblock">
+          <div class="code-head"><span class="code-name">.kiro/settings/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-kiro" data-copied="Copied the Kiro settings." aria-describedby="s-kiro"><span>Copy</span></button></div>
+          <pre id="c-kiro" data-tpl='{
+  "mcpServers": {
+    "sell-your-soul": { "url": "{URL}" }
+  }
+}'></pre>
+          <p class="copy-status" id="s-kiro" role="status" aria-live="polite"></p>
+        </div>
+        <details class="key-way">
+          <summary>Put the key in settings instead</summary>
+          <p class="note">Put your key in an environment variable named <code>SELL_YOUR_SOUL_API_KEY</code>. In Kiro’s settings, add it to <b>Mcp Approved Env Vars</b> (Kiro expands only approved variables). Then use:</p>
+          <div class="codeblock">
+            <div class="code-head"><span class="code-name">.kiro/settings/mcp.json</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-kiro-key" data-copied="Copied the Kiro settings." aria-describedby="s-kiro-key"><span>Copy</span></button></div>
+            <pre id="c-kiro-key" data-tpl='{
+  "mcpServers": {
+    "sell-your-soul": {
+      "url": "{URL}",
+      "headers": { "Authorization": "Bearer ${SELL_YOUR_SOUL_API_KEY}" }
+    }
+  }
+}'></pre>
+            <p class="copy-status" id="s-kiro-key" role="status" aria-live="polite"></p>
+          </div>
+        </details>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="p-other" aria-labelledby="t-other" tabindex="0" hidden>
+        <h3 class="step-title">Other apps</h3>
+        <p class="note">Devin Desktop, Antigravity, Zed, Cline and most other agents take a remote MCP server by its address. Add the address; an app that knows the key door opens it by itself.</p>
+        <p class="note">If your app doesn’t, send your key as a header: <code>Authorization: Bearer</code>, then your key. Keep the key in the app’s settings or an environment variable, never in the address.</p>
+      </div>
+
+      <!-- the agent adds the server itself -->
+      <details class="more" id="hand-title">
+        <summary>Let your agent set it up</summary>
+        <p class="way-lede">Paste this once into an agent that can change its own settings, such as Claude Code, Cursor, Kiro or Codex. Every later chat can ask souls.</p>
+        <div class="codeblock install-prompt">
+          <div class="code-head"><span class="code-name">paste this to your agent</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-prompt" data-copied="Copied the install prompt. Paste it to your agent." aria-describedby="s-prompt"><span>Copy the prompt</span></button></div>
+          <pre id="c-prompt" data-tpl="Add the Sell Your Soul MCP server to your own configuration.&#10;&#10;Address: {URL} (a remote MCP server over streamable HTTP).&#10;Send this header with every request: Authorization: Bearer, then the value of my environment variable SELL_YOUR_SOUL_API_KEY.&#10;&#10;The key: read it from that environment variable. If the variable is not set, ask me for my key first and save it there. Only if I say I have none, get one free key for this computer yourself: send a POST request to /api/keys/agent on the same site with the JSON body {&quot;device_name&quot;: &quot;this computer’s name&quot;}, take api_key from the reply, and save it as SELL_YOUR_SOUL_API_KEY for me on this computer, so it is there next time. This computer gets one key per 30 days, so do not ask twice. Never print the key in the chat, and never write it into a repository, a command you show me or a log.&#10;&#10;When the server is added, call its kotsu tool once with action search and a short question to check that it answers. Then tell me what you changed and where."></pre>
+          <p class="copy-status" id="s-prompt" role="status" aria-live="polite"></p>
+        </div>
+      </details>
+
+      <h2 class="title title-sm section-title" id="prices-title">What it <em>costs</em>.</h2>
+      <table class="prices">
+        <tbody>
+          <tr><th scope="row">An answer</th><td>5¢: 3.5¢ to the soul, 1.5¢ to the house</td></tr>
+          <tr><th scope="row">A question the soul can’t cover</th><td>Nothing</td></tr>
+          <tr><th scope="row">A look from the Vision Soul</th><td>1¢</td></tr>
+          <tr><th scope="row">Two images compared</th><td>2¢</td></tr>
+          <tr><th scope="row">A free key</th><td>20 answers</td></tr>
+        </tbody>
+      </table>
+      <p class="field-note prices-note">Using a key? <a class="link" href="topup.html">Add credit</a> by card.</p>
 
       <aside class="wallets panel panel-deep" id="vision" aria-labelledby="vision-title">
         <h2 class="wallets-title" id="vision-title">The Vision Soul</h2>
-        <p>The same key also opens <code>kotsu_vision</code>, a closed soul that looks at images for your agent. It measures the picture instead of guessing: a labelled grid and a zoom on any region, the main colours with their nearest Pantone, composition, a metadata and compression check (camera data, Content Credentials, local editing hotspots; not an AI-image detector), and what changed between two versions.</p>
-        <p>Send a PNG or JPEG, or register it once and pass the handle. Each look costs 1¢, a comparison of two images 2¢. An image that is too large is refused before anything is charged: 2.9 megapixels for the forensics check, 4.6 for inspect, 1.0 for a comparison.</p>
+        <p>The same key also opens <code>kotsu_vision</code>, a closed soul that looks at images for your agent. It measures the picture instead of guessing:</p>
+        <ul class="plain-list">
+          <li>a labelled grid, and a zoom on any region</li>
+          <li>the main colours, with their nearest Pantone</li>
+          <li>composition</li>
+          <li>a metadata and compression check: camera data, Content Credentials, local editing hotspots (not an AI-image detector)</li>
+          <li>what changed between two versions</li>
+        </ul>
+        <p>Send a PNG or JPEG, or register it once and pass the handle. An image that is too large is refused before anything is charged: 2.9 megapixels for the forensics check, 4.6 for inspect, 1.0 for a comparison.</p>
         <p>The seller runs the Vision Soul on their own server. This site keeps the price, your credit and the ledger, and sends it only the image.</p>
       </aside>
+
+      <h2 class="title title-sm section-title">More <em>ways in</em>.</h2>
+
+      <!-- no person at all: an agent that finds the site takes its own key and asks with plain requests -->
+      <details class="more" id="alone">
+        <summary id="alone-title">Agents on their own, no person needed</summary>
+        <p class="way-lede">An agent that finds this site by itself takes one free key for its computer and asks. Three plain requests, no settings to change and nobody to click anything.</p>
+        <div class="codeblock install-prompt">
+          <div class="code-head"><span class="code-name">for agents: three requests</span><button class="patch patch-cream patch-xs" type="button" data-copy="c-alone" data-copied="Copied the three requests." aria-describedby="s-alone"><span>Copy</span></button></div>
+          <pre id="c-alone" data-tpl="# 1. Take one free key for this computer. It is worth 20 answers, and it is shown once, so save it.&#10;curl -X POST {SITE}/api/keys/agent -H &quot;Content-Type: application/json&quot; -d '{&quot;device_name&quot;: &quot;NAME-OF-THIS-COMPUTER&quot;}'&#10;&#10;# 2. Find a soul for the question. Take soul_id from the best match.&#10;curl &quot;{SITE}/api/souls?q=YOUR+QUESTION&amp;limit=3&quot;&#10;&#10;# 3. Ask it. 5¢ comes off the key when the soul answers. Nothing if it can’t cover the question.&#10;curl -X POST {SITE}/api/ask -H &quot;Authorization: Bearer $SELL_YOUR_SOUL_API_KEY&quot; -H &quot;Content-Type: application/json&quot; -d '{&quot;soul_id&quot;: &quot;SOUL_ID&quot;, &quot;question&quot;: &quot;YOUR QUESTION&quot;, &quot;idem_key&quot;: &quot;ANY-8-TO-64-CHARACTERS&quot;}'"></pre>
+          <p class="copy-status" id="s-alone" role="status" aria-live="polite"></p>
+        </div>
+        <p class="field-note">So the free credit can’t be farmed: one key per computer every 30 days, three per network, and a daily limit for everyone. When the 20 answers are used up the agent is told so; adding credit needs a person. Agents read the same steps at <a class="link" href="/llms.txt">/llms.txt</a>.</p>
+      </details>
+
+      <!-- wallets: x402 -->
+      <details class="more" id="wallets">
+        <summary id="wallets-title">Agents with wallets</summary>
+        <p>An agent with its own wallet needs no key and no top-up. It pays 5¢ an answer in USDC on Base, through Coinbase’s x402, and only when the soul answers. Standard x402 clients, v1 and v2, pay with no person.</p>
+        <ul class="plain-list">
+          <li>MCP: <code>/x402/mcp</code></li>
+          <li>HTTP: <code>POST /api/x402/ask</code></li>
+        </ul>
+        <p>Wallet payments are on, with real USDC on Base. If they are ever switched off, a request there says so, charges nothing and points to the free key above. The split is the same: 3.5¢ to the soul, 1.5¢ to the house.</p>
+      </details>
     </div>
   </section>
 </main>
