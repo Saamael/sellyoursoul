@@ -201,6 +201,16 @@ export async function payAndAsk(deps: X402AskDeps, input: X402AskInput): Promise
     if (!v.isValid) return { kind: 'payment_required', code: 'payment_invalid', required: required(v.invalidReason) };
   }
 
+  // One signed payment asks one question (migration 0016). The first request claims the nonce for its question;
+  // the same payment with another question or soul is refused here, before any credit, key or model call, so one
+  // 5-cent signature cannot run many answers at once. The same request sent again holds the same claim and goes on.
+  await db.prepare('INSERT OR IGNORE INTO x402_nonce_claims (nonce, idem_key, created_at) VALUES (?, ?, ?)').bind(local.nonce, idemKey, deps.now()).run();
+  const claim = await db.prepare('SELECT idem_key FROM x402_nonce_claims WHERE nonce = ?').bind(local.nonce).first<{ idem_key: string }>();
+  if (!claim || claim.idem_key !== idemKey) {
+    log('x402.nonce_claimed_elsewhere', {});
+    return { kind: 'payment_required', code: 'payment_invalid', required: required('this authorization was already used for another question; sign a new one') };
+  }
+
   const now = deps.now();
   await ensureShadowKey(db, keyId, handle, now);
   if (!testnet && deps.freeStart) await tryFreeStart(db, keyId, deps.freeStart, now);

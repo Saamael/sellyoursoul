@@ -526,6 +526,38 @@ describe("x402 per answer: POST /api/x402/ask", () => {
     expect(await sellerOf(soulId)).toBe(before + 35_000);
   });
 
+  it("one signed payment asks one question: the same payment with another question is refused before any model call, and the first still works", async () => {
+    const { soulId } = await liveSoul();
+    const f = new FakeFacilitator();
+    const req = reqOf(await call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f }));
+    const payment = encodeHeader(sign(req));
+    const before = await sellerOf(soulId);
+    const answersNow = async () => (await db.prepare("SELECT COUNT(*) AS n FROM answers").first<{ n: number }>())!.n;
+    // Sent together: the first question and four others on the same signature.
+    const others = [1, 2, 3, 4].map((i) => ({ soul_id: soulId, question: `A different question number ${i} about lighting a dusk exterior?` }));
+    const n0 = await answersNow();
+    const [first, ...rest] = await Promise.all([
+      call("POST", "/api/x402/ask", { soul_id: soulId, ...QUESTION }, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } }),
+      ...others.map((body) => call("POST", "/api/x402/ask", body, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } })),
+    ]);
+    const all = [first, ...rest];
+    const ok = all.filter((r) => r.res.status === 200);
+    const refused = all.filter((r) => r.res.status === 402);
+    expect(ok.length, all.map((r) => r.text).join("\n")).toBe(1);
+    expect(refused.length).toBe(4);
+    for (const r of refused) expect(r.json.code).toBe("payment_invalid");
+    expect(await answersNow()).toBe(n0 + 1);
+    expect(f.settles).toBe(1);
+    expect(await sellerOf(soulId)).toBe(before + 35_000);
+    // The winner's own request, sent again, is still read back and never charged twice.
+    const winner = all.indexOf(ok[0]!);
+    const body = winner === 0 ? { soul_id: soulId, ...QUESTION } : others[winner - 1]!;
+    const again = await call("POST", "/api/x402/ask", body, { facilitator: f, headers: { "PAYMENT-SIGNATURE": payment } });
+    expect(again.res.status).toBe(200);
+    expect(again.json.answer_id).toBe(ok[0]!.json.answer_id);
+    expect(f.settles).toBe(1);
+  });
+
   it("a not-covered answer is free: nothing is settled and the provisional credit is voided", async () => {
     const { soulId } = await liveSoul();
     const f = new FakeFacilitator();
