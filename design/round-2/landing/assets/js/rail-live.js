@@ -17,11 +17,15 @@
     if (!souls.length) return;
     const cast = [...track.querySelectorAll('.soul[data-soul]')];
     const bySlug = new Map(cast.map((li) => [li.dataset.soul, li]));
-    // Souls written from a person's own work go first, taking turns with the demo cast (hooks 1, 3, 5, ...), so the
+    // Souls written from a person's own work go first, taking turns with the demo cast (hooks 2, 4, 6, ...), so the
     // first screen shows real experts and the felt cast side by side. Both kinds are live souls from the server's list.
-    const own = souls.filter((s) => s.status_label !== 'Demo soul'), demo = souls.filter((s) => s.status_label === 'Demo soul');
+    // The Lightkeeper, the cast's lead, takes the first hook; a soul whose name is still a working title (no capital)
+    // hangs after the other real ones.
+    const titled = (s) => (/^\p{Lu}/u.test(String(s.name || '').trim()) ? 0 : 1);
+    const own = souls.filter((s) => s.status_label !== 'Demo soul').sort((a, b) => titled(a) - titled(b));
+    const demo = souls.filter((s) => s.status_label === 'Demo soul').sort((a, b) => (b.slug === 'the-lightkeeper') - (a.slug === 'the-lightkeeper'));
     const order = [];
-    while (own.length || demo.length) { if (own.length) order.push(own.shift()); if (demo.length) order.push(demo.shift()); }
+    while (own.length || demo.length) { if (demo.length) order.push(demo.shift()); if (own.length) order.push(own.shift()); }
     const real = order.slice(0, HOOKS).map((s, i) => bySlug.get(s.slug) || C.li(s, i));
     const isReal = new Set(real);
     track.prepend(...real);
