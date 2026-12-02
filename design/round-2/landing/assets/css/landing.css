@@ -290,6 +290,21 @@ html { scroll-behavior: smooth; }
 }
 .souls.is-live .track { overflow: visible; scroll-snap-type: none; will-change: transform; }
 .souls.is-live .swipe { display: none; }
+/* Arrow buttons: felt buttons under the rail, for a mouse or trackpad. Touch screens swipe instead and get the hint. */
+.rail-step { display: none; }
+.rail-step button {
+  position: relative; z-index: 6; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; color: var(--night-deep);
+  background: radial-gradient(circle at 38% 30%, #fff8ea, var(--cream) 55%, var(--cream-deep));
+  box-shadow: 0 3px 0 #b99b6c, 0 6px 10px rgba(8, 3, 16, .35);
+  transition: transform .12s ease-out, box-shadow .12s ease-out, opacity .2s;
+}
+.rail-step button svg { width: 22px; height: 22px; }
+.rail-step button:hover { transform: translateY(-1px); box-shadow: 0 4px 0 #b99b6c, 0 8px 12px rgba(8, 3, 16, .35); }
+.rail-step button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b99b6c, 0 2px 4px rgba(8, 3, 16, .35); }
+.rail-step button:disabled { opacity: .35; cursor: default; transform: none; box-shadow: 0 3px 0 #b99b6c; }
+@media (hover: hover) and (pointer: fine) { .souls.is-live .rail-step { display: flex; gap: 10px; } }
+@media (hover: none), (pointer: coarse) { .souls.is-live .swipe { display: block; flex-basis: 100%; font-size: 15px; } }
 .souls.is-live .tape { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .souls.is-live .rail-foot { margin-top: 4px; }
 .souls.is-live .all-souls { font-size: 15px; }

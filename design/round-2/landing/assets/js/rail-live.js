@@ -10,14 +10,19 @@
   const C = window.SoulCard;
   const track = document.querySelector('#souls .track');
   if (!C || !track) return;
-  const HOOKS = 12;       // souls on the rail, not counting the free hook at the end
+  const HOOKS = 15;       // souls on the rail, not counting the free hook at the end (the rail no longer holds the page, so every live soul can hang)
   const WAIT_MS = 1500;
 
   function hang(souls) {
     if (!souls.length) return;
     const cast = [...track.querySelectorAll('.soul[data-soul]')];
     const bySlug = new Map(cast.map((li) => [li.dataset.soul, li]));
-    const real = souls.slice(0, HOOKS).map((s, i) => bySlug.get(s.slug) || C.li(s, i));
+    // Souls written from a person's own work go first, taking turns with the demo cast (hooks 1, 3, 5, ...), so the
+    // first screen shows real experts and the felt cast side by side. Both kinds are live souls from the server's list.
+    const own = souls.filter((s) => s.status_label !== 'Demo soul'), demo = souls.filter((s) => s.status_label === 'Demo soul');
+    const order = [];
+    while (own.length || demo.length) { if (own.length) order.push(own.shift()); if (demo.length) order.push(demo.shift()); }
+    const real = order.slice(0, HOOKS).map((s, i) => bySlug.get(s.slug) || C.li(s, i));
     const isReal = new Set(real);
     track.prepend(...real);
     const understudies = cast.filter((li) => !isReal.has(li));
@@ -41,6 +46,6 @@
 
   // A list that arrives after rail.js has started is dropped: the rail has already read its cards.
   let late = false;
-  const listed = C.list(HOOKS).then((souls) => { if (!late) hang(souls); }).catch(() => { /* the rail stays as written */ });
+  const listed = C.list(50).then((souls) => { if (!late) hang(souls); }).catch(() => { /* the rail stays as written */ });
   window.SysRailReady = Promise.race([listed, new Promise((done) => setTimeout(() => { late = true; done(); }, WAIT_MS))]);
 })();

@@ -158,8 +158,9 @@
 		// Free keys agents may take for themselves per UTC day, for everyone (POST /api/keys/agent). 0 switches it off.
 		"AGENT_KEYS_PER_DAY": "25",
 		// Free starts new x402 wallets may take, for everyone together per UTC day (mainnet only). 0 switches them off.
-		// 0 only while the founder's first real test payment runs, so it settles; back to 25 right after it.
-		"X402_FREE_STARTS_PER_DAY": "0",
+		// 100 a day (Igor, 2 Dec 2026): /llms.txt promises a new wallet free credit worth 20 answers, so the gift is on.
+		// A wallet's free answers are checked and never settled; the founder's test payment needs a wallet past its free start.
+		"X402_FREE_STARTS_PER_DAY": "100",
 		// Free browser keys (POST /api/keys/demo): a ceiling for everyone per UTC day (0 switches them off), the device
 		// mark ("off"; "non_eu": not read in the EU, EEA, UK or Switzerland; "ask_eu": read only on a yes there, and no free key on a no; "all"),
 		// and the refusal on hosting and

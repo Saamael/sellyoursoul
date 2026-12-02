@@ -47,8 +47,8 @@ test('go-live: a real address turns on x402 on Base mainnet through PayAI, and n
   assert.deepEqual(methodStatus(cfg, 'usdc_transfer'), { ok: false, reason: 'method_off' });
   assert.ok(!topUpsOpen(cfg).methods.some((m) => m === 'usdc_signed' || m === 'usdc_transfer'));
   assert.equal(cfg.topups.rpcUrl, 'https://mainnet.base.org');
-  // The founder's test payment must settle, so no free start while it runs.
-  assert.equal(prod.X402_FREE_STARTS_PER_DAY, '0');
+  // New wallets get the free start /llms.txt promises: 100 a day for everyone together (Igor, 2 Dec 2026).
+  assert.equal(prod.X402_FREE_STARTS_PER_DAY, '100');
 });
 
 test('go-live: preview stays on test USDC', () => {

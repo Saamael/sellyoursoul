@@ -6,6 +6,8 @@
    souls-data.js (window.SoulsData), the same data summon.html uses. Felt.swing is not used here: the
    rail drives each pendulum with its own speed and acceleration, which Felt.swing has no input for.
    Only transform and opacity change per frame; geometry is cached.
+   Since 2 Dec 2026 the rail never pins or holds the page: it starts parked (see start()), so the
+   scroll-driven first pass described here is no longer reached; its code stays for the record.
    The rail plays once per tab. The first pass is scroll-driven as above. Once the visitor is below
    the section (by any route), the rail parks at its end and the section becomes one screen tall:
    it shrinks only while it is out of view, with the scroll corrected in the same frame. Parked, the
@@ -75,6 +77,9 @@
     parkCouple: 0.5,           // parked: the souls sway at half the coupling, so dragging stays gentle
     parkSpeed: 2,              // parked: the calm point may move twice as fast, so a drag stays close to the finger
     teleport: 0.8,             // screen heights in one frame: a restore or back/forward; the rail cuts
+    arriveSlots: 1.25,         // first visit: the rail starts this many souls along and glides back to its start
+    arriveAt: 0.6,             // ...once the stage's top is above this share of the screen height
+    stepSlots: 2,              // one press of an arrow button moves the rail this many souls
   };
   const FLAG = 'sys-rail-passed-v1';
   const wr = TAU / K.railPeriod;
@@ -83,6 +88,7 @@
 
   /* ---------- state ---------- */
   let live = false, onScreen = false;
+  let arrive = 0;                       // px the rail starts along on a first visit, until it has glided home
   const G = {};                         // cached geometry
   const rail = { x: 0, v: 0, a: 0, aF: 0, vF: 0, target: 0 };
   const follow = { x: 0, v: 0, calm: 0 };   // the calm point the rail follows during the pass
@@ -253,8 +259,13 @@
     // Later loads in this tab start parked, at the start. A load with a #hash below the section, or a
     // restored scroll below it, counts as a pass: parked at the end.
     const el = location.hash.length > 1 ? hashTarget(location.hash) : null;
-    if (passed()) { P.parked = true; P.why = 'tab'; P.park = 0; section.classList.add('is-parked'); }
+    // The rail never holds the page (Igor, 2 Dec 2026): it is parked from the first load, one screen tall, and a
+    // visitor scrolls past it like any other section. On the first visit in a tab it starts a little way along
+    // and glides back to its start once it is well on screen, so the souls arrive swinging.
+    const firstVisit = !passed();
+    P.parked = true; P.why = firstVisit ? 'still' : 'tab'; P.park = 0; section.classList.add('is-parked');
     measure();
+    if (firstVisit) { arrive = Math.min(G.travel, K.arriveSlots * G.slot); P.park = arrive; }
     if (!P.parked && el && el !== section && !section.contains(el) && (section.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) {
       P.parked = true; P.why = 'hash'; P.park = Infinity; section.classList.add('is-parked'); remember();
       measure();
@@ -351,6 +362,19 @@
     e.preventDefault();
     P.park = next;
   }, { passive: false });
+  // Arrow buttons under the rail (pointer devices): one press moves the rail K.stepSlots souls.
+  const prevBtn = section.querySelector('.rail-prev'), nextBtn = section.querySelector('.rail-next');
+  const step = (dir) => { if (live && P.parked) P.park = clamp(P.park + dir * K.stepSlots * G.slot, 0, G.travel); };
+  if (prevBtn) prevBtn.addEventListener('click', () => step(-1));
+  if (nextBtn) nextBtn.addEventListener('click', () => step(1));
+  let ends = '';
+  const markEnds = () => {
+    const e = (P.park <= 1 ? 'a' : '') + (P.park >= G.travel - 1 ? 'z' : '');
+    if (e === ends) return;
+    ends = e;
+    if (prevBtn) prevBtn.disabled = e.includes('a');
+    if (nextBtn) nextBtn.disabled = e.includes('z');
+  };
   let dragStarts = 0;
   window.__rail.input = () => ({ dragStarts });
 
@@ -467,6 +491,8 @@
     const was = onScreen;
     onScreen = top < G.vh && top + G.stageH > 0;
     if (!onScreen) return;
+    // First visit: glide home once the stage is well on screen (or at once if the visitor has moved the rail).
+    if (arrive && (top < K.arriveAt * G.vh || P.park !== arrive)) { if (P.park === arrive) P.park = 0; arrive = 0; remember(); }
     rail.goal = P.parked ? -P.park : -progress() * G.travel;
     if (!was) {   // no jolt on re-entry
       rail.x = rail.target = follow.x = rail.goal; rail.v = rail.aF = rail.vF = follow.v = 0; acc = 0;
@@ -478,6 +504,7 @@
     while (acc >= K.step && n < 8) { physics(K.step, t); acc -= K.step; n++; }
     if (n === 8) acc = 0;
 
+    markEnds();
     track.style.transform = `translate3d(${rail.x.toFixed(2)}px,0,0)`;
     if (backdrop) backdrop.style.transform = `translate3d(${(rail.x * K.para).toFixed(2)}px,0,0)`;
     // Tape measure: how many souls have come on screen so far.
