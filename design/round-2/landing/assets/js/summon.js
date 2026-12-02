@@ -489,12 +489,13 @@
       return;
     }
     const list = el('ul', { class: 'hooks', 'aria-label': 'Souls that fit' }, found.map((s, i) => hook(s, i, text, animate)));
-    results.replaceChildren(
+    results.replaceChildren(...[
       el('div', { class: 'results-head' },
         el('h2', { class: 'label-sm', id: 'found', text: found.length === 1 ? 'Soul search lowered this soul' : `Soul search lowered these ${found.length}` }),
         browseButton()),
-      el('div', { class: 'rod-s', 'aria-hidden': 'true' }), list);
-    F.announce(`Soul search found ${pl(found.length, 'soul')}: ${found.map((s) => s.name).join(', ')}.`);
+      note ? el('p', { class: 'results-note', text: note }) : null,
+      el('div', { class: 'rod-s', 'aria-hidden': 'true' }), list].filter(Boolean));
+    F.announce(`${note ? note + ' ' : ''}Soul search found ${pl(found.length, 'soul')}: ${found.map((s) => s.name).join(', ')}.`);
     requestAnimationFrame(() => {
       const r = results.getBoundingClientRect();
       if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 40, behavior: F.still() || !animate ? 'auto' : 'smooth' });

@@ -25,7 +25,7 @@ import { log } from '../log/redact.ts';
 import { publishWithKey } from '../souls/publish.ts';
 import { deleteWithKey } from '../souls/delete.ts';
 import { LOOK_CONTENT_TYPE, LOOK_MAX_BYTES, lookUrl, readLook, storeLook } from '../souls/look.ts';
-import { findSouls, ratingOf } from '../mcp/tools.ts';
+import { findSouls, isWeakMatch, ratingOf } from '../mcp/tools.ts';
 import { originNet } from '../keys/origin.ts';
 import { handleUpload, uploadSlot, uploadSlotBack, type UploadDeps } from '../souls/upload.ts';
 import { bearerKey, clientIp, dbOf, hasherOf, nowOf, overLimit, ipKeyOf, type Req } from './keys.ts';
@@ -266,6 +266,7 @@ export async function listSouls(r: Req): Promise<Response> {
 }
 
 const NO_FIT = 'No soul fits this well. A web search may be enough.';
+const WEAK_FIT = 'No soul clearly fits this. These are loose word matches; asking is free when a soul does not cover the question.';
 
 async function searchByQuestion(db: D1Database, q: string, limit: number) {
   const found = await findSouls(db, q, limit);
@@ -293,7 +294,8 @@ async function searchByQuestion(db: D1Database, q: string, limit: number) {
       match: f.match,
       reason: f.reason,
     }));
-  return souls.length > 0 ? { souls } : { souls, note: NO_FIT };
+  if (souls.length > 0) return isWeakMatch(found) ? { souls, note: WEAK_FIT } : { souls };
+  return { souls, note: NO_FIT };
 }
 
 function decodeSafe(s: string): string {

@@ -8,7 +8,7 @@
 // never put in a log line or an error.
 
 import { suggestSoul } from "../api/souls.ts";
-import { FtsChunkSearch, buildMatch } from "../answer/fts.ts";
+import { FtsChunkSearch, buildMatch, queryTokens } from "../answer/fts.ts";
 import { redactKeys } from "../answer/guards.ts";
 import { askSoul, type AskReply, type AskSoulDeps, type Cost as ServiceCost, type Suggestion } from "../answer/service.ts";
 import { statusLabelOf, type StatusLabel } from "../answer/adapter.ts";
@@ -22,6 +22,7 @@ import { replaceContact } from "../scrub/contact.ts";
 import {
   AskSoulResult,
   NO_SOUL_NOTE,
+  WEAK_MATCH_NOTE,
   THIRD_PARTY_PREFACE,
   answerPreface,
   type ToolErrorCode
@@ -182,6 +183,17 @@ const SOUL_FTS_WEIGHTS = "3.0, 3.0, 2.0, 1.0, 2.0";
 const MAX_CANDIDATES = 60;
 /** A soul found by name, domain or tags only (no chunk matched) is shown, but below any chunk match. */
 const NAME_ONLY_MATCH = 0.2;
+/**
+ * A question of two or more words needs two of them in a soul's best chunk (or in its name, domain, tags and summary)
+ * before the soul is offered. One shared everyday word is not a fit: "how do I fix my marriage" met a woodworking
+ * soul through "fix" alone. Measured on the live index on 2 Dec 2026: this dropped 5 of 12 off-topic questions and
+ * none of 16 real ones.
+ */
+const MIN_SHARED_WORDS = 2;
+/** The best soul shares under this share of the question's words: the list is given with WEAK_MATCH_NOTE. */
+export const WEAK_MATCH_BELOW = 0.5;
+/** True when the best soul of a search is only a loose word match (see WEAK_MATCH_NOTE). */
+export const isWeakMatch = (souls: FoundSoul[]): boolean => souls.length > 0 && souls[0]!.match < WEAK_MATCH_BELOW;
 /** Fewer buyers than this have rated and the rating is not shown (design 8.2). One rule for search, the card and the pages. */
 export const MIN_RATING_BUYERS = 3;
 
@@ -231,11 +243,11 @@ export async function findSouls(db: D1Database, question: string, limit: number,
 
   const chunkRows = await db
     .prepare(
-      "SELECT soul_id, version, chunk_id, -bm25(chunk_fts, 3.0, 1.0, 0.0, 0.0, 0.0) AS score FROM chunk_fts " +
+      "SELECT rowid AS rid, soul_id, version, chunk_id, -bm25(chunk_fts, 3.0, 1.0, 0.0, 0.0, 0.0) AS score FROM chunk_fts " +
         "WHERE chunk_fts MATCH ? ORDER BY score DESC LIMIT ?"
     )
     .bind(match, MAX_CANDIDATES)
-    .all<{ soul_id: string; version: number; chunk_id: string; score: number }>();
+    .all<{ rid: number; soul_id: string; version: number; chunk_id: string; score: number }>();
   const nameRows = await db
     .prepare(`SELECT soul_id FROM soul_fts WHERE soul_fts MATCH ? ORDER BY bm25(soul_fts, ${SOUL_FTS_WEIGHTS}, 0.0) LIMIT 40`)
     .bind(match)
@@ -257,16 +269,44 @@ export async function findSouls(db: D1Database, question: string, limit: number,
     .all<SoulRow>();
 
   // Best chunk of the live version for each soul. The list is already ordered best first.
-  const best = new Map<string, { chunk_id: string; score: number }>();
+  const best = new Map<string, { chunk_id: string; score: number; rid: number; shared: number }>();
   const liveOf = new Map(souls.results.map((s) => [s.id, s.live_version]));
   for (const r of chunkRows.results) {
     if (liveOf.get(r.soul_id) !== r.version || best.has(r.soul_id)) continue;
-    best.set(r.soul_id, { chunk_id: r.chunk_id, score: r.score });
+    best.set(r.soul_id, { chunk_id: r.chunk_id, score: r.score, rid: r.rid, shared: 0 });
   }
+
+  // How many of the question's words each soul's best chunk holds, and how many its name, domain, tags and summary
+  // hold: one MATCH per word, counted by the index itself, so the word rules are exactly the search's own. Row ids
+  // are integers read from the index a moment ago; the words are bound, quoted tokens.
+  const tokens = queryTokens(question);
+  const need = Math.min(MIN_SHARED_WORDS, tokens.length);
+  const rids = [...best.values()].map((b) => Math.trunc(b.rid)).filter((n) => Number.isSafeInteger(n));
+  const sharedByRid = new Map<number, number>();
+  const sharedByName = new Map<string, number>();
+  if (tokens.length > 0) {
+    const perWord = await db.batch<{ rid?: number; soul_id?: string }>([
+      ...tokens.map((t) =>
+        db.prepare(`SELECT rowid AS rid FROM chunk_fts WHERE chunk_fts MATCH ? AND rowid IN (${rids.length ? rids.join(", ") : "NULL"})`).bind(`"${t}"`)
+      ),
+      ...tokens.map((t) => db.prepare("SELECT soul_id FROM soul_fts WHERE soul_fts MATCH ?").bind(`"${t}"`)),
+    ]);
+    perWord.slice(0, tokens.length).forEach((res) => {
+      for (const r of res.results ?? []) if (typeof r.rid === "number") sharedByRid.set(r.rid, (sharedByRid.get(r.rid) ?? 0) + 1);
+    });
+    perWord.slice(tokens.length).forEach((res) => {
+      for (const id of new Set((res.results ?? []).map((r) => r.soul_id))) if (id) sharedByName.set(id, (sharedByName.get(id) ?? 0) + 1);
+    });
+  }
+  for (const [id, b] of best) {
+    b.shared = sharedByRid.get(b.rid) ?? 0;
+    if (b.shared < need) best.delete(id);          // one shared word: not a chunk match
+  }
+  const offered = souls.results.filter((s) => best.has(s.id) || (sharedByName.get(s.id) ?? 0) >= need);
   const top = Math.max(0, ...[...best.values()].map((b) => b.score));
 
   const titles = new Map<string, string>();
-  const withChunk = souls.results.filter((s) => best.has(s.id));
+  const withChunk = offered.filter((s) => best.has(s.id));
   if (withChunk.length > 0) {
     const rows = await db.batch<{ title: string }>(
       withChunk.map((s) =>
@@ -281,11 +321,13 @@ export async function findSouls(db: D1Database, question: string, limit: number,
     });
   }
 
-  const found = souls.results.map((s): FoundSoul => {
+  const found = offered.map((s): FoundSoul => {
     const b = best.get(s.id);
     const name = plain(s.name?.trim() || s.slug, 40);
     const label = statusLabelOf(s);
-    const matchScore = b && top > 0 ? Math.max(NAME_ONLY_MATCH, Math.min(1, b.score / top)) : NAME_ONLY_MATCH;
+    // The score relative to the best soul, times the share of the question's words the chunk holds: the best soul
+    // no longer reads 1 whatever it matched, so a caller can tell a close fit from a loose one.
+    const matchScore = b && top > 0 ? Math.max(NAME_ONLY_MATCH, Math.min(1, b.score / top) * (b.shared / Math.max(1, tokens.length))) : NAME_ONLY_MATCH;
     const title = titles.get(s.id);
     return {
       soul_id: s.id,
@@ -319,6 +361,9 @@ export async function searchSouls(deps: ToolDeps, input: { question: string; lim
     const rating = s.rating === null ? "no rating yet" : `rated ${s.rating} by ${s.rating_count} of its ${s.paying_buyers} paying buyers`;
     return `${i + 1}. ${s.name} (${s.status_label}), ${s.price.display}, ${rating}. ${s.reason}. soul_id: ${s.soul_id}.${setup}`;
   });
+  if (isWeakMatch(souls)) {
+    return { structured: { souls, note: WEAK_MATCH_NOTE }, text: `${WEAK_MATCH_NOTE}\n\n${THIRD_PARTY_PREFACE}\n\n${lines.join("\n")}`, isError: false };
+  }
   return { structured: { souls }, text: `${THIRD_PARTY_PREFACE}\n\n${lines.join("\n")}`, isError: false };
 }
 

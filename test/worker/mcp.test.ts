@@ -415,6 +415,28 @@ describe("search_souls", () => {
     expect(SearchSoulsOutput.parse(none.sc)).toEqual({ souls: [], note: "No soul fits this well. A web search may be enough." });
   });
 
+  it("one shared everyday word is not a fit; the best match is not always 1; a loose list says so", async () => {
+    const soulId = await seedSoul({ demo: true, name: "The Shared Word Room" });
+    const k = await seedKey();
+    // "velvet" alone is in the soul; the other words are not: nothing is offered.
+    const one = SearchSoulsOutput.parse((await tool("search_souls", { question: "how do I fix my velvet marriage" }, k.key)).sc);
+    expect(one.souls.map((s) => s.soul_id)).not.toContain(soulId);
+    // A close question: offered, with a match that is the share of its words the chunk holds, not a flat 1.
+    const close = await tool("search_souls", { question: QUESTION, limit: 10 }, k.key);
+    const hit = SearchSoulsOutput.parse(close.sc).souls.find((s) => s.soul_id === soulId)!;
+    expect(hit).toBeTruthy();
+    expect(hit.match).toBeGreaterThanOrEqual(0.5);
+    // Two of eight words shared: still listed, but the list opens with the loose-match note.
+    const loose = await tool("search_souls", { question: "velvet plastic quokka zebra umbrella tractor harbour violin" }, k.key);
+    const out = SearchSoulsOutput.parse(loose.sc);
+    if (out.souls.length > 0) {
+      expect(out.souls[0]!.match).toBeLessThan(0.5);
+      expect(out.note).toContain("No soul clearly fits");
+      expect(loose.text.startsWith("No soul clearly fits")).toBe(true);
+    }
+    expect(out.souls.map((s) => s.soul_id)).toContain(soulId);
+  });
+
   it("rejects a question outside 3 to 2,000 bytes and a limit outside 1 to 10", async () => {
     const k = await seedKey();
     for (const args of [{ question: "hi" }, { question: "x".repeat(2001) }, { question: QUESTION, limit: 0 }, { question: QUESTION, limit: 11 }]) {

@@ -30,6 +30,9 @@ export function answerPreface(name: string, badge: string): string {
 }
 
 export const NO_SOUL_NOTE = "No soul fits this well. A web search may be enough.";
+/** Said with a list whose best soul shares under half of the question's words: a word match is not a promise. */
+export const WEAK_MATCH_NOTE =
+  "No soul clearly fits this. These are loose word matches. Asking is free when a soul does not cover the question; a web search may be enough.";
 
 export const KOTSU_TOOL_DESCRIPTION =
   "Unified Kotsu experience and verification tool. " +
