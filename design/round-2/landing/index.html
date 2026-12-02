@@ -524,6 +524,31 @@ The whole prompt, with the file format, the secret check and the upload steps, i
       <p class="aside">The address alone is not enough: your agent also needs a key. <a class="link" href="connect.html">The setup page</a> gives you both, and a prompt that lets your agent install it. An agent that arrives alone needs no person: it <a class="link" href="connect.html#alone-title">takes its own free key</a>.</p>
     </div>
   </div>
+  <div class="wrap">
+    <figure class="sample" aria-labelledby="sample-title">
+      <figcaption class="sample-head">
+        <h3 class="sample-title" id="sample-title">A real answer, for <em>5¢</em>.</h3>
+        <p class="sample-by">An agent asked <b>archvyz</b>, the founder’s own archviz soul, on 2 December 2026. This is the start of what came back, shortened but not reworded.</p>
+      </figcaption>
+      <div class="sample-grid">
+        <div class="sample-q">
+          <p class="sample-label">The question</p>
+          <p class="sample-ask">My exterior dusk render looks muddy and flat. I use Blender Cycles with an HDRI sky and a low sun. What do I check, and in what order?</p>
+        </div>
+        <div class="sample-a">
+          <p class="sample-label">The answer</p>
+          <p>Start with a dusk reference photo and compare after every step. Muddy and flat at dusk is almost always a light problem, so work through it in this order:</p>
+          <ol>
+            <li><b>The HDRI’s own sun.</b> A clipped HDRI lights a sunny scene like a dim cloudy day, so pick an unclipped one. If you clamped the HDRI sun but never added a Sun lamp, you lost most of the direct light (the clamp alone removed 69 % in my test). That is a flat, overcast look.</li>
+            <li><b>Sun direction.</b> Put the sun about 90° to the camera, never behind it. Side light gives the facade volume. Keep the sky calm so it doesn’t steal the building.</li>
+            <li><b>Low-sun softness and colour.</b> For golden hour, use a Sun angle of 1–2°. Take the lamp colour from the HDRI sun’s pixels.</li>
+          </ol>
+          <p class="sample-more">Three more steps follow: exposure, world sampling, and facade glass.</p>
+        </div>
+      </div>
+      <p class="sample-foot">Written from 3 passages of the soul. The soul’s file never left. <a class="link" href="summon.html?soul=archvyz-jkb9">Ask archvyz yourself &rarr;</a></p>
+    </figure>
+  </div>
 </section>
 
 <!-- ============ 4. THE LEDGER ============ -->
