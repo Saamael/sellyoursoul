@@ -63,12 +63,18 @@
 
   /* ---------- lantern flicker: layered slow sines plus a little noise, never a strobe ---------- */
   let flame = 0.85, heroOn = true;
+  const lit = hero ? [...hero.querySelectorAll('.fg-glow, .pump-light')] : [];
+  const face = document.querySelector('.pump-face');
   if (hero) new IntersectionObserver(([en]) => { heroOn = en.isIntersecting; }).observe(hero);
   F.loop.add((now, dt, calm, t) => {
     if (calm || !hero || !heroOn) return;
     const f = 0.8 + Math.sin(t * 7.3) * 0.06 + Math.sin(t * 13.1 + 1) * 0.04 + Math.sin(t * 2.2) * 0.05 + (Math.random() - 0.5) * 0.05;
     flame = lerp(flame, clamp(f, 0.55, 1), 0.35);
-    hero.style.setProperty('--flame', flame.toFixed(3));
+    // Opacity is set on the three lit elements themselves. Setting --flame on the hero restyled and repainted the
+    // whole hero every frame (performance audit, 2 Dec 2026: about 1 s of paint per 4 s on a slow phone).
+    const o = flame.toFixed(3);
+    for (const el of lit) el.style.opacity = o;
+    if (face) face.style.opacity = (0.75 + flame * 0.25).toFixed(3);
   });
 
   /* ---------- hanging props: idle sway + scroll push (a damped spring per prop) ---------- */
