@@ -1,7 +1,7 @@
 # Kiroween 2026 launch checklist
 
 Deadline: **4 Dec 2026, 14:00 PST** (22:00 UTC); our own target is Thu 3 Dec. Branch: `main`, pushed to the private repo.
-Production runs version `07c2f382` (deployed 1 Dec 2026, 00:41 +04, from branch `x402-live-ledger`: x402 on Base mainnet, paid to Igor's Ledger). `main` is merged with that branch only after Igor's test payment, so until then production is ahead of `main`. The Vision Soul runs `6c2947b0` (engine fix, 30 Nov). Updated 1 Dec 2026.
+Production runs version `a22b415c` (deployed 2 Dec 2026, 21:0x +04, from branch `deploy/2026-12-02`, now merged into `main`): x402 on Base mainnet paid to the founder's Ledger, the Kotsu Lab sign-in on mcp.kotsulab.org, the scanner fix, a rail that never holds the page, search that needs two shared words and says when no soul clearly fits, one signed wallet payment for one question (migration 0016), verify_draft with no model-written text in its reply, and wallet free starts at 100 a day. No real card or wallet payment has settled yet. The Vision Soul runs `6c2947b0` (engine fix, 30 Nov). Updated 2 Dec 2026.
 
 Part 1 is what the repo proves on its own, with the results of the last run. Part 2 is what is done live and what is
 left for the founder. Part 3 is what is not done.
@@ -13,8 +13,8 @@ Last run: 30 Nov 2026, on `main` and again on the filtered public copy (`~/Proje
 | Check | Command | Result |
 |---|---|---|
 | Types | `npm run typecheck` | exit 0 |
-| Unit and property tests | `npm run test:node` | exit 0, 359 of 359 pass |
-| Worker tests, workerd with local D1 and R2 | `npm run test:worker` | exit 0, 29 files, 475 pass, 6 skipped |
+| Unit and property tests | `npm run test:node` | exit 0, 366 of 366 pass (2 Dec) |
+| Worker tests, workerd with local D1 and R2 | `npm run test:worker` | exit 0, 29 files, 486 pass, 6 skipped (2 Dec) |
 | Red-team suite | `npm run test:security` | exit 0, 86 Node tests and 15 Worker tests pass |
 | Prompt, parser and scrubber locked together | `node prompts/tests/run-tests.mjs` | exit 0, 33 of 33 |
 | Leftover placeholder marker | `npm run check:markers` | exit 0, none in pages, scripts, src or prompts |
@@ -57,11 +57,11 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 - [x] The Vision Soul is described as it is: `tools/list` names only the 7 served actions, the forensics check says it is a metadata and compression check and not an AI-image detector, and every forensics reply ends with "How to read this" (checked live on a public-domain photo).
 - [x] x402 on Base mainnet is live (1 Dec, 00:41 +04, Igor's go), deployed from branch `x402-live-ledger` (`x402-mainnet-live` plus the house address, a public Ledger address, checksum checked). Checked live with free requests: an unpaid `POST /api/x402/ask` answers 402 with `eip155:8453`, scheme `exact`, 50000 (5¢), USDC `0x8335…2913` ("USD Coin" v2), and `payTo` exactly the Ledger address; `/api/site` top-ups are still card only; `/connect` says wallet payments are on; `/x402/mcp` `tools/list` answers. The connect, blog, privacy, refunds and sellers pages now say wallet payments are on (PayAI named). The step-by-step notes stay in the private repo.
 - [ ] Igor's one real test payment (he runs the buyer script himself, about 5¢ from a separate buyer wallet), by Wed 2 Dec. If it does not settle by then: revert by deploying `main`.
-- [ ] After a clean test payment: free starts for new wallets back to 25 a day (`X402_FREE_STARTS_PER_DAY`, now 0 so the test settles) and deploy again, after Igor says yes; then merge `x402-live-ledger` into `main`.
+- [x] Free starts for new wallets are on at 100 a day (`X402_FREE_STARTS_PER_DAY`), the founder's decision on 2 Dec, deployed that day. A real settled payment therefore needs a wallet past its free start, or free starts at 0 for the test.
 - [x] Vision Soul engine update live (kotsu-vision-soul 6c2947b0, 30 Nov): AI markers only from generator fields. Live check through sellyoursoul.dev: two public-domain photos with Lightroom XMP read `camera_provenance_present` and `inconclusive_no_provenance_markers`, `ai_markers` empty, caveat still attached.
 - [x] Readiness re-run on production, 30 Nov evening, no paid call: `tools/list` on the wallet door names the 7 served Vision actions and the honest forensics line; `/mcp` with no key answers 401; `check_setup` answers free with findings by line; `search` finds souls; `/api/souls` lists 15 (12 demo, 3 uploaded); a wallet `ask` and `POST /api/x402/ask` answered `payments_off` (503) with nothing charged (before x402 went live); `/sell-your-soul.md`, `/llms.txt` and `/connect` load and match what production does.
-- [ ] Not re-run after today's deploys: the paid ask (5¢, demo step 3) and the look-alike refusal (step 4) need an API key. This machine's network already took its one free agent key and the reboot deleted the saved copy. A key from the Connect page in a browser, or Igor's own key, closes it.
-- [ ] Scanner fix ready on branch `fix/scanner-relative-paths` (23206b5, on top of `x402-live-ledger` 68f84d2, so deploying it keeps wallet payments on; it also fixes two flaky Worker tests: one failed about 1 run in 100 when a random soul id held "11", and P13 could time out on a busy machine), waiting for Igor's go; not deployed, not merged. The secret scanner read a mixed-case relative path such as `design/round-2/mascot/GENERATION-LOG.md` as a random key, so `check_setup` on our own `.kiro/steering/` warned "looks like a key" on 3 lines. Now a path whose last part has a file extension is split at "/" and every part is still checked, and outside URLs the folders are also read as one run, so a key used as a folder (or starting with "/") is still found. `check_setup` on `.kiro/steering/`: 0 key warnings. On this repo's own paths: relative paths read as keys 1,204 of 2,352 before, 209 of 2,370 after (long file names such as `rail-fast-desktop-01.png` remain); absolute paths 241 to 188, none new; URLs unchanged. Left open: a key with "/" glued straight onto ".md" is missed about 1.4% of the time. All suites pass on the branch.
+- [x] Re-run on 2 Dec with a founder gift key: every public soul answered a question in its field (10 asked for setup details first, free), a request for the soul file was refused free, an off-topic question was "not covered" free.
+- [x] Scanner fix deployed on 1 Dec with the Kotsu Lab sign-in (a relative file path is no longer read as a key; two flaky Worker tests fixed).
 - Rollback if needed: `npx wrangler rollback` (code only; migrations and secrets stay).
 
 ### 2d. The demo (record once, about 3 minutes)
@@ -95,5 +95,5 @@ leftover placeholder marker; Kiro IDE 1.0 `v1` JSON files, checked by `src/secur
 ## 4. December, after the submission
 
 - [x] Sign-in on `https://mcp.kotsulab.org/mcp`, built on 1 Dec at Igor's word ("must be done"), earlier than the 5 Dec plan: local branch `oauth-per-host` (5fbec43, on top of `fix/scanner-relative-paths`; not pushed, not deployed). Each host gets its own OAuth door (issuer, resource, both metadata documents, registration, token, 401, page); mcp.kotsulab.org is named Kotsu Lab with plain pages at `/` and `/authorize`; a token from one host never opens the other; sellyoursoul.dev answers as before (tested against today's answers). Key door as it is, no Google sign-in, tool names unchanged. All suites and a local `wrangler dev` walk-through on both host names pass. Steps, rollback and checks in `OAUTH-PER-HOST.md` on the branch.
-- [ ] Igor's go to deploy it. It also ships the scanner fix and the two test fixes. Before or after: add `mcp.kotsulab.org` to the Turnstile widget's hostnames, so "Get a free key" works on the Kotsu Lab page.
+- [x] Deployed on 1 Dec 2026 (version `351d4965`); checked again after each deploy on 2 Dec with `scripts/check-door-hosts.sh`.
 - [ ] After deploy, with a real client (tick each only when it worked, with the date): claude.ai custom connector with the URL only; Claude Desktop; Claude Code `claude mcp add --transport http`; Cursor; Kiro.

@@ -8,9 +8,9 @@ The company: a Wyoming LLC, founder in Georgia, bank account at Airwallex. Every
 
 | Who | How they pay | Where it lands | Status in code |
 |---|---|---|---|
-| Agents with a wallet | x402: one USDC payment on Base per answer, no account, no API key | The LLC's house wallet on Base | Built. Testnet by default; mainnet when the CDP key and the real wallet are set |
-| People (and agents with a key) | Credit top-up: USDC signed in the wallet, or a plain USDC transfer | The house wallet | Built, off until `TOPUPS_ENABLED=true` |
-| People without crypto | Credit top-up with a card, on Stripe's own Checkout page | The LLC's Stripe balance, then its bank account | Built and tested against a fake Stripe, off until the Stripe keys are set and `stripe` is in `TOPUP_METHODS` |
+| Agents with a wallet | x402: one USDC payment on Base per answer, no account, no API key | The LLC's house wallet on Base | Built. **Live on Base mainnet since 1 Dec 2026**, through the PayAI facilitator. The code defaults to testnet until a real house wallet is set |
+| People (and agents with a key) | Credit top-up: USDC signed in the wallet, or a plain USDC transfer | The house wallet | Built. Switched off in production (`TOPUP_METHODS` is `stripe` only) |
+| People without crypto | Credit top-up with a card, on Stripe's own Checkout page | The LLC's Stripe balance, then its bank account | Built and tested against a fake Stripe. **Switched on in production** |
 | Sellers | Monthly USDC on Base to their own address, after a 30-day hold | Their wallet | Earnings, report and payout record built. Sending is by hand, off until `PAYOUTS_ENABLED=true` |
 | Sellers in the US | Monthly to their bank account through Stripe Connect, after the same hold | Their bank | Built, and run against Stripe test mode on 19 Nov 2026 (a seller onboarded on Stripe's form, a dry run, a refused transfer, a sent transfer, a second run that sent nothing). Off until `stripe_connect` is in `PAYOUT_METHODS` |
 
@@ -25,7 +25,7 @@ x402 is Coinbase's open protocol for "HTTP 402 Payment Required": the server say
 Two doors, same logic (`src/payments/x402-answer.ts`):
 
 - REST: `POST /api/x402/ask` with `{soul_id, question, context?}`. Payment in the `PAYMENT-SIGNATURE` header, receipt in `PAYMENT-RESPONSE`.
-- MCP: `https://sellyoursoul.dev/x402/mcp`, tools `search_souls` and `ask_soul`, no API key. Payment in `_meta["x402/payment"]` on the `tools/call`, receipt in `_meta["x402/payment-response"]` on the result. A call without payment returns the `PaymentRequired` object as a tool error, so x402-aware MCP clients pay and retry.
+- MCP: `https://sellyoursoul.dev/x402/mcp`, one tool, `kotsu`, with the actions `search`, `ask` and `check_setup`, no API key. Payment in `_meta["x402/payment"]` on the `tools/call`, receipt in `_meta["x402/payment-response"]` on the result. A call without payment returns the `PaymentRequired` object as a tool error, so x402-aware MCP clients pay and retry.
 
 Step by step:
 
