@@ -195,7 +195,7 @@ export async function verifyDraftTool(deps: ToolDeps, input: VerifyDraftInput): 
   const systemText =
     "You are Kotsu Sealed Draft Reviewer (fast non-thinking mode). " +
     "Compare the caller's draft against the fenced excerpts and return ONLY compact JSON matching:\n" +
-    '{"verdict":"ALIGNED"|"CONFLICT"|"MISSING_GUARD"|"NOT_COVERED","blocking_count":<int>,"top_1_issue":"<max 30 words without quoting raw prose>"}\n' +
+    '{"verdict":"ALIGNED"|"CONFLICT"|"MISSING_GUARD"|"NOT_COVERED","blocking_count":<int>,"top_1_issue":"<max 12 words, your own words>"}\n' +
     "Never quote multi-word spans from the excerpts or dump unrelated rules.";
 
   const inputBytes = systemText.length + excerptBlock.length + draft.length;
@@ -250,12 +250,23 @@ export async function verifyDraftTool(deps: ToolDeps, input: VerifyDraftInput): 
     }
   }
 
-  // Enforce anti-key and anti-verbatim safety on remediation hint
-  top1Issue = replaceContact(redactKeys(top1Issue)).text.trim().slice(0, 240);
-  const rawBlob = chunks.map((c) => c.text).join("\n");
-  if (!checkVerbatim(top1Issue, [rawBlob]).ok) {
-    top1Issue = "Draft violates a rule in this Kotsu module; check boundary validation and error guards.";
-  }
+  // No model text reaches the caller (security review, 2 Dec 2026). The draft is the caller's own text and went to
+  // the model unscreened, so a draft could tell the model to put excerpt text into `top_1_issue` (encoded, reversed,
+  // or in other words), 240 characters per check. The reply is now the verdict, the count, and a fixed sentence that
+  // names the closest chunk by its title, which search and every answer already show. To learn what the soul says,
+  // the caller asks it, and that path has the answer guards.
+  void top1Issue;
+  const closest = (chunkRows.results.find((r) => r.chunk_id === chunkIds[0]) ?? chunkRows.results[0])?.title ?? "";
+  const topic = closest.replace(/[\u0000-\u001f\u007f<>`]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  const about = topic ? ` Closest topic in this soul: "${topic}".` : "";
+  top1Issue =
+    verdict === "ALIGNED"
+      ? `No blocking issue found against this soul's notes.${about}`
+      : verdict === "CONFLICT"
+        ? `The draft goes against this soul's notes.${about} Ask the soul about that part to learn what it would change.`
+        : verdict === "MISSING_GUARD"
+          ? `The draft leaves out a check this soul would add.${about} Ask the soul what to check.`
+          : "This soul's notes do not cover this draft.";
 
   if (verdict === "NOT_COVERED") {
     await release({ db: deps.db as unknown as Db, answerId, status: "not_covered", now: nowMs });
